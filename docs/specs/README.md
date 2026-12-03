@@ -26,7 +26,7 @@ iOS-first anti-addiction app for four vices (social, gaming, gambling, porn, plu
 | Product | Native iPhone app, Screen Time APIs (FamilyControls / ManagedSettings / DeviceActivity, `.individual`); partner pairing, unlock requests, tamper alerts, SOS, streaks (v1 scope F1–F10) |
 | Stack | Swift 6 + SwiftUI + Observation, XcodeGen, Swift Testing, String Catalog; `UngoonCore` SPM package; **Supabase** backend (D8, local CLI only in Phase 0); `api/openapi.yaml`. Android later (Kotlin + Compose) |
 | Hosts | NUC (Linux): docs, `UngoonCore`, backend, specs · Mac (`macbook-air-von-phitien`): Xcode builds, Simulator, previews |
-| Repo | `~/ungoon` on the NUC (local git, no commits yet; GitHub `Yuwoii/ungoon` not created). `docs/specs/` mirrors this folder via `scripts/sync-specs.sh` |
+| Repo | `~/ungoon` on the NUC (GitHub `Yuwoii/ungoon`, private; Mac work tracked as `host:mac` issues #1–#9). `docs/specs/` mirrors this folder via `scripts/sync-specs.sh` |
 | Phase | **0 — no Apple Developer account** (2026-12-03). Phase 1 starts the day the account is active: `~/ungoon/docs/APPLE-ACCOUNT-DAY.md` |
 | Status | Planning pack done; Phase 0 build verified on the NUC 2026-12-03 (190 UngoonCore tests, 246 pgTAP, 48 Deno, `verify.sh` green); first Mac Simulator build pending |
 
