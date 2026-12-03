@@ -1,0 +1,28 @@
+# generated
+apps/ios/*.xcodeproj/
+apps/ios/*.xcworkspace/
+apps/ios/App/Info.plist
+apps/ios/Extensions/*/Info.plist
+.build/
+__pycache__/
+*.pyc
+DerivedData/
+*.xcresult
+.swiftpm/
+# agent output
+artifacts/
+docs/knowledge/apple-local/
+.mobilebuildmcp/cache/
+# backend
+node_modules/
+supabase/.temp/
+backend/supabase/.temp/
+backend/supabase/.branches/
+# secrets
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.mobileprovision
+.DS_Store

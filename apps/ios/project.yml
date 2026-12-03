@@ -1,0 +1,57 @@
+# XcodeGen spec — the source of truth for the Xcode project (Ungoon.xcodeproj is generated and gitignored).
+# PHASE 0 (no Apple Developer account): Simulator only, no entitlements, no extensions, FakeScreenTimeAdapter.
+# The Screen Time build is project.screentime.yml (includes this file). See README.md + skill screen-time-adapter.
+# Proposed — owner to confirm: iOS 26 minimum, Xcode 27.x, Swift 6 (same as Rootframe).
+name: Ungoon
+options:
+  bundleIdPrefix: ch.phish.ungoon   # PROVISIONAL (brief D1): confirm when the Apple Developer account exists
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    TARGETED_DEVICE_FAMILY: "1"
+    DEVELOPMENT_TEAM: ""          # set on the Mac (Personal Team until enrolment); never commit a real team ID in Phase 0
+    CODE_SIGN_STYLE: Automatic
+packages:
+  UngoonCore:
+    path: Packages/UngoonCore
+targets:
+  Ungoon:
+    type: application
+    platform: iOS
+    sources:
+      - App/Sources
+      - App/Resources
+    dependencies:
+      - package: UngoonCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ch.phish.ungoon   # PROVISIONAL
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Ungoon
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+  UngoonTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [AppTests]
+    dependencies:
+      - target: Ungoon
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ch.phish.ungoon.tests   # PROVISIONAL
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+schemes:
+  Ungoon:
+    build:
+      targets:
+        Ungoon: all
+    test:
+      targets: [UngoonTests]

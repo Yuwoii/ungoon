@@ -1,0 +1,178 @@
+import SwiftUI
+import UngoonCore
+
+/// M6 · Lock period.
+struct M6LockPeriodView: View {
+  @State private var store: LockPeriodStore
+  @Environment(\.dismiss) private var dismiss
+  var onChangeLevel: (() -> Void)?
+
+  init(store: LockPeriodStore, onChangeLevel: (() -> Void)? = nil) {
+    _store = State(initialValue: store)
+    self.onChangeLevel = onChangeLevel
+  }
+
+  var body: some View {
+    NavigationStack {
+      ScrollView {
+        VStack(alignment: .leading, spacing: 16) {
+          switch store.variant {
+          case .choose: chooseContent
+          case .active: activeContent
+          case .ended: endedContent
+          }
+          if let error = store.errorText {
+            StatusBanner(kind: .error, title: error)
+          }
+        }
+        .padding()
+      }
+      .navigationTitle(Text("Lock \(store.name)"))
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button {
+            dismiss()
+          } label: {
+            Text("Close")
+          }
+        }
+      }
+      .alert(
+        Text(store.confirmTitle),
+        isPresented: $store.isConfirming
+      ) {
+        Button(role: .destructive) {
+          Task { if await store.lock() { dismiss() } }
+        } label: {
+          Text("Lock")
+        }
+        Button(role: .cancel) {
+        } label: {
+          Text("Cancel")
+        }
+      } message: {
+        Text("You can't undo this.")
+      }
+    }
+  }
+
+  private var chooseContent: some View {
+    VStack(alignment: .leading, spacing: 16) {
+      Text("For how long? You can't shorten or end it early.")
+      chips(LockPeriodStore.presets, selection: $store.choice)
+      if store.choice == .pickDate {
+        DatePicker(selection: $store.pickedDate, in: store.dateRange) {
+          Text("End")
+        }
+      }
+      Text(store.endsText(store.newPeriod)).font(.headline)
+      PrimaryButton(title: lockButtonTitle, isEnabled: store.newPeriod != nil) {
+        store.isConfirming = true
+      }
+    }
+  }
+
+  private var lockButtonTitle: String {
+    if case .days(let days) = store.choice {
+      return String(localized: "Lock for \(String(days)) days")
+    }
+    return String(localized: "Lock")
+  }
+
+  private var activeContent: some View {
+    VStack(alignment: .leading, spacing: 16) {
+      if let lock = store.activeLock {
+        Label {
+          VStack(alignment: .leading) {
+            Text("Locked until")
+            Text(Fmt.dayTime(lock.end, store.app.calendar)).font(.headline)
+            Text(store.timeLeftText).foregroundStyle(.secondary)
+          }
+        } icon: {
+          Image(systemName: "lock.fill")
+        }
+        .accessibilityElement(children: .combine)
+      }
+      Text("Extend").font(.headline)
+      chips(LockPeriodStore.extendPresets, selection: $store.extendChoice, prefix: "+")
+      if store.extendChoice == .pickDate {
+        DatePicker(selection: $store.pickedDate, in: store.dateRange) {
+          Text("New end")
+        }
+      }
+      Text(store.endsText(store.extendedPeriod)).foregroundStyle(.secondary)
+      PrimaryButton(title: String(localized: "Extend"), isEnabled: store.extendedPeriod != nil) {
+        Task { if await store.extend() { dismiss() } }
+      }
+      Text("There's no way to shorten or end a lock period. That's the point.")
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+    }
+  }
+
+  private var endedContent: some View {
+    VStack(alignment: .leading, spacing: 16) {
+      if let lock = store.module.lockPeriod {
+        StatusBanner(
+          kind: .success,
+          title: String(localized: "Your lock ended on \(Fmt.day(lock.end, store.app.calendar))."))
+      }
+      Text("\(store.name) stays at Lockdown.")
+      PrimaryButton(title: String(localized: "Start a new lock")) { store.startNew = true }
+      if let onChangeLevel {
+        SecondaryButton(title: String(localized: "Change level"), action: onChangeLevel)
+      }
+    }
+  }
+
+  private func chips(
+    _ days: [Int], selection: Binding<LockPeriodStore.Choice>, prefix: String = ""
+  ) -> some View {
+    LazyVGrid(columns: [GridItem(.adaptive(minimum: 88))], alignment: .leading, spacing: 8) {
+      ForEach(days, id: \.self) { value in
+        chip(
+          title: prefix + store.presetLabel(value),
+          isSelected: selection.wrappedValue == .days(value),
+          accessibility: store.presetAccessibilityLabel(value)
+        ) { selection.wrappedValue = .days(value) }
+      }
+      chip(
+        title: String(localized: "Pick a date"), isSelected: selection.wrappedValue == .pickDate,
+        accessibility: String(localized: "Pick a date")
+      ) { selection.wrappedValue = .pickDate }
+    }
+  }
+
+  private func chip(
+    title: String, isSelected: Bool, accessibility: String, action: @escaping () -> Void
+  )
+    -> some View
+  {
+    Button(action: action) {
+      Text(title).frame(maxWidth: .infinity, minHeight: 44)
+    }
+    .buttonStyle(.bordered)
+    .tint(isSelected ? Color.accentColor : Color.secondary)
+    .accessibilityLabel(Text(accessibility))
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
+  }
+}
+
+// Previews use PreviewData, which is DEBUG-only (it must not ship in Release).
+#if DEBUG
+#Preview("M6-Choose") {
+  let model = PreviewData.model(.soloSocial)
+  M6LockPeriodView(store: LockPeriodStore(app: model, slot: .social, makesLockdown: true))
+}
+
+#Preview("M6-Active") {
+  let model = PreviewData.model(.protected)
+  M6LockPeriodView(store: LockPeriodStore(app: model, slot: .gambling))
+}
+
+#Preview("M6-Ended") {
+  let model = PreviewData.model(.lockEnded)
+  M6LockPeriodView(store: LockPeriodStore(app: model, slot: .gambling), onChangeLevel: {})
+}
+#endif

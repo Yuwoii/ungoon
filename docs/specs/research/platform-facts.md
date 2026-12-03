@@ -1,0 +1,308 @@
+---
+type: research
+status: fact-check
+created: 2026-12-03
+updated: 2026-12-03
+project: Ungoon
+app_name_token: "{{APP}}"
+working_name: Ungoon
+aliases: ["Platform Facts", "Fact check 2026-12-03"]
+tags: [ungoon, research, platform, ios, screen-time, android, play-policy, spielsperre, fact-check]
+---
+
+# Platform facts: fact check of the research pass (2026-12-03)
+
+> [!important] Follows the brief
+> [[00 Product Brief]] stays the single source of truth. This note **does not change it**. It records what 4 research agents verified or refuted on 2026-12-03 and lists **proposed** edits as "Proposed edit to [[00 Product Brief]]" for the owner to accept or reject (section 7).
+> Input: the UNVERIFIED items and platform claims in [[02 Competitor Analysis]], plus the "verify" notes in the brief (D4, F2, F4).
+
+> [!info] Verdict key
+> **verified** = confirmed from a primary source (Apple / Google / Fedlex docs, Apple staff on the forums, the paper itself). **refuted** = the claim is false as written. **partly-true** = true in part, or true only via non-Apple/non-official field reports. **still-unverified** = no primary source found.
+> Forum reports by non-Apple developers are marked "field report". iOS version gates (26.4, 26.5) are as documented on 2026-12-03.
+
+> [!warning] Privacy rule (brief D7) applies to every design impact below
+> Nothing in this note may lead to the backend receiving an app, site, domain, category token, exclusion status or browsing data. Shared data = counts, levels, states, timestamps.
+
+---
+
+## 1. Summary table
+
+| ID | Claim | Verdict | Design impact | Source |
+|---|---|---|---|---|
+| PF-01 | Family Controls runs on a device with a free Personal Team | **refuted** | No device Screen Time until the paid account exists; Fake adapter for all of Phase 0 | [Supported capabilities](https://developer.apple.com/help/account/reference/supported-capabilities-ios) |
+| PF-02 | Distribution entitlement is requested per bundle ID (app + each extension) | **verified** | Fix 5 bundle IDs now; Account Holder submits 5 requests on day 1 | [Requesting the entitlement](https://developer.apple.com/documentation/familycontrols/requesting-the-family-controls-entitlement) |
+| PF-03 | Typical wait for distribution approval | **still-unverified** | Budget 1–6 weeks; no beta date before all IDs show "Assigned" | [Forum 809190](https://developer.apple.com/forums/thread/809190) |
+| PF-04 | `.individual` gives uninstall protection | **refuted** | Partner is the only deterrent; "protection ended" is a first-class event; never say "tamper-proof" | [requestAuthorization(for:)](https://developer.apple.com/documentation/familycontrols/authorizationcenter/requestauthorization(for:)) |
+| PF-05 | One Settings toggle revokes and shields drop at once | **partly-true** | Assume it; show "protection off since …" + heartbeat "stale" | [Forum 820796](https://developer.apple.com/forums/thread/820796) |
+| PF-06 | Revocation is reliably observable via `authorizationStatus` | **partly-true** (unreliable) | Re-check on every launch/foreground; heartbeat is primary; Fake must simulate silent revocation | [authorizationStatus](https://developer.apple.com/documentation/familycontrols/authorizationcenter/authorizationstatus) |
+| PF-07 | Shield sets capped at ~50 tokens per type | **verified** (50, documented) | Hard limit 50 in the domain model; validate before write; assume global across stores | [ShieldSettings.applications](https://developer.apple.com/documentation/managedsettings/shieldsettings/applications-swift.property) |
+| PF-08 | Max 50 named ManagedSettingsStores | **verified** (WWDC22) | One store per vice + one for partner lock; most restrictive wins | [WWDC22 110336](https://developer.apple.com/videos/play/wwdc2022/110336/) |
+| PF-09 | Tokens rotate / change | **verified** | Tokens are perishable: expiry handler (26.5+), unknown-token fallback, "re-pick apps" flow | [TokenExpiryMessage](https://developer.apple.com/tutorials/data/documentation/managedsettings/managedsettingsstore/tokenexpirymessage.json) |
+| PF-10 | ShieldAction cannot open the host app | **refuted** (since iOS 26.5) | `.openParentalControlsApp` on 26.5+; notification fallback below | [ShieldActionResponse](https://developer.apple.com/documentation/managedsettings/shieldactionresponse) |
+| PF-11 | System apps can be shielded | **partly-true** (some cannot) | Never promise blocking Phone, Settings, Messages, Safari app, Find My…; Ungoon is always exempt | [gertrude #826](https://github.com/gertrude-app/gertrude/issues/826) (field report) |
+| PF-12 | ShieldConfiguration is text + buttons only | **verified** | Icon, title, subtitle, 2 buttons, ≤3 submenu items (26.4+); rich flows happen in the app | [ShieldConfiguration](https://developer.apple.com/tutorials/data/documentation/managedsettingsui/shieldconfiguration.json) |
+| PF-13 | `WebDomain(domain:)` from strings works for shields and the web filter | **partly-true** | Strings work ONLY in `webContent.blockedByFilter` (max 50); `shield.webDomains` needs picker tokens | [FilterPolicy](https://developer.apple.com/documentation/managedsettings/webcontentsettings/filterpolicy) |
+| PF-14 | `NEFilterDataProvider` usable with `.individual` on unsupervised devices | **refuted** | No content-filter extension in v1; dev builds work but production fails (trap) | [TN3134](https://developer.apple.com/documentation/technotes/tn3134-network-extension-provider-deployment) |
+| PF-15 | `NEDNSProxyProvider` usable by a consumer app, unmanaged | **refuted** | No on-device DNS filtering on iOS; remote resolver would break D7 | [TN3134](https://developer.apple.com/documentation/technotes/tn3134-network-extension-provider-deployment) |
+| PF-16 | iOS 26 `NEURLFilterManager` works without MDM | **partly-true** | Post-v1 research spike only (needs own PIR server + account registration) | [URL Filters](https://developer.apple.com/documentation/networkextension/url-filters) |
+| PF-17 | DeviceActivityMonitor extension has ~6 MB memory limit | **partly-true** (field reports, not documented) | Minimal extension: no networking, no Supabase, small App Group blob | [Forum 823431](https://developer.apple.com/forums/thread/823431) |
+| PF-18 | DeviceActivity callbacks are reliable | **refuted** | Reconcile on foreground; show uncertainty; never alert partner on one missed event | [Forum 756959](https://developer.apple.com/forums/thread/756959) |
+| PF-19 | Play: AccessibilityService needs declaration + video + prominent disclosure | **verified** | Android: disclosure screen + review video; no `isAccessibilityTool` | [Play answer 10964491](https://support.google.com/googleplay/android-developer/answer/10964491?hl=en) |
+| PF-20 | Play forbids blocking uninstall via Accessibility (except parental/enterprise) | **verified** | Android tamper = detect-and-notify only | [Play answer 16585319](https://support.google.com/googleplay/android-developer/answer/16585319?hl=en) |
+| PF-21 | Play allows VpnService for local DNS filtering with a declaration | **partly-true** (grey area) | Needs an **Organization** account (D-U-N-S); out of Android v1 | [Play answer 12564964](https://support.google.com/googleplay/android-developer/answer/12564964?hl=en) |
+| PF-22 | UsageStats + overlay needs no special Play declaration | **partly-true** | Lowest-risk Android path; package names stay on device | [Manifest.permission](https://developer.android.com/reference/android/Manifest.permission) |
+| PF-23 | Spielsperre: who requests / who imposes / third parties | **verified** | Self-request at operators; partner can only *report* to an operator; app never imposes | [BGS Art. 80](https://www.fedlex.admin.ch/eli/cc/2018/795/de) |
+| PF-24 | Spielsperre covers casinos, online casinos, Swisslos, Loterie Romande | **partly-true** | Swisslos/LoRo only for **online** channels; retail unverified | [BGS Art. 80(4)](https://www.fedlex.admin.ch/eli/cc/2018/795/de) |
+| PF-25 | Liechtenstein casinos recognise Swiss exclusions since 2025 | **verified** (since 7 Jan 2025) | Can state it in copy | [BJ international](https://www.bj.admin.ch/de/international-geldspiel) |
+| PF-26 | Indefinite; lift after 3 months at the earliest | **verified** (voluntary exclusions) | Accurate "hard lock" framing; lifting needs a recognised specialist | [VGS Art. 84](https://fedlex.data.admin.ch/filestore/fedlex.data.admin.ch/eli/cc/2018/796/20240101/de/html/fedlex-data-admin-ch-eli-cc-2018-796-20240101-de-html-2.html) |
+| PF-27 | There is a central Spielsperre register | **partly-true** | Operator-run, not public; Ungoon never checks status | [BGS Art. 82](https://www.fedlex.admin.ch/eli/cc/2018/795/de) |
+| PF-28 | ESBK + Gespa publish blocklists, ISPs DNS-block them | **verified** (~4,800 domains, PDF only) | Supplement only; misses licensed Swiss sites; on-device only | [ESBK](https://esbk.admin.ch/en/unauthorised-online-games), [Gespa](https://gespa.ch/en/fighting-illegal-gambling/access-blocking) |
+| PF-29 | Ungoon may ship the ESBK/Gespa lists | **partly-true** (licence inferred, URG Art. 5) | Attribute source + list dates; owner sends confirmation email | [URG Art. 5](https://fedlex.data.admin.ch/filestore/fedlex.data.admin.ch/eli/cc/1993/1798_1798_1798/20250701/de/html/fedlex-data-admin-ch-eli-cc-1993-1798_1798_1798-20250701-de-html-7.html) |
+| PF-30 | SOS-Spielsucht helpline | **verified**: 0800 040 080 (24 h, free, anonymous) | Single number DE+FR (+FL); device-only tel:/URL links | [sos-spielsucht.ch](https://www.sos-spielsucht.ch/de/) |
+| PF-31 | one sec PNAS 2023: −57 % opens, dismiss option strongest | **verified** (with caveats) | Intercept with one-tap dismiss + short delay; reflection message alone is not evidence-backed | [PNAS e2213114120](https://www.pnas.org/doi/10.1073/pnas.2213114120) |
+
+> [!danger] The finding that changes the most
+> **PF-07 + PF-13 + PF-14 + PF-15 together:** on iOS with `.individual` authorisation, a plain-string domain list can only go into `webContent.blockedByFilter`, which takes **at most 50 domains**. There is no content filter or DNS proxy available. So the ~4,800-domain ESBK/Gespa list **cannot be applied on iOS v1** as brief D9(b) assumes. v1 can do: Apple's adult filter (`.auto`) + ≤50 curated gambling domains + user-picked web-domain tokens (≤50) + category tokens. Larger lists need the iOS 26 URL filter (PF-16, post-v1).
+
+---
+
+## 2. Status of UNVERIFIED and "verify" items
+
+| Where | Item as written | Now | Note |
+|---|---|---|---|
+| [[02 Competitor Analysis]] §Platform facts/iOS | "`NEFilterDataProvider` probably needs `.child` authorisation or a supervised device (UNVERIFIED)" | **VERIFIED** (claim true) | PF-14. Production builds with `.individual` fail (`NEConfigurationErrorDomain Code=10`); only `.child` in an iCloud family or supervision. |
+| [[00 Product Brief]] F2 | "capped at about 50 per shield set (UNVERIFIED)" | **VERIFIED** | PF-07. Exactly 50 per type, documented. "Fails silently" and "shared across stores" remain field reports. |
+| [[00 Product Brief]] F4 | "verify that `WebDomain` can be built from strings" | **PARTLY TRUE** | PF-13. Yes for the web content filter (≤50), no for `shield.webDomains`. |
+| [[00 Product Brief]] D4 | "free personal teams probably cannot sign it — verify" | **VERIFIED** (they cannot) | PF-01. |
+| [[02 Competitor Analysis]] iOS "Shield cannot open your own app" | (stated as fact) | **REFUTED** for iOS 26.5+ | PF-10. `.openParentalControlsApp`. |
+| [[02 Competitor Analysis]] iOS "System apps cannot be shielded" | (stated as fact) | **PARTLY TRUE** | PF-11. A fixed set cannot; the exact list is field-reported per iOS version. |
+| [[02 Competitor Analysis]] iOS "tokens … rotate" | (stated as fact) | **VERIFIED** | PF-09. Revocation voids tokens; 26.5 adds expiry; a rotation bug (FB14111223) existed since 17.5.1. |
+| [[02 Competitor Analysis]] Android "VpnService allowed with a declaration" | (stated as fact) | **PARTLY TRUE** | PF-21. Also needs an Organization developer account. |
+| [[02 Competitor Analysis]] Spielsperre "Third parties: family … can trigger it" | (stated as fact) | **PARTLY TRUE** | PF-23. Third parties can only report; the operator decides. Fachstellen/Sozialbehörden reports *do* oblige an exclusion. |
+| [[02 Competitor Analysis]] Spielsperre "covers … Swisslos and Loterie Romande" | (stated as fact) | **PARTLY TRUE** | PF-24. Online channels only. |
+| [[02 Competitor Analysis]] Spielsperre "central register run by the casinos" | (stated as fact) | **PARTLY TRUE** | PF-27. Each operator keeps one and shares; a joint one is allowed, its existence unconfirmed. |
+| [[02 Competitor Analysis]] Spielsperre source "esbk.admin.ch/de/spielsperre" | (cited) | **NOT FOUND** | No dedicated ESBK procedure page was found; requests go to operators. Cite Fedlex instead. |
+| [[02 Competitor Analysis]] one sec PNAS | (stated as fact) | **VERIFIED** | PF-31. |
+| [[00 Product Brief]] §3 risk 1 (approval time) | (no figure) | **STILL UNVERIFIED** | PF-03. No Apple SLA. |
+
+---
+
+## 3. iOS: account, entitlement and authorisation
+
+### PF-01 Free Personal Team cannot use Family Controls: refuted
+- Apple's capability table lists "Family Controls (development)" with a check **only** in the paid ADP column; not under the free "Apple Developer" account or ADEP.
+- Apple DTS (Quinn, Oct 2025) quotes the Xcode error *"Personal development teams … do not support the Family Controls (Development) capability"* and says there is "no supported way". Only workaround: join someone else's paid team.
+- A paid team gets the **development** variant without a request.
+- Screen Time authorisation does not work in the Simulator.
+- **Design impact:** real FamilyControls / ManagedSettings / DeviceActivity code stays behind `UNGOON_FAMILY_CONTROLS`; `FakeScreenTimeAdapter` drives every Phase 0 build and test. First on-device Screen Time test = the day the 99 USD membership is active (development-signed builds work at once).
+- Sources: [supported capabilities](https://developer.apple.com/help/account/reference/supported-capabilities-ios), [forum 803362](https://developer.apple.com/forums/thread/803362), [configuring Family Controls](https://developer.apple.com/documentation/xcode/configuring-family-controls)
+
+### PF-02 Distribution entitlement per bundle ID: verified
+- Apple: *"If your app includes a Screen Time API app extension such as Device Activity Monitor, Device Activity Report, Shield Action, or Shield Configuration, submit the same request for the extension."* Request form: <https://developer.apple.com/contact/request/family-controls-distribution> or the Capability Requests tab.
+- Only the **Account Holder** can submit. Approval shows as **Assigned**; "Provisioning Support" lists covered distribution methods (development, Ad Hoc, App Store/TestFlight). Update each extension's provisioning profile.
+- Field report (Dec 2025): main app approved, Shield Configuration extension still "Submitted" after 2+ weeks → approvals are per bundle ID in practice.
+- **Design impact:** fix the 5 bundle IDs now under the **provisional** prefix `ch.phish.ungoon` (app + ShieldConfiguration + ShieldAction + DeviceActivityMonitor + DeviceActivityReport). Keep extensions ≤4. Write the request justification in Phase 0: self-control for an individual adult, partner accountability, no app identity leaves the device. TestFlight blocked until all 5 are Assigned.
+- Sources: [requesting the entitlement](https://developer.apple.com/documentation/familycontrols/requesting-the-family-controls-entitlement), [configuring Family Controls](https://developer.apple.com/documentation/xcode/configuring-family-controls), [FamilyControls](https://developer.apple.com/documentation/familycontrols), [forum 809208](https://developer.apple.com/forums/thread/809208)
+
+### PF-03 Approval wait: still-unverified
+- No Apple timeline or SLA. DTS (Feb 2026) only advises a code-level support ticket with Team ID and bundle IDs if no response.
+- Field reports: ~1 day for all four (Dec 2025) up to 2+ weeks for one extension; others 3–4.5 weeks or longer.
+- **Design impact:** budget **1–6 weeks** from account creation to the first Screen Time TestFlight. Device testing with development signing continues meanwhile.
+- Sources: [forum 809190](https://developer.apple.com/forums/thread/809190), [forum 809208](https://developer.apple.com/forums/thread/809208)
+
+### PF-04 No uninstall protection with `.individual`: refuted
+- `requestAuthorization(for:)`: after an individual authorises, *"the system removes any restrictions that prevent the user from bypassing parental controls so the user can delete an authorized app or sign out of iCloud as needed."* Anti-circumvention applies only to child users authorised by a guardian. Individual authorisation needs Face ID / Touch ID.
+- **Design impact:** the partner is the only real deterrent (confirms brief D6). "Protection ended" (revocation detected or heartbeat missed) is a first-class event shared as state + timestamp. Never call {{APP}} tamper-proof.
+- Sources: [requestAuthorization(for:)](https://developer.apple.com/documentation/familycontrols/authorizationcenter/requestauthorization(for:)), [FamilyControls](https://developer.apple.com/documentation/familycontrols), [revokeAuthorization](https://developer.apple.com/documentation/familycontrols/authorizationcenter/revokeauthorization(completionhandler:))
+
+### PF-05 One-toggle revocation drops all shields: partly-true
+- Apple documents that status can change from external events in Settings; it does not spell out the individual path.
+- Field report (Mar 2026, iOS 26.x): Settings > Screen Time > Apps With Screen Time Access, or Settings > Apps > [App]; *"All ManagedSettingsStore restrictions are lifted immediately"*; MDM cannot block the per-app toggle. Consistent with `revokeAuthorization` docs.
+- **Design impact:** assume one toggle silently removes every shield. Partner view: "protection off since <timestamp>" (derived on device next launch) or "unknown / stale" (server heartbeat gap). No app identity.
+- Sources: [authorizationStatus](https://developer.apple.com/documentation/familycontrols/authorizationcenter/authorizationstatus), [forum 820796](https://developer.apple.com/forums/thread/820796)
+
+### PF-06 Revocation detection: partly-true, unreliable
+- Documented: subscribe to `authorizationStatus` or observe `AuthorizationCenter`; read on main queue; *"The initial value is always notDetermined."*
+- Field reports (Mar 2026, Feb 2025, no Apple answer): the publisher does not emit on Settings revocation unless a debugger is attached, even on foreground. No supported background revocation notification found; whether a DeviceActivityMonitor extension notices is unknown.
+- **Design impact:** on each launch/foreground call `requestAuthorization(for: .individual)` (silent once approved) then read the status; anything but `.approved` = revoked. Add a shield self-check where possible. Pair with a server heartbeat (brief F8). `ScreenTimeAdapter` exposes `authorizationState() async` + a re-verify call; `FakeScreenTimeAdapter` can simulate **silent revocation**. Validate on a real device without debugger once the account exists.
+- Sources: [authorizationStatus](https://developer.apple.com/documentation/familycontrols/authorizationcenter/authorizationstatus), [AuthorizationCenter](https://developer.apple.com/documentation/familycontrols/authorizationcenter), [forum 820796](https://developer.apple.com/forums/thread/820796), [forum 774474](https://developer.apple.com/forums/thread/774474)
+
+---
+
+## 4. iOS: ManagedSettings, shields and tokens
+
+### PF-07 50 tokens per shield type: verified
+- `ShieldSettings.applications`: *"up to 50 application tokens at once."* `webDomains`: 50. `applicationCategories`: 50 category tokens + 50 app-token exceptions. `webDomainCategories`: 50 + 50 exceptions.
+- Still-unverified (third-party only): exceeding 50 fails silently (property reads nil, nothing shielded); the cap is shared across named stores.
+- **Design impact:** 50 is a hard limit in UngoonCore's domain model. Selection UI validates counts and nudges toward category tokens for Social and Gaming. Adapter checks before writing and returns an error. Assume the cap is global until a device proves otherwise. Fake adapter enforces 50.
+- Sources: [applications](https://developer.apple.com/documentation/managedsettings/shieldsettings/applications-swift.property), [webDomains](https://developer.apple.com/tutorials/data/documentation/managedsettings/shieldsettings/webdomains-swift.property.json), [applicationCategories](https://developer.apple.com/tutorials/data/documentation/managedsettings/shieldsettings/applicationcategories-swift.property.json), [webDomainCategories](https://developer.apple.com/tutorials/data/documentation/managedsettings/shieldsettings/webdomaincategories-swift.property.json), field: [Medium](https://medium.com/@yosshi4486/limitations-of-screen-time-related-apis-3ebf7c371962), [flint-app research](https://github.com/Prakashmaheshwaran/flint-app/blob/main/docs/research/02-ios-technical-strategy.md)
+
+### PF-08 Up to 50 named stores: verified
+- WWDC22 110336: *"up to 50 Managed Settings Stores per process"*, shared with all extensions; *"The most restrictive setting always wins."* `init(named:)` iOS 16+. iOS 26.5 adds `stores`, `deleteStores(_:)`, `deleteStore()`, `isActive`.
+- **Design impact:** fixed set of named stores: one per vice (social, gaming, gambling, porn, custom) + one for partner lock / emergency. Each vice clears independently with `clearAllSettings`. On 26.5+ `isActive` can pause a store without losing it.
+- Sources: [WWDC22 110336](https://developer.apple.com/videos/play/wwdc2022/110336/), [ManagedSettingsStore](https://developer.apple.com/tutorials/data/documentation/managedsettings/managedsettingsstore.json), [init(named:)](https://developer.apple.com/tutorials/data/documentation/managedsettings/managedsettingsstore/init(named:).json), [isActive](https://developer.apple.com/tutorials/data/documentation/managedsettings/managedsettingsstore/isactive.json), [stores](https://developer.apple.com/tutorials/data/documentation/managedsettings/managedsettingsstore/stores.json)
+
+### PF-09 Tokens rotate / expire: verified
+- (a) Revoking authorisation voids all tokens. (b) iOS 26.5: `ManagedSettingsStore.TokenExpiryMessage` via NotificationCenter + static `refresh(_:)` overloads. (c) Bug since 17.5.1: extensions received tokens not matching the picker's (FB14111223, DTS: no code workaround; user must re-pick). Duplicate FB14082790 shown as "Resolved: iOS 26.4" on OpenRadar (community, not Apple-confirmed). Expiry timing undocumented.
+- **Design impact:** tokens are perishable: 26.5+ expiry handler → `refresh`; generic shield for unknown tokens, never crash; "re-pick your apps" recovery flow; authorisation-revoked state. Tokens stay on device, never a long-term key, never sent to the backend.
+- Sources: [FamilyActivitySelection](https://developer.apple.com/tutorials/data/documentation/familycontrols/familyactivityselection.json), [TokenExpiryMessage](https://developer.apple.com/tutorials/data/documentation/managedsettings/managedsettingsstore/tokenexpirymessage.json), [refresh(_:)](https://developer.apple.com/tutorials/data/documentation/managedsettings/managedsettingsstore/refresh(_:)-65mti.json), [forum 758325](https://developer.apple.com/forums/thread/758325), [OpenRadar FB14082790](http://openradar.me/FB14082790), [riedel.wtf 2024](https://riedel.wtf/state-of-the-screen-time-api-2024/)
+
+### PF-10 ShieldAction can open the app on iOS 26.5+: refuted
+- `ShieldActionResponse`: `.close`, `.defer`, `.none`, and **`.openParentalControlsApp`** (iOS/iPadOS/Mac Catalyst 26.5+). `ShieldAction` cases: `primaryButtonPressed`, `secondaryButtonPressed`, plus `first/second/thirdSecondarySubmenuItemPressed` (26.4+). Before 26.5: local-notification workaround only.
+- **Design impact:** shield buttons such as "Talk to my partner" / urge check open {{APP}} directly behind `#available(iOS 26.5, *)`; older iOS → `.defer`/`.close` + local notification. Adapter models all 4 responses + 3 submenu actions. `@unknown default` returns `.close`, never `fatalError`.
+- Sources: [ShieldActionResponse](https://developer.apple.com/documentation/managedsettings/shieldactionresponse), [openParentalControlsApp](https://developer.apple.com/tutorials/data/documentation/managedsettings/shieldactionresponse/openparentalcontrolsapp.json), [submenu item](https://developer.apple.com/tutorials/data/documentation/managedsettings/shieldaction/firstsecondarysubmenuitempressed.json), [ShieldActionDelegate](https://developer.apple.com/tutorials/data/documentation/managedsettings/shieldactiondelegate.json), [StackOverflow 74429234](https://stackoverflow.com/questions/74429234/open-parent-app-from-shieldaction-extension-in-ios)
+
+### PF-11 Some system apps cannot be shielded: partly-true
+- Apple documents only *"Your app is exempt from .all"*. Field probe (iOS 26.5.1/26.5.2): Phone, Settings, Messages, Safari (app), Maps, Find My, Clock, Files + the managing app; syslog shows `shield.unshieldableApplications`. Vendor page: Phone, Settings, Find My, FaceTime partial. Exact list per iOS version unverified.
+- **Design impact:** never promise blocking Messages, Safari (as an app), Phone or Settings. Web blocking goes through `webContent` / web-domain shields. {{APP}} is always exempt, so `.all()` cannot lock users out of the recovery path. Re-check per major iOS on a device.
+- Sources: [applicationCategories](https://developer.apple.com/tutorials/data/documentation/managedsettings/shieldsettings/applicationcategories-swift.property.json), [gertrude #826](https://github.com/gertrude-app/gertrude/issues/826), [koodos](https://koodos.app/support/setup/system-apps-limitations/), [expo-screen-time](https://magrinj.github.io/expo-screen-time/docs/api/blocking/)
+
+### PF-12 Shield UI is fixed: verified
+- `ShieldConfiguration` fields: `backgroundBlurStyle`, `backgroundColor`, `icon` (UIImage), `title`, `subtitle` (Label = text + colour), `primaryButtonLabel`, `primaryButtonBackgroundColor`, `secondaryButtonLabel`, `secondaryButtonSubmenuItems` (26.4+, max 3 usable). No SwiftUI, no text input, no web content. Delegates get a token, not the app name.
+- **Design impact:** a typed reason (Commit level), breathing exercise or partner request **cannot** live in the shield; they happen in the app (via PF-10 or a notification). Shield copy uses `{{APP}}` in the String Catalog. The shield extension never sends the shielded app's identity anywhere.
+- Sources: [ShieldConfiguration](https://developer.apple.com/tutorials/data/documentation/managedsettingsui/shieldconfiguration.json), [Label](https://developer.apple.com/tutorials/data/documentation/managedsettingsui/shieldconfiguration/label.json), [ShieldActionDelegate](https://developer.apple.com/tutorials/data/documentation/managedsettings/shieldactiondelegate.json)
+
+### PF-13 WebDomain from strings: partly-true
+- `WebDomain(domain:)` exists (iOS 15+). `WebContentSettings.blockedByFilter` (`FilterPolicy`) takes string-built domains: `.auto(_:except:)` adult filter + up to 50 domains + 50 exceptions; `.specific(_:)` up to 50; `.all(except:)` up to 50 exceptions; `.none`.
+- But `shield.webDomains` is `Set<WebDomainToken>?`; tokens come **only** from the picker. `WebDomain.domain` returns the string only inside the shield-configuration extension.
+- **Design impact:** Porn + Gambling: `webContent.blockedByFilter = .auto(curatedDomains, except: userExceptions)` = Apple adult filter + ≤50 bundled domains, no picker. User-picked sites → `shield.webDomains` tokens (≤50). More than 50 string domains is not possible in v1 (see the danger callout in §1). Curated list ships in the bundle, never sent with per-user state; shield code never logs `WebDomain.domain`.
+- Sources: [init(domain:)](https://developer.apple.com/tutorials/data/documentation/managedsettings/webdomain/init(domain:).json), [WebDomain](https://developer.apple.com/documentation/managedsettings/webdomain), [token](https://developer.apple.com/tutorials/data/documentation/managedsettings/webdomain/token.json), [domain](https://developer.apple.com/tutorials/data/documentation/managedsettings/webdomain/domain.json), [FilterPolicy](https://developer.apple.com/documentation/managedsettings/webcontentsettings/filterpolicy), [.auto](https://developer.apple.com/tutorials/data/documentation/managedsettings/webcontentsettings/filterpolicy/auto(_:except:).json), [.specific](https://developer.apple.com/tutorials/data/documentation/managedsettings/webcontentsettings/filterpolicy/specific(_:).json), [.all](https://developer.apple.com/tutorials/data/documentation/managedsettings/webcontentsettings/filterpolicy/all(except:).json), [shield webDomains](https://developer.apple.com/tutorials/data/documentation/managedsettings/shieldsettings/webdomains-swift.property.json)
+
+---
+
+## 5. iOS: network extensions and DeviceActivity
+
+### PF-14 NEFilterDataProvider needs `.child` or supervision: verified (the claim "usable with `.individual`" is refuted)
+- TN3134 (rev. 2025-08-19): content filter iOS 9 supervised only; iOS 15 apps using Screen Time APIs; iOS 16 per-app on managed devices. *"In the Screen Time case, content filters are only supported on child devices"* (under-18 iCloud family child, `.child` authorisation, guardian approval, distribution entitlement).
+- DTS (Oct 2023): `.individual` production builds fail with `NEConfigurationErrorDomain Code=10` *"Creating a content filter configuration is only allowed through profile in production version"*. **Development builds work**, a testing trap. DTS (Feb 2026): no for unsupervised consumer apps, *"a platform privacy policy"*; filtering via packet tunnel = "managerial abuse" (TN3120).
+- **Design impact:** no FilterDataProvider adapter, no fake-VPN filter. Web blocking = ManagedSettings only. Any filter spike must be tested in TestFlight, not dev builds.
+- Sources: [TN3134](https://developer.apple.com/documentation/technotes/tn3134-network-extension-provider-deployment), [forum 738948](https://developer.apple.com/forums/thread/738948), [forum 736363](https://developer.apple.com/forums/thread/736363?answerId=762990022#762990022), [forum 815372](https://developer.apple.com/forums/thread/815372)
+
+### PF-15 NEDNSProxyProvider: refuted
+- TN3134: iOS 11 supervised only; iOS 16 per-app on managed devices. No Screen Time exception. App proxy and per-app packet tunnel are managed-only too. `NEDNSSettingsManager` works unmanaged but only points DNS at a remote DoH/DoT resolver (user enables it in Settings), which would see every domain.
+- **Design impact:** no on-device DNS filtering on iOS; a remote resolver violates D7. Ruled out.
+- Sources: [TN3134](https://developer.apple.com/documentation/technotes/tn3134-network-extension-provider-deployment), [NEDNSProxyProvider](https://developer.apple.com/documentation/networkextension/nednsproxyprovider), [NEDNSSettingsManager](https://developer.apple.com/documentation/networkextension/nednssettingsmanager)
+
+### PF-16 iOS 26 URL filter: partly-true
+- TN3134 lists "URL filter provider: iOS app extension 26.0" with **no** restriction. On-device Bloom filter + off-device **PIR** server; *"privacy-preserving solution for both consumer and managed deployments"*. Configuration registered on the developer account. Covers WebKit + URLSession; other browsers only if they adopt the participation API.
+- Not verified: entitlement approval process, Safari coverage, PIR hosting cost.
+- **Design impact:** post-v1 research spike (`UrlFilterAdapter` or inside `ScreenTimeAdapter`) for large gambling/porn lists; PIR keeps D7. Not doable in Phase 0; no commitment.
+- Sources: [TN3134](https://developer.apple.com/documentation/technotes/tn3134-network-extension-provider-deployment), [URL Filters](https://developer.apple.com/documentation/networkextension/url-filters)
+
+### PF-17 ~6 MB memory limit in DeviceActivityMonitor: partly-true
+- Not documented by Apple. Crash text *"high watermark memory limit exceeded) (limit=6 MB)"* (forum 735454, community). "one sec" developer (Apr 2026, FB22279215) says the 6 MB limit still causes crashes; DTS only acknowledged.
+- **Design impact:** monitor extension stays minimal: no networking, no Supabase client, no heavy Codable graphs; reads a small precomputed App Group blob, writes counters/timestamps; the app syncs. Memory budget check in the extension spec; a slim UngoonCore slice for extensions.
+- Sources: [forum 735454](https://developer.apple.com/forums/thread/735454), [forum 823431](https://developer.apple.com/forums/thread/823431)
+
+### PF-18 DeviceActivity callbacks are not reliable: refuted
+- Apple Frameworks Engineer (Jun 2024, FB13884981): known issue, no workaround; since iOS 17.4 jetsam kills `UsageTrackingAgent` under memory pressure, so thresholds don't fire and shields aren't applied. FB13556935: monitor extension sometimes fails to launch for minutes to hours (PlugInKit Code=4); works under Xcode, fails in release.
+- **Design impact:** reconcile on foreground (re-derive expected shield state from the schedule, re-apply); store "last callback seen" timestamps in the App Group; show uncertainty, never a false "clean streak"; never alert the partner on a single missed event. Spec in the `ScreenTimeAdapter` contract; Fake adapter gets a "dropped callback" fault-injection mode.
+- Sources: [forum 756959](https://developer.apple.com/forums/thread/756959), [forum 745035](https://developer.apple.com/forums/thread/745035)
+
+---
+
+## 6. Android (later phase, brief D3)
+
+### PF-19 AccessibilityService declaration + video + disclosure: verified
+- API 31+ apps need a Play Console declaration. Non-accessibility tools ("monitoring apps", "automation tools") need in-app prominent disclosure + affirmative consent, not bundled, plus a video link showing the disclosure with consent and non-consent flows. Re-submit on usage change; document in the store listing. `IsAccessibilityTool` only for disability-support apps.
+- **Design impact:** design a disclosure screen and record a review video; never set `isAccessibilityTool`; budget review time.
+- Sources: [answer 10964491](https://support.google.com/googleplay/android-developer/answer/10964491?hl=en), [answer 16585319](https://support.google.com/googleplay/android-developer/answer/16585319?hl=en)
+
+### PF-20 No uninstall blocking via Accessibility: verified
+- Policy: must not *"prevent the ability for users to disable or uninstall any app or service unless authorized by a parent or guardian through a parental control app or by authorized administrators through enterprise management software."* (A preview version, answer 16909972, reorganises the bullets; not opened.)
+- **Design impact:** Android tamper resistance = detect-and-notify ("protection off / app removed" as state + timestamp). Never market as un-removable.
+- Source: [answer 16585319](https://support.google.com/googleplay/android-developer/answer/16585319?hl=en)
+
+### PF-21 VpnService for local DNS filtering: partly-true
+- Only apps with VPN as core function, or listed exceptions that "require a remote server" (parental control, app usage tracking, device security/firewall, network tools, browsers, carriers). Declaration + ≤90 s policy video + separate disclosure video; must encrypt to the tunnel endpoint; no monetisation redirects. **Apps approved for VpnService must register as an Organization (D-U-N-S)** (answer 10788890). A local-only DNS sinkhole fits no category cleanly → case-by-case.
+- **Design impact:** a solo personal account cannot ship it. Out of Android v1; prefer UsageStats/Accessibility. If ever built, DNS decisions stay on device (D7).
+- Sources: [answer 12564964](https://support.google.com/googleplay/android-developer/answer/12564964?hl=en), [answer 16585319](https://support.google.com/googleplay/android-developer/answer/16585319?hl=en), [answer 10788890](https://support.google.com/googleplay/android-developer/answer/10788890?hl=en)
+
+### PF-22 UsageStats + overlay: partly-true
+- `PACKAGE_USAGE_STATS` is appop, user-granted in Settings. `SYSTEM_ALERT_WINDOW` needs `ACTION_MANAGE_OVERLAY_PERMISSION` (check `canDrawOverlays()`); docs: *"Very few apps should use this permission"*. No Play page found requiring a declaration for `PACKAGE_USAGE_STATS`. Unverified: review disclosure expectations and Android 15/16 overlay / background-launch rules.
+- **Design impact:** lowest-policy-risk Android path, with onboarding screens for both grants. Package names stay on device; only counts/levels sync. Re-verify Android 15/16 rules before the Android phase.
+- Sources: [Manifest.permission](https://developer.android.com/reference/android/Manifest.permission), [answer 16585319](https://support.google.com/googleplay/android-developer/answer/16585319?hl=en)
+
+---
+
+## 7. Switzerland: gambling (brief D9)
+
+### PF-23 Who requests and who imposes a Spielsperre: verified
+- Art. 80 BGS (SR 935.51): casinos and **online** Grossspiel operators **must** exclude people they know or must assume (own observation or *Meldungen Dritter*) are over-indebted, not meeting obligations, or staking out of proportion (para 1); and anyone reported as addicted by a Fachstelle or Sozialbehörde (para 2). Players can self-request at any casino or Grossspiel operator that imposes exclusions (para 5). Exclusion is notified in writing with reasons (para 6).
+- A partner/family member cannot impose; they can only report to an operator, which decides. Requests go to operators (casino, Swisslos / Loterie Romande online), **not to the ESBK**.
+- **Design impact:** copy may say "you can request a Spielsperre yourself at any Swiss casino or at Swisslos / Loterie Romande online" and "a partner can report concerns to an operator"; never that the partner or {{APP}} can impose one. Link out only; never send exclusion status to the backend.
+- Sources: [BGS](https://www.fedlex.admin.ch/eli/cc/2018/795/de), [BGS 2023-09-01 html](https://www.fedlex.admin.ch/filestore/fedlex.data.admin.ch/eli/cc/2018/795/20230901/de/html/fedlex-data-admin-ch-eli-cc-2018-795-20230901-de-html-1.html)
+
+### PF-24 Scope: partly-true
+- Art. 80(4): all casino games (land + online) + all **online** Grossspiele (online lotteries and sports betting = Swisslos / LoRo online). Other Grossspiele (e.g. kiosk tickets) only if Gespa extends it (para 3); not checked.
+- **Design impact:** copy reads "casinos (in person and online) and online lotteries / sports betting", not "all gambling". Do not claim retail lottery coverage.
+- Source: [BGS](https://www.fedlex.admin.ch/filestore/fedlex.data.admin.ch/eli/cc/2018/795/20230901/de/html/fedlex-data-admin-ch-eli-cc-2018-795-20230901-de-html-1.html)
+
+### PF-25 Liechtenstein recognition: verified
+- CH–FL agreement in force since **7 January 2025** (CH SR 0.935.515.14; FL LGBl 2024 Nr. 406). Art. 7 mutual recognition; Art. 5 data exchanged (name, first name, DOB, nationality, date issued); Art. 8 the person is told in writing; Art. 9 lifting follows the imposing operator's law.
+- **Design impact:** copy can say a Swiss exclusion also applies in Liechtenstein casinos since 7 Jan 2025 (key border loophole closed).
+- Sources: [BJ international Geldspiel](https://www.bj.admin.ch/de/international-geldspiel), [gesetze.li 2024406000](https://www.gesetze.li/konso/pdf/2024406000)
+
+### PF-26 Duration and lifting: verified
+- No end date; lifted on request once the reason no longer applies (Art. 81 BGS), at the imposing operator (since 1.1.2024, Art. 85a VGS: if it closed, the nearest casino / lottery operator). A **cantonally recognised specialist / Fachstelle must be involved**. Art. 84(1) VGS: *"Freiwillige Spielsperren können erst nach drei Monaten aufgehoben werden."* Art. 84(2): simplified lifting may be offered for voluntary exclusions. In practice proof of finances is often requested (Lischer, ZfWG 2020, secondary).
+- **Design impact:** "hard lock beyond device blocking" framing is accurate: indefinite, ≥3 months, specialist needed to lift.
+- Sources: [VGS 2024-01-01](https://fedlex.data.admin.ch/filestore/fedlex.data.admin.ch/eli/cc/2018/796/20240101/de/html/fedlex-data-admin-ch-eli-cc-2018-796-20240101-de-html-2.html), [BGS](https://www.fedlex.admin.ch/filestore/fedlex.data.admin.ch/eli/cc/2018/795/20230901/de/html/fedlex-data-admin-ch-eli-cc-2018-795-20230901-de-html-1.html), [ZfWG 2020](https://zenodo.org/records/5517422/files/ZFWG_2020_Sonderbeilage1_S4-8.pdf)
+
+### PF-27 Register: partly-true
+- Art. 82 BGS: each operator keeps a register and shares data; a joint register is allowed (participating operators only). Art. 85 VGS: name, first name, DOB, nationality, type, date, reason; data must be inaccessible to others once lifted. Operator-run, not state-run, not publicly queryable. Whether one joint register actually exists: unconfirmed.
+- **Design impact:** {{APP}} cannot and must not check exclusion status (no API, and D7). Link to the request process only.
+- Sources: [BGS](https://www.fedlex.admin.ch/filestore/fedlex.data.admin.ch/eli/cc/2018/795/20230901/de/html/fedlex-data-admin-ch-eli-cc-2018-795-20230901-de-html-1.html), [VGS](https://fedlex.data.admin.ch/filestore/fedlex.data.admin.ch/eli/cc/2018/796/20240101/de/html/fedlex-data-admin-ch-eli-cc-2018-796-20240101-de-html-2.html), [gesetze.li](https://www.gesetze.li/konso/pdf/2024406000)
+
+### PF-28 Official blocklists: verified
+- Art. 86 BGS: ESBK and Gespa each keep a Sperrliste; telecom providers must block; published by reference in the Federal Gazette (Art. 87).
+- **ESBK:** PDF only, "Sperrliste vom 24. November 2026", 91 pages, ~4,100 domains with ruling dates; roughly quarterly; archive back to 3 Sep 2019. <https://www.esbk.admin.ch/dam/en/sd-web/YLAPjnaIcePw/sperrliste-2026-11-24-dfi.pdf>
+- **Gespa:** PDF `https://blocklist.gespa.ch/gespa_blocklist_YYYYMMDD.pdf` (current 20261124, 40 pages, ~1,040 domains) + detached signature at `<same URL>.sign`; irregular updates; method = DNS blocking.
+- ~4,800 unique domains combined (approximate pdftotext count). No TXT/CSV/JSON. No licence stated. Only **unlicensed foreign** operators.
+- **Design impact:** supplement only (Swiss ISPs already block these; value is off-ISP: custom DNS, VPN, roaming). Misses the licensed Swiss sites a Swiss user most needs blocked (licensed online casinos, Swisslos, LoRo, sportsbooks) → combine with a curated list. Ingestion = PDF-to-text on the NUC, verify Gespa `.sign`. Ships to device, on-device only. **On iOS v1 only ≤50 domains fit** (PF-13), so the curated top-50 matters more than the full list.
+- Sources: [ESBK unauthorised games](https://esbk.admin.ch/en/unauthorised-online-games), [Gespa access blocking](https://gespa.ch/en/fighting-illegal-gambling/access-blocking), [ESBK PDF](https://www.esbk.admin.ch/dam/en/sd-web/YLAPjnaIcePw/sperrliste-2026-11-24-dfi.pdf), [Gespa PDF](https://blocklist.gespa.ch/gespa_blocklist_20261124.pdf)
+
+### PF-29 Licence to ship the lists: partly-true
+- No terms published. URG Art. 5(1)(c): decisions, protocols and reports of authorities are not copyright-protected; Art. 5(2) covers official collections. The lists are Allgemeinverfügungen in the Federal Gazette → very likely free. Researcher's legal inference only; database / unfair-competition law not checked.
+- **Design impact:** attribute "Sperrlisten ESBK/Gespa, Art. 86 BGS", keep original list dates; owner sends a short confirmation email to ESBK/Gespa before store launch.
+- Sources: [URG Art. 5](https://fedlex.data.admin.ch/filestore/fedlex.data.admin.ch/eli/cc/1993/1798_1798_1798/20250701/de/html/fedlex-data-admin-ch-eli-cc-1993-1798_1798_1798-20250701-de-html-7.html), [ESBK](https://esbk.admin.ch/en/unauthorised-online-games), [Gespa](https://gespa.ch/en/fighting-illegal-gambling/access-blocking)
+
+### PF-30 Helpline: verified
+- "Spielen ohne Sucht" / SOS Spielsucht, intercantonal programme for 18 cantons + Liechtenstein: **0800 040 080**, 24 h, free, anonymous; info@sos-spielsucht.ch. French-speaking PILDJ (<https://www.sos-jeu.ch/>) lists the same number. Ticino resources and chat/email counselling not checked.
+- **Design impact:** one Swiss gambling help number for DE + FR (+ FL); link sos-spielsucht.ch (DE) and sos-jeu.ch (FR); open as `tel:` / URL from the device only, no backend event.
+- Sources: [sos-spielsucht.ch](https://www.sos-spielsucht.ch/de/), [contact](https://www.sos-spielsucht.ch/de/kontakt/), [sos-jeu.ch](https://www.sos-jeu.ch/)
+
+---
+
+## 8. Evidence: intercept design
+
+### PF-31 one sec PNAS 2023: verified
+- Grüning, Riedel & Lorenz-Spreen, *PNAS* 120(8) e2213114120, 16 Feb 2023. Field: 280 participants, 6 weeks; 36 % of attempts closed after the intercept; attempts −37 % vs week 1; actual opens **−57 %** after 6 weeks (combined effect, each user vs own week 1, **no control group**). Preregistered online experiment (N = 500): the **dismiss option had the strongest effect**; time-delay friction also helped; *"the deliberation message was not effective"*. App friction = 10 s delay. Co-author Riedel is one sec's developer.
+- **Design impact:** supports Nudge level = short delay + prominent one-tap "Don't open / close it". Cite with caveats: "self-reported 6-week field data, no control group, developer co-authored, social-media apps only". Intercept counts may reach the partner as aggregates only.
+- Source: [PNAS](https://www.pnas.org/doi/10.1073/pnas.2213114120)
+
+---
+
+## 9. Proposed edits to [[00 Product Brief]]
+
+> [!todo] Owner decision needed. None of these have been applied to the brief.
+
+1. **Proposed edit to [[00 Product Brief]] D4:** replace "expected to require a paid team (free personal teams probably cannot sign it — verify)" with "**requires a paid team** (verified 2026-12-03, PF-01); development-signed device builds work immediately once paid". Add: "Only the **Account Holder** can request distribution; submit **5 requests** (app + 4 extensions) on day 1. No Apple SLA; budget **1–6 weeks** to the first Screen Time TestFlight" (PF-02, PF-03).
+2. **Proposed edit to [[00 Product Brief]] D1:** list the 5 bundle IDs under the provisional prefix `ch.phish.ungoon` (app, ShieldConfiguration, ShieldAction, DeviceActivityMonitor, DeviceActivityReport) and cap extensions at 4 (PF-02).
+3. **Proposed edit to [[00 Product Brief]] F2:** drop "(UNVERIFIED)"; state "**50 tokens per type** (apps, categories, web domains; documented). Assume the cap is shared across stores until tested" (PF-07). Add "tokens are perishable: expiry (iOS 26.5+), rotation bug, voided on revocation → re-pick flow" (PF-09).
+4. **Proposed edit to [[00 Product Brief]] F3 and D5:** "the pause and cooldown live in the shield UI" → the shield can show only icon, title, subtitle, 2 buttons and ≤3 submenu items. **Typed reason (Commit) and partner/unlock requests must happen in the app**, reached via `.openParentalControlsApp` on iOS 26.5+ or a local notification on older iOS (PF-10, PF-12).
+5. **Proposed edit to [[00 Product Brief]] F4:** "verify that `WebDomain` can be built from strings" → "Strings work only in `webContent.blockedByFilter = .auto(≤50 domains, except: ≤50)`; `shield.webDomains` needs picker tokens (≤50)" (PF-13).
+6. **Proposed edit to [[00 Product Brief]] D9(b):** a device-level block of the full ESBK/Gespa list (~4,800 domains) is **not possible on iOS v1** (50-domain limit, no content filter or DNS proxy with `.individual`; PF-13/14/15). v1 = Apple adult filter + a curated **top-50** gambling list (licensed Swiss operators + biggest offshore) + gambling category / picked tokens. Full list → post-v1 spike on the iOS 26 URL filter with a PIR server (PF-16). Note that the official lists cover only unlicensed foreign sites (PF-28).
+7. **Proposed edit to [[00 Product Brief]] D9(a):** correct the scope to "casinos in person and online, plus **online** lotteries/sports betting (Swisslos, Loterie Romande); Liechtenstein casinos since 7 Jan 2025". Requests go to an **operator**, not the ESBK. A partner can only report concerns to an operator. Voluntary exclusions last indefinitely, can be lifted after ≥3 months only with a recognised specialist (PF-23 to PF-27).
+8. **Proposed edit to [[00 Product Brief]] D9(c):** name the number: SOS Spielsucht **0800 040 080** (24 h, free, anonymous; DE + FR + FL), links sos-spielsucht.ch / sos-jeu.ch (PF-30).
+9. **Proposed edit to [[00 Product Brief]] F8:** "Detect authorisation revocation on launch and in the monitor" → "on launch/foreground via `requestAuthorization(for: .individual)` + status read (the change publisher is unreliable, monitor-side detection unverified); the **server heartbeat is the primary tamper signal**" (PF-05, PF-06).
+10. **Proposed edit to [[00 Product Brief]] F5 and §3 risk 2:** add "DeviceActivity callbacks can be dropped or late (Apple-acknowledged FB13884981); reconcile on foreground; never alert the partner on one missed event; monitor extension ~6 MB memory limit (field reports)" (PF-17, PF-18).
+11. **Proposed edit to [[00 Product Brief]] §3 risk 4 (Android):** add "VpnService apps must register as an **Organization** (D-U-N-S); a local DNS filter is a review grey area → not in Android v1. Lowest-risk path = UsageStats + overlay" (PF-21, PF-22).
+12. **Proposed edit to [[00 Product Brief]] §3 (new risk):** "Licence of the ESBK/Gespa lists is inferred from URG Art. 5, not granted; attribute and confirm by email before shipping" (PF-29).
+13. **Proposed edit to [[00 Product Brief]] D6:** add "Never describe {{APP}} as tamper-proof or un-removable on either platform" (PF-04, PF-20). Also: certain system apps (Phone, Settings, Messages, Safari app, Find My…) cannot be shielded; do not promise it (PF-11).
+
+> [!note] Suggested follow-up for [[02 Competitor Analysis]]
+> Mark the `NEFilterDataProvider` line as VERIFIED, change "the shield cannot open your own app" to "until iOS 26.5", qualify "System apps cannot be shielded" as "some system apps", qualify the Spielsperre third-party, scope and register bullets as in §2, and replace the `esbk.admin.ch/de/spielsperre` source with Fedlex BGS/VGS links.
+
+---
+
+**See also:** [[00 Product Brief]] · [[02 Competitor Analysis]] · [[03 Tech Architecture]] (⚑ PF boxes, §13) · [[04 PRD]] · [[05 User Flows]] · [[06 Wireframes]]

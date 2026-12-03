@@ -1,0 +1,183 @@
+import SwiftUI
+import UIKit
+import UngoonCore
+
+/// P1 · Partner hub.
+struct P1PartnerHubView: View {
+  @State private var store: PartnerHubStore
+  @Environment(\.openURL) private var openURL
+
+  init(store: PartnerHubStore) {
+    _store = State(initialValue: store)
+  }
+
+  var body: some View {
+    List {
+      if store.showsNotificationsWarning {
+        Section {
+          StatusBanner(
+            kind: .error,
+            title: String(localized: "Notifications are off."),
+            message: String(localized: "Unlock requests and alerts won't reach you in time."),
+            actionTitle: String(localized: "Open Settings"), action: openSettings)
+        }
+      }
+      if let error = store.errorText {
+        Section { StatusBanner(kind: .error, title: error) }
+      }
+      Section {
+        myPartner
+      } header: {
+        Text("My partner")
+      }
+      Section {
+        if store.app.friends.isEmpty {
+          Text("Nobody yet.").foregroundStyle(.secondary)
+        }
+        ForEach(store.app.friends) { friend in
+          NavigationLink {
+            P5FriendOverviewView(store: FriendOverviewStore(app: store.app, friend: friend))
+          } label: {
+            FriendRow(friend: friend)
+          }
+        }
+        if store.variant != .noPartner {
+          Button(action: store.enterCode) { Text("I have a code") }
+        }
+        if store.variant == .mutual {
+          Text("You look out for each other.").font(.footnote).foregroundStyle(.secondary)
+        }
+      } header: {
+        Text("I'm partner for")
+      }
+      if store.app.hasPartner {
+        Section {
+          Button(role: .destructive, action: store.unpair) { Text("Unpair") }
+        }
+      }
+    }
+    .navigationTitle(Text("Partner"))
+    .overlay(alignment: .top) {
+      if store.isLoading { ProgressView().padding(.top, 4) }
+    }
+    .refreshable { await store.refresh() }
+    .task { await store.refresh() }
+    .sheet(item: $store.sheet) { sheet in
+      switch sheet {
+      case .signInThenInvite, .signInThenCode:
+        P2SignInView(store: SignInStore(app: store.app), onDone: store.signInFinished)
+      case .invite:
+        P3InviteView(store: InviteStore(app: store.app))
+      case .enterCode:
+        P4AcceptInviteView(store: AcceptInviteStore(app: store.app))
+      case .unpair:
+        P8UnpairView(store: UnpairStore(app: store.app))
+      }
+    }
+  }
+
+  @ViewBuilder private var myPartner: some View {
+    switch store.variant {
+    case .noPartner:
+      VStack(alignment: .leading, spacing: 12) {
+        Text("Someone in your corner.").font(.headline)
+        Text(
+          "A partner approves unlocks and hears if protection goes off. They never see apps or sites."
+        )
+        PrimaryButton(title: String(localized: "Invite a partner"), action: store.invite)
+        SecondaryButton(title: String(localized: "I have a code"), action: store.enterCode)
+      }
+      .padding(.vertical, 4)
+    case .invitePending:
+      if let invite = store.pendingInvite, let shareText = store.pendingInviteShareText {
+        VStack(alignment: .leading, spacing: 8) {
+          Text("Invite sent · \(invite.formattedCode)").font(.headline)
+          Text("Expires \(Fmt.dayTime(invite.expiresAt, store.app.calendar))").foregroundStyle(
+            .secondary)
+          HStack {
+            ShareLink(item: shareText) {
+              Text("Share again").frame(minHeight: 44)
+            }
+            .buttonStyle(.bordered)
+            Button {
+              Task { await store.cancelInvite() }
+            } label: {
+              Text("Cancel").frame(minHeight: 44)
+            }
+            .buttonStyle(.bordered)
+          }
+        }
+      }
+    case .paired, .mutual:
+      if let link = store.app.myPartner.partner {
+        VStack(alignment: .leading, spacing: 4) {
+          if link.isMutual {
+            Text("\(link.displayName) · mutual").font(.headline)
+          } else {
+            Text("\(link.displayName) · since \(Fmt.day(link.since, store.app.calendar))").font(
+              .headline)
+          }
+          Text("Sees: levels, streaks, states").foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
+      }
+    }
+  }
+
+  private func openSettings() {
+    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+  }
+}
+
+/// "Jo · 2 modules · ✓ ok" / "Kim · ! 1 alert".
+struct FriendRow: View {
+  let friend: FriendSummary
+
+  var body: some View {
+    HStack {
+      Text(verbatim: friend.displayName).font(.headline)
+      if friend.isMutual {
+        Image(systemName: "arrow.left.arrow.right").accessibilityLabel(Text("mutual"))
+      }
+      Spacer()
+      if friend.openAlerts > 0 {
+        Label {
+          Text("\(friend.openAlerts) alerts")
+        } icon: {
+          Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+        }
+      } else {
+        Text("\(friend.modulesOn) modules · ok").foregroundStyle(.secondary)
+      }
+    }
+    .frame(minHeight: 44)
+    .accessibilityElement(children: .combine)
+  }
+}
+
+// Previews use PreviewData, which is DEBUG-only (it must not ship in Release).
+#if DEBUG
+#Preview("P1-NoPartner") {
+  NavigationStack { P1PartnerHubView(store: PartnerHubStore(app: PreviewData.model(.soloSocial))) }
+}
+
+#Preview("P1-InvitePending") {
+  NavigationStack {
+    P1PartnerHubView(store: PartnerHubStore(app: PreviewData.model(.invitePending)))
+  }
+}
+
+#Preview("P1-Paired") {
+  NavigationStack { P1PartnerHubView(store: PartnerHubStore(app: PreviewData.model(.partnerFor))) }
+}
+
+#Preview("P1-Mutual") {
+  NavigationStack { P1PartnerHubView(store: PartnerHubStore(app: PreviewData.model(.mutual))) }
+}
+
+#Preview("P1-NotificationsOff") {
+  NavigationStack {
+    P1PartnerHubView(store: PartnerHubStore(app: PreviewData.model(.notificationsOff)))
+  }
+}
+#endif

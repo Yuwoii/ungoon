@@ -1,0 +1,3 @@
+# Redocly CLI config for `api/openapi.yaml`. CI pins @redocly/cli@2.72.0 (.github/workflows/ci.yml); bump both together.
+extends:
+  - recommended

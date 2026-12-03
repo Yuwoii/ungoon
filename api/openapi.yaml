@@ -1,0 +1,1191 @@
+# Ungoon client <-> backend contract (Phase 0: local Supabase CLI stack only).
+# Sources: docs/specs/00 Product Brief.md D6–D8, F6–F10; PRD 04 (story IDs in each operation); ADR-0002.
+# Implementation: backend/supabase/functions/* (Edge Functions) + backend/supabase/migrations/* (tables, RPCs, RLS).
+# Lint: npx -y @redocly/cli@2.72.0 lint api/openapi.yaml
+openapi: 3.1.0
+info:
+  title: Ungoon API
+  version: 0.1.0-draft
+  summary: Contract between the Ungoon iOS app (later Android) and the Supabase backend.
+  description: |
+    **Status: Phase 0 draft, implemented and tested against the local Supabase stack.**
+
+    Privacy rule (brief D7, PRD PR-1/PR-2): requests, responses and push payloads carry only accounts, pairings,
+    unlock requests, heartbeats, levels, states, counts and timestamps. Never an app, site, domain or Screen Time
+    token identity, never browsing data or screenshots, never free text except the display name. Every request body
+    below sets `additionalProperties: false`, and the Edge Functions reject unknown fields with
+    `400 invalid_input`.
+
+    `module_kind` (social/gaming/gambling/porn/custom) is the user's own vice category, never an app or site; it is
+    readable only by the user and their active partner (backend/README.md "Privacy decisions"). The partner reads
+    module state, streaks, tamper events and unlock counts only through the `partner_*` / `unlock_request_counts`
+    RPCs, which return rows from the **current** pairing onward and drop module kinds and levels when the user
+    chose `partner_view: overall` (PA-4, brief Q3).
+
+    Writes to pairings, requests, heartbeats, tamper events and SOS pings go through SECURITY DEFINER database
+    functions, called by the Edge Functions below. Those functions queue every push in a durable outbox in the
+    same transaction; the Edge Function sends it at once and the watchdog retries, so a push cannot be suppressed
+    by calling the database function directly. Profiles, device tokens, module states and streak counts are
+    written directly via PostgREST under row-level security. Numbers marked *Proposed* come from the PRD and await
+    owner confirmation.
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: http://127.0.0.1:54321 # privacy-ok: server address, not user data
+    description: Local Supabase CLI stack (Phase 0 only)
+security:
+  - userJwt: []
+    apiKey: []
+tags:
+  - name: pairing
+    description: Partner invites, acceptance and unpairing (F6, PA-1..PA-6).
+  - name: unlock
+    description: Unlock requests and partner answers (F7, UR-1..UR-6).
+  - name: tamper
+    description: Heartbeats, tamper reports and the silence watchdog (F8, TA-1..TA-7).
+  - name: sos
+    description: One-tap partner ping (F9, SO-4).
+  - name: data
+    description: PostgREST tables and read RPCs the app uses directly (RLS-protected).
+
+paths:
+  # ------------------------------------------------------------------ Edge Functions
+  /functions/v1/pairing:
+    post:
+      tags: [pairing]
+      operationId: pairing
+      summary: Create an invite, accept one, or end a pairing (PA-1, PA-2, PA-3, PA-5, PA-6)
+      description: |
+        - `create_invite`: 8-character code (no ambiguous characters), valid 24 h (*Proposed*), single use. Older
+          unused invites of the caller are revoked. Refused while the caller already has a partner (PA-6).
+        - `accept`: case- and dash-insensitive. Expired, used and unknown codes all return `invalid_code`.
+          10 failed attempts in 1 h → `rate_limited` for 1 h (*Proposed*); attempts are serialised per account, and a
+          global brake returns `rate_limited` to everyone after 300 failures in 1 h across all accounts (*Proposed*).
+          Only verified accounts (confirmed email or Sign in with Apple, not anonymous) may try codes
+          (`403 unverified_account`). A partner may support at most 5 users
+          (*Proposed*). Accepting the reverse direction makes both pairings mutual (PA-3). Pushes the inviter.
+        - `end`: either side ends an active pairing (or the inviter withdraws a pending invite). Pending unlock
+          requests are cancelled and the ex-partner loses all access at once. Pushes the other side.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/PairingCreateInvite'
+                - $ref: '#/components/schemas/PairingAccept'
+                - $ref: '#/components/schemas/PairingEnd'
+              discriminator:
+                propertyName: action
+                mapping:
+                  create_invite: '#/components/schemas/PairingCreateInvite'
+                  accept: '#/components/schemas/PairingAccept'
+                  end: '#/components/schemas/PairingEnd'
+      responses:
+        '200':
+          description: Accepted (`accept`) or ended (`end`).
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/PairingAccepted'
+                  - $ref: '#/components/schemas/PairingEnded'
+        '201':
+          description: Invite created. The plain code is returned once and never stored (only its SHA-256).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invite'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: '`unverified_account` (accept).'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: '`invalid_code` (accept) or `not_found` (end).'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: '`already_has_partner`, `self_pairing`, `inviter_has_partner`, `partner_limit` or `profile_required`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /functions/v1/unlock-request:
+    post:
+      tags: [unlock]
+      operationId: createUnlockRequest
+      summary: Ask the partner to unlock a module for a few minutes (UR-1, UR-4) or to approve a Lockdown weakening (LV-11)
+      description: |
+        Payload is only module kind/slot, level, minutes and an optional preset reason code — no target, app,
+        site or free text (PR-1, PR-2). Limits enforced by the backend (*Proposed*): one pending request per module
+        (a new one cancels it), at least 10 min between requests, at most 6 per rolling 24 h. Requests expire
+        unanswered after 30 min (the watchdog marks them `expired` and tells the user "No answer"). Unlock and
+        weakening requests share these limits. Errors: `invalid_change`, `invalid_level` (weakening shape).
+        Pushes the partner with actions Approve / Deny / Approve for… (UR-2) or Approve / Deny (weakening).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UnlockRequestCreate' }
+      responses:
+        '201':
+          description: Created; the partner was pushed.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [request, push]
+                properties:
+                  request: { $ref: '#/components/schemas/UnlockRequest' }
+                  push: { $ref: '#/components/schemas/PushSummary' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409':
+          description: '`no_partner` or `profile_required`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /functions/v1/unlock-respond:
+    post:
+      tags: [unlock]
+      operationId: respondUnlockRequest
+      summary: Partner approves (unlocks optionally for other minutes; weakenings without minutes) or denies (UR-2, LV-11)
+      description: |
+        Only the active partner the request is addressed to may answer, once, while pending and unexpired. Only
+        `status`, `granted_minutes` and `responded_at` change. Pushes the requester. The app must verify an
+        approval from the backend, not from push content alone (UR-3).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UnlockRespond' }
+      responses:
+        '200':
+          description: Answered; the requester was pushed.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [request, push]
+                properties:
+                  request: { $ref: '#/components/schemas/UnlockRequest' }
+                  push: { $ref: '#/components/schemas/PushSummary' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: '`not_found` — unknown, or not addressed to the caller as active partner (same answer).'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: '`not_pending` — already answered, cancelled or expired.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '410':
+          description: '`expired` — past `expires_at` (30 min, *Proposed*).'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /functions/v1/heartbeat:
+    post:
+      tags: [tamper]
+      operationId: sendHeartbeat
+      summary: Device check-in (TA-2); ends silence / revocation episodes (TA-3, TA-7)
+      description: |
+        Sent on launch, on foreground (≤ once per 15 min) and from background refresh while paired. The backend keeps
+        **one row per device**, overwritten — no timeline. The watchdog uses the server receive time only (SC-6).
+        Side effects (partner pushes, queued in the outbox): `back_online` when a silence episode whose alert was
+        already sent ends (an alert still queued is withdrawn instead), `protection_restored` when authorisation
+        returns after a revocation the partner was or will be told about, `auth_revoked` on the first non-approved
+        state after an approved one (backstop for TA-1).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Heartbeat' }
+      responses:
+        '200':
+          description: Recorded.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, notifications]
+                properties:
+                  ok: { type: boolean, const: true }
+                  notifications:
+                    type: array
+                    description: Partner notifications this check-in triggered.
+                    items:
+                      type: string
+                      enum: [back_online, protection_restored, auth_revoked]
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409':
+          description: '`profile_required`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /functions/v1/tamper-report:
+    post:
+      tags: [tamper]
+      operationId: reportTamperEvent
+      summary: Report a device-detected tamper event (TA-1, TA-4, TA-5, LV-11)
+      description: |
+        `auth_revoked` and every weakening kind (`module_weakened` for any `weaken_change`, `weakening_started`,
+        `weakening_cancelled`) push the partner(s) who were active when the event happened (TA-6: display name,
+        event type, module kind, change kind, level change and time only). `selfcheck_mismatch` is stored as a
+        count and never pushed (TA-5). Events queued offline keep their original `detected_at` (up to 30 days old);
+        an event from before the current pairing is stored but not pushed to the new partner. A second
+        `auth_revoked` while one is open returns the open event and sends nothing. A failed push is retried by
+        the watchdog. `heartbeat_missing` and `threshold_raised` are server-only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TamperReport' }
+      responses:
+        '201':
+          description: Stored.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, event_id, partner_notified, pushed]
+                properties:
+                  ok: { type: boolean, const: true }
+                  event_id: { type: string, format: uuid }
+                  partner_notified: { type: boolean, description: 'Whether this event kind alerts the partner.' }
+                  pushed: { type: integer, minimum: 0, description: 'Devices the alert was delivered to.' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409':
+          description: '`profile_required`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /functions/v1/sos:
+    post:
+      tags: [sos]
+      operationId: sendSos
+      summary: One-tap "I'm having a hard moment" ping to the partner (SO-4)
+      description: |
+        Payload is only the sender (from the JWT), the time and, if the user opts in, the module kind (default
+        none). At most 1 per 10 min (*Proposed*). Requires an active partner.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SosCreate' }
+      responses:
+        '201':
+          description: Stored; the partner was pushed.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, sos_id, push]
+                properties:
+                  ok: { type: boolean, const: true }
+                  sos_id: { type: string, format: uuid }
+                  push: { $ref: '#/components/schemas/PushSummary' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409':
+          description: '`no_partner`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /functions/v1/tamper-watchdog:
+    post:
+      tags: [tamper]
+      operationId: runTamperWatchdog
+      summary: Silence watchdog + request expiry + retention + outbox retries (TA-3, UR-4) — pg_cron only, not for the app
+      description: |
+        Called every 15 min by pg_cron/pg_net (migration `20261203000400`). No user JWT: the caller presents the
+        vault-held cron secret, which the database verifies. Opens one `heartbeat_missing` episode per paired user
+        silent longer than their effective threshold (default 36 h, allowed 24/36/48/72 h, *Proposed*; after a
+        raise the lower value applies for one new-threshold window), expires stale requests, deletes data past
+        retention (tamper events, requests, SOS pings: 90 days; invite attempts: 1 h, *Proposed*), then sends every
+        queued push not yet delivered (leased, so overlapping runs never send twice). Idempotent.
+      security:
+        - cronSecret: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        '200':
+          description: Run summary (counts only).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [expired_unlocks, new_silence_events, pruned, notified, retry_later]
+                properties:
+                  expired_unlocks: { type: integer, minimum: 0 }
+                  new_silence_events: { type: integer, minimum: 0 }
+                  pruned: { type: integer, minimum: 0, description: 'Rows deleted by retention.' }
+                  notified: { type: integer, minimum: 0 }
+                  retry_later: { type: integer, minimum: 0 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500':
+          description: Scan or bookkeeping failed; the next run retries.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  # ------------------------------------------------------------------ PostgREST (RLS-protected)
+  /rest/v1/profiles:
+    get:
+      tags: [data]
+      operationId: listProfiles
+      summary: Own profile and the active counterparts' profiles (ON-5, PA-2)
+      parameters:
+        - $ref: '#/components/parameters/Select'
+        - $ref: '#/components/parameters/IdFilter'
+      responses:
+        '200':
+          description: Visible profiles.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Profile' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [data]
+      operationId: createProfile
+      summary: Create the caller's profile on first sign-in (ON-5)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProfileCreate' }
+      responses:
+        '201': { description: Created. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    patch:
+      tags: [data]
+      operationId: updateProfile
+      summary: Change display name, heartbeat threshold, discreet notifications or partner view (PR-2, TA-3, PR-5, PA-4)
+      description: |
+        Raising `heartbeat_threshold_hours` is a weakening: the backend records a `threshold_raised` event, alerts
+        the partner and keeps the previous (lower) value in force for one new-threshold window (TA-3).
+      parameters:
+        - $ref: '#/components/parameters/IdFilter'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProfileUpdate' }
+      responses:
+        '204': { description: Updated. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/device_tokens:
+    get:
+      tags: [data]
+      operationId: listDeviceTokens
+      summary: The caller's own APNs tokens (never visible to the partner)
+      responses:
+        '200':
+          description: Own tokens.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/DeviceToken' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [data]
+      operationId: upsertDeviceToken
+      summary: Register or refresh this install's APNs token (ON-7)
+      description: 'Use `Prefer: resolution=merge-duplicates` with `on_conflict=user_id,device_id`.'
+      parameters:
+        - name: on_conflict
+          in: query
+          required: false
+          schema: { type: string, const: 'user_id,device_id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DeviceTokenUpsert' }
+      responses:
+        '201': { description: Stored. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    delete:
+      tags: [data]
+      operationId: deleteDeviceToken
+      summary: Remove this install's token (sign-out)
+      parameters:
+        - name: device_id
+          in: query
+          required: true
+          description: PostgREST filter, e.g. `eq.<uuid>`.
+          schema: { type: string }
+      responses:
+        '204': { description: Deleted. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/partnerships:
+    get:
+      tags: [data]
+      operationId: listPartnerships
+      summary: My pairings (as requester, any status) and active pairings where I am the partner (PA-3, PA-4)
+      responses:
+        '200':
+          description: Visible pairings.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Partnership' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/unlock_requests:
+    get:
+      tags: [data]
+      operationId: listUnlockRequests
+      summary: Own requests, plus pending requests addressed to me as active partner (UR-2, UR-3)
+      parameters:
+        - $ref: '#/components/parameters/Select'
+        - name: status
+          in: query
+          required: false
+          description: PostgREST filter, e.g. `eq.pending`.
+          schema: { type: string }
+      responses:
+        '200':
+          description: Visible requests.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/UnlockRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/module_states:
+    get:
+      tags: [data]
+      operationId: listModuleStates
+      summary: Own module states (PA-4). Partners use rpc/partner_modules instead.
+      responses:
+        '200':
+          description: Own module states.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ModuleState' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [data]
+      operationId: upsertModuleStates
+      summary: Publish per-module enabled / level / lock end (PA-4, ST-4)
+      description: 'Use `Prefer: resolution=merge-duplicates` with `on_conflict=user_id,module_kind,module_slot`.'
+      parameters:
+        - name: on_conflict
+          in: query
+          required: false
+          schema: { type: string, const: 'user_id,module_kind,module_slot' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              maxItems: 15
+              items: { $ref: '#/components/schemas/ModuleStateUpsert' }
+      responses:
+        '201': { description: Stored. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/streak_counts:
+    get:
+      tags: [data]
+      operationId: listStreakCounts
+      summary: Own streaks (ST-3). Partners use rpc/partner_modules instead (ST-4).
+      responses:
+        '200':
+          description: Own streak counts.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/StreakCount' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [data]
+      operationId: upsertStreakCounts
+      summary: Publish closed-day streak counts per module kind (ST-3)
+      description: 'Use `Prefer: resolution=merge-duplicates` with `on_conflict=user_id,module_kind,module_slot`.'
+      parameters:
+        - name: on_conflict
+          in: query
+          required: false
+          schema: { type: string, const: 'user_id,module_kind,module_slot' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              maxItems: 15
+              items: { $ref: '#/components/schemas/StreakCountUpsert' }
+      responses:
+        '201': { description: Stored. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/tamper_events:
+    get:
+      tags: [data]
+      operationId: listTamperEvents
+      summary: Own tamper events. Partners use rpc/partner_tamper_events instead (TA-6).
+      responses:
+        '200':
+          description: Own tamper events.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/TamperEvent' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/rpc/partner_overview:
+    post:
+      tags: [data]
+      operationId: partnerOverview
+      summary: Everyone I am the active partner for, with last check-in (PA-4, ST-4 "stale")
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        '200':
+          description: One row per supported user.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PartnerOverviewRow' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/rpc/partner_modules:
+    post:
+      tags: [data]
+      operationId: partnerModules
+      summary: Module states + streaks of a user I am the active partner for (PA-4, ST-4)
+      description: |
+        `partner_view: per_module` → one row per module. `overall` → exactly one aggregate row with
+        `module_kind`, `module_slot`, `level`, `lock_until` null, `enabled` = any module on, `modules_on` = count and
+        the best streak values (P5-OverallOnly). `404 not_found` for anyone but the active partner.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [p_user]
+              properties:
+                p_user: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Rows.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PartnerModuleRow' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/rpc/partner_tamper_events:
+    post:
+      tags: [data]
+      operationId: partnerTamperEvents
+      summary: Recent tamper events of a user I am the active partner for (TA-6, PA-4)
+      description: |
+        Only events detected since the current pairing was accepted (a new partner never sees an earlier pairing's
+        history), never self-check diagnostics, newest first. With `partner_view: overall` the module kind, slot,
+        change kind and levels are null.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [p_user]
+              properties:
+                p_user: { type: string, format: uuid }
+                p_limit: { type: integer, minimum: 1, maximum: 200, default: 50 }
+      responses:
+        '200':
+          description: Events.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PartnerTamperEvent' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/rpc/unlock_request_counts:
+    post:
+      tags: [data]
+      operationId: unlockRequestCounts
+      summary: Unlock requests / approvals / denials per module kind for 7 and 30 days (UR-6)
+      description: |
+        The user sees all their history. The active partner sees only requests of the current pairing, aggregated
+        into one row per window (`module_kind` null) when the user chose `partner_view: overall`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [p_user]
+              properties:
+                p_user: { type: string, format: uuid, description: 'The caller or a user they are the active partner for.' }
+      responses:
+        '200':
+          description: Counts only.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/UnlockCountRow' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+components:
+  securitySchemes:
+    userJwt:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Supabase Auth access token of the signed-in user (Sign in with Apple / email magic link).
+    apiKey:
+      type: apiKey
+      in: header
+      name: apikey
+      description: Project publishable (anon) key. Grants nothing by itself — anon has no table or function access.
+    cronSecret:
+      type: apiKey
+      in: header
+      name: x-ungoon-cron-secret
+      description: 64-hex secret generated inside the database (Vault); used only by pg_cron.
+
+  parameters:
+    Select:
+      name: select
+      in: query
+      required: false
+      description: PostgREST column list.
+      schema: { type: string }
+    IdFilter:
+      name: id
+      in: query
+      required: false
+      description: PostgREST filter, e.g. `eq.<uuid>`.
+      schema: { type: string }
+
+  responses:
+    BadRequest:
+      description: Validation failed (`invalid_input` names the offending `field`; unknown fields are rejected).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: Missing / invalid JWT (`auth_required`) or cron secret (`unauthorized`).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    RateLimited:
+      description: '`too_soon`, `daily_limit` or `rate_limited`.'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: string
+          description: Stable machine code; never contains row data.
+          examples: [too_soon]
+        field:
+          type: string
+          description: The rejected request field (only for `invalid_input`).
+
+    ModuleKind:
+      type: string
+      enum: [social, gaming, gambling, porn, custom]
+      description: The user's vice category (MO-1). Never an app or site. Custom labels stay on the device (MO-4).
+    ModuleSlot:
+      type: integer
+      minimum: 0
+      maximum: 3
+      default: 0
+      description: '0 for social/gaming/gambling/porn; 1..3 for Custom modules (MO-1, *Proposed*: up to 3), which distinguishes them without their labels (MO-4). Required for `custom`.'
+    Level:
+      type: string
+      enum: [nudge, commit, lockdown]
+    UnlockMinutes:
+      type: integer
+      enum: [5, 15, 30, 60]
+      description: UR-1 durations (*Proposed*).
+    AuthStatus:
+      type: string
+      enum: [approved, denied, not_determined]
+    WeakenChange:
+      type: string
+      enum: [lower_level, disable_module, delete_module, remove_targets, raise_allowance, raise_open_cap, narrow_schedule, shorten_pause, shorten_cooldown, web_filter_off, remove_custom_domain, unpair_with_lockdown]
+      description: The KIND of a weakening (LV-10, mirrors UngoonCore `WeakeningReason`), never its target. # privacy-ok: kinds only
+    Timestamp:
+      type: string
+      format: date-time
+    PartnerView:
+      type: string
+      enum: [per_module, overall]
+      description: 'PA-4 / brief Q3: `overall` = the partner sees no module kinds or levels, only aggregates; pushes about me are neutral.'
+    SosCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        module_kind:
+          description: Opt-in (default none) — SO-4.
+          oneOf:
+            - $ref: '#/components/schemas/ModuleKind'
+            - type: 'null'
+
+    PairingCreateInvite:
+      type: object
+      additionalProperties: false
+      required: [action]
+      properties:
+        action: { type: string, const: create_invite }
+    PairingAccept:
+      type: object
+      additionalProperties: false
+      required: [action, code]
+      properties:
+        action: { type: string, const: accept }
+        code:
+          type: string
+          pattern: '^[A-Za-z0-9 -]{8,12}$'
+          description: The 8-character invite code; spaces and dashes are ignored.
+    PairingEnd:
+      type: object
+      additionalProperties: false
+      required: [action, partnership_id]
+      properties:
+        action: { type: string, const: end }
+        partnership_id: { type: string, format: uuid }
+    Invite:
+      type: object
+      additionalProperties: false
+      required: [invite_code, expires_at]
+      properties:
+        invite_code: { type: string, pattern: '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$' }
+        expires_at: { $ref: '#/components/schemas/Timestamp' }
+    PairingAccepted:
+      type: object
+      additionalProperties: false
+      required: [partnership_id, mutual]
+      properties:
+        partnership_id: { type: string, format: uuid }
+        mutual: { type: boolean }
+    PairingEnded:
+      type: object
+      additionalProperties: false
+      required: [ok, was_active]
+      properties:
+        ok: { type: boolean, const: true }
+        was_active: { type: boolean }
+
+    UnlockRequestCreate:
+      type: object
+      additionalProperties: false
+      required: [module_kind, level]
+      examples: # the iOS client decodes and re-encodes these in PayloadContractTests (keep them exact)
+        - {"module_kind": "custom", "module_slot": 2, "level": "lockdown", "requested_minutes": 15, "reason_code": "talking"}
+        - {"module_kind": "porn", "module_slot": 0, "level": "lockdown", "requested_minutes": 60}
+        - {"request_kind": "weakening", "module_kind": "gambling", "module_slot": 0, "level": "lockdown", "weaken_change": "lower_level", "level_to": "commit"}
+        - {"request_kind": "weakening", "module_kind": "porn", "module_slot": 0, "level": "lockdown", "weaken_change": "remove_targets", "reason_code": "other"}
+      description: |
+        `request_kind` `unlock` (default, UR-1) requires `requested_minutes` and takes no `weaken_change`/`level_to`.
+        `weakening` (LV-11 "Ask partner") requires `weaken_change` (the KIND of change, never its target) and takes
+        `level_to` only for `lower_level` (strictly weaker than `level`); `unpair_with_lockdown` is not asked here.
+        iOS wire types: UngoonCore `UnlockRequestPayload` / `WeakeningRequestPayload`.
+      properties:
+        request_kind: { type: string, enum: [unlock, weakening], default: unlock }
+        module_kind: { $ref: '#/components/schemas/ModuleKind' }
+        module_slot: { $ref: '#/components/schemas/ModuleSlot' }
+        level: { $ref: '#/components/schemas/Level' }
+        requested_minutes: { $ref: '#/components/schemas/UnlockMinutes' }
+        weaken_change: { $ref: '#/components/schemas/WeakenChange' }
+        level_to: { $ref: '#/components/schemas/Level' }
+        reason_code:
+          type: [string, 'null']
+          enum: [work, talking, other, null]
+          description: UR-1 preset reason code. Typed reasons stay on the device (LV-5, PR-2).
+    UnlockRespond:
+      type: object
+      additionalProperties: false
+      required: [request_id, decision]
+      properties:
+        request_id: { type: string, format: uuid }
+        decision: { type: string, enum: [approve, deny] }
+        granted_minutes:
+          description: Only with `approve` ("Approve for…"); defaults to the requested minutes.
+          oneOf:
+            - $ref: '#/components/schemas/UnlockMinutes'
+            - type: 'null'
+    UnlockRequest:
+      type: object
+      additionalProperties: false
+      required: [id, requester_id, partner_id, request_kind, module_kind, module_slot, level, status, created_at, expires_at]
+      properties:
+        id: { type: string, format: uuid }
+        requester_id: { type: string, format: uuid }
+        partner_id: { type: string, format: uuid }
+        partnership_id: { type: string, format: uuid }
+        request_kind: { type: string, enum: [unlock, weakening] }
+        module_kind: { $ref: '#/components/schemas/ModuleKind' }
+        module_slot: { $ref: '#/components/schemas/ModuleSlot' }
+        level: { $ref: '#/components/schemas/Level' }
+        requested_minutes:
+          description: Unlock only.
+          oneOf:
+            - $ref: '#/components/schemas/UnlockMinutes'
+            - type: 'null'
+        weaken_change:
+          description: Weakening only.
+          oneOf:
+            - $ref: '#/components/schemas/WeakenChange'
+            - type: 'null'
+        level_to:
+          description: Weakening + `lower_level` only.
+          oneOf:
+            - $ref: '#/components/schemas/Level'
+            - type: 'null'
+        reason_code: { type: [string, 'null'], enum: [work, talking, other, null] }
+        status: { type: string, enum: [pending, approved, denied, expired, cancelled] }
+        granted_minutes:
+          oneOf:
+            - $ref: '#/components/schemas/UnlockMinutes'
+            - type: 'null'
+        created_at: { $ref: '#/components/schemas/Timestamp' }
+        expires_at: { $ref: '#/components/schemas/Timestamp' }
+        responded_at: { type: [string, 'null'], format: date-time }
+    PushSummary:
+      type: object
+      additionalProperties: false
+      required: [targets, sent]
+      properties:
+        targets: { type: integer, minimum: 0, description: 'Recipient devices.' }
+        sent: { type: integer, minimum: 0, description: 'Accepted by APNs (0 in Phase 0 — no APNs key).' }
+
+    Heartbeat:
+      type: object
+      additionalProperties: false
+      required: [device_id, sent_at, auth_status, shields_expected_count, shields_applied_count, app_version]
+      examples: # the iOS client decodes and re-encodes these in PayloadContractTests (keep them exact)
+        - {"device_id": "0b7c1e1a-3f7d-4c2e-9a51-6f2d8e4b1c90", "sent_at": "2026-12-03T09:00:00Z", "auth_status": "not_determined", "shields_expected_count": 3, "shields_applied_count": 2, "enabled_nudge_count": 1, "enabled_commit_count": 1, "enabled_lockdown_count": 1, "app_version": "1.0.3 (42)"}
+      properties:
+        device_id: { type: string, format: uuid, description: 'Opaque per-install UUID generated by the app.' }
+        sent_at: { $ref: '#/components/schemas/Timestamp' }
+        auth_status: { $ref: '#/components/schemas/AuthStatus' }
+        shields_expected_count: { type: integer, minimum: 0, maximum: 1000, description: 'TA-5 self-check, count only.' }
+        shields_applied_count: { type: integer, minimum: 0, maximum: 1000 }
+        enabled_nudge_count: { type: integer, minimum: 0, maximum: 50, default: 0 }
+        enabled_commit_count: { type: integer, minimum: 0, maximum: 50, default: 0 }
+        enabled_lockdown_count: { type: integer, minimum: 0, maximum: 50, default: 0 }
+        app_version: { type: string, pattern: '^[0-9]{1,4}(\.[0-9]{1,4}){0,3}( \([0-9]{1,8}\))?$' }
+
+    TamperReport:
+      type: object
+      additionalProperties: false
+      required: [kind, detected_at]
+      examples: # the iOS client decodes and re-encodes these in PayloadContractTests (keep them exact)
+        - {"kind": "auth_revoked", "detected_at": "2026-12-03T09:00:00Z"}
+        - {"kind": "module_weakened", "detected_at": "2026-12-03T09:00:00Z", "module_kind": "gambling", "module_slot": 0, "weaken_change": "lower_level", "level_from": "lockdown", "level_to": "commit"}
+        - {"kind": "weakening_started", "detected_at": "2026-12-03T09:00:00Z", "module_kind": "custom", "module_slot": 1, "weaken_change": "remove_targets", "effective_at": "2026-12-04T09:00:00Z"}
+        - {"kind": "weakening_cancelled", "detected_at": "2026-12-03T10:00:00Z", "weaken_change": "unpair_with_lockdown"}
+        - {"kind": "selfcheck_mismatch", "detected_at": "2026-12-03T09:00:00Z", "mismatch_count": 2}
+      description: |
+        Weakening kinds (`module_weakened`, `weakening_started`, `weakening_cancelled`) require `weaken_change`, the
+        module (`module_kind`, `module_slot`) except for `unpair_with_lockdown` (then no module), `level_from` and a
+        weaker `level_to` only for `lower_level`, and `effective_at` only for `weakening_started`.
+        `selfcheck_mismatch` requires `mismatch_count`; `auth_revoked` takes nothing else.
+        iOS wire type: UngoonCore `TamperEventPayload`.
+      properties:
+        kind: { type: string, enum: [auth_revoked, module_weakened, weakening_started, weakening_cancelled, selfcheck_mismatch] }
+        detected_at: { $ref: '#/components/schemas/Timestamp' }
+        module_kind: { $ref: '#/components/schemas/ModuleKind' }
+        module_slot: { $ref: '#/components/schemas/ModuleSlot' }
+        weaken_change: { $ref: '#/components/schemas/WeakenChange' }
+        level_from: { $ref: '#/components/schemas/Level' }
+        level_to: { $ref: '#/components/schemas/Level' }
+        effective_at: { $ref: '#/components/schemas/Timestamp' }
+        mismatch_count: { type: integer, minimum: 1, maximum: 1000 }
+    TamperEvent:
+      type: object
+      additionalProperties: false
+      required: [id, user_id, kind, detected_at, received_at]
+      properties:
+        id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        kind: { $ref: '#/components/schemas/TamperKind' }
+        module_kind:
+          oneOf:
+            - $ref: '#/components/schemas/ModuleKind'
+            - type: 'null'
+        module_slot: { type: [integer, 'null'] }
+        weaken_change:
+          oneOf:
+            - $ref: '#/components/schemas/WeakenChange'
+            - type: 'null'
+        effective_at: { type: [string, 'null'], format: date-time }
+        hours_from: { type: [integer, 'null'], enum: [24, 36, 48, 72, null] }
+        hours_to: { type: [integer, 'null'], enum: [24, 36, 48, 72, null] }
+        level_from:
+          oneOf:
+            - $ref: '#/components/schemas/Level'
+            - type: 'null'
+        level_to:
+          oneOf:
+            - $ref: '#/components/schemas/Level'
+            - type: 'null'
+        mismatch_count: { type: [integer, 'null'] }
+        detected_at: { $ref: '#/components/schemas/Timestamp' }
+        received_at: { $ref: '#/components/schemas/Timestamp' }
+        resolved_at: { type: [string, 'null'], format: date-time }
+    TamperKind:
+      type: string
+      enum: [auth_revoked, heartbeat_missing, module_weakened, weakening_started, weakening_cancelled, threshold_raised, selfcheck_mismatch]
+    PartnerTamperEvent:
+      type: object
+      additionalProperties: false
+      required: [id, kind, detected_at, received_at]
+      description: 'A tamper event as the partner sees it (no user_id; module fields null under the overall partner view; never `selfcheck_mismatch`).'
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: '#/components/schemas/TamperKind' }
+        module_kind: { oneOf: [{ $ref: '#/components/schemas/ModuleKind' }, { type: 'null' }] }
+        module_slot: { type: [integer, 'null'] }
+        weaken_change: { oneOf: [{ $ref: '#/components/schemas/WeakenChange' }, { type: 'null' }] }
+        level_from: { oneOf: [{ $ref: '#/components/schemas/Level' }, { type: 'null' }] }
+        level_to: { oneOf: [{ $ref: '#/components/schemas/Level' }, { type: 'null' }] }
+        effective_at: { type: [string, 'null'], format: date-time }
+        hours_from: { type: [integer, 'null'] }
+        hours_to: { type: [integer, 'null'] }
+        detected_at: { $ref: '#/components/schemas/Timestamp' }
+        received_at: { $ref: '#/components/schemas/Timestamp' }
+        resolved_at: { type: [string, 'null'], format: date-time }
+
+    Profile:
+      type: object
+      additionalProperties: false
+      required: [id, display_name, heartbeat_threshold_hours, discreet_notifications]
+      properties:
+        id: { type: string, format: uuid }
+        display_name: { type: string, minLength: 1, maxLength: 30, description: 'The only user-typed text the backend stores (PR-2).' }
+        heartbeat_threshold_hours: { type: integer, enum: [24, 36, 48, 72], default: 36, description: 'TA-3 (*Proposed*).' }
+        discreet_notifications: { type: boolean, description: 'PR-5 — pushes about me say "a module" instead of the kind.' }
+        partner_view: { $ref: '#/components/schemas/PartnerView' }
+        threshold_prev_hours: { type: [integer, 'null'], description: 'Server-managed (TA-3 raise guard); read-only.' }
+        threshold_raised_at: { type: [string, 'null'], format: date-time, description: 'Server-managed; read-only.' }
+        created_at: { $ref: '#/components/schemas/Timestamp' }
+        updated_at: { $ref: '#/components/schemas/Timestamp' }
+    ProfileCreate:
+      type: object
+      additionalProperties: false
+      required: [id, display_name]
+      properties:
+        id: { type: string, format: uuid, description: 'Must equal auth.uid().' }
+        display_name: { type: string, minLength: 1, maxLength: 30 }
+        heartbeat_threshold_hours: { type: integer, enum: [24, 36, 48, 72] }
+        discreet_notifications: { type: boolean }
+        partner_view: { $ref: '#/components/schemas/PartnerView' }
+    ProfileUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        display_name: { type: string, minLength: 1, maxLength: 30 }
+        heartbeat_threshold_hours: { type: integer, enum: [24, 36, 48, 72] }
+        discreet_notifications: { type: boolean }
+        partner_view: { $ref: '#/components/schemas/PartnerView' }
+
+    DeviceToken:
+      type: object
+      additionalProperties: false
+      required: [user_id, device_id, apns_token, apns_env, updated_at]
+      properties:
+        user_id: { type: string, format: uuid }
+        device_id: { type: string, format: uuid }
+        apns_token: { type: string, pattern: '^[0-9a-f]{64,200}$' }
+        apns_env: { type: string, enum: [sandbox, production] }
+        updated_at: { $ref: '#/components/schemas/Timestamp' }
+    DeviceTokenUpsert:
+      type: object
+      additionalProperties: false
+      required: [device_id, apns_token]
+      properties:
+        device_id: { type: string, format: uuid }
+        apns_token: { type: string, pattern: '^[0-9a-f]{64,200}$' }
+        apns_env: { type: string, enum: [sandbox, production], default: sandbox }
+
+    Partnership:
+      type: object
+      additionalProperties: false
+      required: [id, requester_id, status, mutual, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        requester_id: { type: string, format: uuid, description: 'The protected user who invited.' }
+        partner_id: { type: [string, 'null'], format: uuid, description: 'The accountability partner; null while pending.' }
+        status: { type: string, enum: [pending, active, ended] }
+        invite_code_sha256: { type: [string, 'null'], description: 'Hash only; useless to clients.' }
+        invite_expires_at: { type: [string, 'null'], format: date-time }
+        mutual: { type: boolean }
+        created_at: { $ref: '#/components/schemas/Timestamp' }
+        accepted_at: { type: [string, 'null'], format: date-time }
+        ended_at: { type: [string, 'null'], format: date-time }
+        ended_by: { type: [string, 'null'], format: uuid }
+
+    StreakCount:
+      type: object
+      additionalProperties: false
+      required: [user_id, module_kind, module_slot, current_streak, best_streak, as_of_date, updated_at]
+      properties:
+        user_id: { type: string, format: uuid }
+        module_kind: { $ref: '#/components/schemas/ModuleKind' }
+        module_slot: { $ref: '#/components/schemas/ModuleSlot' }
+        current_streak: { type: integer, minimum: 0, maximum: 36600 }
+        best_streak: { type: integer, minimum: 0, maximum: 36600 }
+        as_of_date: { type: string, format: date }
+        updated_at: { $ref: '#/components/schemas/Timestamp' }
+    StreakCountUpsert:
+      type: object
+      additionalProperties: false
+      required: [user_id, module_kind, current_streak, best_streak, as_of_date]
+      examples: # the iOS client decodes and re-encodes these in PayloadContractTests (keep them exact)
+        - {"user_id": "5d0f7a52-8a3e-4f0e-b7a4-2a9c3e1d6b11", "module_kind": "custom", "module_slot": 1, "current_streak": 2, "best_streak": 5, "as_of_date": "2026-01-09"}
+      properties:
+        user_id: { type: string, format: uuid, description: 'Must equal auth.uid().' }
+        module_kind: { $ref: '#/components/schemas/ModuleKind' }
+        module_slot: { $ref: '#/components/schemas/ModuleSlot' }
+        current_streak: { type: integer, minimum: 0, maximum: 36600 }
+        best_streak: { type: integer, minimum: 0, maximum: 36600, description: 'Must be ≥ current_streak.' }
+        as_of_date: { type: string, format: date }
+
+    PartnerOverviewRow:
+      type: object
+      additionalProperties: false
+      required: [partnership_id, user_id, display_name, mutual, accepted_at, heartbeat_threshold_hours, silent]
+      properties:
+        partnership_id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        display_name: { type: string }
+        mutual: { type: boolean }
+        accepted_at: { $ref: '#/components/schemas/Timestamp' }
+        last_check_in_at: { type: [string, 'null'], format: date-time }
+        auth_status:
+          oneOf:
+            - $ref: '#/components/schemas/AuthStatus'
+            - type: 'null'
+        heartbeat_threshold_hours: { type: integer, enum: [24, 36, 48, 72], description: 'Effective threshold (a recent raise is not in force yet).' }
+        silent: { type: boolean, description: 'Last check-in older than the effective threshold.' }
+        partner_view: { $ref: '#/components/schemas/PartnerView' }
+        last_sos_at: { type: [string, 'null'], format: date-time, description: 'Last SO-4 ping in this pairing.' }
+    UnlockCountRow:
+      type: object
+      additionalProperties: false
+      required: [module_kind, window_days, requested, approved, denied]
+      properties:
+        module_kind:
+          description: Null when the partner sees the overall view.
+          oneOf:
+            - $ref: '#/components/schemas/ModuleKind'
+            - type: 'null'
+        window_days: { type: integer, enum: [7, 30] }
+        requested: { type: integer, minimum: 0 }
+        approved: { type: integer, minimum: 0 }
+        denied: { type: integer, minimum: 0 }
+    ModuleState:
+      type: object
+      additionalProperties: false
+      required: [user_id, module_kind, module_slot, enabled, level, updated_at]
+      properties:
+        user_id: { type: string, format: uuid }
+        module_kind: { $ref: '#/components/schemas/ModuleKind' }
+        module_slot: { $ref: '#/components/schemas/ModuleSlot' }
+        enabled: { type: boolean }
+        level: { $ref: '#/components/schemas/Level' }
+        lock_until: { type: [string, 'null'], format: date-time, description: 'LV-8 lock period end.' }
+        updated_at: { $ref: '#/components/schemas/Timestamp' }
+    ModuleStateUpsert:
+      type: object
+      additionalProperties: false
+      required: [user_id, module_kind, enabled, level]
+      properties:
+        user_id: { type: string, format: uuid, description: 'Must equal auth.uid().' }
+        module_kind: { $ref: '#/components/schemas/ModuleKind' }
+        module_slot: { $ref: '#/components/schemas/ModuleSlot' }
+        enabled: { type: boolean }
+        level: { $ref: '#/components/schemas/Level' }
+        lock_until: { type: [string, 'null'], format: date-time }
+    PartnerModuleRow:
+      type: object
+      additionalProperties: false
+      required: [modules_on]
+      properties:
+        module_kind: { oneOf: [{ $ref: '#/components/schemas/ModuleKind' }, { type: 'null' }] }
+        module_slot: { type: [integer, 'null'] }
+        enabled: { type: [boolean, 'null'] }
+        level: { oneOf: [{ $ref: '#/components/schemas/Level' }, { type: 'null' }] }
+        lock_until: { type: [string, 'null'], format: date-time }
+        current_streak: { type: [integer, 'null'] }
+        best_streak: { type: [integer, 'null'] }
+        streak_as_of: { type: [string, 'null'], format: date }
+        updated_at: { type: [string, 'null'], format: date-time }
+        modules_on: { type: integer, minimum: 0 }

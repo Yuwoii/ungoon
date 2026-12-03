@@ -1,0 +1,150 @@
+import Foundation
+
+/// How many targets of each Screen Time token type a selection holds. Counts only, never identity (MO-2, PR-1).
+public struct TargetCounts: Sendable, Codable, Hashable {
+  public var applications: Int
+  public var categories: Int
+  public var webDomains: Int
+
+  public init(applications: Int = 0, categories: Int = 0, webDomains: Int = 0) {
+    self.applications = applications
+    self.categories = categories
+    self.webDomains = webDomains
+  }
+
+  public static let zero = TargetCounts()
+  public var total: Int { applications + categories + webDomains }
+  public var isEmpty: Bool { total == 0 }
+
+  /// `true` when no type has fewer targets than in `other` (a pure addition is possible).
+  public func isAtLeast(_ other: TargetCounts) -> Bool {
+    applications >= other.applications && categories >= other.categories
+      && webDomains >= other.webDomains
+  }
+}
+
+/// Opaque handle to one module's Screen Time selection (NFR-6, ADR-0001).
+///
+/// `opaque` is whatever the real adapter needs to find the on-device `FamilyActivitySelection` (an encoded blob or
+/// an App Group key). UngoonCore never interprets it, and it must never appear in an outbound payload (D7). The
+/// fake adapter uses arbitrary bytes.
+public struct ShieldTargetSet: Sendable, Codable, Hashable {
+  public var opaque: Data
+  public var counts: TargetCounts
+
+  public init(opaque: Data = Data(), counts: TargetCounts = .zero) {
+    self.opaque = opaque
+    self.counts = counts
+  }
+
+  public static let empty = ShieldTargetSet()
+}
+
+/// The Screen Time token type a limit applies to.
+public enum TokenType: String, Sendable, Codable, Hashable, CaseIterable {
+  case applications, categories, webDomains
+}
+
+/// Result of checking a selection against Apple's per-type token cap (MO-3).
+public enum TokenLimitStatus: Sendable, Equatable {
+  case ok
+  /// At or above the warning threshold in these types; suggest categories instead of single apps.
+  case nearLimit([TokenType])
+  /// Over the cap: the selection must not be saved; `excess` = how many items to remove per type.
+  case overLimit([TokenType: Int])
+}
+
+/// Apple's shield token cap (MO-3).
+///
+/// Source: `research/platform-facts.md` PF-07 (**verified**, documented): `ShieldSettings.applications`,
+/// `.webDomains`, `.applicationCategories` each take **at most 50 tokens per type**. Whether the cap is shared
+/// across named stores is unverified, so UngoonCore assumes it is global. PF-13: string-built web domains for
+/// `webContent.blockedByFilter` are also capped at 50.
+public enum TokenLimit {
+  /// PF-07: 50 tokens per type.
+  public static let perType = 50
+  /// MO-3: warn from 40 tokens per type (**Proposed**).
+  public static let warningThreshold = 40
+  /// PF-13: at most 50 string domains in the web content filter (curated + custom).
+  public static let webFilterDomains = 50
+
+  /// MO-3: check counts against the cap. Boundaries: 39 ok, 40 near, 50 near, 51 over.
+  public static func status(for counts: TargetCounts) -> TokenLimitStatus {
+    let byType: [(TokenType, Int)] = [
+      (.applications, counts.applications), (.categories, counts.categories),
+      (.webDomains, counts.webDomains),
+    ]
+    var over: [TokenType: Int] = [:]
+    var near: [TokenType] = []
+    for (type, count) in byType {
+      if count > perType {
+        over[type] = count - perType
+      } else if count >= warningThreshold {
+        near.append(type)
+      }
+    }
+    if !over.isEmpty { return .overLimit(over) }
+    if !near.isEmpty { return .nearLimit(near) }
+    return .ok
+  }
+}
+
+/// Per-module web filter (WB-1, WB-2, WB-4, WB-5). Device-only: the domain strings never leave the phone (PR-2).
+public struct WebFilterSetting: Sendable, Codable, Hashable {
+  /// WB-1: Apple's adult filter (Porn module).
+  public var adultFilter: Bool
+  /// WB-2: the shipped curated gambling list (Gambling module).
+  public var gamblingList: Bool
+  /// WB-4: user-added domains (validated by `DomainValidator`), on device only.
+  public var customDomains: Set<String>
+
+  public init(
+    adultFilter: Bool = false, gamblingList: Bool = false, customDomains: Set<String> = []
+  ) {
+    self.adultFilter = adultFilter
+    self.gamblingList = gamblingList
+    self.customDomains = customDomains
+  }
+
+  public static let off = WebFilterSetting()
+  public var isActive: Bool { adultFilter || gamblingList || !customDomains.isEmpty }
+
+  /// Default per kind (WB-1, WB-2): Porn → adult filter, Gambling → curated list.
+  public static func defaultSetting(for kind: ModuleKind) -> WebFilterSetting {
+    switch kind {
+    case .porn: WebFilterSetting(adultFilter: true)
+    case .gambling: WebFilterSetting(gamblingList: true)
+    default: .off
+    }
+  }
+
+  /// WB-5: the combined device filter is the union of every enabled module's filter; weakening one module only
+  /// removes what that module contributed.
+  public static func combined(_ settings: [WebFilterSetting]) -> WebFilterSetting {
+    settings.reduce(into: WebFilterSetting.off) { result, item in
+      result.adultFilter = result.adultFilter || item.adultFilter
+      result.gamblingList = result.gamblingList || item.gamblingList
+      result.customDomains.formUnion(item.customDomains)
+    }
+  }
+}
+
+/// WB-4: validation of a user-typed domain (registrable host only, no scheme/path/port, ≤ 253 characters).
+public enum DomainValidator {
+  /// Returns the normalised (lower-cased, trailing dot removed) domain, or nil when invalid.
+  public static func normalise(_ input: String) -> String? {
+    var text = input.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    if text.hasSuffix(".") { text.removeLast() }
+    guard !text.isEmpty, text.count <= 253 else { return nil }
+    let labels = text.split(separator: ".", omittingEmptySubsequences: false)
+    guard labels.count >= 2 else { return nil }
+    let allowed = Set("abcdefghijklmnopqrstuvwxyz0123456789-")
+    for label in labels {
+      guard (1...63).contains(label.count), label.allSatisfy({ allowed.contains($0) }),
+        label.first != "-", label.last != "-"
+      else { return nil }
+    }
+    guard let tld = labels.last, tld.contains(where: { $0.isLetter }) else { return nil }
+    return text
+  }
+}

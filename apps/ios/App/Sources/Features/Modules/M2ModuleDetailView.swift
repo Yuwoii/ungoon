@@ -1,0 +1,357 @@
+import SwiftUI
+import UngoonCore
+
+/// M2 · Module detail. Device-only data (targets, Custom label) is shown here and never sent (D7).
+struct M2ModuleDetailView: View {
+  @State private var store: ModuleDetailStore
+  @Environment(\.dismiss) private var dismiss
+
+  init(store: ModuleDetailStore) {
+    _store = State(initialValue: store)
+  }
+
+  var body: some View {
+    List {
+      header
+      banners
+      if let module = store.module {
+        targetsSection(module)
+        settingsSection(module)
+        streakSection
+        dangerSection(module)
+      }
+    }
+    .navigationTitle(Text(verbatim: store.name))
+    .navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      ToolbarItem(placement: .primaryAction) {
+        Menu {
+          Button(role: .destructive) {
+            Task { await store.requestDelete() }
+          } label: {
+            Label {
+              Text("Delete module")
+            } icon: {
+              Image(systemName: "trash")
+            }
+          }
+        } label: {
+          Image(systemName: "ellipsis.circle")
+            .frame(minWidth: 44, minHeight: 44)
+        }
+        .accessibilityLabel(Text("More: delete"))
+      }
+    }
+    .sheet(item: $store.sheet) { sheet in
+      sheetContent(sheet)
+    }
+    .confirmationDialog(
+      Text("Delete \(store.name)?"), isPresented: $store.isDeleteConfirming,
+      titleVisibility: .visible
+    ) {
+      Button(role: .destructive) {
+        Task { await store.confirmDelete() }
+      } label: {
+        Text("Delete module")
+      }
+    } message: {
+      Text("Its picks, settings and streak history are removed from this phone.")
+    }
+    .onChange(of: store.isDeleted) { _, deleted in
+      if deleted { dismiss() }
+    }
+  }
+
+  // MARK: Sections
+
+  private var header: some View {
+    Section {
+      HStack(spacing: 12) {
+        if let module = store.module {
+          LevelBadge(level: module.level)
+        }
+        if store.variant == .off {
+          Text("Streak paused at \(String(store.streak.current)) d").font(.subheadline)
+        } else {
+          Text("Streak \(String(store.streak.current)) d").font(.subheadline)
+        }
+        Spacer()
+        ProtectionDot(status: store.status)
+      }
+      .accessibilityElement(children: .combine)
+    }
+  }
+
+  @ViewBuilder private var banners: some View {
+    if let counts = store.savedCounts {
+      Section {
+        StatusBanner(
+          kind: .success,
+          title: String(localized: "Saved · \(store.name) now covers \(TargetText.counts(counts)).")
+        )
+      }
+    }
+    if let info = store.infoText {
+      Section { StatusBanner(kind: .info, title: info) }
+    }
+    if store.needsLockPeriod {
+      Section {
+        StatusBanner(
+          kind: .warning,
+          title: String(localized: "Lockdown without a partner needs a lock period."),
+          message: String(localized: "Or add a partner: they approve unlocks instead."))
+        Button {
+          store.openLockPeriod(makesLockdown: true)
+        } label: {
+          Text("Set lock period")
+        }
+        Button {
+          store.openLevel()
+        } label: {
+          Text("Lower the level")
+        }
+      }
+    }
+    switch store.variant {
+    case .empty:
+      Section {
+        EmptyStateView(
+          symbol: ModuleText.symbol(store.slot.kind),
+          title: String(localized: "Nothing picked yet."),
+          message: String(localized: "Pick apps or a whole category."),
+          actionTitle: String(localized: "Pick apps"), action: store.openPicker)
+      }
+    case .error:
+      Section {
+        StatusBanner(
+          kind: .error, title: String(localized: "This module isn't protected."),
+          message: String(localized: "Its picks may have changed."))
+        Button {
+          store.openPicker()
+        } label: {
+          Text("Re-pick apps")
+        }
+        Button {
+          Task { await store.retryProtection() }
+        } label: {
+          Text("Try again")
+        }
+      }
+    case .locked:
+      if let end = store.lockEnd {
+        Section {
+          StatusBanner(
+            kind: .info,
+            title: String(localized: "Locked until \(Fmt.dayTime(end, store.app.calendar))"),
+            message: String(localized: "You can make it stronger, not weaker, until then."))
+        }
+      }
+    case .pendingChange:
+      Section {
+        StatusBanner(kind: .warning, title: store.pendingLine, message: partnerToldText)
+        NavigationLink {
+          M8PendingChangeView(store: PendingChangeStore(app: store.app, slot: store.slot))
+        } label: {
+          Text("View")
+        }
+        Button {
+          Task { await store.cancelPending() }
+        } label: {
+          Text("Cancel change")
+        }
+      }
+    case .off:
+      Section {
+        Text("\(store.name) is off. Nothing is shielded and the streak is frozen.")
+        PrimaryButton(title: String(localized: "Turn on again")) { Task { await store.turnOn() } }
+      }
+    case .loaded:
+      EmptyView()
+    }
+  }
+
+  private var partnerToldText: String? {
+    store.app.hasPartner ? String(localized: "Your partner was told.") : nil
+  }
+
+  private func targetsSection(_ module: Module) -> some View {
+    Section {
+      Button(action: store.openPicker) {
+        HStack {
+          Text(store.targetsLine)
+          Spacer()
+          if store.variant == .locked { Text("Add") } else { Text("Edit") }
+        }
+        .frame(minHeight: 44)
+      }
+    } header: {
+      Text("Targets")
+    }
+  }
+
+  private func settingsSection(_ module: Module) -> some View {
+    Section {
+      Button(action: store.openLevel) {
+        HStack {
+          Text("Level")
+          Spacer()
+          LevelBadge(level: module.level)
+          if store.lockEnd != nil {
+            Image(systemName: "lock.fill").accessibilityLabel(Text("Locked"))
+          }
+        }
+        .frame(minHeight: 44)
+      }
+      .disabled(store.lockEnd != nil)
+      .accessibilityHint(
+        store.lockEnd.map { Text("Locked until \(Fmt.day($0, store.app.calendar))") }
+          ?? Text("Opens the level picker"))
+      LabeledContent {
+        Text(store.scheduleLine)
+      } label: {
+        Text("Schedule")
+      }
+      switch module.level {
+      case .nudge:
+        LabeledContent {
+          Text(store.nudgeLine)
+        } label: {
+          Text("Pause and opens")
+        }
+      case .commit:
+        LabeledContent {
+          Text(store.allowanceLine)
+        } label: {
+          Text("Allowance")
+        }
+        LabeledContent {
+          Text(store.cooldownLine)
+        } label: {
+          Text("Wait grows")
+        }
+      case .lockdown:
+        Button {
+          store.openLockPeriod()
+        } label: {
+          HStack {
+            Text("Lock period")
+            Spacer()
+            if let end = store.lockEnd {
+              Text("Until \(Fmt.day(end, store.app.calendar)) · Extend")
+            } else {
+              Text("Set")
+            }
+          }
+          .frame(minHeight: 44)
+        }
+      }
+      if store.showsWebBlocking {
+        LabeledContent {
+          Text(store.webLine)
+        } label: {
+          Text("Web blocking")
+        }
+      }
+    }
+  }
+
+  private var streakSection: some View {
+    Section {
+      Text("\(String(store.streak.current)) d (best \(String(store.streak.best)))")
+    } header: {
+      Text("Streak")
+    }
+  }
+
+  @ViewBuilder private func dangerSection(_ module: Module) -> some View {
+    Section {
+      if module.isEnabled {
+        Button(role: .destructive) {
+          Task { await store.turnOff() }
+        } label: {
+          if let end = store.lockEnd {
+            Text("Turn off (locked until \(Fmt.day(end, store.app.calendar)))")
+          } else {
+            Text("Turn off \(store.name)")
+          }
+        }
+        .disabled(store.lockEnd != nil)
+      } else {
+        Button(role: .destructive) {
+          Task { await store.requestDelete() }
+        } label: {
+          Text("Delete module")
+        }
+      }
+    }
+  }
+
+  // MARK: Sheets
+
+  @ViewBuilder private func sheetContent(_ sheet: ModuleDetailStore.Sheet) -> some View {
+    switch sheet {
+    case .level:
+      if let module = store.module {
+        M4LevelPickerView(
+          store: LevelPickerStore(app: store.app, module: module),
+          onWeakening: { request in store.showGate(request) },
+          onChooseLockPeriod: { store.openLockPeriod(makesLockdown: true) })
+      }
+    case .picker:
+      if let module = store.module {
+        M3TargetPickerView(
+          store: TargetPickerStore(moduleName: store.name, targets: module.targets),
+          onCancel: { store.sheet = nil },
+          onDone: { selection in Task { await store.savePicked(selection) } })
+      }
+    case .lockPeriod(let makesLockdown):
+      M6LockPeriodView(
+        store: LockPeriodStore(app: store.app, slot: store.slot, makesLockdown: makesLockdown),
+        onChangeLevel: { store.openLevel() })
+    case .gate(let request):
+      M7WeakeningGateView(store: WeakeningGateStore(app: store.app, request: request))
+    }
+  }
+}
+
+// Previews use PreviewData, which is DEBUG-only (it must not ship in Release).
+#if DEBUG
+#Preview("M2-Empty") {
+  let model = PreviewData.model(.gamingEmpty)
+  return NavigationStack { M2ModuleDetailView(store: ModuleDetailStore(app: model, slot: .gaming)) }
+}
+
+#Preview("M2-Loaded") {
+  let model = PreviewData.model(.protected)
+  return NavigationStack { M2ModuleDetailView(store: ModuleDetailStore(app: model, slot: .gaming)) }
+}
+
+#Preview("M2-Error") {
+  let model = PreviewData.model(.notProtected)
+  return NavigationStack { M2ModuleDetailView(store: ModuleDetailStore(app: model, slot: .gaming)) }
+}
+
+#Preview("M2-Locked") {
+  let model = PreviewData.model(.protected)
+  return NavigationStack {
+    M2ModuleDetailView(store: ModuleDetailStore(app: model, slot: .gambling))
+  }
+}
+
+#Preview("M2-PendingChange") {
+  let model = PreviewData.model(.pendingChange)
+  return NavigationStack { M2ModuleDetailView(store: ModuleDetailStore(app: model, slot: .porn)) }
+}
+
+#Preview("M2-Off") {
+  let model = PreviewData.model(.socialOff)
+  return NavigationStack { M2ModuleDetailView(store: ModuleDetailStore(app: model, slot: .social)) }
+}
+
+#Preview("M3-Saved") {
+  let model = PreviewData.model(.protected)
+  let store = ModuleDetailStore(app: model, slot: .gaming)
+  store.savedCounts = TargetCounts(applications: 9, categories: 1)
+  return NavigationStack { M2ModuleDetailView(store: store) }
+}
+#endif

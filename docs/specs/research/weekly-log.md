@@ -1,0 +1,33 @@
+---
+type: log
+created: 2026-12-03
+updated: 2026-12-03
+project: Ungoon
+tags: [ungoon, log]
+---
+
+# Weekly log
+
+Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per session: what finished, open owner questions, next 3 tasks. Mac sessions write `docs/log/YYYY-MM-DD-mac.md` in the repo; the NUC folds them in here.
+
+## 2026-12-03 — NUC — planning pack + Phase 0 build
+- Finished:
+  - **Planning pack** in this folder: [[00 Product Brief]] (D1–D10, F1–F10), [[02 Competitor Analysis]], [[03 Tech Architecture]], [[04 PRD]] (86 stories ON/MO/LV/WB/SC/PA/UR/TA/SO/ST/PR/NFR), [[05 User Flows]] (47 canonical screens O/M/S/P/X/T, FL-01…FL-10), [[06 Wireframes]] (173 state wireframes), [[research/platform-facts]] (PF-01…PF-31). 119 wikilinks, 0 unresolved.
+  - **Repo `~/ungoon`** (local only, no commits yet, no GitHub repo): XcodeGen `apps/ios/project.yml` (Simulator, `FakeScreenTimeAdapter`) and `project.screentime.yml` (real FamilyControls adapter + 3 extensions, compiled only with `UNGOON_FAMILY_CONTROLS`); SPM package `UngoonCore` (rules engine, privacy payloads, adapter protocol); SwiftUI app shell for onboarding, modules, partner, SOS, settings (93 Swift files under `apps/ios`); Supabase CLI project in `backend/` (4 migrations, RLS, 7 Edge Functions incl. tamper watchdog cron); `api/openapi.yaml`; `.claude/` with 8 agents, 5 skills, hooks `repo-guard` (enforces `PHASE: 0`), `privacy-guard` (D7 name scan), `post-edit-swift`; ADR-0001 (adapter seam), ADR-0002 (Supabase); `docs/APPLE-ACCOUNT-DAY.md`; `docs/MAC-HANDOFF.md` + 9 `host:mac` issues in `docs/issues/`.
+  - **Privacy (D7):** `backend/privacy-allowlist.json` lists every backend column (116) and matches the pgTAP list; the forbidden identity-field grep over `backend/` and `api/` found no defects. Nothing sent to the backend carries an app, site, domain or token.
+  - **Done-criteria check, all PASS:** UngoonCore `swift test` 190 tests / 15 suites; `supabase start` + `db reset` (4 migrations + seed); `supabase test db` 246 pgTAP tests in 4 files; Deno tests 48 passed; `supabase stop` left no containers; `scripts/verify.sh` rc=0 (skips only the app build, which needs macOS + Xcode); `swiftc -parse` over 56 app/extension files, 0 failures; both `.xcstrings` and `.claude/settings.json` valid JSON; hooks executable.
+  - Small fix: `__pycache__/` and `*.pyc` added to `.gitignore` (the privacy hook leaves a `.pyc` behind).
+  - `docs/specs/` mirrored from this folder by `scripts/sync-specs.sh`; `docs/knowledge/INDEX.md` now maps every story and screen ID to its heading and to the code/test files that mention it. Stories with no repo reference yet: ON-1 (built as `O1ExplainerView`, just not tagged), NFR-1, NFR-2, NFR-5, NFR-10, NFR-11, NFR-12; screens M5, M9, M10, S4, S9.
+  - Project index [[Ungoon/README|README]] created; [[05_Projects]] entry updated.
+- Cost: none. No accounts created, nothing published, no Supabase cloud.
+- Open questions for the owner:
+  - **Apple Developer account (D4, blocking).** On the day it is active, follow `~/ungoon/docs/APPLE-ACCOUNT-DAY.md` and request the Family Controls distribution entitlement for every bundle ID the same day (1–6 weeks wait, PF-03). Confirm the bundle prefix `ch.phish.ungoon` (provisional, D1).
+  - **Proposed brief decisions** D4, D7, D8, D9, D10, plus the 13 proposed brief edits in [[research/platform-facts]] §9 (none applied yet).
+  - Brief §4: final name, heartbeat threshold (proposed 36 h, 24/36/48/72 h), partner sees per-module level or only the overall state (proposed: per module, with an opt-in "overall only").
+  - [[03 Tech Architecture]] §14 A1–A9 (iOS 26.0 vs 26.5 minimum, DeviceActivityReport extension, `supabase-swift` vs hand-written client, retention 90 days, max 3 Custom modules, 40 + 10 domains, hosted region/plan).
+  - [[04 PRD]] §9: Q7 (extension network calls, assumed no), Q9 (cooldown and allowance defaults), Q10–Q11, Q13 (age policy), Q14 (SOS-Spielsucht helplines in v1).
+  - Create the GitHub repo `Yuwoii/ungoon` (private) so the orchestrator can push and `scripts/open-mac-issues.sh --yes` can open the `host:mac` issues.
+- Next 3 tasks:
+  1. Mac: first Simulator build of `project.yml`, fix compile errors in `App/`, run AppTests (54 store tests) and UngoonCore on Darwin (`docs/MAC-HANDOFF.md`, issues 01–02).
+  2. Mac: Fake-adapter walk-through and preview screenshots (issues 03–04), then the accessibility pass (issue 09).
+  3. NUC: fill the gaps from the INDEX map: screens M5 (schedule and limits), M9 (web blocking), M10 (streak history), S9 (unlock status); tag ON-1 in `O1ExplainerView`.

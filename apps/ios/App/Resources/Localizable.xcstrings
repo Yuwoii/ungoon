@@ -1,0 +1,5726 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%@ %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %@"
+          }
+        }
+      }
+    },
+    "%@ (bundle ID provisional)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (bundle ID provisional)"
+          }
+        }
+      }
+    },
+    "%@ already has a partner. They can unpair first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ already has a partner. They can unpair first."
+          }
+        }
+      }
+    },
+    "%@ approves or denies.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ approves or denies."
+          }
+        }
+      }
+    },
+    "%@ apps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ apps"
+          }
+        }
+      }
+    },
+    "%@ asks to unlock": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ asks to unlock"
+          }
+        }
+      }
+    },
+    "%@ can see this setting.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ can see this setting."
+          }
+        }
+      }
+    },
+    "%@ categories": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ categories"
+          }
+        }
+      }
+    },
+    "%@ counts on you": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ counts on you"
+          }
+        }
+      }
+    },
+    "%@ d": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ d"
+          }
+        }
+      }
+    },
+    "%@ d (%@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ d (%@)"
+          }
+        }
+      }
+    },
+    "%@ d (best %@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ d (best %@)"
+          }
+        }
+      }
+    },
+    "%@ days": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ days"
+          }
+        }
+      }
+    },
+    "%@ days, ends %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ days, ends %@"
+          }
+        }
+      }
+    },
+    "%@ for %@ min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ for %@ min"
+          }
+        }
+      }
+    },
+    "%@ for %@ min · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ for %@ min · %@"
+          }
+        }
+      }
+    },
+    "%@ got a ping: “%@ is having a hard moment.”": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ got a ping: “%@ is having a hard moment.”"
+          }
+        }
+      }
+    },
+    "%@ h": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ h"
+          }
+        }
+      }
+    },
+    "%@ hasn't turned on any modules yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hasn't turned on any modules yet."
+          }
+        }
+      }
+    },
+    "%@ is at Lockdown. Unpairing counts as making it less strict.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is at Lockdown. Unpairing counts as making it less strict."
+          }
+        }
+      }
+    },
+    "%@ is back online.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is back online."
+          }
+        }
+      }
+    },
+    "%@ is having a hard moment and could use a message.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is having a hard moment and could use a message."
+          }
+        }
+      }
+    },
+    "%@ is now at %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is now at %@."
+          }
+        }
+      }
+    },
+    "%@ is off. Nothing is shielded and the streak is frozen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is off. Nothing is shielded and the streak is frozen."
+          }
+        }
+      }
+    },
+    "%@ isn't protected.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ isn't protected."
+          }
+        }
+      }
+    },
+    "%@ left": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ left"
+          }
+        }
+      }
+    },
+    "%@ left to answer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ left to answer"
+          }
+        }
+      }
+    },
+    "%@ level": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ level"
+          }
+        }
+      }
+    },
+    "%@ made %@ less strict: %@ → %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ made %@ less strict: %@ → %@."
+          }
+        }
+      }
+    },
+    "%@ min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ min"
+          }
+        }
+      }
+    },
+    "%@ min/day": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ min/day"
+          }
+        }
+      }
+    },
+    "%@ minutes left": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ minutes left"
+          }
+        }
+      }
+    },
+    "%@ modules on · best streak %@ d": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ modules on · best streak %@ d"
+          }
+        }
+      }
+    },
+    "%@ of %@ min left": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ of %@ min left"
+          }
+        }
+      }
+    },
+    "%@ of %@ opens used": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ of %@ opens used"
+          }
+        }
+      }
+    },
+    "%@ of ~%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ of ~%@"
+          }
+        }
+      }
+    },
+    "%@ puts a pause, a wait or a lock in front of the apps and sites you pick. You choose how strict, separately for social, gaming, gambling and porn.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ puts a pause, a wait or a lock in front of the apps and sites you pick. You choose how strict, separately for social, gaming, gambling and porn."
+          }
+        }
+      }
+    },
+    "%@ s pause · %@ opens a day": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ s pause · %@ opens a day"
+          }
+        }
+      }
+    },
+    "%@ said no. %@ stays at %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ said no. %@ stays at %@."
+          }
+        }
+      }
+    },
+    "%@ shares only an overall state.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ shares only an overall state."
+          }
+        }
+      }
+    },
+    "%@ started a 24 h change: %@ %@ → %@. Applies %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ started a 24 h change: %@ %@ → %@. Applies %@."
+          }
+        }
+      }
+    },
+    "%@ stays at %@ until they answer.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ stays at %@ until they answer."
+          }
+        }
+      }
+    },
+    "%@ stays at Lockdown.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ stays at Lockdown."
+          }
+        }
+      }
+    },
+    "%@ time windows": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ time windows"
+          }
+        }
+      }
+    },
+    "%@ wants to make %@ less strict:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ wants to make %@ less strict:"
+          }
+        }
+      }
+    },
+    "%@ was told when you started.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ was told when you started."
+          }
+        }
+      }
+    },
+    "%@ was told. Your streak carries on.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ was told. Your streak carries on."
+          }
+        }
+      }
+    },
+    "%@ won't get your requests or alerts any more. You can pair again later.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ won't get your requests or alerts any more. You can pair again later."
+          }
+        }
+      }
+    },
+    "%@ · mutual": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · mutual"
+          }
+        }
+      }
+    },
+    "%@ · since %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · since %@"
+          }
+        }
+      }
+    },
+    "%@ → %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ → %@"
+          }
+        }
+      }
+    },
+    "%@ → %@ in %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ → %@ in %@"
+          }
+        }
+      }
+    },
+    "%@'s phone hasn't checked in for %@ h. The app may have been removed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@'s phone hasn't checked in for %@ h. The app may have been removed."
+          }
+        }
+      }
+    },
+    "%@'s picks stopped working (iOS changed them).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@'s picks stopped working (iOS changed them)."
+          }
+        }
+      }
+    },
+    "%@'s protection is back on.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@'s protection is back on."
+          }
+        }
+      }
+    },
+    "%@'s protection was switched off.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@'s protection was switched off."
+          }
+        }
+      }
+    },
+    "%@'s shield was missing at %@ and was put back.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@'s shield was missing at %@ and was put back."
+          }
+        }
+      }
+    },
+    "%@, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@"
+          }
+        }
+      }
+    },
+    "%@, %@, streak %@ days, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@, streak %@ days, %@"
+          }
+        }
+      }
+    },
+    "%@. %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. %@"
+          }
+        }
+      }
+    },
+    "%@. %@ items": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. %@ items"
+          }
+        }
+      }
+    },
+    "%@. iOS may stop shielding past the limit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. iOS may stop shielding past the limit."
+          }
+        }
+      }
+    },
+    "%@/%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@/%@"
+          }
+        }
+      }
+    },
+    "%@/%@+": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@/%@+"
+          }
+        }
+      }
+    },
+    "%@: %@ → %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: %@ → %@"
+          }
+        }
+      }
+    },
+    "%@: %@ → %@ opens a day": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: %@ → %@ opens a day"
+          }
+        }
+      }
+    },
+    "%@: fewer apps and sites": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: fewer apps and sites"
+          }
+        }
+      }
+    },
+    "%@: less strict settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: less strict settings"
+          }
+        }
+      }
+    },
+    "%lld alerts": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld alert"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld alerts"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld h": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld h"
+          }
+        }
+      }
+    },
+    "%lld hours": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld hour"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld hours"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld modules are on. Try opening one of your picked apps to see the shield.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld module is on. Try opening one of your picked apps to see the shield."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld modules are on. Try opening one of your picked apps to see the shield."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld modules aren't protected.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld module isn't protected."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld modules aren't protected."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld modules protected.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld module protected."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld modules protected."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld modules protected. %@ was told.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld module protected. %2$@ was told."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld modules protected. %2$@ was told."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld modules · ok": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld module · ok"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld modules · ok"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld sites": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld site"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sites"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "(current)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(current)"
+          }
+        }
+      }
+    },
+    "(less strict)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(less strict)"
+          }
+        }
+      }
+    },
+    "1 y": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 y"
+          }
+        }
+      }
+    },
+    "1, urge gone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1, urge gone"
+          }
+        }
+      }
+    },
+    "1. Check again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. Check again"
+          }
+        }
+      }
+    },
+    "2, much weaker": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2, much weaker"
+          }
+        }
+      }
+    },
+    "2. Re-pick %@'s apps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Re-pick %@'s apps"
+          }
+        }
+      }
+    },
+    "3, still there": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3, still there"
+          }
+        }
+      }
+    },
+    "3. Restart the iPhone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. Restart the iPhone"
+          }
+        }
+      }
+    },
+    "30 days: requests %@ · approved %@ · denied %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 days: requests %@ · approved %@ · denied %@"
+          }
+        }
+      }
+    },
+    "4, strong": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4, strong"
+          }
+        }
+      }
+    },
+    "5, still very strong": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5, still very strong"
+          }
+        }
+      }
+    },
+    "A few honest words": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A few honest words"
+          }
+        }
+      }
+    },
+    "A few words now help a lot later.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A few words now help a lot later."
+          }
+        }
+      }
+    },
+    "A lock period can't be shortened or ended early.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A lock period can't be shortened or ended early."
+          }
+        }
+      }
+    },
+    "A new change replaced the old one. The 24 h started again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A new change replaced the old one. The 24 h started again."
+          }
+        }
+      }
+    },
+    "A new invite cancels this one.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A new invite cancels this one."
+          }
+        }
+      }
+    },
+    "A partner and pings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A partner and pings"
+          }
+        }
+      }
+    },
+    "A partner approves unlocks and hears if protection goes off. They never see apps or sites.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A partner approves unlocks and hears if protection goes off. They never see apps or sites."
+          }
+        }
+      }
+    },
+    "A pause before the apps that pull you in.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A pause before the apps that pull you in."
+          }
+        }
+      }
+    },
+    "A pause, then you choose. Up to %@ opens a day.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A pause, then you choose. Up to %@ opens a day."
+          }
+        }
+      }
+    },
+    "A shield can't open %@. It sends you a notification instead, to type a reason or ask for help.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A shield can't open %@. It sends you a notification instead, to type a reason or ask for help."
+          }
+        }
+      }
+    },
+    "A wait that grows, a typed reason, %@ min a day.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A wait that grows, a typed reason, %@ min a day."
+          }
+        }
+      }
+    },
+    "Account": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account"
+          }
+        }
+      }
+    },
+    "Add": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add"
+          }
+        }
+      }
+    },
+    "Add a module": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a module"
+          }
+        }
+      }
+    },
+    "Add a note for %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a note for %@"
+          }
+        }
+      }
+    },
+    "Add a partner": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a partner"
+          }
+        }
+      }
+    },
+    "Add a partner later in the Partner tab.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a partner later in the Partner tab."
+          }
+        }
+      }
+    },
+    "Add a partner to ping someone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a partner to ping someone"
+          }
+        }
+      }
+    },
+    "Add custom module": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add custom module"
+          }
+        }
+      }
+    },
+    "Add in the Partner tab": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add in the Partner tab"
+          }
+        }
+      }
+    },
+    "Add module": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add module"
+          }
+        }
+      }
+    },
+    "Adult filter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adult filter"
+          }
+        }
+      }
+    },
+    "Alert %@ if my phone is silent for": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alert %@ if my phone is silent for"
+          }
+        }
+      }
+    },
+    "Alert %@ if my phone is silent for:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alert %@ if my phone is silent for:"
+          }
+        }
+      }
+    },
+    "Alert after %@ h": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alert after %@ h"
+          }
+        }
+      }
+    },
+    "Alerts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alerts"
+          }
+        }
+      }
+    },
+    "Alex": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alex"
+          }
+        }
+      }
+    },
+    "All %lld modules protected.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Your module is protected."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "All %lld modules protected."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Allowance": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allowance"
+          }
+        }
+      }
+    },
+    "Almost there. You're doing the hard part right now.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Almost there. You're doing the hard part right now."
+          }
+        }
+      }
+    },
+    "Already answered on your other device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already answered on your other device."
+          }
+        }
+      }
+    },
+    "Always": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always"
+          }
+        }
+      }
+    },
+    "Apple couldn't be reached. Check your connection.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple couldn't be reached. Check your connection."
+          }
+        }
+      }
+    },
+    "Apple hands %@ sealed tokens, not app names. Which apps and sites you block never leave this phone. A partner, if you add one, sees levels, streaks and states. No apps, no sites, no screenshots.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple hands %@ sealed tokens, not app names. Which apps and sites you block never leave this phone. A partner, if you add one, sees levels, streaks and states. No apps, no sites, no screenshots."
+          }
+        }
+      }
+    },
+    "Apple lets you turn off Screen Time access in Settings at any time. %@ can't stop that. If you have a partner, they'll be told. That's the deal. Next, Apple asks you to allow Screen Time access with Face ID or your passcode.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple lets you turn off Screen Time access in Settings at any time. %@ can't stop that. If you have a partner, they'll be told. That's the deal. Next, Apple asks you to allow Screen Time access with Face ID or your passcode."
+          }
+        }
+      }
+    },
+    "Applies %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applies %@"
+          }
+        }
+      }
+    },
+    "Applies at %@. You can cancel.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applies at %@. You can cancel."
+          }
+        }
+      }
+    },
+    "Applies at %@. You can cancel. %@ is told.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applies at %@. You can cancel. %@ is told."
+          }
+        }
+      }
+    },
+    "Applying protection…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applying protection…"
+          }
+        }
+      }
+    },
+    "Approve": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approve"
+          }
+        }
+      }
+    },
+    "Approve %@ min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approve %@ min"
+          }
+        }
+      }
+    },
+    "Approve for, menu, 5, 15, 30 or 60 minutes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approve for, menu, 5, 15, 30 or 60 minutes"
+          }
+        }
+      }
+    },
+    "Approve for…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approve for…"
+          }
+        }
+      }
+    },
+    "Approve with Face ID or your passcode to turn on blocking.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approve with Face ID or your passcode to turn on blocking."
+          }
+        }
+      }
+    },
+    "Apps (Simulator fake)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apps (Simulator fake)"
+          }
+        }
+      }
+    },
+    "Apps, sites, your why, reasons, Custom names, urge ratings.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apps, sites, your why, reasons, Custom names, urge ratings."
+          }
+        }
+      }
+    },
+    "Ask %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask %@"
+          }
+        }
+      }
+    },
+    "Ask again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask again"
+          }
+        }
+      }
+    },
+    "Asked %@ at %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asked %@ at %@."
+          }
+        }
+      }
+    },
+    "At Commit that means a wait and a typed reason first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At Commit that means a wait and a typed reason first."
+          }
+        }
+      }
+    },
+    "At Lockdown that means your partner says yes, or a 24-hour wait.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At Lockdown that means your partner says yes, or a 24-hour wait."
+          }
+        }
+      }
+    },
+    "At Lockdown without a partner that means a 24-hour wait.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At Lockdown without a partner that means a 24-hour wait."
+          }
+        }
+      }
+    },
+    "At Nudge that means a short pause first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At Nudge that means a short pause first."
+          }
+        }
+      }
+    },
+    "Back": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        }
+      }
+    },
+    "Back home": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back home"
+          }
+        }
+      }
+    },
+    "Back to SOS": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to SOS"
+          }
+        }
+      }
+    },
+    "Be %@'s partner?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Be %@'s partner?"
+          }
+        }
+      }
+    },
+    "Be my %@ partner? Code %@ or tap the link (valid 24 h). %@ — %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Be my %@ partner? Code %@ or tap the link (valid 24 h). %@ — %@"
+          }
+        }
+      }
+    },
+    "Breathe out slowly. Longer out than in.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breathe out slowly. Longer out than in."
+          }
+        }
+      }
+    },
+    "Call": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Call"
+          }
+        }
+      }
+    },
+    "Call %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Call %@"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "Cancel change": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel change"
+          }
+        }
+      }
+    },
+    "Categories": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Categories"
+          }
+        }
+      }
+    },
+    "Change applies in %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change applies in %@"
+          }
+        }
+      }
+    },
+    "Change cancelled. %@ stays as it is.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change cancelled. %@ stays as it is."
+          }
+        }
+      }
+    },
+    "Change level": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change level"
+          }
+        }
+      }
+    },
+    "Change pending": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change pending"
+          }
+        }
+      }
+    },
+    "Change request": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change request"
+          }
+        }
+      }
+    },
+    "Check again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check again"
+          }
+        }
+      }
+    },
+    "Check for an answer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for an answer"
+          }
+        }
+      }
+    },
+    "Check now": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check now"
+          }
+        }
+      }
+    },
+    "Check-ins": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check-ins"
+          }
+        }
+      }
+    },
+    "Check-ins only matter when you have a partner. Nothing is sent until then.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check-ins only matter when you have a partner. Nothing is sent until then."
+          }
+        }
+      }
+    },
+    "Checked %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checked %@."
+          }
+        }
+      }
+    },
+    "Checking shields…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking shields…"
+          }
+        }
+      }
+    },
+    "Checking that iOS really put the shields in place.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking that iOS really put the shields in place."
+          }
+        }
+      }
+    },
+    "Choose lock period": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose lock period"
+          }
+        }
+      }
+    },
+    "Close": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        }
+      }
+    },
+    "Close SOS": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close SOS"
+          }
+        }
+      }
+    },
+    "Collecting what our server holds about you…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collecting what our server holds about you…"
+          }
+        }
+      }
+    },
+    "Commit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commit"
+          }
+        }
+      }
+    },
+    "Confirm": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm"
+          }
+        }
+      }
+    },
+    "Confirm (in %lld s)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm (in %lld s)"
+          }
+        }
+      }
+    },
+    "Contact details are added once they are verified.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contact details are added once they are verified."
+          }
+        }
+      }
+    },
+    "Continue": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        }
+      }
+    },
+    "Continue anyway (Home)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue anyway (Home)"
+          }
+        }
+      }
+    },
+    "Continue with Apple": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue with Apple"
+          }
+        }
+      }
+    },
+    "Continue without blocking": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue without blocking"
+          }
+        }
+      }
+    },
+    "Copy code": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy code"
+          }
+        }
+      }
+    },
+    "Couldn't export. Try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't export. Try again."
+          }
+        }
+      }
+    },
+    "Couldn't send your answer. Try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't send your answer. Try again."
+          }
+        }
+      }
+    },
+    "Couldn't sign in. Check your connection and try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't sign in. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "Couldn't turn on Screen Time access": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't turn on Screen Time access"
+          }
+        }
+      }
+    },
+    "Couldn't unpair. Try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't unpair. Try again."
+          }
+        }
+      }
+    },
+    "Custom": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom"
+          }
+        }
+      }
+    },
+    "Custom 1": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom 1"
+          }
+        }
+      }
+    },
+    "Custom 2": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom 2"
+          }
+        }
+      }
+    },
+    "Custom 3": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom 3"
+          }
+        }
+      }
+    },
+    "Custom module": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom module"
+          }
+        }
+      }
+    },
+    "Delete %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete %@"
+          }
+        }
+      }
+    },
+    "Delete %@?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete %@?"
+          }
+        }
+      }
+    },
+    "Delete account": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete account"
+          }
+        }
+      }
+    },
+    "Delete account and data": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete account and data"
+          }
+        }
+      }
+    },
+    "Delete account?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete account?"
+          }
+        }
+      }
+    },
+    "Delete everything": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete everything"
+          }
+        }
+      }
+    },
+    "Delete module": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete module"
+          }
+        }
+      }
+    },
+    "Deny": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deny"
+          }
+        }
+      }
+    },
+    "Discreet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discreet"
+          }
+        }
+      }
+    },
+    "Dismiss": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dismiss"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
+    "Edit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit"
+          }
+        }
+      }
+    },
+    "Edit the note for %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit the note for %@"
+          }
+        }
+      }
+    },
+    "Edit your why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit your why"
+          }
+        }
+      }
+    },
+    "Email": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email"
+          }
+        }
+      }
+    },
+    "Email me a link": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email me a link"
+          }
+        }
+      }
+    },
+    "End": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End"
+          }
+        }
+      }
+    },
+    "End early": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End early"
+          }
+        }
+      }
+    },
+    "End timer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End timer"
+          }
+        }
+      }
+    },
+    "Ends %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ends %@"
+          }
+        }
+      }
+    },
+    "Enter a code": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a code"
+          }
+        }
+      }
+    },
+    "Exact fields": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exact fields"
+          }
+        }
+      }
+    },
+    "Expires %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expires %@"
+          }
+        }
+      }
+    },
+    "Export my data": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export my data"
+          }
+        }
+      }
+    },
+    "Extend": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extend"
+          }
+        }
+      }
+    },
+    "Fix": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fix"
+          }
+        }
+      }
+    },
+    "For how long? You can't shorten or end it early.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For how long? You can't shorten or end it early."
+          }
+        }
+      }
+    },
+    "Free, anonymous.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free, anonymous."
+          }
+        }
+      }
+    },
+    "Future you will read this in a weak moment. Stays on this phone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Future you will read this in a weak moment. Stays on this phone."
+          }
+        }
+      }
+    },
+    "Gambling": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gambling"
+          }
+        }
+      }
+    },
+    "Gambling list": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gambling list"
+          }
+        }
+      }
+    },
+    "Gaming": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gaming"
+          }
+        }
+      }
+    },
+    "Get a heads-up": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get a heads-up"
+          }
+        }
+      }
+    },
+    "Go to Home": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to Home"
+          }
+        }
+      }
+    },
+    "Got a code from a friend?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Got a code from a friend?"
+          }
+        }
+      }
+    },
+    "Hey, how are you doing?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hey, how are you doing?"
+          }
+        }
+      }
+    },
+    "Hey, saw the alert. All ok?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hey, saw the alert. All ok?"
+          }
+        }
+      }
+    },
+    "Hides the level per module.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hides the level per module."
+          }
+        }
+      }
+    },
+    "Home": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home"
+          }
+        }
+      }
+    },
+    "How to turn it on in Settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How to turn it on in Settings"
+          }
+        }
+      }
+    },
+    "How's the urge now?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How's the urge now?"
+          }
+        }
+      }
+    },
+    "I have a code": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I have a code"
+          }
+        }
+      }
+    },
+    "I'm partner for": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I'm partner for"
+          }
+        }
+      }
+    },
+    "If you don't answer, nothing changes.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you don't answer, nothing changes."
+          }
+        }
+      }
+    },
+    "Invite a partner": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invite a partner"
+          }
+        }
+      }
+    },
+    "Invite code": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invite code"
+          }
+        }
+      }
+    },
+    "Invite code, 8 characters": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invite code, 8 characters"
+          }
+        }
+      }
+    },
+    "Invite sent · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invite sent · %@"
+          }
+        }
+      }
+    },
+    "In…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In…"
+          }
+        }
+      }
+    },
+    "It's already a little weaker than when you started.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It's already a little weaker than when you started."
+          }
+        }
+      }
+    },
+    "Its picks may have changed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its picks may have changed."
+          }
+        }
+      }
+    },
+    "Its picks, settings and streak history are removed from this phone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its picks, settings and streak history are removed from this phone."
+          }
+        }
+      }
+    },
+    "Keep %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep %@"
+          }
+        }
+      }
+    },
+    "Keep it as it is": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep it as it is"
+          }
+        }
+      }
+    },
+    "Know when %@ answers": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Know when %@ answers"
+          }
+        }
+      }
+    },
+    "Last check-in %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last check-in %@"
+          }
+        }
+      }
+    },
+    "Leaves this phone (if paired)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leaves this phone (if paired)"
+          }
+        }
+      }
+    },
+    "Level": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Level"
+          }
+        }
+      }
+    },
+    "Level %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Level %@"
+          }
+        }
+      }
+    },
+    "Levels are suggestions; change them any time.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Levels are suggestions; change them any time."
+          }
+        }
+      }
+    },
+    "Levels can't be set yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Levels can't be set yet."
+          }
+        }
+      }
+    },
+    "Licences": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licences"
+          }
+        }
+      }
+    },
+    "Loading…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading…"
+          }
+        }
+      }
+    },
+    "Lock": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock"
+          }
+        }
+      }
+    },
+    "Lock %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock %@"
+          }
+        }
+      }
+    },
+    "Lock for %@ days": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock for %@ days"
+          }
+        }
+      }
+    },
+    "Lock period": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock period"
+          }
+        }
+      }
+    },
+    "Lock until %@?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock until %@?"
+          }
+        }
+      }
+    },
+    "Lock?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock?"
+          }
+        }
+      }
+    },
+    "Lockdown": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lockdown"
+          }
+        }
+      }
+    },
+    "Lockdown without a partner needs a lock period.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lockdown without a partner needs a lock period."
+          }
+        }
+      }
+    },
+    "Locked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locked"
+          }
+        }
+      }
+    },
+    "Locked until": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locked until"
+          }
+        }
+      }
+    },
+    "Locked until %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locked until %@"
+          }
+        }
+      }
+    },
+    "Locked until %@. Making it stricter still works.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locked until %@. Making it stricter still works."
+          }
+        }
+      }
+    },
+    "Lower": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower"
+          }
+        }
+      }
+    },
+    "Lower the level": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower the level"
+          }
+        }
+      }
+    },
+    "Make %@ less strict": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make %@ less strict"
+          }
+        }
+      }
+    },
+    "Make a new invite": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make a new invite"
+          }
+        }
+      }
+    },
+    "Make stricter now": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make stricter now"
+          }
+        }
+      }
+    },
+    "Making your invite…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Making your invite…"
+          }
+        }
+      }
+    },
+    "Message %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Message %@"
+          }
+        }
+      }
+    },
+    "More: delete": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More: delete"
+          }
+        }
+      }
+    },
+    "My partner": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My partner"
+          }
+        }
+      }
+    },
+    "Name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        }
+      }
+    },
+    "Name · module kinds · levels · states · streak counts · times": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name · module kinds · levels · states · streak counts · times"
+          }
+        }
+      }
+    },
+    "Needs Screen Time access.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs Screen Time access."
+          }
+        }
+      }
+    },
+    "Needs access": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs access"
+          }
+        }
+      }
+    },
+    "Needs re-picking": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs re-picking"
+          }
+        }
+      }
+    },
+    "Never leaves": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Never leaves"
+          }
+        }
+      }
+    },
+    "Never uploaded, never shown to your partner.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Never uploaded, never shown to your partner."
+          }
+        }
+      }
+    },
+    "Never uploaded.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Never uploaded."
+          }
+        }
+      }
+    },
+    "New end": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New end"
+          }
+        }
+      }
+    },
+    "Next": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next"
+          }
+        }
+      }
+    },
+    "No": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No"
+          }
+        }
+      }
+    },
+    "No account. Everything stays on this phone. You only need one to pair with a partner.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No account. Everything stays on this phone. You only need one to pair with a partner."
+          }
+        }
+      }
+    },
+    "No ads, no analytics SDKs.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No ads, no analytics SDKs."
+          }
+        }
+      }
+    },
+    "No alerts. Quiet is good.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No alerts. Quiet is good."
+          }
+        }
+      }
+    },
+    "No answer from %@ within 24 h. Nothing changed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No answer from %@ within 24 h. Nothing changed."
+          }
+        }
+      }
+    },
+    "No change is pending.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No change is pending."
+          }
+        }
+      }
+    },
+    "No check-in for %@ h.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No check-in for %@ h."
+          }
+        }
+      }
+    },
+    "No check-in yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No check-in yet"
+          }
+        }
+      }
+    },
+    "No level changes until then. Making it stricter still works.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No level changes until then. Making it stricter still works."
+          }
+        }
+      }
+    },
+    "No targets yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No targets yet"
+          }
+        }
+      }
+    },
+    "No way in except your partner or the end of a lock period.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No way in except your partner or the end of a lock period."
+          }
+        }
+      }
+    },
+    "No why note yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No why note yet."
+          }
+        }
+      }
+    },
+    "Nobody yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nobody yet."
+          }
+        }
+      }
+    },
+    "Not asked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not asked"
+          }
+        }
+      }
+    },
+    "Not checked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not checked"
+          }
+        }
+      }
+    },
+    "Not now": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not now"
+          }
+        }
+      }
+    },
+    "Not protected": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not protected"
+          }
+        }
+      }
+    },
+    "Not signed in": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not signed in"
+          }
+        }
+      }
+    },
+    "Nothing is blocked.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is blocked."
+          }
+        }
+      }
+    },
+    "Nothing is protected yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is protected yet."
+          }
+        }
+      }
+    },
+    "Nothing picked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing picked"
+          }
+        }
+      }
+    },
+    "Nothing picked yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing picked yet."
+          }
+        }
+      }
+    },
+    "Notifications": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications"
+          }
+        }
+      }
+    },
+    "Notifications are off.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications are off."
+          }
+        }
+      }
+    },
+    "Notifications haven't been turned on yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications haven't been turned on yet."
+          }
+        }
+      }
+    },
+    "Nudge": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nudge"
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "Off": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        }
+      }
+    },
+    "On": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On"
+          }
+        }
+      }
+    },
+    "Only this name is shared. Use a nickname if you like.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only this name is shared. Use a nickname if you like."
+          }
+        }
+      }
+    },
+    "Only you see this.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only you see this."
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Settings"
+          }
+        }
+      }
+    },
+    "Open Settings › Screen Time and allow %@ under apps with Screen Time access.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Settings › Screen Time and allow %@ under apps with Screen Time access."
+          }
+        }
+      }
+    },
+    "Open iOS Settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open iOS Settings"
+          }
+        }
+      }
+    },
+    "Opens the level picker": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the level picker"
+          }
+        }
+      }
+    },
+    "Or add a partner later: they approve unlocks instead.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Or add a partner later: they approve unlocks instead."
+          }
+        }
+      }
+    },
+    "Or add a partner: they approve unlocks instead.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Or add a partner: they approve unlocks instead."
+          }
+        }
+      }
+    },
+    "Other": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other"
+          }
+        }
+      }
+    },
+    "Out…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Out…"
+          }
+        }
+      }
+    },
+    "Pairing needs an account so your partner can reach you. We store a name and a login. Nothing else.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairing needs an account so your partner can reach you. We store a name and a login. Nothing else."
+          }
+        }
+      }
+    },
+    "Partner": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partner"
+          }
+        }
+      }
+    },
+    "Partner: %@ · paired": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partner: %@ · paired"
+          }
+        }
+      }
+    },
+    "Partner: invite sent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partner: invite sent"
+          }
+        }
+      }
+    },
+    "Partner: none yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partner: none yet"
+          }
+        }
+      }
+    },
+    "Pause and opens": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause and opens"
+          }
+        }
+      }
+    },
+    "Pending change": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pending change"
+          }
+        }
+      }
+    },
+    "Pick a date": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick a date"
+          }
+        }
+      }
+    },
+    "Pick a vice to start with.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick a vice to start with."
+          }
+        }
+      }
+    },
+    "Pick a whole category instead of single apps.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick a whole category instead of single apps."
+          }
+        }
+      }
+    },
+    "Pick an end date 1 day to 1 year from now.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick an end date 1 day to 1 year from now."
+          }
+        }
+      }
+    },
+    "Pick apps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick apps"
+          }
+        }
+      }
+    },
+    "Pick apps or a whole category.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick apps or a whole category."
+          }
+        }
+      }
+    },
+    "Pick for %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick for %@"
+          }
+        }
+      }
+    },
+    "Ping %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ping %@"
+          }
+        }
+      }
+    },
+    "Porn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Porn"
+          }
+        }
+      }
+    },
+    "Preview: “%@ asks to unlock Gaming for 15 min”": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview: “%@ asks to unlock Gaming for 15 min”"
+          }
+        }
+      }
+    },
+    "Preview: “%@ asks to unlock a module for 15 min”": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview: “%@ asks to unlock a module for 15 min”"
+          }
+        }
+      }
+    },
+    "Privacy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy"
+          }
+        }
+      }
+    },
+    "Privacy and about": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy and about"
+          }
+        }
+      }
+    },
+    "Privacy policy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy policy"
+          }
+        }
+      }
+    },
+    "Problem": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Problem"
+          }
+        }
+      }
+    },
+    "Protect %@ modules": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protect %@ modules"
+          }
+        }
+      }
+    },
+    "Protected": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protected"
+          }
+        }
+      }
+    },
+    "Protection": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protection"
+          }
+        }
+      }
+    },
+    "Protection is back on.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protection is back on."
+          }
+        }
+      }
+    },
+    "Protection is off.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protection is off."
+          }
+        }
+      }
+    },
+    "Protection repaired: %@'s shield was missing and is back on.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protection repaired: %@'s shield was missing and is back on."
+          }
+        }
+      }
+    },
+    "Protection status": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protection status"
+          }
+        }
+      }
+    },
+    "Putting your shields back…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Putting your shields back…"
+          }
+        }
+      }
+    },
+    "Re-pick %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Re-pick %@"
+          }
+        }
+      }
+    },
+    "Re-pick %@ apps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Re-pick %@ apps"
+          }
+        }
+      }
+    },
+    "Re-pick apps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Re-pick apps"
+          }
+        }
+      }
+    },
+    "Re-pick to keep it protected.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Re-pick to keep it protected."
+          }
+        }
+      }
+    },
+    "Read your why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read your why"
+          }
+        }
+      }
+    },
+    "Ready at %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready at %@."
+          }
+        }
+      }
+    },
+    "Reason": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reason"
+          }
+        }
+      }
+    },
+    "Remove %@ to save.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove %@ to save."
+          }
+        }
+      }
+    },
+    "Repaired %lld modules.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Repaired %lld module."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Repaired %lld modules."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Repairs this month: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repairs this month: %@"
+          }
+        }
+      }
+    },
+    "Request: %@ %@ min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request: %@ %@ min"
+          }
+        }
+      }
+    },
+    "Request: make %@ less strict": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request: make %@ less strict"
+          }
+        }
+      }
+    },
+    "Resume setup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume setup"
+          }
+        }
+      }
+    },
+    "Ride it out again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ride it out again"
+          }
+        }
+      }
+    },
+    "Ride it out · 10 minutes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ride it out · 10 minutes"
+          }
+        }
+      }
+    },
+    "SOS": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SOS"
+          }
+        }
+      }
+    },
+    "SOS and the urge timer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SOS and the urge timer"
+          }
+        }
+      }
+    },
+    "SOS sessions %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SOS sessions %@"
+          }
+        }
+      }
+    },
+    "SOS. Get help with an urge now.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SOS. Get help with an urge now."
+          }
+        }
+      }
+    },
+    "Sam": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sam"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        }
+      }
+    },
+    "Saved · %@ now covers %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved · %@ now covers %@."
+          }
+        }
+      }
+    },
+    "Saved. That's %@ urges ridden out this month.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved. That's %@ urges ridden out this month."
+          }
+        }
+      }
+    },
+    "Schedule": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schedule"
+          }
+        }
+      }
+    },
+    "Screen Time access for %@ was switched off, so nothing is blocked. %@ has been told. Your streaks restarted today.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen Time access for %@ was switched off, so nothing is blocked. %@ has been told. Your streaks restarted today."
+          }
+        }
+      }
+    },
+    "Screen Time access for %@ was switched off, so nothing is blocked. Your streaks restarted today.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen Time access for %@ was switched off, so nothing is blocked. Your streaks restarted today."
+          }
+        }
+      }
+    },
+    "Screen Time access is off.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen Time access is off."
+          }
+        }
+      }
+    },
+    "Screen Time access is on.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen Time access is on."
+          }
+        }
+      }
+    },
+    "Screen Time is off.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen Time is off."
+          }
+        }
+      }
+    },
+    "Screen Time is restricted on this iPhone, so Apple wouldn't ask. Check Settings › Screen Time, then try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen Time is restricted on this iPhone, so Apple wouldn't ask. Check Settings › Screen Time, then try again."
+          }
+        }
+      }
+    },
+    "Sees: levels, streaks, states": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sees: levels, streaks, states"
+          }
+        }
+      }
+    },
+    "Send a new link": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send a new link"
+          }
+        }
+      }
+    },
+    "Send again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send again"
+          }
+        }
+      }
+    },
+    "Send again (in %lld s)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send again (in %lld s)"
+          }
+        }
+      }
+    },
+    "Send this to someone you trust:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send this to someone you trust:"
+          }
+        }
+      }
+    },
+    "Sent %@ · expires %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent %@ · expires %@"
+          }
+        }
+      }
+    },
+    "Set": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set"
+          }
+        }
+      }
+    },
+    "Set lock period": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set lock period"
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        }
+      }
+    },
+    "Share again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share again"
+          }
+        }
+      }
+    },
+    "Share invite": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share invite"
+          }
+        }
+      }
+    },
+    "Share my data (JSON)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share my data (JSON)"
+          }
+        }
+      }
+    },
+    "Shield help, partner answers and alerts won't reach you.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shield help, partner answers and alerts won't reach you."
+          }
+        }
+      }
+    },
+    "Shields need a way back here": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shields need a way back here"
+          }
+        }
+      }
+    },
+    "Show %@ only an overall state": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show %@ only an overall state"
+          }
+        }
+      }
+    },
+    "Shown only when the build flag UNGOON_FAMILY_CONTROLS is off.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shown only when the build flag UNGOON_FAMILY_CONTROLS is off."
+          }
+        }
+      }
+    },
+    "Sign in to pair": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to pair"
+          }
+        }
+      }
+    },
+    "Sign in to pair first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to pair first."
+          }
+        }
+      }
+    },
+    "Sign out": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign out"
+          }
+        }
+      }
+    },
+    "Signed in": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed in"
+          }
+        }
+      }
+    },
+    "Signed in with Apple": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed in with Apple"
+          }
+        }
+      }
+    },
+    "Signed in with email": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed in with email"
+          }
+        }
+      }
+    },
+    "Simulated extra apps: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulated extra apps: %@"
+          }
+        }
+      }
+    },
+    "Skip": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip"
+          }
+        }
+      }
+    },
+    "Skip to the last page": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip to the last page"
+          }
+        }
+      }
+    },
+    "Social": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Social"
+          }
+        }
+      }
+    },
+    "Someone in your corner.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Someone in your corner."
+          }
+        }
+      }
+    },
+    "Something went wrong on Apple's side.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something went wrong on Apple's side."
+          }
+        }
+      }
+    },
+    "Squads": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Squads"
+          }
+        }
+      }
+    },
+    "Squads, coming soon, dimmed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Squads, coming soon, dimmed"
+          }
+        }
+      }
+    },
+    "Start a new lock": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start a new lock"
+          }
+        }
+      }
+    },
+    "Starting a new change restarts the 24 hours.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starting a new change restarts the 24 hours."
+          }
+        }
+      }
+    },
+    "Stays on this phone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stays on this phone."
+          }
+        }
+      }
+    },
+    "Still works without it:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still works without it:"
+          }
+        }
+      }
+    },
+    "Streak": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Streak"
+          }
+        }
+      }
+    },
+    "Streak %@ d": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Streak %@ d"
+          }
+        }
+      }
+    },
+    "Streak paused at %@ d": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Streak paused at %@ d"
+          }
+        }
+      }
+    },
+    "Struggling right now?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Struggling right now?"
+          }
+        }
+      }
+    },
+    "Swiss casino self-exclusion (Spielsperre) guide: coming in a later version.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swiss casino self-exclusion (Spielsperre) guide: coming in a later version."
+          }
+        }
+      }
+    },
+    "Take a breath first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take a breath first."
+          }
+        }
+      }
+    },
+    "Talk to someone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Talk to someone"
+          }
+        }
+      }
+    },
+    "Talk to someone (helplines)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Talk to someone (helplines)"
+          }
+        }
+      }
+    },
+    "Talking to someone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Talking to someone"
+          }
+        }
+      }
+    },
+    "Targets": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Targets"
+          }
+        }
+      }
+    },
+    "Ten minutes. You rode it out.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten minutes. You rode it out."
+          }
+        }
+      }
+    },
+    "That change isn't possible right now.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That change isn't possible right now."
+          }
+        }
+      }
+    },
+    "That code doesn't work. Ask for a new one.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That code doesn't work. Ask for a new one."
+          }
+        }
+      }
+    },
+    "That didn't work. Try again in a moment.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That didn't work. Try again in a moment."
+          }
+        }
+      }
+    },
+    "That link has expired or was already used.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That link has expired or was already used."
+          }
+        }
+      }
+    },
+    "That's over 1,000 characters.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That's over 1,000 characters."
+          }
+        }
+      }
+    },
+    "That's your own invite. Send it to a friend instead.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That's your own invite. Send it to a friend instead."
+          }
+        }
+      }
+    },
+    "The app may have been removed, or the phone is off.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app may have been removed, or the phone is off."
+          }
+        }
+      }
+    },
+    "The cooldown isn't finished yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The cooldown isn't finished yet."
+          }
+        }
+      }
+    },
+    "The name stays on this phone. Your partner sees “Custom 1”.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The name stays on this phone. Your partner sees “Custom 1”."
+          }
+        }
+      }
+    },
+    "The ping didn't go out. Try again in a moment.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The ping didn't go out. Try again in a moment."
+          }
+        }
+      }
+    },
+    "There's no way to shorten or end a lock period. That's the point.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There's no way to shorten or end a lock period. That's the point."
+          }
+        }
+      }
+    },
+    "This build has no Family Controls. Pick what Apple “answers”:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This build has no Family Controls. Pick what Apple “answers”:"
+          }
+        }
+      }
+    },
+    "This invite expired.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This invite expired."
+          }
+        }
+      }
+    },
+    "This makes %@ less strict.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This makes %@ less strict."
+          }
+        }
+      }
+    },
+    "This module isn't protected.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This module isn't protected."
+          }
+        }
+      }
+    },
+    "This request expired at %@ or was withdrawn. Nothing to do.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This request expired at %@ or was withdrawn. Nothing to do."
+          }
+        }
+      }
+    },
+    "This was already answered, withdrawn or expired.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This was already answered, withdrawn or expired."
+          }
+        }
+      }
+    },
+    "Throw: network": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Throw: network"
+          }
+        }
+      }
+    },
+    "Throw: restricted": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Throw: restricted"
+          }
+        }
+      }
+    },
+    "Tip: a category counts as one.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tip: a category counts as one."
+          }
+        }
+      }
+    },
+    "Too many tries. Try again at %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many tries. Try again at %@."
+          }
+        }
+      }
+    },
+    "Try again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        }
+      }
+    },
+    "Try these:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try these:"
+          }
+        }
+      }
+    },
+    "Turn back on": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn back on"
+          }
+        }
+      }
+    },
+    "Turn off %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off %@"
+          }
+        }
+      }
+    },
+    "Turn off (locked until %@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off (locked until %@)"
+          }
+        }
+      }
+    },
+    "Turn on": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on"
+          }
+        }
+      }
+    },
+    "Turn on Screen Time access": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on Screen Time access"
+          }
+        }
+      }
+    },
+    "Turn on again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on again"
+          }
+        }
+      }
+    },
+    "Turn on at least one": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on at least one"
+          }
+        }
+      }
+    },
+    "Turn on notifications to hear back on unlock requests right away.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on notifications to hear back on unlock requests right away."
+          }
+        }
+      }
+    },
+    "Unlock request": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock request"
+          }
+        }
+      }
+    },
+    "Unlock requests and alerts only reach you in time with notifications on.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock requests and alerts only reach you in time with notifications on."
+          }
+        }
+      }
+    },
+    "Unlock requests and alerts won't reach you in time.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock requests and alerts won't reach you in time."
+          }
+        }
+      }
+    },
+    "Unpair": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unpair"
+          }
+        }
+      }
+    },
+    "Unpair from %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unpair from %@"
+          }
+        }
+      }
+    },
+    "Unpair from %@?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unpair from %@?"
+          }
+        }
+      }
+    },
+    "Unpairing at %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unpairing at %@."
+          }
+        }
+      }
+    },
+    "Unpairing would happen at %@. Then the module will need a lock period or a lower level.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unpairing would happen at %@. Then the module will need a lock period or a lower level."
+          }
+        }
+      }
+    },
+    "Until %@ · Extend": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Until %@ · Extend"
+          }
+        }
+      }
+    },
+    "Urges peak and pass, like a wave. Notice where you feel it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Urges peak and pass, like a wave. Notice where you feel it."
+          }
+        }
+      }
+    },
+    "View": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View"
+          }
+        }
+      }
+    },
+    "Wait 24 hours": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wait 24 hours"
+          }
+        }
+      }
+    },
+    "Wait 24 hours instead": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wait 24 hours instead"
+          }
+        }
+      }
+    },
+    "Wait 24 hours, then unpair": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wait 24 hours, then unpair"
+          }
+        }
+      }
+    },
+    "Wait grows": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wait grows"
+          }
+        }
+      }
+    },
+    "Wait: ready at %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wait: ready at %@."
+          }
+        }
+      }
+    },
+    "Waiting for Apple's prompt…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for Apple's prompt…"
+          }
+        }
+      }
+    },
+    "We sent a link to %@. Open it on this iPhone. It works once, for 1 hour.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We sent a link to %@. Open it on this iPhone. It works once, for 1 hour."
+          }
+        }
+      }
+    },
+    "We'll tell you when 5 minutes of your allowance are left.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We'll tell you when 5 minutes of your allowance are left."
+          }
+        }
+      }
+    },
+    "Web blocking": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web blocking"
+          }
+        }
+      }
+    },
+    "Web filter on · 0 apps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web filter on · 0 apps"
+          }
+        }
+      }
+    },
+    "Website": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Website"
+          }
+        }
+      }
+    },
+    "Websites": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Websites"
+          }
+        }
+      }
+    },
+    "Welcome back. The timer kept going while you were away.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcome back. The timer kept going while you were away."
+          }
+        }
+      }
+    },
+    "What do you want help with?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What do you want help with?"
+          }
+        }
+      }
+    },
+    "What should your partner see?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What should your partner see?"
+          }
+        }
+      }
+    },
+    "What you pick stays here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you pick stays here."
+          }
+        }
+      }
+    },
+    "Why are you doing this?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Why are you doing this?"
+          }
+        }
+      }
+    },
+    "Why: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Why: %@"
+          }
+        }
+      }
+    },
+    "Why? (at least %@ characters)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Why? (at least %@ characters)"
+          }
+        }
+      }
+    },
+    "Withdraw request": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Withdraw request"
+          }
+        }
+      }
+    },
+    "Without it, %@ can't put anything in front of your apps.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without it, %@ can't put anything in front of your apps."
+          }
+        }
+      }
+    },
+    "Work": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Work"
+          }
+        }
+      }
+    },
+    "Works once · until %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Works once · until %@"
+          }
+        }
+      }
+    },
+    "Write one": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write one"
+          }
+        }
+      }
+    },
+    "Write your why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write your why"
+          }
+        }
+      }
+    },
+    "Wrong address? Change it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wrong address? Change it"
+          }
+        }
+      }
+    },
+    "Yes, I'm in": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yes, I'm in"
+          }
+        }
+      }
+    },
+    "You": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You"
+          }
+        }
+      }
+    },
+    "You approved %@ min at %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You approved %@ min at %@."
+          }
+        }
+      }
+    },
+    "You approved at %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You approved at %@."
+          }
+        }
+      }
+    },
+    "You can make it stronger, not weaker, until then.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can make it stronger, not weaker, until then."
+          }
+        }
+      }
+    },
+    "You can switch this off.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can switch this off."
+          }
+        }
+      }
+    },
+    "You can't shorten or end it early.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can't shorten or end it early."
+          }
+        }
+      }
+    },
+    "You can't undo this.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can't undo this."
+          }
+        }
+      }
+    },
+    "You don't have to act on it. Just watch it for a moment.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You don't have to act on it. Just watch it for a moment."
+          }
+        }
+      }
+    },
+    "You have no partner, so Lockdown needs a lock period (1 day to 1 year).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You have no partner, so Lockdown needs a lock period (1 day to 1 year)."
+          }
+        }
+      }
+    },
+    "You look out for each other.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You look out for each other."
+          }
+        }
+      }
+    },
+    "You pinged %@ at %@. You can ping again at %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You pinged %@ at %@. You can ping again at %@."
+          }
+        }
+      }
+    },
+    "You said no at %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You said no at %@."
+          }
+        }
+      }
+    },
+    "You turned it on in Settings. Let's pick what to block.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You turned it on in Settings. Let's pick what to block."
+          }
+        }
+      }
+    },
+    "You'll get %@'s unlock requests, SOS pings and alerts if protection goes off. You'll see levels, streaks and states. Never apps, sites or screenshots.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You'll get %@'s unlock requests, SOS pings and alerts if protection goes off. You'll see levels, streaks and states. Never apps, sites or screenshots."
+          }
+        }
+      }
+    },
+    "You'll never see which app.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You'll never see which app."
+          }
+        }
+      }
+    },
+    "You're already partner for 5 people, the most for now.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're already partner for 5 people, the most for now."
+          }
+        }
+      }
+    },
+    "You're here. That's the hard part done.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're here. That's the hard part done."
+          }
+        }
+      }
+    },
+    "You're no longer paired with %@. They were told.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're no longer paired with %@. They were told."
+          }
+        }
+      }
+    },
+    "You're offline. Invites need a connection.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're offline. Invites need a connection."
+          }
+        }
+      }
+    },
+    "You're offline. Partner features need a connection.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're offline. Partner features need a connection."
+          }
+        }
+      }
+    },
+    "You're offline. The ping goes out when you're back online (within 1 h, or it's dropped).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're offline. The ping goes out when you're back online (within 1 h, or it's dropped)."
+          }
+        }
+      }
+    },
+    "You're protected.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're protected."
+          }
+        }
+      }
+    },
+    "You're signed out. %@ keeps working on this phone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're signed out. %@ keeps working on this phone."
+          }
+        }
+      }
+    },
+    "Your account is being deleted.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your account is being deleted."
+          }
+        }
+      }
+    },
+    "Your account, pairing, requests and streak counts are deleted from our server within 24 h. %@ is told you left. Shields on this phone stay until you remove %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your account, pairing, requests and streak counts are deleted from our server within 24 h. %1$@ is told you left. Shields on this phone stay until you remove %2$@."
+          }
+        }
+      }
+    },
+    "Your account, pairing, requests and streak counts are deleted from our server within 24 h. Shields on this phone stay until you remove %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your account, pairing, requests and streak counts are deleted from our server within 24 h. Shields on this phone stay until you remove %@."
+          }
+        }
+      }
+    },
+    "Your lock ended on %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your lock ended on %@."
+          }
+        }
+      }
+    },
+    "Your name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your name"
+          }
+        }
+      }
+    },
+    "Your partner was told.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your partner was told."
+          }
+        }
+      }
+    },
+    "Your streak carries on.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your streak carries on."
+          }
+        }
+      }
+    },
+    "Your why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your why"
+          }
+        }
+      }
+    },
+    "Your why note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your why note"
+          }
+        }
+      }
+    },
+    "Your why. Stays on this phone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your why. Stays on this phone."
+          }
+        }
+      }
+    },
+    "allowed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "allowed"
+          }
+        }
+      }
+    },
+    "breathe in": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "breathe in"
+          }
+        }
+      }
+    },
+    "breathe out": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "breathe out"
+          }
+        }
+      }
+    },
+    "checking": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checking"
+          }
+        }
+      }
+    },
+    "coming before release": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "coming before release"
+          }
+        }
+      }
+    },
+    "coming soon": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "coming soon"
+          }
+        }
+      }
+    },
+    "e.g. Shopping": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. Shopping"
+          }
+        }
+      }
+    },
+    "e.g. “I want my evenings back for Lea and climbing.”": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. “I want my evenings back for Lea and climbing.”"
+          }
+        }
+      }
+    },
+    "filter + shield": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "filter + shield"
+          }
+        }
+      }
+    },
+    "filter on": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "filter on"
+          }
+        }
+      }
+    },
+    "gone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gone"
+          }
+        }
+      }
+    },
+    "iOS can only shield about 50 items of each kind per module.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS can only shield about 50 items of each kind per module."
+          }
+        }
+      }
+    },
+    "iOS can only shield about 50 items per module.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS can only shield about 50 items per module."
+          }
+        }
+      }
+    },
+    "iOS didn't apply %@'s shield. Re-pick its apps, or try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS didn't apply %@'s shield. Re-pick its apps, or try again."
+          }
+        }
+      }
+    },
+    "iOS didn't apply its shield.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS didn't apply its shield."
+          }
+        }
+      }
+    },
+    "mutual": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mutual"
+          }
+        }
+      }
+    },
+    "needs access": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "needs access"
+          }
+        }
+      }
+    },
+    "none (no third-party code)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "none (no third-party code)"
+          }
+        }
+      }
+    },
+    "not bundled yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not bundled yet"
+          }
+        }
+      }
+    },
+    "not protected": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not protected"
+          }
+        }
+      }
+    },
+    "off": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "off"
+          }
+        }
+      }
+    },
+    "or": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "or"
+          }
+        }
+      }
+    },
+    "or the link: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "or the link: %@"
+          }
+        }
+      }
+    },
+    "protected": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "protected"
+          }
+        }
+      }
+    },
+    "shield on": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "shield on"
+          }
+        }
+      }
+    },
+    "still strong": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "still strong"
+          }
+        }
+      }
+    },
+    "to": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "to"
+          }
+        }
+      }
+    },
+    "until %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "until %@"
+          }
+        }
+      }
+    },
+    "waiting": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "waiting"
+          }
+        }
+      }
+    },
+    "you@example.com": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you@example.com"
+          }
+        }
+      }
+    },
+    "your partner": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your partner"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

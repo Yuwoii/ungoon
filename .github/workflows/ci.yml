@@ -1,0 +1,57 @@
+# Not active yet: the GitHub repo does not exist (owner creates it). Kept ready, adapted from Rootframe.
+name: ci
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      ios: { description: "Also build + test the iOS app on a macOS runner (billed per minute)", type: boolean, default: false }
+jobs:
+  core-linux:
+    runs-on: ubuntu-24.04
+    container: swift:6.4.2-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: cd apps/ios/Packages/UngoonCore && swift test
+      - name: Privacy scan (brief D7) of backend/ and api/
+        run: apt-get update -qq && apt-get install -y -qq python3 >/dev/null && .claude/hooks/privacy-guard.sh --scan
+      - name: Column allowlist (privacy-allowlist.json == pgTAP list)
+        run: scripts/check-privacy-allowlist.sh
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Lint API contract (api/openapi.yaml)
+        run: npx -y @redocly/cli@2.72.0 lint api/openapi.yaml
+  # PRD PR-1 / AR-8: schema privacy assertions (no json/jsonb/bytea, text-column allowlist, RLS forced, anon deny
+  # matrix) and the push-payload / log-sanitiser tests must fail CI, not only scripts/verify.sh on a dev box.
+  # Local throwaway stack on the runner only: never login/link/push (backend/README.md "Phase 0 = local only").
+  backend-linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with: { version: 3.5.0 }
+      - uses: denoland/setup-deno@v2
+        with: { deno-version: 2.9.8 }
+      - name: Edge Function tests (push payload, log sanitiser, validation)
+        working-directory: backend/supabase/functions
+        run: deno test --allow-env --allow-read
+      - name: Start local Supabase stack
+        working-directory: backend
+        run: supabase start
+      - name: pgTAP (db reset + test db)
+        working-directory: backend
+        run: supabase db reset && supabase test db
+      - name: Stop stack
+        if: always()
+        working-directory: backend
+        run: supabase stop --no-backup || true
+  ios-macos:
+    if: github.event_name == 'workflow_dispatch' && inputs.ios
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: cd apps/ios && xcodegen generate
+      - run: xcodebuild -project apps/ios/Ungoon.xcodeproj -scheme Ungoon -destination 'platform=iOS Simulator,name=iPhone 17' test

@@ -1,0 +1,177 @@
+// Real Screen Time adapter (ADR-0001, NFR-6). Compiled ONLY with UNGOON_FAMILY_CONTROLS (project.screentime.yml,
+// PHASE 1: paid team + Family Controls capability). The default Simulator build never imports FamilyControls.
+//
+// Mapping (architecture §4.4):
+// - one named ManagedSettingsStore per module slot ("ungoon.module.<slot raw value>", e.g. "ungoon.module.custom_1")
+//   holding `shield.*` only, so clearing one module never touches another;
+// - ONE shared store "ungoon.web" holding `webContent.blockedByFilter` (PF-13, R-9). Its plan is computed by
+//   UngoonCore's `WebFilterPlanner` from the web filters of every module currently applied (persisted on the device
+//   so a relaunch never loses another module's contribution): Porn on → `.auto(…)`, otherwise `.specific(…)`; 40
+//   curated gambling + 10 custom domains share the 50-domain cap;
+// - the opaque selection in `ShieldTargetSet.opaque` is a property-list-encoded FamilyActivitySelection (see
+//   FamilyActivitySelectionCoding in Extensions/Shared/ShieldSharedState.swift); it never leaves the device (D7);
+// - the shield extensions learn each module's level and selection from the App Group (`ShieldSharedState`), never
+//   from the network.
+// UNVERIFIED on a device (Mac/Phase 1 checks): ManagedSettingsStore read-back reflects enforcement (flows Q9),
+// AuthorizationCenter actor isolation in the iOS 26 SDK, `.auto` web filter semantics with extra domains.
+#if UNGOON_FAMILY_CONTROLS
+  import FamilyControls
+  import Foundation
+  import ManagedSettings
+  import UngoonCore
+
+  actor FamilyControlsScreenTimeAdapter: ScreenTimeAdapter {
+    init() {}
+
+    // MARK: Authorisation (ON-2, TA-1)
+
+    func authorizationStatus() async -> ScreenTimeAuthorization {
+      await Self.currentStatus()
+    }
+
+    func requestAuthorization() async throws(ScreenTimeError) -> ScreenTimeAuthorization {
+      do {
+        try await Self.requestIndividual()
+      } catch {
+        // FamilyControlsError: .authorizationCanceled → O3 (denial), restricted/unavailable → O2-Error.
+        if let familyError = error as? FamilyControlsError, familyError == .authorizationCanceled {
+          throw .userCancelled
+        }
+        let status = await Self.currentStatus()
+        if status == .denied { return .denied }
+        throw .notAuthorized
+      }
+      return await Self.currentStatus()
+    }
+
+    @MainActor private static func currentStatus() -> ScreenTimeAuthorization {
+      switch AuthorizationCenter.shared.authorizationStatus {
+      case .approved: .approved
+      case .denied: .denied
+      default: .notDetermined
+      }
+    }
+
+    @MainActor private static func requestIndividual() async throws {
+      try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
+    }
+
+    // MARK: Shields (LV-7, TA-5, PF-07)
+
+    func applyShield(_ request: ShieldRequest) async throws(ScreenTimeError) {
+      guard await Self.currentStatus() == .approved else { throw .notAuthorized }
+      if case .overLimit(let excess) = TokenLimit.status(for: request.targets.counts) {
+        throw .tokenLimitExceeded(excess)
+      }
+      // PF-13: check the shared web cap across every module BEFORE writing anything.
+      var filters = WebFilterLedger.load()
+      filters[request.slot] = request.webFilter
+      let plan = try Self.webPlan(filters)
+
+      let selection = FamilyActivitySelectionCoding.decode(request.targets.opaque)
+      let store = ManagedSettingsStore(named: Self.storeName(request.slot))
+      store.shield.applications =
+        selection.applicationTokens.isEmpty ? nil : selection.applicationTokens
+      store.shield.applicationCategories =
+        selection.categoryTokens.isEmpty ? nil : .specific(selection.categoryTokens)
+      store.shield.webDomains = selection.webDomainTokens.isEmpty ? nil : selection.webDomainTokens
+      store.shield.webDomainCategories =
+        selection.categoryTokens.isEmpty ? nil : .specific(selection.categoryTokens)
+
+      Self.write(plan)
+      WebFilterLedger.save(filters)
+      ShieldSharedState.write(
+        slot: request.slot, level: request.level, selection: request.targets.opaque)
+    }
+
+    func clearShield(for slot: ModuleSlot) async throws(ScreenTimeError) {
+      guard await Self.currentStatus() == .approved else { throw .notAuthorized }
+      ManagedSettingsStore(named: Self.storeName(slot)).clearAllSettings()
+      var filters = WebFilterLedger.load()
+      filters.removeValue(forKey: slot)
+      // Removing a module can only shrink the plan, so it always fits the cap.
+      Self.write((try? Self.webPlan(filters)) ?? .off)
+      WebFilterLedger.save(filters)
+      ShieldSharedState.remove(slot: slot)
+    }
+
+    /// TA-5: read back what each named store holds. Counts only. A module's web filter counts as applied when it is
+    /// in the ledger AND the shared web store holds a policy.
+    func appliedShields() async -> [ModuleSlot: AppliedShield] {
+      let webStoreOn =
+        ManagedSettingsStore(named: Self.webStoreName).webContent.blockedByFilter != nil
+      let filters = WebFilterLedger.load()
+      var result: [ModuleSlot: AppliedShield] = [:]
+      for slot in ModuleSlot.allCases {
+        let store = ManagedSettingsStore(named: Self.storeName(slot))
+        let applications = store.shield.applications?.count ?? 0
+        var categories = 0
+        if case .specific(let tokens, _) = store.shield.applicationCategories {
+          categories = tokens.count
+        }
+        let webDomains = store.shield.webDomains?.count ?? 0
+        let filterOn = webStoreOn && (filters[slot]?.isActive ?? false)
+        let counts = TargetCounts(
+          applications: applications, categories: categories, webDomains: webDomains)
+        if !counts.isEmpty || filterOn {
+          result[slot] = AppliedShield(slot: slot, counts: counts, webFilterApplied: filterOn)
+        }
+      }
+      return result
+    }
+
+    // MARK: Shared web store (PF-13)
+
+    private static func webPlan(_ filters: [ModuleSlot: WebFilterSetting]) throws(ScreenTimeError)
+      -> WebFilterPlan
+    {
+      do {
+        return try WebFilterPlanner.plan(
+          filters: Array(filters.values), gamblingDomains: GamblingList.domains)
+      } catch {
+        throw .tooManyWebFilterDomains
+      }
+    }
+
+    private static func write(_ plan: WebFilterPlan) {
+      let store = ManagedSettingsStore(named: webStoreName)
+      switch plan {
+      case .off:
+        store.webContent.blockedByFilter = nil
+      case .auto(let extra):
+        // WB-1: Apple's adult filter plus the gambling/custom domains.
+        store.webContent.blockedByFilter = .auto(Set(extra.map { WebDomain(domain: $0) }))
+      case .specific(let domains):
+        store.webContent.blockedByFilter = .specific(Set(domains.map { WebDomain(domain: $0) }))
+      }
+    }
+
+    nonisolated static let webStoreName = ManagedSettingsStore.Name("ungoon.web")
+
+    nonisolated static func storeName(_ slot: ModuleSlot) -> ManagedSettingsStore.Name {
+      ManagedSettingsStore.Name("ungoon.module.\(slot.rawValue)")
+    }
+  }
+
+  /// Each applied module's web filter (domain strings, device-only, app sandbox: never the App Group, never uploaded,
+  /// PR-2). Persisted so the shared web plan survives relaunches.
+  nonisolated enum WebFilterLedger {
+    private static let key = "ungoon.web.filters"
+
+    static func load() -> [ModuleSlot: WebFilterSetting] {
+      guard let data = UserDefaults.standard.data(forKey: key) else { return [:] }
+      return (try? JSONDecoder().decode([ModuleSlot: WebFilterSetting].self, from: data)) ?? [:]
+    }
+
+    static func save(_ filters: [ModuleSlot: WebFilterSetting]) {
+      guard let data = try? JSONEncoder().encode(filters) else { return }
+      UserDefaults.standard.set(data, forKey: key)
+    }
+  }
+
+  /// WB-2 curated gambling list, in priority order (highest first; `WebFilterPlanner` keeps the top 40). Not bundled
+  /// yet (Phase 0): ships as a versioned resource before release (T7).
+  nonisolated enum GamblingList {
+    static let domains: [String] = []
+  }
+#endif

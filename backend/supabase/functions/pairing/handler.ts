@@ -1,0 +1,55 @@
+// POST /functions/v1/pairing — PA-1 create invite, PA-2/PA-3/PA-6 accept, PA-5 end. State machine in SQL
+// (public.create_invite / accept_invite / end_partnership), which also queue the pushes; this wrapper validates
+// input and drains the queue at once.
+import type { Deps } from "../_shared/deps.ts";
+import { fromDbError, HttpError } from "../_shared/errors.ts";
+import { errorResponse, json, readJsonObject, requireBearer } from "../_shared/http.ts";
+import { drainOutbox } from "../_shared/outbox.ts";
+import { parsePairing } from "../_shared/validate.ts";
+
+const ACCEPT_ERRORS: Record<string, number> = {
+  invalid_code: 404, // expired, used and unknown codes look the same (no enumeration)
+  rate_limited: 429,
+  unverified_account: 403, // PA-2: confirmed email / Sign in with Apple required before trying codes
+  self_pairing: 409,
+  inviter_has_partner: 409,
+  partner_limit: 409,
+};
+
+export async function handle(req: Request, deps: Deps): Promise<Response> {
+  try {
+    const auth = requireBearer(req);
+    const input = parsePairing(await readJsonObject(req));
+
+    if (input.action === "create_invite") {
+      const { data, error } = await deps.userRpc<Array<{ invite_code: string; expires_at: string }>>(
+        auth, "create_invite", {});
+      if (error || !data?.length) throw fromDbError(error ?? { message: "" });
+      deps.log.info("pairing.invite_created");
+      // The share sheet message (PA-1) holds only this code, the app's universal link and the display name.
+      return json(201, { invite_code: data[0].invite_code, expires_at: data[0].expires_at });
+    }
+
+    if (input.action === "accept") {
+      const { data, error } = await deps.userRpc<{
+        ok: boolean; error?: string; partnership_id?: string; requester_id?: string; partner_id?: string; mutual?: boolean;
+      }>(auth, "accept_invite", { p_code: input.code });
+      if (error || !data) throw fromDbError(error ?? { message: "" });
+      if (!data.ok) throw new HttpError(ACCEPT_ERRORS[data.error ?? ""] ?? 400, data.error ?? "invalid_code");
+      await drainOutbox(deps, data.partner_id!); // partner_paired → inviter, queued by accept_invite
+      deps.log.info("pairing.accepted", { mutual: !!data.mutual });
+      return json(200, { partnership_id: data.partnership_id, mutual: !!data.mutual });
+    }
+
+    const { data, error } = await deps.userRpc<{
+      ok: boolean; was_active: boolean; ended_by_role: string; counterpart_id: string | null; caller_id: string;
+    }>(auth, "end_partnership", { p_partnership_id: input.partnership_id });
+    if (error || !data) throw fromDbError(error ?? { message: "" });
+    if (data.was_active) await drainOutbox(deps, data.caller_id); // partner_unpaired, queued by end_partnership
+    deps.log.info("pairing.ended", { action: data.ended_by_role });
+    return json(200, { ok: true, was_active: data.was_active });
+  } catch (e) {
+    deps.log.warn("pairing.failed", { code: e instanceof Error ? e.message : "internal" });
+    return errorResponse(e);
+  }
+}

@@ -1,0 +1,249 @@
+import Foundation
+import Observation
+import UngoonCore
+
+/// M7 Weakening gate: the price of making a module less strict, set by the **current** level (LV-10, LV-11).
+/// The gate itself comes from `ChangePolicy`; this store only runs it (timers, reason, partner request, 24 h wait).
+@Observable
+final class WeakeningGateStore {
+  enum Phase: Equatable {
+    case nudge(readyAt: Date)
+    case commit(readyAt: Date)
+    case lockdownChoice(canAsk: Bool, delayUntil: Date)
+    case lockActive(until: Date)
+    case sent(requestID: UUID, at: Date)
+    case denied
+    case expired
+    case scheduled(replaced: Bool)
+    case done
+    case rejected(String)
+  }
+
+  let app: AppModel
+  let request: WeakeningRequest
+  var phase: Phase
+  var reason = ""
+  var isWorking = false
+  var errorText: String?
+  /// M8 content shown after "Wait 24 hours": one store for the life of this sheet, so its state (Cancel →
+  /// M8-Cancelled) survives re-renders of M7.
+  private(set) var pendingStore: PendingChangeStore?
+
+  init(app: AppModel, request: WeakeningRequest, phase: Phase? = nil) {
+    self.app = app
+    self.request = request
+    let start = phase ?? Self.initialPhase(request.gate, now: app.now, calendar: app.calendar)
+    self.phase = start
+    if case .scheduled(let replaced) = start {
+      pendingStore = PendingChangeStore(app: app, slot: request.current.id, replaced: replaced)
+    }
+    // LV-10: the Commit gate runs the module's real cooldown run (resumed if one is already running).
+    if case .commit = start { app.startWeakeningCooldown(request.current.id) }
+  }
+
+  static func initialPhase(_ gate: ChangeGate, now: Date, calendar: Calendar) -> Phase {
+    switch gate {
+    case .applyNow: .done
+    case .nudgePause(let seconds): .nudge(readyAt: now.addingTimeInterval(TimeInterval(seconds)))
+    case .commitCooldown(let seconds, _):
+      .commit(readyAt: now.addingTimeInterval(TimeInterval(seconds)))
+    case .partnerApprovalOrDelay(let until): .lockdownChoice(canAsk: true, delayUntil: until)
+    case .delayOnly(let until): .lockdownChoice(canAsk: false, delayUntil: until)
+    case .rejected(.lockPeriodActive(let until)): .lockActive(until: until)
+    case .rejected(let error): .rejected(RuleErrorText.message(error, calendar: calendar))
+    }
+  }
+
+  var variantID: String {
+    switch phase {
+    case .nudge: "M7-Nudge"
+    case .commit: "M7-Commit"
+    case .lockdownChoice: "M7-LockdownChoice"
+    case .lockActive: "M7-LockActive"
+    case .sent: "M7-Sent"
+    case .denied: "M7-Denied"
+    case .expired: "M7-Expired"
+    case .scheduled(let replaced): replaced ? "M8-Replaced" : "M8-Waiting"
+    case .done: "done"
+    case .rejected: "rejected"
+    }
+  }
+
+  var name: String { request.name }
+  var partnerName: String { app.partnerName ?? String(localized: "your partner") }
+  var currentLevelName: String { ModuleText.levelName(request.current.level) }
+
+  // MARK: Nudge / Commit timers
+
+  var readyAt: Date? {
+    switch phase {
+    case .nudge(let date), .commit(let date): date
+    default: nil
+    }
+  }
+
+  func secondsLeft(at now: Date) -> Int {
+    guard let readyAt else { return 0 }
+    return max(0, Int(readyAt.timeIntervalSince(now).rounded(.up)))
+  }
+
+  /// "Confirm (in 3 s)" while the pause / cooldown runs, then "Confirm".
+  func confirmTitle(at now: Date) -> String {
+    let left = secondsLeft(at: now)
+    return left > 0 ? String(localized: "Confirm (in \(left) s)") : String(localized: "Confirm")
+  }
+
+  var reasonCount: Int { reason.trimmingCharacters(in: .whitespacesAndNewlines).count }
+  var isReasonValid: Bool { ModuleRuntime.isValidReason(reason) }
+
+  func canConfirm(at now: Date) -> Bool {
+    switch phase {
+    case .nudge: secondsLeft(at: now) == 0
+    case .commit: secondsLeft(at: now) == 0 && isReasonValid
+    default: false
+    }
+  }
+
+  /// Nudge / Commit: passes the gate. The typed reason stays on the device and is not stored (PR-2).
+  func confirm() async {
+    guard canConfirm(at: app.now) else { return }
+    // LV-10: passing the Commit gate counts as an open (the next cooldown step grows), without opening anything.
+    if case .commit = phase {
+      guard app.completeWeakeningCooldown(request.current.id, reason: reason) else {
+        errorText = String(localized: "The cooldown isn't finished yet.")
+        return
+      }
+    }
+    await perform()
+    phase = .done
+  }
+
+  private func perform() async {
+    switch request.action {
+    case .apply: await app.commit(request.proposed)
+    case .delete: await app.deleteModule(request.current.id)
+    }
+  }
+
+  // MARK: Lockdown (LV-11)
+
+  /// "Ask partner": slot + levels only (PR-1).
+  func askPartner() async {
+    isWorking = true
+    defer { isWorking = false }
+    do {
+      let id = try await app.env.partner.sendWeakeningRequest(
+        slot: request.current.id, from: request.current.level, to: request.proposed.level)
+      phase = .sent(requestID: id, at: app.now)
+      errorText = nil
+    } catch {
+      errorText = PartnerErrorText.message(error, calendar: app.calendar)
+    }
+  }
+
+  /// Re-reads the backend (never trusts a push alone, G10).
+  func checkAnswer() async {
+    guard case .sent(let id, _) = phase else { return }
+    isWorking = true
+    defer { isWorking = false }
+    do {
+      switch try await app.env.partner.weakeningRequestStatus(id) {
+      case .approved:
+        await perform()
+        phase = .done
+      case .denied: phase = .denied
+      case .expired, .withdrawn: phase = .expired
+      case .pending: break
+      }
+      errorText = nil
+    } catch {
+      errorText = PartnerErrorText.message(error, calendar: app.calendar)
+    }
+  }
+
+  func withdraw() async {
+    guard case .sent(let id, _) = phase else { return }
+    try? await app.env.partner.withdrawWeakeningRequest(id)
+    phase = .lockdownChoice(
+      canAsk: app.hasPartner,
+      delayUntil: app.now.addingTimeInterval(RuleConstants.lockdownWeakeningDelaySeconds))
+  }
+
+  /// "Wait 24 hours": a pending change (M8). For a delete, the module turns off after the wait.
+  func waitInstead() async {
+    let replaced = await app.schedulePendingChange(request.proposed)
+    pendingStore = PendingChangeStore(app: app, slot: request.current.id, replaced: replaced)
+    phase = .scheduled(replaced: replaced)
+  }
+
+  func askAgain() async { await askPartner() }
+
+  func openSOS() { app.openSOS(fromGambling: request.current.kind == .gambling) }
+}
+
+/// M8 Pending change (LV-11): countdown + cancel (cancelling is a strengthening, so immediate).
+@Observable
+final class PendingChangeStore {
+  enum Variant: String {
+    case waiting = "M8-Waiting"
+    case applied = "M8-Applied"
+    case cancelled = "M8-Cancelled"
+    case replaced = "M8-Replaced"
+    case none
+  }
+
+  let app: AppModel
+  let slot: ModuleSlot
+  var replaced: Bool
+  var didCancel = false
+
+  init(app: AppModel, slot: ModuleSlot, replaced: Bool = false) {
+    self.app = app
+    self.slot = slot
+    self.replaced = replaced
+  }
+
+  var change: PendingChange? { app.pending.bySlot[slot] }
+  var appliedChange: PendingChange? { app.appliedChanges[slot] }
+  var module: Module? { app.modules[slot] }
+  var name: String { module.map(ModuleText.name) ?? ModuleText.partnerFacingName(slot) }
+
+  var variant: Variant {
+    if didCancel { return .cancelled }
+    if change != nil { return replaced ? .replaced : .waiting }
+    if appliedChange != nil { return .applied }
+    return .none
+  }
+
+  /// "Lockdown → Commit" (or the edit summary when the level is unchanged).
+  var changeLine: String {
+    guard let change else { return "" }
+    let current = module ?? change.proposed
+    if change.proposed.level != current.level {
+      let from = ModuleText.levelName(current.level)
+      let to = ModuleText.levelName(change.proposed.level)
+      return String(localized: "\(from) → \(to)")
+    }
+    return WeakeningRequest(current: current, proposed: change.proposed, gate: .applyNow).summary
+  }
+
+  /// M8-Applied: the level the module is at now.
+  var appliedLevelName: String {
+    appliedChange.map { ModuleText.levelName($0.proposed.level) } ?? ""
+  }
+
+  var appliesText: String {
+    guard let change else { return "" }
+    return String(localized: "Applies \(Fmt.dayTime(change.appliesAt, app.calendar))")
+  }
+
+  var partnerToldLine: String? {
+    guard let name = app.partnerName else { return nil }
+    return String(localized: "\(name) was told when you started.")
+  }
+
+  func cancel() async {
+    await app.cancelPendingChange(slot)
+    didCancel = true
+  }
+}

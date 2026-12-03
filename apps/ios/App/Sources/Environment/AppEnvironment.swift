@@ -1,0 +1,68 @@
+import Foundation
+import UngoonCore
+
+/// Dependency container built once at the root (swiftui-conventions "State"). Every side effect goes through a
+/// protocol-typed client so previews, tests and the Simulator run on fakes.
+struct AppEnvironment {
+  var screenTime: any ScreenTimeAdapter
+  /// Non-nil only in builds without `UNGOON_FAMILY_CONTROLS`; drives the O2-Fake debug sheet (NFR-6).
+  var fakeScreenTime: FakeScreenTimeAdapter?
+  var partner: any PartnerService
+  /// Non-nil while the backend is the fake (Phase 0): drives the T1 debug section.
+  var fakePartner: FakePartnerService?
+  var notifications: any NotificationPermissionClient
+  var clock: any AppClock
+  var storage: any LocalStateStorage
+  /// S5: shield hand-offs from the Shield Action extension.
+  var handoffs: any ShieldHandoffInbox
+  /// Non-nil while hand-offs are faked (no Screen Time build).
+  var fakeHandoffs: FakeShieldHandoffInbox?
+
+  /// The real app. Phase 0: fake Screen Time unless the build flag is set; the backend is always the fake until
+  /// the Supabase client lands (no network yet).
+  static func live() -> AppEnvironment {
+    #if UNGOON_FAMILY_CONTROLS
+      let screenTime: any ScreenTimeAdapter = FamilyControlsScreenTimeAdapter()
+      let fake: FakeScreenTimeAdapter? = nil
+      let handoffs: any ShieldHandoffInbox = AppGroupShieldHandoffInbox()
+      let fakeHandoffs: FakeShieldHandoffInbox? = nil
+    #else
+      let fake = FakeScreenTimeAdapter(status: .notDetermined, authorizationResponse: .approved)
+      let screenTime: any ScreenTimeAdapter = fake
+      let fakeHandoffs = FakeShieldHandoffInbox()
+      let handoffs: any ShieldHandoffInbox = fakeHandoffs
+    #endif
+    let partner = FakePartnerService()
+    return AppEnvironment(
+      screenTime: screenTime,
+      fakeScreenTime: fake,
+      partner: partner,
+      fakePartner: partner,
+      notifications: SystemNotificationPermissionClient(),
+      clock: SystemClock(),
+      storage: FileLocalStateStorage(),
+      handoffs: handoffs,
+      fakeHandoffs: fakeHandoffs)
+  }
+
+  /// Previews and tests: everything fake, nothing persisted.
+  static func fake(
+    screenTime: FakeScreenTimeAdapter = FakeScreenTimeAdapter(),
+    partner: FakePartnerService = FakePartnerService(),
+    notifications: FakeNotificationPermissionClient = FakeNotificationPermissionClient(),
+    clock: FixedClock = FixedClock(),
+    handoffs: FakeShieldHandoffInbox = FakeShieldHandoffInbox()
+  ) -> AppEnvironment {
+    partner.clock = { [clock] in clock.now }
+    return AppEnvironment(
+      screenTime: screenTime,
+      fakeScreenTime: screenTime,
+      partner: partner,
+      fakePartner: partner,
+      notifications: notifications,
+      clock: clock,
+      storage: InMemoryLocalStateStorage(),
+      handoffs: handoffs,
+      fakeHandoffs: handoffs)
+  }
+}

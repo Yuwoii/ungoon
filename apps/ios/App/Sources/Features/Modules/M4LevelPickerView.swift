@@ -1,0 +1,144 @@
+import SwiftUI
+import UngoonCore
+
+/// M4 · Level picker: three cards, one plain sentence each; the button follows the outcome.
+struct M4LevelPickerView: View {
+  @State private var store: LevelPickerStore
+  @Environment(\.dismiss) private var dismiss
+  let onWeakening: (WeakeningRequest) -> Void
+  let onChooseLockPeriod: () -> Void
+
+  init(
+    store: LevelPickerStore, onWeakening: @escaping (WeakeningRequest) -> Void,
+    onChooseLockPeriod: @escaping () -> Void
+  ) {
+    _store = State(initialValue: store)
+    self.onWeakening = onWeakening
+    self.onChooseLockPeriod = onChooseLockPeriod
+  }
+
+  var body: some View {
+    NavigationStack {
+      ScrollView {
+        VStack(alignment: .leading, spacing: 12) {
+          ForEach(Level.allCases, id: \.self) { level in
+            card(level)
+          }
+          outcomeSection
+        }
+        .padding()
+      }
+      .navigationTitle(Text("\(ModuleText.name(store.current)) level"))
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button {
+            dismiss()
+          } label: {
+            Text("Cancel")
+          }
+        }
+      }
+    }
+  }
+
+  private func card(_ level: Level) -> some View {
+    let isSelected = store.selected == level
+    return Button {
+      store.selected = level
+    } label: {
+      VStack(alignment: .leading, spacing: 6) {
+        HStack {
+          Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
+            .accessibilityHidden(true)
+          LevelBadge(level: level)
+          Spacer()
+          if level == store.current.level {
+            Text("(current)").font(.caption).foregroundStyle(.secondary)
+          } else if level < store.current.level, isSelected {
+            Text("(less strict)").font(.caption).foregroundStyle(.secondary)
+          }
+        }
+        Text(ModuleText.levelSummary(level, module: store.current))
+          .font(.subheadline)
+          .multilineTextAlignment(.leading)
+      }
+      .padding()
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(
+        RoundedRectangle(cornerRadius: 12)
+          .strokeBorder(
+            isSelected ? Color.accentColor : Color.secondary.opacity(0.3),
+            lineWidth: isSelected ? 2 : 1)
+      )
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(
+      Text(
+        "\(ModuleText.levelName(level)). \(ModuleText.levelSummary(level, module: store.current))")
+    )
+    .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+  }
+
+  @ViewBuilder private var outcomeSection: some View {
+    let currentName = ModuleText.levelName(store.current.level)
+    switch store.outcome {
+    case .keep:
+      PrimaryButton(title: String(localized: "Keep \(currentName)")) { dismiss() }
+    case .stricterNow:
+      PrimaryButton(title: String(localized: "Make stricter now")) {
+        Task {
+          await store.applyStricter()
+          dismiss()
+        }
+      }
+    case .needsLockPeriod:
+      StatusBanner(
+        kind: .warning,
+        title: String(
+          localized: "You have no partner, so Lockdown needs a lock period (1 day to 1 year)."))
+      PrimaryButton(title: String(localized: "Choose lock period"), action: onChooseLockPeriod)
+      SecondaryButton(title: String(localized: "Back")) { store.selected = store.current.level }
+    case .weakening:
+      StatusBanner(
+        kind: .warning,
+        title: String(localized: "This makes \(ModuleText.name(store.current)) less strict."),
+        message: store.weakeningPrice)
+      PrimaryButton(title: String(localized: "Continue")) {
+        if let request = store.weakeningRequest { onWeakening(request) }
+      }
+      SecondaryButton(title: String(localized: "Keep \(currentName)")) { dismiss() }
+    case .blocked(let message):
+      StatusBanner(kind: .info, title: message)
+      SecondaryButton(title: String(localized: "Keep \(currentName)")) { dismiss() }
+    }
+  }
+}
+
+// Previews use PreviewData, which is DEBUG-only (it must not ship in Release).
+#if DEBUG
+#Preview("M4-Default") {
+  let model = PreviewData.model(.protected)
+  M4LevelPickerView(
+    store: LevelPickerStore(app: model, module: model.modules[.gaming] ?? .withDefaults(.gaming)),
+    onWeakening: { _ in }, onChooseLockPeriod: {})
+}
+
+#Preview("M4-NeedsLockPeriod") {
+  let model = PreviewData.model(.soloSocial)
+  M4LevelPickerView(
+    store: LevelPickerStore(
+      app: model, module: model.modules[.social] ?? .withDefaults(.social), selected: .lockdown),
+    onWeakening: { _ in }, onChooseLockPeriod: {})
+}
+
+#Preview("M4-Weakening") {
+  let model = PreviewData.model(.protected)
+  M4LevelPickerView(
+    store: LevelPickerStore(
+      app: model, module: model.modules[.gaming] ?? .withDefaults(.gaming), selected: .nudge),
+    onWeakening: { _ in }, onChooseLockPeriod: {})
+}
+#endif

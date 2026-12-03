@@ -1,0 +1,76 @@
+---
+type: index
+status: draft
+created: 2026-12-03
+updated: 2026-12-03
+project: Ungoon
+app_name_token: "{{APP}}"
+working_name: Ungoon
+tags: [ungoon, index]
+---
+
+# Ungoon ({{APP}}, working name): index
+
+iOS-first anti-addiction app for four vices (social, gaming, gambling, porn, plus Custom), built around an **accountability partner**. Strictness per vice (Nudge / Commit / Lockdown), partner unlock requests, tamper alerts, SOS. Solo, Basel.
+
+> [!important] Read this first
+> - [[00 Product Brief]] is the **single source of truth**. Where another document disagrees, the brief wins. Decisions are marked **✅ Decided (date)** or **Proposed — owner to confirm**.
+> - **Privacy (D7) is a hard rule:** the backend never learns which app, site, domain or category was blocked or opened. Shared data = counts, levels, states, timestamps.
+> - `{{APP}}` is the product-name token (working value **Ungoon**). The bundle prefix `ch.phish.ungoon` is **provisional** (D1: confirm when the Apple account exists).
+> - **Phase 0:** there is **no Apple Developer account** yet (D4, blocking). Everything runs in the Simulator on a fake Screen Time adapter; the real FamilyControls code is compiled only behind `UNGOON_FAMILY_CONTROLS`.
+
+## At a glance
+
+| | |
+|---|---|
+| Product | Native iPhone app, Screen Time APIs (FamilyControls / ManagedSettings / DeviceActivity, `.individual`); partner pairing, unlock requests, tamper alerts, SOS, streaks (v1 scope F1–F10) |
+| Stack | Swift 6 + SwiftUI + Observation, XcodeGen, Swift Testing, String Catalog; `UngoonCore` SPM package; **Supabase** backend (D8, local CLI only in Phase 0); `api/openapi.yaml`. Android later (Kotlin + Compose) |
+| Hosts | NUC (Linux): docs, `UngoonCore`, backend, specs · Mac (`macbook-air-von-phitien`): Xcode builds, Simulator, previews |
+| Repo | `~/ungoon` on the NUC (local git, no commits yet; GitHub `Yuwoii/ungoon` not created). `docs/specs/` mirrors this folder via `scripts/sync-specs.sh` |
+| Phase | **0 — no Apple Developer account** (2026-12-03). Phase 1 starts the day the account is active: `~/ungoon/docs/APPLE-ACCOUNT-DAY.md` |
+| Status | Planning pack done; Phase 0 build verified on the NUC 2026-12-03 (190 UngoonCore tests, 246 pgTAP, 48 Deno, `verify.sh` green); first Mac Simulator build pending |
+
+## Documents
+
+| # | Document | What it is | Status |
+|---|---|---|---|
+| 00 | [[00 Product Brief]] | Decisions D1–D10, v1 scope F1–F10, risks, open questions | Proposed (D1–D3, D5, D6 ✅ decided 2026-12-03) |
+| 02 | [[02 Competitor Analysis]] | Social, porn, gambling, gaming blockers; Swiss apps; Spielsperre summary | Research |
+| 03 | [[03 Tech Architecture]] | AR-* decisions, `ScreenTimeAdapter` seam, stores, rules engine, data model + privacy proof, flows, security, backend surface, risks, owner questions A1–A9 | Draft |
+| 04 | [[04 PRD]] | Epics ON/MO/LV/WB/SC/PA/UR/TA/SO/ST + PR (privacy) + NFR, stories with Given/When/Then, traceability, open questions Q1–Q14 | Draft |
+| 05 | [[05 User Flows]] | Ground rules G1–G11, **canonical screen inventory** (O/M/S/P/X/T, owns the IDs), FL-01…FL-10 | Draft |
+| 06 | [[06 Wireframes]] | ASCII wireframe per screen state, same IDs as 05 §1 | Draft |
+| — | Research: [[research/platform-facts]] | Fact check PF-01…PF-31 (iOS account, shields, tokens, web filter, DeviceActivity, Android, Spielsperre); §9 = proposed brief edits | Fact check 2026-12-03 |
+| — | Log: [[research/weekly-log]] | Session log: what finished, owner questions, next 3 tasks | Running |
+
+Reading order: brief → 03 → 04 → 05 → 06; platform facts override older UNVERIFIED claims (the brief only changes when the owner edits it).
+
+## In the repo (`~/ungoon`)
+
+| Path | What |
+|---|---|
+| `CLAUDE.md` | Agent context, `PHASE: 0` marker (guarded by the `repo-guard` hook) |
+| `docs/knowledge/INDEX.md` | Map from every ID (D, F, stories, screens, FL, PF) to the doc heading and to the code/tests that mention it |
+| `docs/decisions/` | ADR-0001 Screen Time adapter seam, ADR-0002 Supabase backend |
+| `docs/APPLE-ACCOUNT-DAY.md` | Owner checklist for the day the Apple account is active |
+| `docs/MAC-HANDOFF.md`, `docs/issues/` | Mac session prompt + 9 `host:mac` work items |
+| `backend/privacy-allowlist.json` | Every backend column (PR-1), checked by pgTAP and `scripts/check-privacy-allowlist.sh` |
+| `scripts/verify.sh` | Full NUC check (Swift tests, privacy scan, db reset + pgTAP, Deno, OpenAPI lint) |
+
+## Open decisions for the owner
+
+| # | Decision | Recommendation | Where |
+|---|---|---|---|
+| 1 | **Apple Developer account** (blocking) | Enrol; same day request Family Controls distribution for every bundle ID (1–6 weeks, PF-03) | Brief D4, `APPLE-ACCOUNT-DAY.md` |
+| 2 | **Bundle prefix** | Keep `ch.phish.ungoon` unless the name changes | Brief D1 |
+| 3 | **Name** | Keep "Ungoon" for development; collision check before buying a domain | Brief §4, PRD Q1 |
+| 4 | **Proposed decisions** D7 privacy, D8 Supabase, D9 Swiss gambling flow, D10 pricing | Confirm D7/D8 as built; D9 per platform facts §9 items 6–8; D10 before store launch | Brief §1 |
+| 5 | **Platform-fact edits to the brief** (13 items) | Apply; they correct UNVERIFIED claims | [[research/platform-facts]] §9 |
+| 6 | **Heartbeat threshold** | 36 h default, 24/36/48/72 h | Brief §4, PRD Q2, Arch A4 |
+| 7 | **Partner sees per-module level?** | Yes, with opt-in "overall state only" | Brief §4, PRD Q3 |
+| 8 | Architecture questions A1–A9 (iOS minimum, report extension, client library, retention, Custom modules, domain split, region) | Defaults in the table | [[03 Tech Architecture]] §14 |
+| 9 | **GitHub repo** `Yuwoii/ungoon` (private) | Create, so work can be pushed and the `host:mac` issues opened | `docs/issues/README.md` |
+
+---
+
+*Wikilinks:* [[00 Product Brief]] · [[02 Competitor Analysis]] · [[03 Tech Architecture]] · [[04 PRD]] · [[05 User Flows]] · [[06 Wireframes]] · [[research/platform-facts]] · [[research/weekly-log]] · [[05_Projects]]

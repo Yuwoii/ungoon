@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Run every check this host can run.
+#   Both hosts: UngoonCore swift test, config sanity, PHASE marker, privacy scan (brief D7) of backend/, api/ and the
+#   client payload/service code, backend column allowlist (JSON == pgTAP list).
+#   If available: Supabase local stack (db reset + test db), Edge Function deno tests, OpenAPI lint.
+#   macOS: also xcodegen + xcodebuild test of the Phase 0 (Simulator) spec.
+# Exits non-zero on the first failing check. Missing tools are reported as "skipped", never as failures.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+skip() { echo "   skipped: $*"; }
+[ -f "$HOME/.local/share/swiftly/env.sh" ] && . "$HOME/.local/share/swiftly/env.sh"
+
+echo "== UngoonCore: swift test"
+if command -v swift >/dev/null; then
+  (cd apps/ios/Packages/UngoonCore && swift test 2>&1 | tail -3; exit "${PIPESTATUS[0]}")
+else skip "swift not on PATH"; fi
+
+echo "== config"
+python3 -m json.tool .claude/settings.json >/dev/null && python3 -m json.tool .mcp.json >/dev/null && echo "   json ok"
+python3 -m json.tool apps/ios/App/Resources/Localizable.xcstrings >/dev/null && echo "   String Catalog ok"
+if python3 -c 'import yaml' 2>/dev/null; then
+  python3 -c 'import yaml; [yaml.safe_load(open(f)) for f in ("apps/ios/project.yml","apps/ios/project.screentime.yml","api/openapi.yaml")]; print("   yaml parses")' \
+    || { echo "   FAIL: YAML does not parse" >&2; exit 1; }
+else skip "PyYAML missing"; fi
+grep -E '^PHASE: ' CLAUDE.md | sed 's/^/   /'
+if grep -qE '^PHASE: 0' CLAUDE.md && grep -qE 'family-controls|UNGOON_FAMILY_CONTROLS' apps/ios/project.yml; then
+  echo "   FAIL: PHASE 0 but project.yml references Family Controls" >&2; exit 1
+fi
+
+echo "== spec mirror (docs/specs)"
+[ -f "docs/specs/00 Product Brief.md" ] || { echo "   FAIL: docs/specs/00 Product Brief.md missing — run scripts/sync-specs.sh (NUC)" >&2; exit 1; }
+VAULT="${UNGOON_VAULT:-/mnt/data/samba/shared/obsidian/Personal/05_Projects/Ungoon}"
+if [ -d "$VAULT" ]; then
+  stale=0
+  while IFS= read -r -d '' f; do
+    rel="${f#"$VAULT"/}"
+    case "$rel" in private/*|_GENERATED.md) continue;; esac
+    cmp -s "$f" "docs/specs/$rel" || { echo "   stale or missing: docs/specs/$rel" >&2; stale=1; }
+  done < <(find "$VAULT" -type f \( -name '*.md' -o -name 'wireframes.html' \) -print0)
+  [ "$stale" = 0 ] || { echo "   FAIL: docs/specs differs from the vault — run scripts/sync-specs.sh and commit" >&2; exit 1; }
+  echo "   in sync with the vault"
+else echo "   present (vault not reachable on this host, freshness not checked)"; fi
+
+echo "== privacy scan (brief D7)"
+.claude/hooks/privacy-guard.sh --scan | sed 's/^/   /'; [ "${PIPESTATUS[0]}" -eq 0 ]
+scripts/check-privacy-allowlist.sh | sed 's/^/   /'; [ "${PIPESTATUS[0]}" -eq 0 ]
+
+echo "== backend (Supabase local)"
+if [ -f backend/supabase/config.jsonc ] || [ -f backend/supabase/config.toml ]; then
+  if command -v supabase >/dev/null && command -v docker >/dev/null && docker info >/dev/null 2>&1; then
+    # The CLI publishes 54321/54322 on ALL interfaces (Docker bypasses UFW; demo keys, postgres/postgres), so a
+    # stack this script starts is stopped again on exit, pass or fail. A stack that was already running is left
+    # as is (stop it yourself, or apply backend/scripts/lan-guard.sh). backend/README.md "Ports".
+    (cd backend
+     started=0
+     if ! supabase status >/dev/null 2>&1; then supabase start >/dev/null; started=1; fi
+     [ "$started" = 1 ] && trap 'supabase stop >/dev/null 2>&1 && echo "   supabase stack stopped (LAN exposure)"' EXIT
+     supabase db reset && supabase test db)
+  else skip "supabase CLI or docker unavailable"; fi
+  if [ -d backend/supabase/functions ] && command -v deno >/dev/null; then
+    (cd backend/supabase/functions && deno test --allow-env --allow-read 2>&1 | tail -3; exit "${PIPESTATUS[0]}")
+  else skip "deno or functions/ missing"; fi
+else skip "backend/supabase not created yet"; fi
+
+echo "== OpenAPI lint"
+if command -v redocly >/dev/null; then redocly lint api/openapi.yaml
+elif command -v npx >/dev/null && [ "${VERIFY_NO_NETWORK:-0}" != 1 ]; then
+  timeout 180 npx -y @redocly/cli@2.72.0 lint api/openapi.yaml || { echo "   OpenAPI lint failed" >&2; exit 1; }
+else skip "redocly/npx unavailable (or VERIFY_NO_NETWORK=1)"; fi
+
+if [ "$(uname)" = Darwin ]; then
+  echo "== app: xcodegen + xcodebuild test (Phase 0 spec, Simulator)"
+  (cd apps/ios && xcodegen generate --quiet)
+  SIM="${UNGOON_SIM:-iPhone 17}"
+  xcodebuild -project apps/ios/Ungoon.xcodeproj -scheme Ungoon -destination "platform=iOS Simulator,name=$SIM" -quiet test
+else
+  skip "app build (needs macOS + Xcode)"
+fi
+echo "verify: done"

@@ -1,0 +1,624 @@
+import Foundation
+import Observation
+import UngoonCore
+
+// Partner screens show only display names, module kinds, levels, states, counts and times (PA-4, PR-1).
+
+/// P1 Partner hub: "My partner" + "I'm partner for".
+@Observable
+final class PartnerHubStore {
+  enum Variant: String {
+    case noPartner = "P1-NoPartner"
+    case invitePending = "P1-InvitePending"
+    case paired = "P1-Paired"
+    case mutual = "P1-Mutual"
+  }
+
+  enum Sheet: String, Identifiable {
+    case signInThenInvite, signInThenCode, invite, enterCode, unpair
+    var id: String { rawValue }
+  }
+
+  let app: AppModel
+  var sheet: Sheet?
+  var isLoading = false
+
+  init(app: AppModel) { self.app = app }
+
+  var variant: Variant {
+    switch app.myPartner {
+    case .none: .noPartner
+    case .invitePending: .invitePending
+    case .paired(let link): link.isMutual ? .mutual : .paired
+    }
+  }
+
+  /// P1-NotificationsOff: persistent while the user is someone's partner and notifications are denied (ON-7).
+  var showsNotificationsWarning: Bool {
+    !app.friends.isEmpty && app.notificationPermission == .denied
+  }
+
+  var errorText: String? {
+    app.partnerSyncError.map { PartnerErrorText.message($0, calendar: app.calendar) }
+  }
+
+  var pendingInvite: Invite? {
+    if case .invitePending(let invite) = app.myPartner { return invite }
+    return nil
+  }
+
+  /// P1-InvitePending "Share again".
+  var pendingInviteShareText: String? {
+    pendingInvite.map { InviteText.share($0, from: app.account?.displayName ?? "") }
+  }
+
+  func refresh() async {
+    isLoading = true
+    await app.refreshPartner()
+    await app.refreshNotifications()
+    isLoading = false
+  }
+
+  func invite() { sheet = app.isSignedIn ? .invite : .signInThenInvite }
+  func enterCode() { sheet = app.isSignedIn ? .enterCode : .signInThenCode }
+  func unpair() { sheet = .unpair }
+
+  func cancelInvite() async {
+    try? await app.env.partner.cancelInvite()
+    await refresh()
+  }
+
+  /// After P2 finishes, continue where the user wanted to go.
+  func signInFinished() {
+    switch sheet {
+    case .signInThenInvite: sheet = .invite
+    case .signInThenCode: sheet = .enterCode
+    default: sheet = nil
+    }
+  }
+}
+
+/// P2 Sign in at pairing (ON-5): Apple or email magic link, then a display name (1–30 characters).
+@Observable
+final class SignInStore {
+  enum Phase: Equatable {
+    case choose
+    case working
+    case emailSent(String)
+    case linkExpired
+    case displayName
+    case error
+    case done
+  }
+
+  let app: AppModel
+  var phase: Phase
+  var email = ""
+  var displayName = ""
+  var resendAt: Date?
+
+  init(app: AppModel, phase: Phase = .choose) {
+    self.app = app
+    self.phase = phase
+  }
+
+  var variantID: String {
+    switch phase {
+    case .choose, .working: "P2-Choose"
+    case .emailSent: "P2-EmailSent"
+    case .linkExpired: "P2-LinkExpired"
+    case .displayName: "P2-DisplayName"
+    case .error: "P2-Error"
+    case .done: "done"
+    }
+  }
+
+  var isEmailValid: Bool {
+    let parts = email.trimmingCharacters(in: .whitespaces).split(separator: "@")
+    return parts.count == 2 && parts[1].contains(".") && !parts[0].isEmpty
+  }
+
+  var trimmedName: String { displayName.trimmingCharacters(in: .whitespacesAndNewlines) }
+  var isNameValid: Bool { Account.displayNameLength.contains(trimmedName.count) }
+
+  func continueWithApple() async {
+    phase = .working
+    do {
+      let account = try await app.env.partner.signInWithApple()
+      await app.accountCreated(account)
+      displayName = account.displayName
+      phase = account.displayName.isEmpty ? .displayName : .done
+    } catch {
+      phase = .error
+    }
+  }
+
+  func sendLink() async {
+    guard isEmailValid else { return }
+    phase = .working
+    do {
+      try await app.env.partner.sendMagicLink(to: email.trimmingCharacters(in: .whitespaces))
+      resendAt = app.now.addingTimeInterval(60)
+      phase = .emailSent(email)
+    } catch {
+      phase = error == .linkExpired ? .linkExpired : .error
+    }
+  }
+
+  /// P2-EmailSent: seconds until "Send again" is enabled.
+  func resendWait(at date: Date) -> Int {
+    max(0, Int((resendAt ?? .distantPast).timeIntervalSince(date).rounded(.up)))
+  }
+
+  func resendTitle(at date: Date) -> String {
+    let wait = resendWait(at: date)
+    return wait > 0
+      ? String(localized: "Send again (in \(wait) s)") : String(localized: "Send again")
+  }
+
+  /// Phase 0 only: there is no mail or universal link yet, so the tester "opens" the link.
+  func simulateLinkOpened() { phase = .displayName }
+
+  func saveName() async {
+    guard isNameValid else { return }
+    phase = .working
+    do {
+      let account = try await app.env.partner.setDisplayName(trimmedName)
+      await app.accountCreated(account)
+      phase = .done
+    } catch {
+      phase = .error
+    }
+  }
+}
+
+/// P3 Invite (PA-1): 8-character code + link, single use, 24 h.
+@Observable
+final class InviteStore {
+  enum Phase: Equatable {
+    case creating
+    case ready(Invite)
+    case expired
+    case offline
+    case error
+  }
+
+  let app: AppModel
+  var phase: Phase
+  var didCopy = false
+  /// Previews pass false to stay on P3-Creating.
+  let createsOnAppear: Bool
+
+  init(app: AppModel, phase: Phase = .creating, createsOnAppear: Bool = true) {
+    self.app = app
+    self.phase = phase
+    self.createsOnAppear = createsOnAppear
+  }
+
+  var variantID: String {
+    switch phase {
+    case .creating: "P3-Creating"
+    case .ready: "P3-Ready"
+    case .expired: "P3-Expired"
+    case .offline, .error: "P3-Offline"
+    }
+  }
+
+  func create() async {
+    phase = .creating
+    do {
+      let invite = try await app.env.partner.createInvite()
+      phase = invite.expiresAt <= app.now ? .expired : .ready(invite)
+      app.setMyPartner(.invitePending(invite))
+      app.offerPrePrompt(.pairing)
+    } catch {
+      phase = error == .offline ? .offline : .error
+    }
+  }
+
+  func shareText(_ invite: Invite) -> String {
+    InviteText.share(invite, from: app.account?.displayName ?? "")
+  }
+
+  func expiryText(_ invite: Invite) -> String {
+    String(localized: "Works once · until \(Fmt.dayTime(invite.expiresAt, app.calendar))")
+  }
+}
+
+/// P1 / P3: prefilled share text, never a module, app, site or reason (PA-1).
+enum InviteText {
+  static func share(_ invite: Invite, from name: String) -> String {
+    String(
+      localized:
+        "Be my \(AppBrand.name) partner? Code \(invite.formattedCode) or tap the link (valid 24 h). \(invite.link.absoluteString) — \(name)"
+    )
+  }
+}
+
+/// P4 Accept invite (PA-2, PA-3, PA-6).
+@Observable
+final class AcceptInviteStore {
+  enum Phase: Equatable {
+    case entry
+    case checking
+    case confirm(inviter: String)
+    case accepting(inviter: String)
+    case failed(PartnerError)
+    case done
+  }
+
+  let app: AppModel
+  var phase: Phase
+  var code = ""
+
+  init(app: AppModel, phase: Phase = .entry, code: String = "") {
+    self.app = app
+    self.phase = phase
+    self.code = code
+  }
+
+  var variantID: String {
+    switch phase {
+    case .entry, .checking: "P4-Entry"
+    case .confirm, .accepting, .done: "P4-Confirm"
+    case .failed(let error):
+      switch error {
+      case .rateLimited: "P4-RateLimited"
+      case .ownInvite: "P4-Self"
+      case .alreadyPaired: "P4-AlreadyPaired"
+      case .partnerCap: "P4-PartnerCap"
+      default: "P4-Error"
+      }
+    }
+  }
+
+  var canContinue: Bool { InviteCode.isComplete(code) }
+
+  /// Upper-case, no ambiguous characters, shown as `K7P2-XQ9M`.
+  func normaliseInput(_ value: String) {
+    let display = InviteCode.display(value)
+    if display != code { code = display }
+  }
+
+  func lookUp() async {
+    guard canContinue else { return }
+    phase = .checking
+    do {
+      let inviter = try await app.env.partner.lookUpInvite(code: code)
+      phase = .confirm(inviter: inviter)
+    } catch {
+      phase = .failed(error)
+    }
+  }
+
+  var isAccepting: Bool {
+    if case .accepting = phase { return true }
+    return false
+  }
+
+  func accept() async {
+    guard case .confirm(let inviter) = phase else { return }
+    phase = .accepting(inviter: inviter)
+    do {
+      let friend = try await app.env.partner.acceptInvite(code: code)
+      app.addFriend(friend)
+      app.offerPrePrompt(.partner)
+      phase = .done
+    } catch {
+      phase = .failed(error)
+    }
+  }
+
+  func decline() {
+    phase = .entry
+    code = ""
+  }
+
+  var errorText: String {
+    guard case .failed(let error) = phase else { return "" }
+    return PartnerErrorText.message(error, calendar: app.calendar)
+  }
+}
+
+/// P5 Friend overview (PA-4, ST-4, UR-6, TA-3, SO-4).
+@Observable
+final class FriendOverviewStore {
+  enum Phase: Equatable {
+    case loading
+    case loaded(FriendOverview)
+    case offline
+    case error
+  }
+
+  enum Variant: String {
+    case loaded = "P5-Loaded"
+    case stale = "P5-Stale"
+    case overallOnly = "P5-OverallOnly"
+    case empty = "P5-Empty"
+  }
+
+  let app: AppModel
+  let friend: FriendSummary
+  var phase: Phase
+  var openRequest: PartnerRequest?
+
+  init(app: AppModel, friend: FriendSummary, phase: Phase = .loading) {
+    self.app = app
+    self.friend = friend
+    self.phase = phase
+  }
+
+  var overview: FriendOverview? {
+    if case .loaded(let value) = phase { return value }
+    return nil
+  }
+
+  var variant: Variant? {
+    guard let overview else { return nil }
+    if case .overallOnly = overview.sharing { return .overallOnly }
+    if isStale(overview) { return .stale }
+    if case .perModule(let rows) = overview.sharing, rows.allSatisfy({ !$0.isEnabled }) {
+      return .empty
+    }
+    return .loaded
+  }
+
+  /// TA-3: silent for longer than the friend's threshold.
+  func isStale(_ overview: FriendOverview) -> Bool {
+    guard let last = overview.lastCheckIn else { return false }
+    return app.now.timeIntervalSince(last) > TimeInterval(overview.thresholdHours) * 3600
+  }
+
+  var silentHours: Int {
+    guard let last = overview?.lastCheckIn else { return 0 }
+    return Int(app.now.timeIntervalSince(last) / 3600)
+  }
+
+  func load() async {
+    do {
+      let overview = try await app.env.partner.overview(friend: friend.id)
+      phase = .loaded(overview)
+    } catch {
+      phase = error == .offline ? .offline : .error
+    }
+  }
+
+  func lastCheckInText(_ overview: FriendOverview) -> String {
+    guard let last = overview.lastCheckIn else { return String(localized: "No check-in yet") }
+    return String(localized: "Last check-in \(Fmt.relative(last, now: app.now))")
+  }
+
+  var messageText: String { String(localized: "Hey, how are you doing?") }
+}
+
+/// P6 Request decision (UR-2, UR-4, LV-11): the partner approves or denies.
+@Observable
+final class RequestDecisionStore {
+  enum Phase: Equatable {
+    case open
+    case sending
+    case answered(String)
+    case expired
+    case error(String)
+  }
+
+  let app: AppModel
+  let request: PartnerRequest
+  var phase: Phase
+
+  init(app: AppModel, request: PartnerRequest, phase: Phase? = nil) {
+    self.app = app
+    self.request = request
+    self.phase = phase ?? (request.expiresAt <= app.now ? .expired : .open)
+  }
+
+  var variantID: String {
+    switch phase {
+    case .open, .sending, .error: isWeakening ? "P6-Weakening" : "P6-Unlock"
+    case .answered: "P6-Answered"
+    case .expired: "P6-Expired"
+    }
+  }
+
+  var moduleName: String { ModuleText.partnerFacingName(request.slot) }
+
+  var isWeakening: Bool {
+    if case .weakening = request.kind { return true }
+    return false
+  }
+
+  var requestedMinutes: Int? {
+    if case .unlock(let minutes, _) = request.kind { return minutes }
+    return nil
+  }
+
+  var reasonText: String? {
+    guard case .unlock(_, let reason?) = request.kind else { return nil }
+    return PresetReasonText.name(reason)
+  }
+
+  var sentText: String {
+    String(
+      localized:
+        "Sent \(Fmt.time(request.sentAt, app.calendar)) · expires \(Fmt.time(request.expiresAt, app.calendar))"
+    )
+  }
+
+  func approve(minutes: Int? = nil) async {
+    await send(.approve(minutes: minutes))
+  }
+
+  func deny() async { await send(.deny) }
+
+  private func send(_ answer: RequestAnswer) async {
+    guard request.expiresAt > app.now else {
+      phase = .expired
+      return
+    }
+    phase = .sending
+    do {
+      try await app.env.partner.answer(request: request.id, with: answer)
+      let time = Fmt.time(app.now, app.calendar)
+      switch answer {
+      case .approve(let minutes):
+        let value = String(minutes ?? requestedMinutes ?? RuleConstants.unlockDefaultMinutes)
+        phase = .answered(
+          requestedMinutes == nil
+            ? String(localized: "You approved at \(time).")
+            : String(localized: "You approved \(value) min at \(time)."))
+      case .deny:
+        phase = .answered(String(localized: "You said no at \(time)."))
+      }
+    } catch {
+      if error == .requestClosed {
+        phase = .answered(String(localized: "Already answered on your other device."))
+      } else {
+        phase = .error(String(localized: "Couldn't send your answer. Try again."))
+      }
+    }
+  }
+}
+
+enum PresetReasonText {
+  static func name(_ reason: UnlockPresetReason) -> String {
+    switch reason {
+    case .work: String(localized: "Work")
+    case .talkingToSomeone: String(localized: "Talking to someone")
+    case .other: String(localized: "Other")
+    }
+  }
+}
+
+/// P7 Alerts feed (TA-1, TA-3, TA-4, TA-6, TA-7, SO-4).
+@Observable
+final class AlertsStore {
+  let app: AppModel
+  let friend: FriendSummary
+  var alerts: [PartnerAlert]
+  var isLoading = false
+  var errorText: String?
+
+  init(app: AppModel, friend: FriendSummary, alerts: [PartnerAlert] = []) {
+    self.app = app
+    self.friend = friend
+    self.alerts = alerts
+  }
+
+  func load() async {
+    isLoading = true
+    defer { isLoading = false }
+    do {
+      alerts = try await app.env.partner.alerts(friend: friend.id).sorted { $0.at > $1.at }
+      errorText = nil
+    } catch {
+      errorText = PartnerErrorText.message(error, calendar: app.calendar)
+    }
+  }
+
+  /// The event sentence: display name, event, module kind, level change, time only (TA-6).
+  func sentence(_ alert: PartnerAlert) -> String {
+    let name = alert.friendName
+    switch alert.kind {
+    case .revoked:
+      return String(localized: "\(name)'s protection was switched off.")
+    case .silent(let hours):
+      return String(
+        localized:
+          "\(name)'s phone hasn't checked in for \(String(hours)) h. The app may have been removed."
+      )
+    case .backOnline:
+      return String(localized: "\(name) is back online.")
+    case .restored:
+      return String(localized: "\(name)'s protection is back on.")
+    case .weakened(let slot, let from, let to):
+      return String(
+        localized:
+          "\(name) made \(ModuleText.partnerFacingName(slot)) less strict: \(ModuleText.levelName(from)) → \(ModuleText.levelName(to))."
+      )
+    case .weakeningStarted(let slot, let from, let to, let appliesAt):
+      return String(
+        localized:
+          "\(name) started a 24 h change: \(ModuleText.partnerFacingName(slot)) \(ModuleText.levelName(from)) → \(ModuleText.levelName(to)). Applies \(Fmt.dayTime(appliesAt, app.calendar))."
+      )
+    case .sos:
+      return String(localized: "\(name) is having a hard moment and could use a message.")
+    }
+  }
+
+  func symbol(_ alert: PartnerAlert) -> String {
+    switch alert.kind {
+    case .revoked, .silent: "exclamationmark.triangle.fill"
+    case .backOnline, .restored: "checkmark.circle.fill"
+    case .weakened: "arrow.down.circle.fill"
+    case .weakeningStarted: "clock"
+    case .sos: "heart.fill"
+    }
+  }
+
+  /// "Message them" is offered on alert-type items.
+  func offersMessage(_ alert: PartnerAlert) -> Bool {
+    switch alert.kind {
+    case .backOnline, .restored: false
+    default: true
+    }
+  }
+
+  var messageText: String { String(localized: "Hey, saw the alert. All ok?") }
+}
+
+/// P8 Unpair (PA-5, LV-11, LV-12).
+@Observable
+final class UnpairStore {
+  enum Phase: Equatable {
+    case immediate
+    case gated(delayUntil: Date)
+    case working
+    case scheduled(Date)
+    case done
+    case error
+  }
+
+  let app: AppModel
+  var phase: Phase
+  let partnerName: String
+
+  init(app: AppModel, phase: Phase? = nil) {
+    self.app = app
+    partnerName = app.partnerName ?? String(localized: "your partner")
+    if let phase {
+      self.phase = phase
+    } else if case .partnerApprovalOrDelay(let until) = app.unpairGate {
+      self.phase = .gated(delayUntil: until)
+    } else {
+      self.phase = .immediate
+    }
+  }
+
+  var variantID: String {
+    switch phase {
+    case .immediate, .working, .error: "P8-Immediate"
+    case .gated, .scheduled: "P8-Gated"
+    case .done: "P8-Done"
+    }
+  }
+
+  var lockdownModuleName: String {
+    app.enabledModules.first { $0.level == .lockdown }.map(ModuleText.name) ?? ""
+  }
+
+  func unpair() async {
+    phase = .working
+    do {
+      try await app.unpair()
+      phase = .done
+    } catch {
+      phase = .error
+    }
+  }
+
+  /// LV-11 via the 24 h path (asking the partner to approve their own removal is not offered in Phase 0).
+  func waitInstead() {
+    app.scheduleUnpair()
+    if let at = app.pendingUnpairAt { phase = .scheduled(at) }
+  }
+}

@@ -1,0 +1,209 @@
+import Foundation
+import Observation
+import UngoonCore
+
+/// M2 Module detail: one module on one screen. Every edit goes through `AppModel.gate` (ChangePolicy).
+@Observable
+final class ModuleDetailStore {
+  enum Variant: String {
+    case empty = "M2-Empty"
+    case loaded = "M2-Loaded"
+    case error = "M2-Error"
+    case locked = "M2-Locked"
+    case pendingChange = "M2-PendingChange"
+    case off = "M2-Off"
+  }
+
+  enum Sheet: Identifiable {
+    case level
+    case picker
+    case lockPeriod(makesLockdown: Bool)
+    case gate(WeakeningRequest)
+
+    var id: String {
+      switch self {
+      case .level: "level"
+      case .picker: "picker"
+      case .lockPeriod(let makesLockdown): "lock-\(makesLockdown)"
+      case .gate(let request): "gate-\(request.id)"
+      }
+    }
+  }
+
+  let app: AppModel
+  let slot: ModuleSlot
+  var sheet: Sheet?
+  /// M3-Saved banner.
+  var savedCounts: TargetCounts?
+  /// LV-12 after "Turn on": Lockdown without a partner needs a lock period.
+  var needsLockPeriod = false
+  var infoText: String?
+  var isDeleteConfirming = false
+  var isDeleted = false
+
+  init(app: AppModel, slot: ModuleSlot) {
+    self.app = app
+    self.slot = slot
+  }
+
+  var module: Module? { app.modules[slot] }
+  var name: String { module.map(ModuleText.name) ?? ModuleText.partnerFacingName(slot) }
+  var status: ProtectionStatus { module.map(app.protection(for:)) ?? .off }
+  var streak: StreakSummary { app.streak(for: slot) }
+  var pendingChange: PendingChange? { app.pending.bySlot[slot] }
+
+  var variant: Variant {
+    guard let module else { return .empty }
+    if !module.isEnabled { return .off }
+    if pendingChange != nil { return .pendingChange }
+    if module.hasActiveLockPeriod(at: app.now) { return .locked }
+    switch status {
+    case .notProtected, .needsRepick: return .error
+    case .noTargets: return .empty
+    default: return .loaded
+    }
+  }
+
+  var lockEnd: Date? {
+    guard let module, module.hasActiveLockPeriod(at: app.now) else { return nil }
+    return module.lockPeriod?.end
+  }
+
+  // MARK: Display lines
+
+  var targetsLine: String { TargetText.counts(module?.targets.counts ?? .zero) }
+
+  var scheduleLine: String {
+    switch module?.schedule ?? .always {
+    case .always: String(localized: "Always")
+    case .windows(let list): String(localized: "\(String(list.count)) time windows")
+    }
+  }
+
+  var allowanceLine: String {
+    String(localized: "\(String(module?.commit.allowanceMinutes ?? 0)) min/day")
+  }
+
+  /// "30 s → 15 min" (LV-4).
+  var cooldownLine: String {
+    guard let commit = module?.commit else { return "" }
+    let first = Fmt.duration(seconds: CommitCooldown.cooldown(forOpenIndex: 0, settings: commit))
+    let cap = Fmt.duration(seconds: commit.cooldownCapSeconds)
+    return String(localized: "\(first) → \(cap)")
+  }
+
+  var nudgeLine: String {
+    guard let nudge = module?.nudge else { return "" }
+    return String(
+      localized: "\(String(nudge.pauseSeconds)) s pause · \(String(nudge.openCap)) opens a day")
+  }
+
+  /// WB-1/WB-2/WB-4: Porn, Gambling and Custom modules have a web-blocking row.
+  var showsWebBlocking: Bool { slot.kind.supportsWebBlocking }
+
+  var webLine: String {
+    guard let web = module?.webFilter, web.isActive else { return String(localized: "Off") }
+    var parts: [String] = []
+    if web.adultFilter { parts.append(String(localized: "Adult filter")) }
+    if web.gamblingList { parts.append(String(localized: "Gambling list")) }
+    if !web.customDomains.isEmpty {
+      parts.append(String(localized: "\(web.customDomains.count) sites"))
+    }
+    return parts.joined(separator: " · ")
+  }
+
+  var pendingLine: String {
+    guard let change = pendingChange, let module else { return "" }
+    let from = ModuleText.levelName(module.level)
+    let to = ModuleText.levelName(change.proposed.level)
+    let left = Fmt.duration(seconds: Int(change.appliesAt.timeIntervalSince(app.now)))
+    if change.proposed.level != module.level {
+      return String(localized: "\(from) → \(to) in \(left)")
+    }
+    return String(localized: "Change applies in \(left)")
+  }
+
+  // MARK: Intents
+
+  func openPicker() { sheet = .picker }
+  func openLevel() { sheet = .level }
+  func openLockPeriod(makesLockdown: Bool = false) {
+    sheet = .lockPeriod(makesLockdown: makesLockdown)
+  }
+
+  func showGate(_ request: WeakeningRequest) { sheet = .gate(request) }
+
+  /// M3 Done: additions apply now (LV-9); removals route to M7 (⚙ Q11).
+  func savePicked(_ selection: PickerSelection) async {
+    guard let current = module else { return }
+    var proposed = current
+    proposed.targets = ShieldTargetSet(opaque: selection.opaque, counts: selection.counts)
+    sheet = nil
+    await route(proposed, gate: app.gate(for: proposed, targetsRemoved: selection.removed))
+  }
+
+  func turnOff() async {
+    guard var proposed = module else { return }
+    proposed.isEnabled = false
+    await route(proposed, gate: app.gate(for: proposed))
+  }
+
+  /// Turning on is a strengthening (immediate), except LV-12.
+  func turnOn() async {
+    guard var proposed = module else { return }
+    proposed.isEnabled = true
+    let gate = app.gate(for: proposed)
+    if case .rejected(.lockdownWithoutPartnerNeedsLockPeriod) = gate {
+      needsLockPeriod = true
+      return
+    }
+    await route(proposed, gate: gate)
+  }
+
+  /// MO-5: deleting an enabled module is gated like turning it off; from Off it is immediate.
+  func requestDelete() async {
+    guard let current = module, let gate = app.deleteGate(for: slot) else { return }
+    switch gate {
+    case .applyNow:
+      isDeleteConfirming = true
+    case .rejected(let error):
+      infoText = RuleErrorText.message(error, calendar: app.calendar)
+    default:
+      var disabled = current
+      disabled.isEnabled = false
+      sheet = .gate(
+        WeakeningRequest(current: current, proposed: disabled, gate: gate, action: .delete))
+    }
+  }
+
+  func confirmDelete() async {
+    await app.deleteModule(slot)
+    isDeleted = true
+  }
+
+  /// M2-Error "Try again": re-apply + self-check (TA-5).
+  func retryProtection() async {
+    await app.applyShields()
+    await app.runSelfCheck(reportRepairs: true)
+  }
+
+  func cancelPending() async { await app.cancelPendingChange(slot) }
+
+  func openSOS() { app.openSOS(fromGambling: slot.kind == .gambling) }
+
+  private func route(_ proposed: Module, gate: ChangeGate) async {
+    guard let current = module else { return }
+    switch gate {
+    case .applyNow:
+      let countsBefore = current.targets.counts
+      await app.commit(proposed)
+      if proposed.targets.counts != countsBefore { savedCounts = proposed.targets.counts }
+      infoText = nil
+    case .rejected(.lockPeriodActive), .nudgePause, .commitCooldown, .partnerApprovalOrDelay,
+      .delayOnly:
+      sheet = .gate(WeakeningRequest(current: current, proposed: proposed, gate: gate))
+    case .rejected(let error):
+      infoText = RuleErrorText.message(error, calendar: app.calendar)
+    }
+  }
+}

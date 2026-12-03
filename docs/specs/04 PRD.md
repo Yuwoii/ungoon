@@ -1,0 +1,676 @@
+---
+type: prd
+status: draft
+created: 2026-12-03
+updated: 2026-12-03
+project: Ungoon
+app_name_token: "{{APP}}"
+working_name: Ungoon
+aliases: ["PRD", "Product Requirements Document", "Ungoon PRD"]
+tags: [ungoon, prd, requirements, ios, v1]
+---
+
+# 04 PRD: {{APP}} v1 (iPhone)
+
+> [!important] Follows the brief
+> This PRD turns [[00 Product Brief]] into buildable, testable requirements. Where the two disagree, **the brief wins** until it is changed there first. Decisions copied from the brief keep their brief ID (D1–D10, F1–F10). Anything this PRD adds beyond the brief is marked **Proposed — owner to confirm**; most concrete numbers below (pause lengths, cooldown steps, caps, timers) fall in that group.
+> `{{APP}}` is the product-name token (working value **Ungoon**, brief D1). User-facing copy always uses the token.
+
+> [!warning] No Apple Developer account yet (2026-12-03)
+> Phase 0 is built and run in the Simulator against `FakeScreenTimeAdapter` (NFR-6). Every acceptance criterion that names a Screen Time API (FamilyControls, ManagedSettings, DeviceActivity, shield extensions) can only be **verified on a real device after** the account exists and the Family Controls capability is available (brief D4). Platform facts marked **UNVERIFIED** come from [[02 Competitor Analysis]] / [[research/platform-facts]] and must be confirmed before they drive a build decision.
+
+> [!info] Provisional identifiers
+> Bundle ID prefix **`ch.phish.ungoon`** is **provisional** (brief D1: confirm when the Apple account exists). Extensions are planned as `ch.phish.ungoon.shield-config`, `ch.phish.ungoon.shield-action`, `ch.phish.ungoon.monitor` (all provisional). Each needs the Family Controls distribution entitlement (brief D4).
+
+**Related:** [[00 Product Brief]] · [[02 Competitor Analysis]] · [[03 Tech Architecture]] · [[05 User Flows]] · [[06 Wireframes]] · [[research/platform-facts]]
+
+> [!info] Platform-fact pass (2026-12-03, after the first draft)
+> [[research/platform-facts]] (PF-01 … PF-31) answered several items this PRD first marked UNVERIFIED. Stories that changed cite the PF ID: MO-3 (PF-07), LV-5 / UR-1 / SO-1 (PF-10, PF-12), WB-2 / WB-4 (PF-13), §8 (PF-14), Q5 / Q6 / Q8. The brief is unchanged; the edits it would need are proposed in [[research/platform-facts]] §9 for the owner.
+
+---
+
+## 1. Summary
+
+{{APP}} is an iPhone app that helps people cut back on four vices (**social media, gaming, gambling, porn**) plus anything they pick themselves. Each vice is a **module** with its own targets, schedule and **level** (Nudge, Commit, Lockdown; brief D5). Blocking runs on the device through Apple's Screen Time APIs. The deterrent against simply switching it off is **social**: an optional **accountability partner** who approves unlock requests, gets tamper alerts and SOS pings, and sees only counts, levels, states and timestamps (brief D6, D7).
+
+```mermaid
+flowchart LR
+  A[Why-first explainer] --> B[Screen Time authorisation<br/>.individual]
+  B --> C[Pick modules + targets<br/>FamilyActivityPicker]
+  C --> D[Choose level per module<br/>Nudge · Commit · Lockdown]
+  D --> E[Schedules + allowances]
+  E -.optional.-> F[Pair partner<br/>invite code / link]
+  F --> G[Unlock requests · tamper alerts · SOS]
+  D --> H[Streaks per module<br/>counts only leave the device]
+```
+
+## 2. Goals and non-goals
+
+| # | Goal | Measured by (**Proposed — owner to confirm**) |
+|---|---|---|
+| G1 | Fewer unwanted opens of target apps for friends-beta users | Self-reported plus on-device counts (never uploaded per app) after 4 weeks |
+| G2 | Lockdown actually holds: no way round it except partner approval, the lock period ending, or a visible tamper event | Zero silent bypasses found in beta; every revocation produces a partner alert (TA-1, TA-3) |
+| G3 | Privacy is provable: the backend cannot learn which app or site was involved | Schema review passes PR-1; a backend dump contains no app, site, domain or token data |
+| G4 | Store-ready from day one (brief D2) | No private APIs, real privacy policy, account deletion in app |
+
+**Non-goals for v1:** see §8 *Out of scope v1*.
+
+## 3. Personas
+
+| ID | Persona | Notes |
+|---|---|---|
+| P1 | **User**: wants to cut back on one or more vices | Owner and friends in the closed beta (brief D2) |
+| P2 | **Partner**: a trusted friend paired 1:1 with a user; may also be a user (mutual pairing) | Sees only streaks, levels and states (brief D6) |
+| P3 | **Solo user**: uses {{APP}} with no partner | Fully supported; Lockdown uses lock periods only (brief D6) |
+
+## 4. Glossary (used word for word)
+
+| Term | Meaning |
+|---|---|
+| **Module** | One vice: Social, Gaming, Gambling, Porn or Custom. Holds targets, schedule, allowance and level |
+| **Targets** | The apps, categories and web domains a module covers, as opaque `ApplicationToken` / `ActivityCategoryToken` / `WebDomainToken` from `FamilyActivityPicker`. Never readable as names by {{APP}} and never uploaded |
+| **Level** | Nudge, Commit or Lockdown (brief D5) |
+| **Shield** | The Screen Time block screen shown over a target (ManagedSettings + shield extensions) |
+| **Lock period** | A user-set Lockdown duration from 1 day to 1 year that cannot be shortened |
+| **Weakening** | Any change that makes a module less strict (definition in LV-10) |
+| **Unlock request** | A request to the partner to lift a Lockdown shield for a set time |
+| **Tamper event** | Screen Time authorisation revoked, device silent past the heartbeat threshold, or a module weakened |
+| **Heartbeat** | A periodic check-in from the device to the backend: timestamp + authorisation state only |
+| **Clean day** | A local calendar day on which a module kept its rules (ST-2) |
+| **ScreenTimeAdapter** | The protocol that hides every Screen Time call (NFR-6) |
+
+## 5. Component ownership
+
+Every story names the component that **owns the rule** (where the logic lives and is tested):
+
+| Component | What it is | Where tested |
+|---|---|---|
+| **UngoonCore** | Pure-Swift package (`apps/ios/Packages/UngoonCore`): level rules, cooldown maths, allowance accounting, weakening policy, lock periods, streaks, privacy allowlist of outbound payloads | Swift Testing on Linux (NUC) and macOS |
+| **iOS** | The SwiftUI app target: onboarding, settings, partner UI, `ScreenTimeAdapter` implementations | Simulator with `FakeScreenTimeAdapter`; device after D4 |
+| **extension** | Shield configuration, shield action and DeviceActivity monitor extensions | Device only (after D4); logic delegated to UngoonCore |
+| **backend** | Supabase: Auth, Postgres + RLS, Realtime, Edge Functions (APNs push, watchdog cron) (brief D8) | Supabase CLI local stack + SQL/RLS tests |
+
+---
+
+## 6. User stories by feature
+
+**Priority:** `v1` = in the v1 iOS scope of brief §2; `later` = after v1 (version noted). **IDs are stable**; [[05 User Flows]], [[06 Wireframes]] and [[03 Tech Architecture]] reference them.
+
+### F1 · Epic ON: Onboarding and Screen Time authorisation
+
+#### ON-1 Why-first explainer — v1 · iOS
+*As a new user, I want to understand why {{APP}} needs Screen Time access before Apple asks, so that I can grant it with confidence.*
+- **Given** a fresh install, **when** I open the app, **then** I see an explainer (max 3 screens) that says what Screen Time access lets {{APP}} do (shield apps and sites), and that **which apps or sites I pick never leave my phone** (brief D7), **before** any system prompt appears.
+- **Given** the explainer, **when** I tap "Continue", **then** and only then is `AuthorizationCenter.requestAuthorization(for: .individual)` called (via `ScreenTimeAdapter`).
+- **Given** the explainer, **then** it states honestly that Screen Time access can be switched off in Settings at any time and that a partner would be told (brief D6; avoids an implied guarantee).
+
+#### ON-2 Request `.individual` authorisation — v1 · iOS
+*As a new user, I want to grant Screen Time access in one step, so that blocking can work.*
+- **Given** I tap "Continue" on ON-1, **when** I approve the system prompt, **then** the adapter reports `.approved`, the state is stored locally, and I move to module setup (ON-6).
+- **Given** the request throws (e.g. no network for Apple's Face ID/passcode step, or restrictions on the device), **when** it fails, **then** the error is shown in plain language with "Try again" and is never silently ignored.
+- **Given** `FakeScreenTimeAdapter` is active (Simulator/tests), **then** the same flow runs with a fake approve/deny switch (NFR-6).
+
+#### ON-3 Handle denial — v1 · iOS
+*As a user who declined, I want to know what still works and how to try again, so that I am not stuck.*
+- **Given** I deny the prompt, **when** the app returns, **then** I see a "Screen Time is off" screen explaining that shields cannot work, with "Try again" and "Continue without blocking".
+- **Given** I continue without blocking, **then** SOS (F9), the "why" note and pairing still work, every module shows "Needs Screen Time access", and no module can be set to a level.
+- **Given** I later re-enable access, **when** the app becomes active, **then** it detects `.approved` within 1 s of foregrounding and offers to resume setup.
+
+#### ON-4 Local-first start, no account needed — v1 · iOS · UngoonCore
+*As a solo user, I want to use {{APP}} without an account, so that nothing about me is stored on a server unless I want a partner.*
+- **Given** a fresh install, **when** I finish ON-1 to ON-6, **then** I have not been asked to sign in and **no network request to the backend** has been made (verifiable in a proxy log).
+- **Given** I never pair, **then** all features except F6, F7, partner tamper alerts (F8) and partner SOS pings (F9) work fully on device (brief D6 "without a partner").
+- *Proposed — owner to confirm:* account optional until pairing (the brief does not say when sign-in happens).
+
+#### ON-5 Create an account when pairing — v1 · iOS · backend
+*As a user who wants a partner, I want to sign in quickly, so that I can pair.*
+- **Given** I start pairing (PA-1/PA-2) without an account, **when** I choose "Continue with Apple" or "Email me a link", **then** a Supabase Auth account is created (brief D8) and I return to the pairing step.
+- **Given** sign-in, **then** the only profile fields collected are a **display name** (1–30 characters, shown to my partner) and the auth identifier; no phone number, contacts or location.
+- **Given** a magic link, **then** it expires after 1 h and is single-use (**Proposed — owner to confirm**; Supabase default to verify).
+
+#### ON-6 First module setup from defaults — v1 · iOS · UngoonCore
+*As a new user, I want sensible defaults per vice, so that setup takes under 2 minutes.*
+- **Given** authorisation is approved, **when** I see module setup, **then** I can switch on any of Social, Gaming, Gambling, Porn and Custom, each pre-set to the brief's suggested level: Social → Nudge, Gaming → Commit, Gambling → Lockdown, Porn → Lockdown (brief D5).
+- **Given** I switch on Gambling or Porn at Lockdown without a partner, **then** setup asks for a lock period (LV-12) or lets me lower the level before finishing.
+- **Given** I finish setup, **then** the shields for every enabled module are applied and a self-check (TA-5) confirms them before the home screen shows "Protected".
+
+#### ON-7 Just-in-time notification permission — v1 · iOS
+*As a user, I want to be asked for notifications only when they matter, so that the prompt makes sense.*
+- **Given** I have not paired and have no allowance, **then** no notification prompt is shown during onboarding.
+- **Given** I pair (PA-2), set an allowance (SC-3) or become someone's partner, **when** that step completes, **then** the system notification prompt appears once, after a one-line explanation.
+- **Given** I deny notifications as a partner, **then** the partner screen shows a persistent warning that unlock requests and tamper alerts will not reach me in time.
+
+---
+
+### F2 · Epic MO: Modules and targets
+
+#### MO-1 Preset modules plus Custom — v1 · UngoonCore · iOS
+*As a user, I want separate modules per vice, so that I can be strict on one and gentle on another.*
+- **Given** the module list, **then** it contains exactly Social, Gaming, Gambling, Porn and up to **3** Custom modules (**Proposed — owner to confirm** the Custom count), each with its own targets, schedule, allowance and level (brief D5).
+- **Given** a module, **then** its kind is one of the enum values `social | gaming | gambling | porn | custom` and that enum value is the only module descriptor ever sent to the backend (PR-1).
+
+#### MO-2 Pick targets with FamilyActivityPicker — v1 · iOS
+*As a user, I want to choose the apps, categories and sites for each module, so that the right things are blocked.*
+- **Given** a module, **when** I tap "Choose apps and sites", **then** `FamilyActivityPicker` opens with that module's current selection, and on "Done" the `FamilyActivitySelection` is stored **on device only** (App Group container shared with the extensions).
+- **Given** a selection, **then** the app shows only counts ("12 apps, 2 categories, 3 sites") plus Apple's `Label(token)` rendering; {{APP}} code never reads or logs a name or bundle ID.
+- **Given** changing targets removes any target, **then** it counts as a weakening (LV-10); adding targets applies immediately.
+
+#### MO-3 Token cap warning — v1 · UngoonCore · iOS
+*As a user, I want a warning before I hit Apple's limit, so that my shields do not fail silently.*
+- **Given** Apple's cap of **50 tokens per token type** (applications, categories, web domains; **verified**, PF-07; brief F2 still says "about 50") kept as one constant in UngoonCore, **when** any one type in a module's selection reaches **40** tokens, **then** a warning suggests using categories instead of single apps.
+- **Given** any one type would exceed 50, **when** I tap "Done", **then** the selection is not saved and I see how many items of that type to remove. Whether the cap is shared across named stores is still **UNVERIFIED** (PF-07, field reports only); until a device test, assume it is.
+- **Given** the cap constant changes, **then** only UngoonCore changes and its tests cover 39/40/50/51 per type.
+
+#### MO-4 Custom module label stays on device — v1 · UngoonCore
+*As a user, I want to name a Custom module freely, so that it makes sense to me, without that name leaking.*
+- **Given** I name a Custom module (1–24 characters, e.g. "Reddit"), **then** the label is stored on device only; the backend and partner see it as "Custom 1", "Custom 2", "Custom 3".
+- **Given** any outbound payload, **then** UngoonCore's payload allowlist (PR-1) rejects a free-text module label, and a unit test proves it.
+
+#### MO-5 Disable or delete a module — v1 · UngoonCore · iOS
+*As a user, I want to switch a module off, so that I can change my plan, but not on impulse.*
+- **Given** a module, **when** I switch it off or delete it, **then** this is a weakening and follows the module's current level (LV-10, LV-11).
+- **Given** the change completes, **then** its shields are removed, its streak is frozen (not deleted) and, if paired, the partner gets a "module weakened" alert (TA-4).
+
+#### MO-6 Overlapping targets — v1 · UngoonCore · extension
+*As a user who picked the same app in two modules, I want the stricter rule to win, so that overlap is never a loophole.*
+- **Given** a token is in two modules with different levels, **when** the shield appears, **then** the strictest level applies (Lockdown > Commit > Nudge) and the shield names that module.
+- **Given** an allowance applies in both, **then** usage counts against both and the shield appears when either runs out. *Proposed — owner to confirm.*
+
+#### MO-7 Recover from rotated or empty tokens — v1 · iOS · extension
+*As a user, I want to be told when a selection stops working, so that I can re-pick (brief §3 risk 2: tokens rotate).*
+- **Given** the self-check (TA-5) finds a module whose stored selection is empty or no longer applies, **when** I open the app, **then** the module shows "Needs re-picking" and a one-tap path back to MO-2.
+- **Given** re-picking a Lockdown module, **then** adding targets back is immediate (strengthening) and does not need partner approval.
+
+---
+
+### F3 · Epic LV: Levels
+
+#### LV-1 Choose a level per module — v1 · UngoonCore · iOS
+*As a user, I want to set Nudge, Commit or Lockdown per module, so that strictness matches the vice.*
+- **Given** a module, **then** I can pick one of the three levels, each described in one sentence with the brief's behaviour (brief D5).
+- **Given** I pick a stricter level, **then** it applies immediately (LV-9); a weaker level follows LV-10 / LV-11.
+
+#### LV-2 Nudge: pause screen with a choice — v1 · extension · UngoonCore
+*As a user at Nudge, I want a short pause and a real choice, so that I open the app only when I mean to (one sec PNAS 2023: the dismiss choice mattered most).*
+- **Given** a Nudge target is opened, **when** the shield appears, **then** it shows a pause of **8 s** (**Proposed — owner to confirm**; range 3–30 s, setting per module) before the buttons become active.
+- **Given** the pause ended, **then** the shield offers **"Close"** (primary) and **"Open anyway"** (secondary).
+- **Given** I tap "Open anyway", **then** the shield is lifted for that target for a **session of 10 min** (**Proposed**), one open is counted on device, and the shield returns when the session ends.
+- **Given** I tap "Close", **then** the target closes and a "closed" count is kept on device (for ST and the home screen).
+
+#### LV-3 Nudge: daily open cap — v1 · UngoonCore · extension
+*As a user at Nudge, I want a limit on opens per day, so that "Open anyway" is not unlimited.*
+- **Given** a Nudge module, **then** it has an open cap of **10 per local day** by default (**Proposed**; range 1–50).
+- **Given** I have used all opens, **when** I open a target, **then** the shield shows "Daily limit reached" with **only "Close"** and "Ask partner" (UR-1) if paired.
+- **Given** local midnight passes, **then** the count resets to 0 (SC-4).
+
+#### LV-4 Commit: growing cooldown — v1 · UngoonCore · extension
+*As a user at Commit, I want each open to cost more waiting, so that repeated opens get harder.*
+- **Given** a Commit target, **when** I ask to open it, **then** a cooldown runs before "Open" activates: **30 s for the first open of the local day, doubled for each further open, capped at 15 min** (30 s, 1 min, 2 min, 4 min, 8 min, 15 min, 15 min …) (**Proposed — owner to confirm**; brief D5 says only "grows each time").
+- **Given** I leave the shield during a cooldown, **when** I come back within 10 min, **then** the remaining cooldown continues; after 10 min it restarts at the same step.
+- **Given** local midnight, **then** the step resets to the first one.
+- **Given** UngoonCore, **then** `cooldown(forOpenIndex:)` is a pure function with tests for indices 0–8.
+
+#### LV-5 Commit: typed reason — v1 · UngoonCore · extension · iOS
+*As a user at Commit, I want to type why I am opening, so that I notice what I am doing.*
+- **Given** the cooldown ended, **when** I tap "Open", **then** I must type a reason of at least **15 characters** (**Proposed**) before the target opens.
+- **Given** the shield UI cannot take text input (fixed template: icon, title, subtitle, 2 buttons, ≤ 3 submenu items on iOS 26.4+; **verified**, PF-12), **then** the reason is typed in {{APP}}: on **iOS 26.5+** "Type your reason" opens {{APP}} directly (`.openParentalControlsApp`, **verified**, PF-10); **below 26.5** the shield hands off through a local notification that opens the reason field ([[05 User Flows]] G2). The app lifts the shield after the reason is entered.
+- **Given** a reason, **then** it is stored **on device only** with a timestamp, shown back to me in history, and never uploaded (PR-2).
+
+#### LV-6 Commit: after the allowance is used — v1 · UngoonCore · extension
+*As a user at Commit, I want my daily minutes to be a real limit, so that "just one more" costs something.*
+- **Given** the module's daily allowance (SC-3) is used up, **when** I open a target, **then** the shield says "Allowance used" and the only way in is cooldown (LV-4) + reason (LV-5), which grants a **5-min extension** (**Proposed**).
+- **Given** I use an extension, **then** the day is not a clean day for that module (ST-2).
+
+#### LV-7 Lockdown: hard shield — v1 · extension · UngoonCore
+*As a user at Lockdown, I want a shield with no "open anyway", so that the vice is truly off.*
+- **Given** a Lockdown target, **when** it is opened, **then** the shield shows no open button; it offers "Close", "Ask partner" (UR-1, if paired) and "SOS" (SO-1).
+- **Given** an active lock period, **then** the shield shows the end date and time ("Locked until 3 Mar 2027, 14:00").
+- **Given** neither partner approval nor lock-period end has happened, **then** there is **no** in-app path that removes the shield (brief D5).
+
+#### LV-8 Lockdown: lock period 1 day to 1 year, non-shortenable — v1 · UngoonCore · iOS · extension
+*As a user, I want to lock a module for a period I choose, so that my decision holds even when I am tempted.*
+- **Given** Lockdown, **when** I set a lock period, **then** I can choose any duration from **1 day to 365 days** (presets 1 d, 7 d, 30 d, 90 d, 1 y plus a custom date); durations outside this range are rejected by UngoonCore.
+- **Given** an active lock period, **then** I can **extend** it at any time (immediate), and **cannot shorten, pause or end it**; the UI shows no such control and UngoonCore rejects it (test).
+- **Given** the device clock is moved forward (with or without an account, before or after a reboot), **when** the app checks the lock, **then** the end is judged against the **trusted clock**: a device-only monotonic reference that keeps running at real speed and ignores the wall clock; after a reboot a forward jump is only accepted once a trusted time source (server time, or an HTTPS `Date` header from {{APP}}'s own endpoint, no account needed) confirms it. Moving the clock forward therefore never ends a lock early, and moving it back never freezes time. *Proposed — owner to confirm; exact mechanism in [[03 Tech Architecture#5.4 Trusted clock (LV-8, SC-6)]].*
+- **Given** a **new** lock period, **then** it starts now (by trusted time) and ends between start + 1 day and now + 365 days; backdated or future-dated periods are rejected. **Given** an extension, **then** the start stays the same and the new end is at most now + 365 days. Stored periods are bounds-checked again when loaded. *Proposed.*
+- **Given** the period ends, **then** the module stays at Lockdown with no lock period (it does **not** auto-weaken); if no partner exists the user may then weaken it under LV-11.
+
+#### LV-9 Strengthening is immediate — v1 · UngoonCore
+*As a user, I want stricter settings to apply at once, so that I can act in a strong moment.*
+- **Given** any change that is not a weakening (higher level, more targets, longer schedule, smaller allowance or cap, longer pause or cooldown, longer lock period), **then** it applies immediately with no delay, approval or alert.
+
+#### LV-10 Weakening follows the current level — v1 · UngoonCore · iOS
+*As a user, I want weakening a module to be at least as hard as using it, so that I cannot undo my plan on impulse (brief D5).*
+- **Given** these changes, **then** UngoonCore classifies them as **weakening** (**Proposed — owner to confirm** the list): lower level; disable or delete module; remove targets; raise allowance or open cap; shrink or remove a schedule window; shorten the Nudge pause or the Commit cooldown; turn off a web filter (WB-5); unpair the partner while any module is at Lockdown (PA-5).
+- **Given** the module is at **Nudge**, **when** I weaken it, **then** I pass the same pause as LV-2 and confirm.
+- **Given** the module is at **Commit**, **when** I weaken it, **then** I pass the current cooldown (LV-4, counting as an open: the next cooldown step grows, but nothing is opened and no allowance is used) and type a reason (LV-5).
+- **Given** settings that belong to a level the module is **not** currently at (e.g. the Commit allowance while at Lockdown), **then** loosening them is still a weakening and follows the current level, so it cannot be hidden inside a later level change. *Proposed.*
+- **Given** the module is at **Lockdown**, **then** LV-11 applies.
+- **Given** a paired user, **then** every applied weakening sends a "module weakened" alert to the partner (TA-4).
+
+#### LV-11 Weakening at Lockdown: partner approval or 24 h delay — v1 · UngoonCore · backend · iOS
+*As a user at Lockdown, I want weakening to need my partner or a full day, so that a bad hour cannot undo it.*
+- **Given** a Lockdown module with **no active lock period**, **when** I request a weakening, **then** I choose "Ask partner" or "Wait 24 h" (brief D5).
+- **Given** "Ask partner", **when** the partner approves, **then** the change applies at once; if denied, nothing changes.
+- **Given** "Wait 24 h", **then** a pending change is stored with its apply time (now + **24 h**), the partner (if any) is told when it starts, I can cancel it at any time, and it applies automatically when the time has passed and I next open the app or the monitor extension runs.
+- **Given** an **active lock period**, **then** no weakening is possible until it ends, by either path; the request screen says so.
+- **Given** two pending weakenings for one module, **then** the newer one replaces the older and its 24 h restarts.
+- **Given** the module is edited or deleted while a weakening is pending, **then** the pending weakening is **dropped**, never applied over the newer settings (it stores the module it was computed against). When it matures it is re-validated, including LV-12, and dropped if it no longer passes (e.g. after unpairing). *Proposed — owner to confirm.*
+
+#### LV-12 Lockdown without a partner needs a lock period — v1 · UngoonCore · iOS
+*As a solo user, I want Lockdown to still mean something, so that I can use it without a partner (brief D6).*
+- **Given** no partner, **when** I set a module to Lockdown, **then** I must set a lock period (LV-8) before saving.
+- **Given** I unpair while a module is at Lockdown without a lock period, **then** unpairing is a weakening (LV-11) and, once done, the module requires a lock period or a lower level the next time I edit it.
+
+---
+
+### F4 · Epic WB: Web blocking (Porn and Gambling)
+
+#### WB-1 Adult web filter for the Porn module — v1 · iOS · extension
+*As a user with the Porn module on, I want adult sites blocked in Safari and in-app browsers, so that the vice is covered on the web too.*
+- **Given** the Porn module is enabled, **then** `ManagedSettingsStore.webContent.blockedByFilter` is set to Apple's automatic adult filter (`.auto`) via `ScreenTimeAdapter`.
+- **Given** a test device, **when** a known adult test domain is opened in Safari, **then** it is blocked; which other browsers and in-app web views the filter covers is recorded in [[research/platform-facts]] (**UNVERIFIED**).
+- **Given** the filter cannot show a Nudge pause (it is a plain block), **then** the web filter is always a hard block whatever the module's level (WB-5).
+
+#### WB-2 Shipped gambling domain list — v1 · iOS · UngoonCore
+*As a user with the Gambling module on, I want foreign gambling sites blocked without picking each one, so that the national ban's gap is closed (brief D9b).*
+- **Given** the app bundle, **then** it contains `gambling-domains.json` (shared blocklist data, brief D3) with a `version`, `updated` date and a list of registrable domains.
+- **Given** the Gambling module is enabled, **then** the list is converted to `WebDomain(domain:)` values and added to the web filter (`webContent.blockedByFilter`: the extra-domains set of `.auto` when Porn is also on, otherwise `.specific`). Answered by PF-13 (**partly true**): strings work **only** in `blockedByFilter`, which holds **at most 50** domains; `shield.webDomains` needs picker tokens.
+- **Given** the 50-domain filter budget is **shared** by everything string-based (one web store, [[03 Tech Architecture]] §4.4), **then** it is split **40 curated gambling domains + 10 custom domains** (WB-4) (**Proposed — owner to confirm**). UngoonCore picks the 40 by a priority field and the app shows "Top 40 gambling sites blocked"; a full ESBK/Gespa list (~4,800 domains) is not possible on iOS v1 (PF-13, PF-14, PF-15).
+- **Given** the list is applied, **then** it is never uploaded and no lookup of a visited domain is ever made to any server (PR-1).
+
+#### WB-3 Blocklist updates through app releases — v1 · iOS
+*As a user, I want the list kept current, so that new gambling sites are covered.*
+- **Given** v1, **then** the gambling list updates only with app updates; the settings screen shows the list version and date.
+- *Later (Proposed — owner to confirm):* a signed list downloaded from a static URL (download only; the device never reports what it checked).
+
+#### WB-4 Custom blocked domains — v1 · UngoonCore · iOS (**Proposed — owner to confirm**)
+*As a user, I want to add a site the list misses, so that I can close my own loopholes.*
+- **Given** the Porn, Gambling or a Custom module, **when** I add a domain such as `example.com`, **then** UngoonCore validates it (registrable domain, no path, max 253 chars) and it joins the shared web filter (WB-2), stored on device only.
+- **Given** custom domains, **then** at most **10** fit across all modules (the share of the 50-domain filter budget left after the 40 gambling domains; PF-13, **Proposed**); adding an 11th is refused with "Remove one first". Sites picked with `FamilyActivityPicker` are tokens, not custom domains, and count against MO-3 instead.
+- **Given** removing a custom domain, **then** it is a weakening (LV-10).
+
+#### WB-5 Web filter is hard; turning it off follows the level — v1 · UngoonCore
+*As a user, I want switching off web blocking to be as hard as weakening the module, so that it is not a loophole.*
+- **Given** a module's web filter, **then** turning it off counts as a weakening of that module and follows LV-10 / LV-11.
+- **Given** both Porn and Gambling are on and one is weakened, **then** only that module's domains or adult filter are removed; the other stays applied (test on the combined filter in UngoonCore).
+
+---
+
+### F5 · Epic SC: Schedules and allowances
+
+#### SC-1 Schedule windows per module — v1 · UngoonCore · extension
+*As a user, I want a module active only at certain times, so that, for example, gaming is blocked on school nights.*
+- **Given** a module, **then** I can set up to **4** windows (**Proposed**), each with days of week and a start and end time, using a `DeviceActivitySchedule` per window in the monitor extension.
+- **Given** a window that crosses midnight (22:00–07:00), **then** it is valid and tested in UngoonCore.
+- **Given** a window starts or ends, **then** the monitor extension applies or removes that module's shields within **1 min** (device test).
+
+#### SC-2 Always-on by default — v1 · UngoonCore
+*As a user, I want a new module to protect me all day, so that I do not have to set a schedule first.*
+- **Given** a new module, **then** its schedule is "Always" (00:00–24:00, every day) until I change it.
+- **Given** Gambling and Porn, **then** "Always" is the suggested setting and changing to anything narrower is a weakening.
+
+#### SC-3 Daily allowance in minutes — v1 · UngoonCore · extension
+*As a user at Commit, I want a daily time budget, so that I can play a bit without losing the evening.*
+- **Given** a Commit module, **then** it has an allowance from **0 to 480 min in 5-min steps**, default **30 min** for Gaming (**Proposed — owner to confirm**).
+- **Given** usage reaches the allowance, **when** the monitor's `eventDidReachThreshold` fires, **then** the module's shield is applied within **1 min** and LV-6 takes over.
+- **Given** Nudge or Lockdown, **then** no allowance is offered (Nudge uses the open cap, Lockdown has none). *Proposed.*
+
+#### SC-4 Reset at local midnight — v1 · UngoonCore · extension
+*As a user, I want counts and allowances to reset each day, so that each day is a fresh start.*
+- **Given** local midnight in the device's current time zone, **then** open counts, cooldown steps and used allowance reset, and the previous day is closed for streaks (ST-2).
+- **Given** a time-zone change, **then** the day that is ending keeps its own counts; no day is counted twice or skipped (UngoonCore test across UTC−10…UTC+14).
+- **Given** a day has begun, **then** its end is fixed as a trusted instant (local midnight in the time zone of that moment); changing the time zone afterwards never ends it early, and a day that starts at a rollover lasts at least **20 h** of trusted time. *Proposed — owner to confirm.*
+
+#### SC-5 Allowance warning — v1 · extension · iOS
+*As a user, I want a heads-up before the allowance ends, so that I can finish my game.*
+- **Given** **5 min** of allowance remain, **then** a local notification says so (if notifications are allowed); it names the module, not the app.
+
+#### SC-6 Clock and time-zone tampering — v1 · UngoonCore
+*As a user who wants the rules to hold, I want time tricks not to reset my limits.*
+- **Given** the device clock is set back, **when** the app or monitor runs, **then** used allowance, open counts and cooldown steps are not reset until a real midnight has passed by the trusted clock in LV-8. *Proposed — owner to confirm.*
+- **Given** the device clock is set forward and then back, **then** trusted time keeps moving at real speed (it never freezes), so sessions, partner grants, cooldowns, pending weakenings and request expiries still end after the real elapsed time.
+- **Given** the time zone is changed by hand (e.g. Honolulu → Kiritimati, +24 h), **then** the counters are not reset and the day closes only at its original trusted end (SC-4).
+
+---
+
+### F6 · Epic PA: Partner pairing
+
+#### PA-1 Create an invite — v1 · backend · iOS
+*As a user, I want to invite a friend as my partner, so that someone has my back.*
+- **Given** I am signed in (ON-5), **when** I tap "Invite partner", **then** the backend creates an invite with an **8-character** code (no ambiguous characters) and a universal link, valid **24 h**, single-use (**Proposed**).
+- **Given** the share sheet, **then** the message contains only the code, link and my display name; no module or app information.
+- **Given** I create a new invite, **then** older unused invites from me are revoked.
+
+#### PA-2 Accept an invite — v1 · backend · iOS
+*As a partner, I want to accept with the code or link, so that pairing takes one minute.*
+- **Given** a valid code, **when** I enter it or open the link and sign in, **then** a pairing row is created, both sides see each other's display name, and the inviter gets a push "{name} is now your partner".
+- **Given** an expired, used or unknown code, **then** the same generic error is shown for all three (no enumeration), and after **10** failed attempts in 1 h the account is rate-limited for 1 h (attempts are serialised per account so parallel calls cannot overshoot). A global brake (**300** failed attempts per hour across all accounts, **Proposed**) rate-limits everyone, and only verified accounts (Sign in with Apple or confirmed email, not anonymous) may enter codes.
+- **Given** I try to pair with myself, **then** it is refused.
+
+#### PA-3 Mutual pairing — v1 · backend · iOS
+*As two friends, we want to be each other's partner, so that accountability goes both ways (brief D6).*
+- **Given** A is B's partner, **when** B accepts an invite from A, **then** the pairing is mutual and each sees the other in both roles ("My partner" and "I'm partner for").
+- **Given** mutual pairing, **then** each direction has its own rules, alerts and unpairing.
+
+#### PA-4 Partner view: states only — v1 · iOS · backend
+*As a partner, I want to see how my friend is doing without spying, so that trust is kept (brief D6).*
+- **Given** I am someone's partner, **then** I see per module kind: enabled or not, level, lock-period end time if any, current streak and best streak, and the last check-in time; plus open unlock requests and recent tamper events.
+- **Given** any partner screen, **then** there is **no** app name, site, domain, category, Custom label, reason text, usage minutes per app or screenshot (PR-1).
+- **Open question Q3 (brief §4):** whether the partner sees the **level of each module** or only the overall state. *Proposed default:* per-module level, with a user setting "Show my partner only an overall state" (Proposed — owner to confirm). The setting is enforced **server-side** (`profiles.partner_view`): the partner reads module data only through backend functions, which then return aggregates without module kinds or levels, and pushes about the user use the neutral wording.
+- **Given** a new partner, **then** they see only events, requests and counts from the start of the **current** pairing, never an earlier partner's history, and are not pushed about events that happened before they paired.
+
+#### PA-5 Unpair — v1 · backend · UngoonCore · iOS
+*As either side, I want to end a pairing, so that I can change partners.*
+- **Given** I am the **partner**, **when** I unpair, **then** it ends at once and the user gets a push "{name} is no longer your partner".
+- **Given** I am the **user** and any module is at Lockdown, **then** unpairing is a weakening under LV-11 (partner approval or 24 h delay); with no Lockdown module it ends at once and the partner is notified.
+- **Given** unpairing completes, **then** pending unlock requests are cancelled and the former partner loses access to all my data at once (RLS test).
+
+#### PA-6 One partner per user in v1 — v1 · backend · UngoonCore
+*As a user, I want one clear partner, so that it is obvious who approves.*
+- **Given** I already have a partner, **when** another invite of mine is accepted, **then** it is refused with "You already have a partner"; I must unpair first (PA-5).
+- **Given** I am a partner, **then** I can be partner for up to **5** users (**Proposed**).
+- *Later:* more partners per user is a candidate Pro feature (brief D10: free tier includes 1 partner).
+
+---
+
+### F7 · Epic UR: Unlock requests
+
+#### UR-1 Send an unlock request — v1 · iOS · extension · backend
+*As a user at Lockdown, I want to ask my partner to open a target for a short time, so that I have a legitimate way in.*
+- **Given** a Lockdown shield (or a Nudge cap / Commit "allowance used" shield) and a partner, **when** I tap "Ask partner", **then** I pick a duration (**5, 15, 30 or 60 min**; default 15) and an optional **preset** reason ("Work", "Talking to someone", "Other") (**Proposed**), and the request is sent.
+- **Given** the request, **then** its payload is only: module kind or slot, requested minutes, preset reason code and timestamps. **No target, app, site or free text** (PR-1, PR-2).
+- **Given** the shield action extension cannot make network calls (**UNVERIFIED**, Q7), **then** the request is always sent by {{APP}}: on **iOS 26.5+** "Ask partner" opens {{APP}} directly (PF-10); **below 26.5** it hands off through a local notification ([[05 User Flows]] G2).
+
+#### UR-2 Partner approves or denies — v1 · backend · iOS
+*As a partner, I want to answer from the notification, so that it takes seconds.*
+- **Given** a request, **when** the backend receives it, **then** the partner gets an APNs push "{name} asks to unlock Gaming for 15 min" within **10 s p95** (NFR-3), with actions **Approve**, **Deny** and **Approve for…** (5/15/30/60 min).
+- **Given** I approve, **then** the backend stores the decision, the approved minutes and the approver, and pushes the result to the user.
+- **Given** I deny, **then** the user sees "Denied" and the shield stays.
+
+#### UR-3 Apply an approval and re-shield on expiry — v1 · iOS · extension · UngoonCore
+*As a user, I want the target opened only for the approved time, so that an approval is not a permanent hole.*
+- **Given** an approval, **when** the app receives it (push tap, foreground or Realtime), **then** it verifies the approval **from the backend** (not from push content alone), lifts the shield for that module's targets and schedules a one-off `DeviceActivitySchedule` that re-applies the shield at expiry.
+- **Given** the approved time ends, **then** the shield is back within **1 min** even if the app is not running (monitor extension; device test).
+- **Given** an approval older than **10 min** that was never applied, **then** it expires unused. *Proposed.*
+- **Given** an approval is applied, **then** the approved minutes run from the **trusted apply time** and the target is never open longer than approved; an approval whose timestamp is more than **2 min** ahead of trusted time is refused, and an approval for another module is ignored. *Proposed.*
+
+#### UR-4 Request limits and expiry — v1 · backend · UngoonCore
+*As a partner, I want not to be spammed, so that I keep answering.*
+- **Given** a module, **then** at most **1** pending request exists; a new one replaces it.
+- **Given** a request unanswered for **30 min**, **then** it expires and the user is told "No answer". (**Proposed**)
+- **Given** a user, **then** at most **6** requests in any **rolling 24 h** across all modules, with at least **10 min** between requests (**Proposed — owner to confirm**; a rolling window means the server never needs the user's time zone). Enforced by the backend (authoritative) and mirrored with the same window in UngoonCore for the UI, so both agree on when the limit is reached. The "limit reached" screen shows when the next request is possible (oldest request in the window + 24 h).
+
+#### UR-5 Partner unreachable — v1 · iOS
+*As a user, I want to know what to do when my partner does not answer, so that I am not left guessing.*
+- **Given** a request expired or the device is offline, **then** the shield offers SOS (SO-1) and, if no lock period is active, the 24 h weakening path (LV-11). There is **no** auto-approve.
+
+#### UR-6 Unlock history as counts — v1 · UngoonCore · backend · iOS
+*As a user and partner, we want to see how often unlocks happen, so that we can talk about patterns.*
+- **Given** the partner view, **then** it shows per module kind the number of requests, approvals and denials for the last 7 and 30 days.
+- **Given** the user, **then** the app shows the same counts plus the on-device reasons (LV-5) that never leave the phone.
+
+---
+
+### F8 · Epic TA: Tamper alerts
+
+#### TA-1 Detect revoked authorisation — v1 · iOS · extension · backend
+*As a partner, I want to know if Screen Time access was switched off, so that the deterrent is real (brief §3 risk 3).*
+- **Given** the app launches or becomes active, **when** `ScreenTimeAdapter.authorizationStatus` is not `.approved` but was before, **then** a `tamper_event` of type `authorization_revoked` is sent with a timestamp, and the partner is pushed "{name}'s protection was switched off".
+- **Given** the device is offline, **then** the event is queued and sent on the next connection, with the original timestamp.
+- **Given** the monitor extension can observe the status (**UNVERIFIED**), **then** it records the change for the next app launch.
+
+#### TA-2 Heartbeat — v1 · iOS · extension · backend
+*As a partner, I want the device to check in regularly, so that silence can mean the app was deleted.*
+- **Given** a paired user, **then** a heartbeat is sent on app launch, on foreground (at most once per 15 min), from `BGAppRefreshTask` and, if the monitor extension can reach the network (**UNVERIFIED**), at each daily interval start.
+- **Given** a heartbeat, **then** its payload is exactly: user id (from auth), an opaque per-install device id (a random UUID made by {{APP}}, not a hardware id; one row per device is kept and overwritten), timestamp, authorisation state (`approved | denied | notDetermined`), app version, a count of enabled modules per level, and the TA-5 self-check counts (shield entries expected and applied, numbers only). Nothing else (PR-1; columns in [[03 Tech Architecture]] §6.3).
+
+#### TA-3 Silence watchdog — v1 · backend
+*As a partner, I want an alert when the device goes quiet, so that deleting the app is not invisible (brief F8).*
+- **Given** an Edge Function cron runs every **15 min**, **when** a paired user's last heartbeat is older than the **heartbeat threshold**, **then** the partner gets one push "{name}'s phone hasn't checked in for 36 h. The app may have been removed", worded as possible, not certain.
+- **Given** the threshold, **then** the default is **36 h** (**Proposed — owner to confirm; brief §4 open question Q2**): a daily check-in plus 12 h grace, chosen because iOS background refresh is not guaranteed and a shorter threshold would cause false alarms when the user simply does not open the app. Allowed values 24 / 36 / 48 / 72 h, set by the user and visible to the partner. **Raising** the threshold is a weakening: the partner is pushed "{name} raised the check-in window from 36 h to 72 h", and the previous lower value stays in force for one new-threshold window, so a raise just before going silent does not delay the alert. Lowering is free.
+- **Given** an alert was sent, **then** no further silence alert is sent until a new heartbeat arrives (one alert per silence episode); when it arrives, the partner gets "{name} is back online".
+
+#### TA-4 Module weakened alert — v1 · backend · iOS
+*As a partner, I want to know when my friend weakens a module, so that we can talk about it (brief D6).*
+- **Given** a weakening is applied (LV-10, LV-11, MO-5, WB-5, PA-5), **then** the partner is pushed "{name} changed Gambling from Lockdown to Commit" (module kind and levels only). Every LV-10 weakening kind is reported (lower level, disable or delete module, remove targets, raise allowance or open cap, narrow schedule, shorten pause or cooldown, web filter off, remove custom domain, unpair at Lockdown), as the change **kind** only, never its target. A started 24 h delay and its cancellation are reported too. Pushes are queued durably with the change, so they also go out if the client never calls the push endpoint.
+- **Given** a 24 h weakening starts (LV-11), **then** the partner is told at start and again when it applies.
+
+#### TA-5 Shield self-check on every launch — v1 · iOS · UngoonCore
+*As a user, I want the app to confirm my shields are really on, so that silent failures are caught (brief §3 risk 2).*
+- **Given** the app launches, **then** it compares the expected state (from UngoonCore: modules, levels, schedules, active unlocks) with what `ManagedSettingsStore` reports, within **1 s**.
+- **Given** a mismatch, **then** it re-applies the expected settings, shows "Protection repaired" and records a local diagnostic count; if re-applying fails, the module shows "Not protected" with steps to fix.
+- **Given** the self-check, **then** a mismatch is never sent to the backend as anything but a count (PR-1).
+
+#### TA-6 Alert content and partner actions — v1 · backend · iOS
+*As a partner, I want alerts that tell me enough to act and nothing more, so that I can reach out without seeing private data.*
+- **Given** any tamper alert, **then** the push and the in-app item contain only: display name, event type, module kind (if any), level change (if any) and time.
+- **Given** an alert in the app, **then** it offers "Message them" (opens the system share sheet / Messages with a prefilled kind note; {{APP}} has no chat in v1).
+
+#### TA-7 Re-authorise after revocation — v1 · iOS
+*As a user who switched access off, I want a fast way back, so that I can fix it.*
+- **Given** status is not `.approved`, **when** I open the app, **then** a full-screen banner explains that protection is off and offers "Turn back on" (ON-2 flow).
+- **Given** access is restored, **then** TA-5 re-applies all shields and the partner gets "{name}'s protection is back on".
+
+---
+
+### F9 · Epic SO: SOS and urge mode
+
+#### SO-1 SOS entry points — v1 · iOS · extension
+*As a user in a strong urge, I want SOS one tap away, so that I reach for it instead of the app.*
+- **Given** the home screen, **then** an SOS button is always visible.
+- **Given** any shield, **then** it shows "SOS" (a button or a submenu item, PF-12); tapping it opens {{APP}} on the SOS screen directly on iOS 26.5+ (PF-10), or through a local-notification hand-off below 26.5.
+- *Later:* Home Screen / Lock Screen widget and Control Center control.
+
+#### SO-2 10-minute urge-surfing timer — v1 · iOS · UngoonCore
+*As a user, I want a guided 10-minute timer, so that I can ride out the urge (brief F9).*
+- **Given** SOS, **when** I start urge mode, **then** a **10:00** countdown runs with a breathing guide and short prompts every 2 min; it works offline.
+- **Given** the timer ends, **then** I am asked "How's the urge now?" (scale 1–5) and the answer is stored on device only; the count of completed SOS sessions may be shared (ST and partner view).
+- **Given** I leave the app, **then** the timer keeps its end time and resumes correctly when I return.
+
+#### SO-3 My "why" note — v1 · iOS · UngoonCore
+*As a user, I want to read my own reasons in the moment, so that I remember why I started.*
+- **Given** onboarding or settings, **then** I can write a "why" note (up to 1,000 characters) and optionally one per module.
+- **Given** SOS or a shield, **then** the note is shown; it is stored on device only and is **never** uploaded (PR-2).
+
+#### SO-4 One-tap partner ping — v1 · iOS · backend
+*As a user, I want to tell my partner I'm struggling with one tap, so that I don't have to explain.*
+- **Given** a partner, **when** I tap "Ping partner" on the SOS screen, **then** the partner gets a push "{name} is having a hard moment and could use a message" within **10 s p95**.
+- **Given** the ping, **then** its payload is only: sender, timestamp and optionally the module kind if I choose to add it (default off).
+- **Given** pings, **then** at most **1 per 10 min** to avoid accidental repeats (**Proposed**).
+
+#### SO-5 Gambling helplines — v1 · iOS (**Proposed — owner to confirm**; brief places the Spielsperre flow in v1.1)
+*As a user with the Gambling module, I want help numbers at hand, so that I can talk to someone (brief D9c).*
+- **Given** SOS opened from the Gambling module, **then** it shows SOS-Spielsucht helpline links (numbers and URLs verified before release and stored as bundled data).
+- **Given** v1, **then** the guided Spielsperre flow (D9a) is **not** included (see §8).
+
+---
+
+### F10 · Epic ST: Streaks
+
+#### ST-1 Per-module streaks — v1 · UngoonCore
+*As a user, I want a streak per module, so that progress on one vice is not wiped by another (brief F10).*
+- **Given** an enabled module, **then** it has a current streak (consecutive clean days) and a best streak, computed on device by UngoonCore.
+- **Given** a module was off for a day, **then** that day neither counts nor breaks the streak (frozen).
+- **Given** the app did not run for several days, **then** each skipped day is closed with no recorded events (clean if the module was on, frozen if off), so streaks do not stall while protection kept running. *Proposed.*
+
+#### ST-2 Clean-day rules per level — v1 · UngoonCore (**Proposed — owner to confirm**)
+*As a user, I want clear rules for what keeps a streak, so that it feels fair.*
+- **Given** **Nudge**, **then** a day is clean if the open cap (LV-3) was not reached.
+- **Given** **Commit**, **then** a day is clean if no allowance extension (LV-6) was used.
+- **Given** **Lockdown**, **then** a day is clean if no target was opened; a partner-approved unlock (UR-3) counts as **clean but assisted** and is shown with a marker.
+- **Given** a level change mid-day, **then** the stricter level's rule applies to that day.
+- **Given** UngoonCore, **then** these rules are pure functions over the day's on-device event log with tests for each level.
+
+#### ST-3 Only counts are shared — v1 · UngoonCore · backend
+*As a user, I want my partner to see my streak without seeing what I did, so that privacy holds (brief D6, D7).*
+- **Given** a day closes, **when** I am paired, **then** the device sends per module kind: current streak, best streak and the date; nothing about opens, reasons, targets or minutes per app.
+
+#### ST-4 Partner sees streaks — v1 · iOS · backend
+*As a partner, I want to see streaks, so that I can cheer my friend on.*
+- **Given** the partner view, **then** each module kind shows its current and best streak and the last update time; if the last update is older than the heartbeat threshold it is shown as "stale".
+
+#### ST-5 Tamper breaks streaks — v1 · UngoonCore (**Proposed — owner to confirm**)
+*As a user, I want streaks to stay honest, so that they mean something.*
+- **Given** an `authorization_revoked` event, **then** every enabled module's current streak resets to 0 for that day.
+- **Given** a silence alert (TA-3) only, **then** streaks are not reset (the device may simply have been off).
+
+#### ST-6 Streak history on device — v1 · iOS · UngoonCore
+*As a user, I want to see my past days, so that I notice patterns.*
+- **Given** the module detail, **then** a calendar shows clean, assisted and broken days for the last 90 days, from on-device data only.
+
+---
+
+### Epic PR: Privacy (brief D7)
+
+#### PR-1 Backend field allowlist — v1 · backend · UngoonCore
+*As a user, I want the server to be unable to know which apps or sites are involved, so that a breach cannot expose my habits.*
+- **Given** the backend schema, **then** every table and column is on a documented allowlist: field-by-field in [[03 Tech Architecture]] §6.4 and machine-checked in `backend/privacy-allowlist.json` (every column with its type). In summary: accounts (auth id, display name, heartbeat threshold, notification style, partner view), pairings with hashed invite codes and invite attempts, unlock and weakening requests (module kind/slot, level, minutes, kind of change, preset reason code, status, timestamps), module states (enabled, level, lock end), tamper events (type enum, module kind/slot, kind of change, level from/to, counts, timestamps), heartbeats (device id, timestamp, authorisation state, app version, counts per level, self-check counts), streak counts (module kind/slot, current, best, date), SOS pings (timestamp, optional module kind), the notification outbox (enums, numbers, ids), APNs device tokens.
+- **Given** any column that could hold app, site, domain, category or token identity (e.g. free `text`, `jsonb`, `bytea` holding a selection), **then** it is a **defect**; a database test fails if the live schema has any column (of any type) that is not in `backend/privacy-allowlist.json`, and `scripts/verify.sh` fails if that file and the test disagree.
+- **Given** UngoonCore, **then** every outbound payload is built only from typed, allowlisted fields (no free-form dictionaries), and unit tests assert that encoded payloads contain no token data.
+
+#### PR-2 No free text leaves the device except the display name — v1 · UngoonCore · iOS
+*As a user, I want my reasons and notes to stay private, so that I can be honest with myself.*
+- **Given** typed reasons (LV-5), "why" notes (SO-3), Custom labels (MO-4), urge ratings (SO-2) and custom domains (WB-4), **then** none of them is ever sent to the backend, push or logs.
+- **Given** the display name, **then** it is the only user-typed text the backend stores.
+
+#### PR-3 No third-party analytics or ad SDKs — v1 · iOS · backend
+*As a user, I want no tracking, so that my data is not sold or profiled.*
+- **Given** the app's dependencies, **then** there are no ad, attribution or third-party analytics SDKs (brief D7); the only network peers are the Supabase project and Apple services (APNs, Sign in with Apple).
+- **Given** crashes, **then** v1 uses Apple's own crash reports / MetricKit only (**Proposed — owner to confirm**).
+
+#### PR-4 Account deletion and export — v1 · iOS · backend
+*As a user, I want to delete my account in the app, so that my data is gone (App Store requirement for apps with accounts).*
+- **Given** Settings, **when** I tap "Delete account" and confirm, **then** all my rows (account, pairings, requests, events, heartbeats, streak snapshots, device tokens) are deleted within **24 h**, my partner(s) are told "{name} left {{APP}}", and Sign in with Apple tokens are revoked.
+- **Given** "Export my data", **then** I get a JSON file of everything the backend holds about me.
+- **Given** normal use, **then** unlock and weakening requests, tamper events and SOS pings are deleted after **90 days** and failed invite attempts after 1 h (**Proposed**); UR-6 (7/30-day counts) and TA-6 fit inside that.
+- **Given** deletion of a Lockdown user, **then** it is **not** blocked (a user can always leave), but the partner is told before the data is removed. *Proposed — owner to confirm.*
+
+#### PR-5 Push payloads carry no identity — v1 · backend
+*As a user, I want lock-screen notifications to be discreet, so that people near my partner's phone learn nothing.*
+- **Given** any push, **then** it contains only the display name, event type and module kind at most, and uses generic wording on the lock screen (e.g. "Gaming" never "Steam").
+- **Given** a setting "Discreet notifications" (**Proposed**), **then** the module kind is replaced by "a module".
+- **Given** the setting lives on the phone (T4) **and** pushes are built on the server, **then** the app writes it to the server (`profiles.discreet_notifications`) when the account is created (ON-5, before the first pairing), on every change and once per launch while signed in; the server treats an unknown value as discreet.
+
+#### PR-6 Privacy policy and App Privacy answers match reality — v1 · docs
+*As the operator, I want the policy to list exactly what is collected, so that App Review and users can trust it (brief D2).*
+- **Given** PR-1's allowlist, **then** the privacy policy and the App Privacy label list the same data types, none marked "used for tracking".
+- **Given** a schema change, **then** the policy and label are updated in the same change.
+
+---
+
+### Epic NFR: Non-functional requirements
+
+#### NFR-1 Extension constraints — v1 · extension
+- **Given** the shield and monitor extensions, **then** they stay within the extension memory limit (exact figure **UNVERIFIED**; record in [[research/platform-facts]]) and do no network I/O unless verified allowed; all logic they need comes from UngoonCore and shared App Group data.
+
+#### NFR-2 Backend availability independent of the homelab — v1 · backend
+- **Given** the backend, **then** it runs on managed Supabase (brief D8), not on NUC 1, so a homelab outage never blocks an unlock. (No hosted account is created in Phase 0; local Supabase CLI only.)
+- **Given** the backend is down, **then** on-device blocking keeps working; only partner features fail, with a clear message.
+
+#### NFR-3 Notification latency — v1 · backend
+- **Given** unlock requests, approvals, tamper alerts and SOS pings, **then** p95 from event to push accepted by APNs ≤ **10 s** (**Proposed**).
+
+#### NFR-4 Offline behaviour — v1 · iOS · UngoonCore
+- **Given** no network, **then** shields, levels, cooldowns, allowances, lock periods, SOS timer and streaks all work; outbound events queue and send later with original timestamps.
+
+#### NFR-5 Code quality and toolchain — v1 · all
+- **Given** the project, **then** it uses Swift 6 language mode with strict concurrency, SwiftUI + Observation, XcodeGen, Swift Testing and a String Catalog, like Rootframe (brief D3).
+- **Given** UngoonCore, **then** it imports no Apple-only UI frameworks and its tests pass on Linux (Swift 6.4.2 on the NUC).
+- **Given** every rule marked "UngoonCore" in this PRD, **then** it has at least one Swift Testing test.
+
+#### NFR-6 ScreenTimeAdapter seam — v1 · iOS · UngoonCore
+- **Given** any Screen Time call, **then** it goes through the `ScreenTimeAdapter` protocol; `FakeScreenTimeAdapter` serves the Simulator and tests, and the real FamilyControls / ManagedSettings / DeviceActivity adapter compiles only with the build flag `UNGOON_FAMILY_CONTROLS`.
+- **Given** a build without the flag, **then** the app builds and runs in the Simulator with no Family Controls entitlement.
+
+#### NFR-7 Reliability self-check — v1 · iOS
+- **Given** every launch, **then** TA-5 runs; a release is not shipped if beta devices report "Protection repaired" on more than **5 %** of launches without a known cause (**Proposed**).
+
+#### NFR-8 Accessibility — v1 · iOS
+- **Given** all screens including shields, **then** they support Dynamic Type up to AX5 (shields within the template's limits), VoiceOver labels, and contrast ≥ 4.5:1; the SOS button is reachable in one VoiceOver swipe from the top of home.
+
+#### NFR-9 Localisation — v1 · iOS
+- **Given** v1, **then** English and German strings ship in the String Catalog; the product name is always `{{APP}}` in source copy (brief D1). *Proposed — owner to confirm German in v1.*
+
+#### NFR-10 Security — v1 · backend
+- **Given** Postgres, **then** RLS is on for every table; a partner can read only rows of users currently paired to them, a user only their own; RLS tests cover pair, unpair and deletion.
+- **Given** Edge Functions, **then** secrets (APNs key) live only in Supabase secrets, never in the repo or app.
+
+#### NFR-11 Battery and performance — v1 · iOS · extension
+- **Given** a normal day, **then** {{APP}} (app + extensions) uses ≤ **2 %** of battery as reported by iOS (**Proposed**); no continuous background work.
+- **Given** a shield, **then** it renders in ≤ **300 ms**.
+
+#### NFR-12 App Review readiness — v1 · iOS
+- **Given** the app, **then** it uses only public APIs, requests `.individual` authorisation (not `.child`), has a real privacy policy and in-app account deletion (brief D2), and the Family Controls distribution entitlement is requested for the app and **each** extension bundle ID on the day the Apple account is active (brief D4).
+
+#### NFR-13 Provisional bundle IDs — v1 · iOS
+- **Given** any place a bundle ID or App Group appears (`project.yml`, entitlements, docs), **then** it uses the provisional prefix `ch.phish.ungoon` with a "provisional" comment, so the switch after D4 is one search-and-replace.
+
+---
+
+## 7. Traceability
+
+| Brief feature | Stories |
+|---|---|
+| F1 Onboarding + Screen Time authorisation | ON-1, ON-2, ON-3, ON-4, ON-5, ON-6, ON-7 |
+| F2 Modules + FamilyActivityPicker | MO-1, MO-2, MO-3, MO-4, MO-5, MO-6, MO-7 |
+| F3 Levels Nudge / Commit / Lockdown | LV-1, LV-2, LV-3, LV-4, LV-5, LV-6, LV-7, LV-8, LV-9, LV-10, LV-11, LV-12 |
+| F4 Web blocking for Porn + Gambling | WB-1, WB-2, WB-3, WB-4, WB-5 |
+| F5 Schedules and allowances | SC-1, SC-2, SC-3, SC-4, SC-5, SC-6 |
+| F6 Partner pairing | PA-1, PA-2, PA-3, PA-4, PA-5, PA-6 |
+| F7 Unlock requests | UR-1, UR-2, UR-3, UR-4, UR-5, UR-6 |
+| F8 Tamper alerts | TA-1, TA-2, TA-3, TA-4, TA-5, TA-6, TA-7 |
+| F9 SOS / urge mode | SO-1, SO-2, SO-3, SO-4, SO-5 |
+| F10 Streaks | ST-1, ST-2, ST-3, ST-4, ST-5, ST-6 |
+| D7 Privacy (cross-cutting) | PR-1, PR-2, PR-3, PR-4, PR-5, PR-6, plus UR-1, TA-2, ST-3, MO-4 |
+| Non-functional | NFR-1 … NFR-13 |
+
+| Brief decision | Where it lands |
+|---|---|
+| D1 Name / bundle ID | NFR-9, NFR-13 |
+| D4 Apple account (blocking) | NFR-6, NFR-12, warning callout at the top |
+| D5 Levels and weakening | LV-1 … LV-12 |
+| D6 Partner layer | PA-*, UR-*, TA-*, SO-4, ST-4 |
+| D7 Privacy | PR-*, NFR-10 |
+| D8 Backend | ON-5, NFR-2, NFR-10 |
+| D9 Swiss gambling | WB-2 (D9b), SO-5 (D9c); D9a is v1.1 (§8) |
+| D10 Pricing | §8 (pre-launch) |
+
+## 8. Out of scope v1
+
+| Item | Target | Note |
+|---|---|---|
+| **Squads** (3–8 friends, shared streaks, weekly check-in, group challenges, "who's struggling") | v1.1 | Brief D6. A **stub only** in v1: data model placeholders and an empty "Squads — coming soon" entry are allowed; no squad data is collected |
+| **Guided Spielsperre flow** (ESBK explanation, official request link, reminder) | v1.1 | Brief D9a; {{APP}} never submits on the user's behalf |
+| **Android** (Kotlin + Jetpack Compose) | v2 | Brief D3; built from this PRD and the OpenAPI contract |
+| **AI coach** (Claude Haiku, never sees browsing data) | v2 | Brief §2 Later |
+| **Pricing / StoreKit / Pro tier** | Pre-launch | Brief D10; friends beta is free |
+| Remote blocklist downloads | Later | WB-3 |
+| Widgets, Control Center control | Later | SO-1 |
+| In-app chat between partner and user | Later | TA-6 uses the system share sheet |
+| More than 1 partner per user | Later | PA-6 |
+| Network-level filtering (`NEFilterDataProvider`) | Not planned | Needs `.child` authorisation or a supervised device; production builds with `.individual` fail (**verified**, PF-14). No DNS proxy either (PF-15) |
+| Screenshots, screen recording, browsing history of any kind | Never | Brief D7 |
+
+## 9. Open questions
+
+| # | Question | Source | Proposed default |
+|---|---|---|---|
+| Q1 | Final name, and a collision check before buying any domain | Brief §4 | Keep "Ungoon" for development; `{{APP}}` token everywhere |
+| Q2 | Heartbeat threshold for the "app deleted" alert (false alarms vs latency) | Brief §4 | **36 h** default, user-selectable 24/36/48/72 h (TA-3) |
+| Q3 | Does the partner see each module's level or only the overall state? | Brief §4 | Per-module level, with an opt-in "overall state only" setting (PA-4) |
+| Q4 | Apple Developer account and Family Controls distribution entitlement timing | Brief D4 | Request the entitlement for app + every extension the day the account is active |
+| Q5 | ~~Exact token cap per shield set~~ **Answered:** 50 per token type (PF-07). Still open: is the cap shared across stores, and how often do tokens rotate (PF-09)? | Brief F2, §3 | 50 per type in UngoonCore, warn at 40 (MO-3); assume shared until a device test |
+| Q6 | ~~Can `WebDomain` be built from strings?~~ **Answered:** only inside `webContent.blockedByFilter`, max 50 (PF-13) | Brief F4 | 40 gambling + 10 custom domains in one shared filter (WB-2, WB-4) |
+| Q7 | Can the shield action / monitor extensions make network calls and observe authorisation changes? | This PRD (UR-1, TA-1, TA-2) | Assume **no**; route through the app until verified |
+| Q8 | ~~Can the shield UI accept text input?~~ **Answered:** no; 2 buttons plus ≤ 3 submenu items on 26.4+ (PF-12). The shield can open {{APP}} on 26.5+ (PF-10) | This PRD (LV-5) | Reason typed in the app; opened directly on 26.5+, notification hand-off below |
+| Q9 | Cooldown curve, Nudge pause, open cap and allowance defaults | This PRD (LV-2…LV-6, SC-3) | 30 s doubling to 15 min; 8 s pause; 10 opens; 30 min |
+| Q10 | Does a partner-approved unlock break a Lockdown streak? | This PRD (ST-2) | No, shown as "assisted" |
+| Q11 | Unlock request limits | This PRD (UR-4) | 1 pending per module, 6 per rolling 24 h, 10 min apart, 30 min expiry |
+| Q12 | Is an account required before pairing, or at first launch? | This PRD (ON-4) | Only when pairing |
+| Q13 | Age policy: free option for under-18s (brief D10) vs minimum age | Brief D10 | Decide with pricing before store launch |
+| Q14 | Show SOS-Spielsucht helplines in v1 although D9 is v1.1? | This PRD (SO-5) | Yes, helplines only |
+
+---
+
+*Wikilinks:* [[00 Product Brief]] · [[02 Competitor Analysis]] · [[03 Tech Architecture]] · [[05 User Flows]] · [[06 Wireframes]] · [[research/platform-facts]]

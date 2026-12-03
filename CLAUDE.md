@@ -1,0 +1,101 @@
+# Ungoon — agent context
+
+Ungoon (working name, `{{APP}}` in user-facing copy, brief D1) is an iOS-first anti-addiction app for four vices
+(social, gaming, gambling, porn, plus Custom) built around an **accountability partner**. Native **Swift 6 + SwiftUI**
+client, Screen Time APIs (FamilyControls / ManagedSettings / DeviceActivity) for blocking, **Supabase** backend
+(brief D8). Android comes later (Kotlin + Compose) from the same spec and `api/openapi.yaml`.
+
+```
+PHASE: 0 (no Apple Developer account)
+```
+Phase 0 = everything that can be done **before** the owner has an Apple Developer Program membership (none exists
+on 2026-12-03, brief D4). While this line says `PHASE: 0`:
+- Build and run only in the **Simulator** with `apps/ios/project.yml` and the `FakeScreenTimeAdapter`.
+- Real Screen Time code lives behind `#if UNGOON_FAMILY_CONTROLS` and is only compiled by
+  `apps/ios/project.screentime.yml` (skill: `screen-time-adapter`). Never add the Family Controls entitlement,
+  a team ID or extension targets to `project.yml`.
+- No signing, provisioning, TestFlight, App Store Connect, or entitlement requests: the owner does those once the
+  account exists (then the owner changes this line to `PHASE: 1 (Apple account active)`).
+- The bundle ID prefix `ch.phish.ungoon` is **provisional** (brief D1: confirm when the account exists).
+
+## Read first
+1. `docs/specs/00 Product Brief.md` — **the Brief wins over every other doc** (decisions D1–D10, v1 scope F1–F10,
+   risks, open questions). `docs/specs/` is a read-only mirror of the vault folder
+   `/mnt/data/samba/shared/obsidian/Personal/05_Projects/Ungoon/` (NUC only), resynced by `scripts/sync-specs.sh`.
+   Never edit `docs/specs/`.
+2. `docs/knowledge/INDEX.md` — map from IDs (D1–D10, F1–F10, PRD stories, screens, FL-01…FL-10, PF-01…PF-31) to the exact doc section.
+   Use the `spec-lookup` skill; do not read large specs whole.
+3. `docs/decisions/` — ADRs (ADR-0001 Screen Time adapter seam, ADR-0002 Supabase backend).
+
+## Hosts
+| Host | What runs there |
+|---|---|
+| **Mac** (MacBook Air M3 16 GB, `macbook-air-von-phitien`, Tailscale `100.65.104.41`) | Xcode 27.x, Simulator, everything under `apps/ios` that imports SwiftUI/UIKit/FamilyControls; MCPs `xcode` + `MobileBuildMCP` |
+| **NUC** (`adguard-srv`, Linux) | Vault docs, backend (Supabase CLI project in `backend/`), `api/openapi.yaml`, `swift test` for `UngoonCore` (Swift 6.4.2 via swiftly: `. ~/.local/share/swiftly/env.sh` first) |
+
+On the NUC you cannot build the app: do pure-Swift / docs / backend work and open a `host:mac` GitHub issue (once
+the repo exists) or a `docs/log/` note for anything that needs Xcode. Check the host with `uname` before running
+Apple tooling. SwiftUI, UIKit and FamilyControls do not compile on Linux.
+
+## Build and test
+```bash
+# Mac — Simulator build, no entitlement, FakeScreenTimeAdapter
+cd apps/ios && xcodegen generate            # project.yml is the source of truth; *.xcodeproj is generated + gitignored
+xcodebuild -project Ungoon.xcodeproj -scheme Ungoon -destination 'platform=iOS Simulator,name=iPhone 17' test
+# Mac — Screen Time build (needs a paid team + the Family Controls capability; PHASE 1 only)
+cd apps/ios && xcodegen generate --spec project.screentime.yml
+
+# Both hosts
+cd apps/ios/Packages/UngoonCore && swift test
+scripts/verify.sh                           # everything this host can check
+
+# Backend (NUC, once backend/supabase exists and the Supabase CLI is installed; local Docker stack only)
+cd backend && supabase start && supabase db reset && supabase test db
+```
+
+## Conventions
+- Xcode 27.x / Swift 6.4, Swift 6 language mode, strict concurrency. App target: default MainActor isolation +
+  approachable concurrency. `UngoonCore` stays nonisolated and `Sendable`, Foundation only, no dependencies.
+- SwiftUI + Observation (`@Observable` stores), no business logic in views, no third-party UI libraries.
+  Skill: `swiftui-conventions`.
+- Business rules (levels Nudge/Commit/Lockdown, cooldown growth, allowances, lock periods, streaks, unlock-request
+  states, weakening rules from brief D5) live in `UngoonCore` with Swift Testing tests — never only in a view.
+- Every Screen Time touchpoint goes through `protocol ScreenTimeAdapter` (ADR-0001). Views and stores never import
+  FamilyControls / ManagedSettings / DeviceActivity directly.
+- Swift Testing (`@Test`, `#expect`) for new tests. All UI strings in the String Catalog
+  (`App/Resources/Localizable.xcstrings`) from day one; `{{APP}}` stays a token in specs, the catalog holds the name.
+- Dynamic Type, VoiceOver labels, 44 pt targets, contrast ≥ 4.5:1, Reduce Motion respected.
+- API contract: `api/openapi.yaml` (OpenAPI 3.1). Supabase schema: `backend/supabase/migrations/`, RLS on every table.
+- `swift-format` + SwiftLint run from a hook after every `.swift` edit; fix what they report.
+
+## Hard rules
+- **PRIVACY (brief D6/D7):** the backend must **never** receive which app, site, domain or category/activity token
+  was blocked or opened, no browsing data, no app identity, no screenshots, no usage timelines per app. Shared data =
+  **counts, levels, states, timestamps only**. Any column, API field, push payload or log line that could carry app
+  or site identity is a defect, even if "optional". Screen Time tokens never leave the device (not even hashed).
+  The `privacy-guard` hook flags such names under `backend/`, `api/` and the client side of the boundary
+  (`apps/ios/Packages/UngoonCore/Sources/UngoonCore/Privacy/` payload types, `apps/ios/App/Sources/Services/`
+  backend clients; camelCase like `appName`, `bundleIdentifier`, `webDomain` blocks, `domain`/`url` warn). Every
+  backend column is pinned with its type in `backend/privacy-allowlist.json` (pgTAP test 13 +
+  `scripts/check-privacy-allowlist.sh`). The `privacy-reviewer` agent reviews every backend/API change. If a feature seems to need identity on the server, stop and ask the owner.
+- **No third-party analytics, ad or tracking SDKs**, no crash reporters that upload data, no fingerprinting.
+- **No outward-facing actions without the owner:** no sign-ups or hosted accounts (Supabase cloud, Apple, domains),
+  no purchases, no publishing, no TestFlight/App Store, no emails. Do not create the GitHub repo or `git push`
+  until the owner says so; never `git push --force`. Supabase work is the **local** CLI stack only (no
+  `supabase link`, `db push`, `functions deploy`).
+- Never read or print secrets (`.env*`, `*.p8`, `*.p12`, keychain items, `supabase/.temp`).
+- NUC root-disk rule: persisted data, dumps and outputs under `/mnt/data/ungoon/`; only code in `~/ungoon`.
+- Never modify `~/rootframe` (it is the reference project, not a dependency).
+- Commits: `git -c user.name=phish -c user.email=lachs.beschte@gmail.com commit …`, trailer
+  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. **Subagents never commit**; the orchestrator does.
+- Every session ends with a dated entry in the vault `05_Projects/Ungoon/weekly-log.md` (NUC, via `spec-keeper`) or
+  a `docs/log/YYYY-MM-DD-<host>.md` note that the NUC folds in (Mac): what finished, open owner questions, next 3 tasks.
+
+## Agents, skills, workflows (`.claude/`)
+- Agents: `ios-engineer` (Mac), `ios-ui-verifier` (Mac, read-only), `swift-core-engineer` (either host),
+  `backend-engineer` (NUC, Supabase local), `spec-keeper` (NUC, vault), `app-review-auditor` (read-only),
+  `apple-researcher` (read-only), `privacy-reviewer` (read-only, D7 enforcement).
+- Skills: `spec-lookup`, `swiftui-conventions`, `ios-build-verify`, `vault-docs-style`, `screen-time-adapter`.
+- Workflows: `review-changes`, `spec-gap`, `docs-sweep`, `fact-recheck`, `screen-build`.
+- Hooks: `repo-guard.sh` (generated project + spec mirror are read-only), `privacy-guard.sh` (D7 field names under
+  `backend/`, `api/`, UngoonCore `Privacy/`, App `Services/`), `post-edit-swift.sh` (lint / regenerate).

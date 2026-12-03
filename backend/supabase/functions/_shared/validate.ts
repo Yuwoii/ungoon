@@ -1,0 +1,278 @@
+// Input validation for every Edge Function (PR-1: typed, allowlisted fields only — unknown keys are REJECTED,
+// so a client can never smuggle extra data such as an app or site identifier through the API).
+import { HttpError } from "./errors.ts";
+
+export const MODULE_KINDS = ["social", "gaming", "gambling", "porn", "custom"] as const; // MO-1
+export const LEVELS = ["nudge", "commit", "lockdown"] as const; // LV-1
+export const UNLOCK_MINUTES = [5, 15, 30, 60] as const; // UR-1 (Proposed)
+export const REASON_CODES = ["work", "talking", "other"] as const; // UR-1 preset codes
+export const AUTH_STATUSES = ["approved", "denied", "not_determined"] as const; // TA-2
+export const CLIENT_TAMPER_KINDS = [
+  "auth_revoked", "module_weakened", "weakening_started", "weakening_cancelled", "selfcheck_mismatch",
+] as const; // TA-1/4/5, LV-11 (heartbeat_missing and threshold_raised are server-only)
+export const WEAKENING_TAMPER_KINDS = ["module_weakened", "weakening_started", "weakening_cancelled"] as const;
+/** LV-10 / LV-11 / TA-4: the KIND of a weakening (mirrors UngoonCore `WeakeningReason`), never its target. */
+export const WEAKEN_CHANGES = [
+  "lower_level", "disable_module", "delete_module", "remove_targets", "raise_allowance", "raise_open_cap",
+  "narrow_schedule", "shorten_pause", "shorten_cooldown", "web_filter_off",
+  "remove_custom_domain", // privacy-ok: a change KIND; the domain itself never leaves the device
+  "unpair_with_lockdown",
+] as const;
+export const REQUEST_KINDS = ["unlock", "weakening"] as const;
+
+export type ModuleKind = typeof MODULE_KINDS[number];
+export type Level = typeof LEVELS[number];
+export type ReasonCode = typeof REASON_CODES[number];
+export type AuthStatus = typeof AUTH_STATUSES[number];
+export type ClientTamperKind = typeof CLIENT_TAMPER_KINDS[number];
+export type WeakenChange = typeof WEAKEN_CHANGES[number];
+export type RequestKind = typeof REQUEST_KINDS[number];
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ISO_TS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$/;
+const APP_VERSION = /^[0-9]{1,4}(\.[0-9]{1,4}){0,3}( \([0-9]{1,8}\))?$/;
+const INVITE_CODE = /^[A-Za-z0-9 -]{8,12}$/;
+
+function bad(field: string): never {
+  throw new HttpError(400, "invalid_input", field);
+}
+
+export function onlyKeys(body: Record<string, unknown>, allowed: readonly string[]): void {
+  for (const k of Object.keys(body)) if (!allowed.includes(k)) bad(k);
+}
+
+export function oneOf<T extends string>(body: Record<string, unknown>, k: string, set: readonly T[]): T {
+  const v = body[k];
+  if (typeof v !== "string" || !(set as readonly string[]).includes(v)) bad(k);
+  return v as T;
+}
+
+export function optOneOf<T extends string>(body: Record<string, unknown>, k: string, set: readonly T[]): T | null {
+  return body[k] === undefined || body[k] === null ? null : oneOf(body, k, set);
+}
+
+export function int(body: Record<string, unknown>, k: string, min: number, max: number): number {
+  const v = body[k];
+  if (typeof v !== "number" || !Number.isInteger(v) || v < min || v > max) bad(k);
+  return v;
+}
+
+export function optInt(body: Record<string, unknown>, k: string, min: number, max: number, dflt: number | null) {
+  return body[k] === undefined || body[k] === null ? dflt : int(body, k, min, max);
+}
+
+export function intIn(body: Record<string, unknown>, k: string, set: readonly number[]): number {
+  const v = body[k];
+  if (typeof v !== "number" || !set.includes(v)) bad(k);
+  return v;
+}
+
+export function uuid(body: Record<string, unknown>, k: string): string {
+  const v = body[k];
+  if (typeof v !== "string" || !UUID.test(v)) bad(k);
+  return v.toLowerCase();
+}
+
+export function timestamp(body: Record<string, unknown>, k: string): string {
+  const v = body[k];
+  if (typeof v !== "string" || !ISO_TS.test(v) || Number.isNaN(Date.parse(v))) bad(k);
+  return new Date(v).toISOString();
+}
+
+/** MO-1 (Proposed): presets use slot 0 (default); Custom modules must name slot 1..3 (`custom_1` … `custom_3`). */
+function slot(body: Record<string, unknown>, kind: ModuleKind): number {
+  if (kind !== "custom") {
+    if ((optInt(body, "module_slot", 0, 0, 0) as number) !== 0) bad("module_slot");
+    return 0;
+  }
+  const s = optInt(body, "module_slot", 1, 3, null);
+  if (s === null) bad("module_slot");
+  return s as number;
+}
+
+// ---------- per-function bodies ----------
+
+export type UnlockRequestInput =
+  | {
+    request_kind: "unlock";
+    module_kind: ModuleKind;
+    module_slot: number;
+    level: Level;
+    requested_minutes: number;
+    reason_code: ReasonCode | null;
+  }
+  | {
+    request_kind: "weakening";
+    module_kind: ModuleKind;
+    module_slot: number;
+    level: Level;
+    weaken_change: WeakenChange;
+    level_to: Level | null;
+    reason_code: ReasonCode | null;
+  };
+/**
+ * UR-1: module kind/slot, level, minutes, optional preset reason code. LV-11 "Ask partner" (request_kind
+ * "weakening"): the change KIND and, for lower_level only, the target level. No target, app, site or free text.
+ */ // privacy-ok: describes what is forbidden
+export function parseUnlockRequest(body: Record<string, unknown>): UnlockRequestInput {
+  const request_kind = body.request_kind === undefined ? "unlock" : oneOf(body, "request_kind", REQUEST_KINDS);
+  const module_kind = oneOf(body, "module_kind", MODULE_KINDS);
+  const level = oneOf(body, "level", LEVELS);
+  if (request_kind === "unlock") {
+    onlyKeys(body, ["request_kind", "module_kind", "module_slot", "level", "requested_minutes", "reason_code"]);
+    return {
+      request_kind,
+      module_kind,
+      module_slot: slot(body, module_kind),
+      level,
+      requested_minutes: intIn(body, "requested_minutes", UNLOCK_MINUTES),
+      reason_code: optOneOf(body, "reason_code", REASON_CODES),
+    };
+  }
+  onlyKeys(body, ["request_kind", "module_kind", "module_slot", "level", "weaken_change", "level_to", "reason_code"]);
+  const weaken_change = oneOf(body, "weaken_change", WEAKEN_CHANGES);
+  if (weaken_change === "unpair_with_lockdown") bad("weaken_change"); // reported as a tamper event, not asked
+  let level_to: Level | null = null;
+  if (weaken_change === "lower_level") {
+    level_to = oneOf(body, "level_to", LEVELS);
+    if (LEVELS.indexOf(level_to) >= LEVELS.indexOf(level)) bad("level_to");
+  } else if (body.level_to !== undefined) bad("level_to");
+  return {
+    request_kind,
+    module_kind,
+    module_slot: slot(body, module_kind),
+    level,
+    weaken_change,
+    level_to,
+    reason_code: optOneOf(body, "reason_code", REASON_CODES),
+  };
+}
+
+export interface UnlockRespondInput {
+  request_id: string;
+  approve: boolean;
+  granted_minutes: number | null;
+}
+/** UR-2: approve (optionally for 5/15/30/60 min) or deny. */
+export function parseUnlockRespond(body: Record<string, unknown>): UnlockRespondInput {
+  onlyKeys(body, ["request_id", "decision", "granted_minutes"]);
+  const decision = oneOf(body, "decision", ["approve", "deny"] as const);
+  const granted = body.granted_minutes === undefined || body.granted_minutes === null
+    ? null
+    : intIn(body, "granted_minutes", UNLOCK_MINUTES);
+  if (decision === "deny" && granted !== null) bad("granted_minutes");
+  return { request_id: uuid(body, "request_id"), approve: decision === "approve", granted_minutes: granted };
+}
+
+export interface HeartbeatInput {
+  device_id: string;
+  sent_at: string;
+  auth_status: AuthStatus;
+  shields_expected_count: number;
+  shields_applied_count: number;
+  enabled_nudge_count: number;
+  enabled_commit_count: number;
+  enabled_lockdown_count: number;
+  app_version: string;
+}
+/** TA-2: exactly timestamp, authorisation state, counts and app version. */
+export function parseHeartbeat(body: Record<string, unknown>): HeartbeatInput {
+  onlyKeys(body, [
+    "device_id", "sent_at", "auth_status", "shields_expected_count", "shields_applied_count",
+    "enabled_nudge_count", "enabled_commit_count", "enabled_lockdown_count", "app_version",
+  ]);
+  const v = body.app_version;
+  if (typeof v !== "string" || !APP_VERSION.test(v)) bad("app_version");
+  return {
+    device_id: uuid(body, "device_id"),
+    sent_at: timestamp(body, "sent_at"),
+    auth_status: oneOf(body, "auth_status", AUTH_STATUSES),
+    shields_expected_count: int(body, "shields_expected_count", 0, 1000),
+    shields_applied_count: int(body, "shields_applied_count", 0, 1000),
+    enabled_nudge_count: optInt(body, "enabled_nudge_count", 0, 50, 0) as number,
+    enabled_commit_count: optInt(body, "enabled_commit_count", 0, 50, 0) as number,
+    enabled_lockdown_count: optInt(body, "enabled_lockdown_count", 0, 50, 0) as number,
+    app_version: v,
+  };
+}
+
+export interface TamperReportInput {
+  kind: ClientTamperKind;
+  detected_at: string;
+  module_kind: ModuleKind | null;
+  module_slot: number | null;
+  weaken_change: WeakenChange | null;
+  level_from: Level | null;
+  level_to: Level | null;
+  effective_at: string | null;
+  mismatch_count: number | null;
+}
+/**
+ * TA-1 / TA-4 / TA-5 / LV-11. Weakening kinds carry the change KIND (every WeakeningReason), plus the module
+ * (except unpair_with_lockdown), levels only for lower_level, and effective_at only for weakening_started.
+ */
+export function parseTamperReport(body: Record<string, unknown>): TamperReportInput {
+  onlyKeys(body, ["kind", "detected_at", "module_kind", "module_slot", "weaken_change", "level_from", "level_to",
+    "effective_at", "mismatch_count"]);
+  const kind = oneOf(body, "kind", CLIENT_TAMPER_KINDS);
+  const detected_at = timestamp(body, "detected_at");
+  const none: TamperReportInput = { kind, detected_at, module_kind: null, module_slot: null, weaken_change: null,
+    level_from: null, level_to: null, effective_at: null, mismatch_count: null };
+  if ((WEAKENING_TAMPER_KINDS as readonly string[]).includes(kind)) {
+    if (body.mismatch_count !== undefined) bad("mismatch_count");
+    const weaken_change = oneOf(body, "weaken_change", WEAKEN_CHANGES);
+    const out: TamperReportInput = { ...none, weaken_change };
+    if (weaken_change === "unpair_with_lockdown") {
+      for (const k of ["module_kind", "module_slot"]) if (body[k] !== undefined) bad(k);
+    } else {
+      out.module_kind = oneOf(body, "module_kind", MODULE_KINDS);
+      out.module_slot = slot(body, out.module_kind);
+    }
+    if (weaken_change === "lower_level") {
+      out.level_from = oneOf(body, "level_from", LEVELS);
+      out.level_to = oneOf(body, "level_to", LEVELS);
+      if (LEVELS.indexOf(out.level_to) >= LEVELS.indexOf(out.level_from)) bad("level_to"); // must be weaker (LV-10)
+    } else {
+      for (const k of ["level_from", "level_to"]) if (body[k] !== undefined) bad(k);
+    }
+    if (kind === "weakening_started") out.effective_at = timestamp(body, "effective_at");
+    else if (body.effective_at !== undefined) bad("effective_at");
+    return out;
+  }
+  for (const k of ["module_kind", "module_slot", "weaken_change", "level_from", "level_to", "effective_at"]) {
+    if (body[k] !== undefined) bad(k);
+  }
+  if (kind === "selfcheck_mismatch") return { ...none, mismatch_count: int(body, "mismatch_count", 1, 1000) };
+  if (body.mismatch_count !== undefined) bad("mismatch_count");
+  return none;
+}
+
+export interface SosInput {
+  module_kind: ModuleKind | null;
+}
+/** SO-4: nothing but an optional, opt-in module kind. */
+export function parseSos(body: Record<string, unknown>): SosInput {
+  onlyKeys(body, ["module_kind"]);
+  return { module_kind: optOneOf(body, "module_kind", MODULE_KINDS) };
+}
+
+export type PairingInput =
+  | { action: "create_invite" }
+  | { action: "accept"; code: string }
+  | { action: "end"; partnership_id: string };
+/** PA-1 / PA-2 / PA-5. */
+export function parsePairing(body: Record<string, unknown>): PairingInput {
+  const action = oneOf(body, "action", ["create_invite", "accept", "end"] as const);
+  if (action === "create_invite") {
+    onlyKeys(body, ["action"]);
+    return { action };
+  }
+  if (action === "accept") {
+    onlyKeys(body, ["action", "code"]);
+    const c = body.code;
+    if (typeof c !== "string" || !INVITE_CODE.test(c)) bad("code");
+    return { action, code: c };
+  }
+  onlyKeys(body, ["action", "partnership_id"]);
+  return { action, partnership_id: uuid(body, "partnership_id") };
+}

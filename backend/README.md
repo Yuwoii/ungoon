@@ -1,0 +1,245 @@
+# backend — Supabase (local CLI stack, Phase 0)
+
+Postgres + row-level security, Auth, Realtime and Deno Edge Functions for {{APP}} (brief D8, ADR-0002).
+**Phase 0 = local only.** Never `supabase login`, `link`, `db push`, `functions deploy`, `secrets set`, and never
+create a hosted project — the owner does that later (NFR-2).
+
+Contract: [`../api/openapi.yaml`](../api/openapi.yaml). PRD story IDs (PA-*, UR-*, TA-*, ST-*, PR-*) are in the
+SQL and TypeScript comments.
+
+## Run it (NUC)
+
+Tools (installed 2026-12-03, no sudo): Supabase CLI **3.5.0** and Deno **2.9.8** in `~/.local/bin`
+(GitHub release binaries, SHA-256 checked). Docker must be running.
+
+```bash
+cd ~/ungoon/backend
+supabase start            # first run pulls images; config: supabase/config.jsonc
+supabase db reset         # migrations + seed.sql (3 test users)
+supabase test db          # pgTAP: supabase/tests/*.test.sql
+(cd supabase/functions && deno test --allow-env --allow-read)   # Edge Function unit tests
+supabase stop             # ALWAYS stop when done — see "Ports" below
+```
+
+No local deno? `docker run --rm -v "$PWD/supabase/functions:/f" -w /f denoland/deno:2.9.8 test --allow-env --allow-read`.
+`scripts/verify.sh` at the repo root runs all of the above when the tools are present.
+
+Seed users (local only, password `ungoon-dev-password`): `alice@ungoon.test` (protected user),
+`bob@ungoon.test` (alice's active partner), `cleo@ungoon.test` (unpaired). Get a JWT with
+`POST /auth/v1/token?grant_type=password` and call the functions at `http://127.0.0.1:54321/functions/v1/<name>`.
+
+The CLI 3.x writes `supabase/config.jsonc` (not `config.toml`). Disabled to save resources: Studio, Mailpit
+(`local_smtp`), Storage, Analytics/Logflare/Vector. Enabled: Postgres, PostgREST, Auth, Realtime (for UR-3),
+Kong, Edge Runtime.
+
+## Ports
+
+| Port | Service | Bound to |
+|---|---|---|
+| 54321 | API gateway (Kong): `/rest/v1`, `/auth/v1`, `/functions/v1`, `/realtime/v1` | **0.0.0.0 + [::]** |
+| 54322 | Postgres (`postgres` / `postgres`) | **0.0.0.0 + [::]** |
+| 54320 / 54329 | shadow DB / pooler | not started |
+| 54323 / 54324 / 54327 | Studio / Mailpit / Analytics | disabled |
+
+> [!warning] LAN exposure (NUC gotcha)
+> The CLI publishes 54321 and 54322 on **all interfaces** (IPv4 + IPv6) and `config.jsonc` has no bind-address
+> option (checked CLI 3.5.0). Docker bypasses UFW, so while the stack runs, any LAN (`192.168.1.10`) or tailnet
+> (`100.75.215.89`) host gets the dev database (`postgres`/`postgres`, incl. the Vault cron secret) and the API with
+> the well-known demo `service_role` key, i.e. RLS bypass. Rules:
+> - Run the stack only while working and **`supabase stop` afterwards**. `scripts/verify.sh` stops a stack it
+>   started itself (trap on exit).
+> - If it must stay up: `sudo backend/scripts/lan-guard.sh --apply` adds `DOCKER-USER` DROP rules for non-loopback
+>   sources whose original destination port is 54321–54322 (conntrack; IPv4 + IPv6), `--status` / `--remove`.
+>   Owner decision (host firewall), not persistent across reboots. Same pattern as homelab-control's IP binding.
+> - Never reuse the demo keys or the local DB password outside this machine.
+
+## Privacy boundary (brief D7, PRD PR-1/PR-2)
+
+The backend stores **only**: accounts (display name, threshold, partner view, notification style), pairings,
+requests (unlock: module kind/slot, level, minutes; weakening: module kind/slot, level, change KIND, target level for
+lower_level; preset reason code, status, timestamps), one heartbeat row per device (timestamp, authorisation state,
+counts, app version), module states (enabled, level, lock end), streak counts per module kind, tamper events (type,
+module kind + change kind + level change for weakenings, threshold hours, a count for self-check mismatches,
+timestamps), SOS pings (time, opt-in module kind), the push outbox (the same enum/number/id fields) and APNs device
+tokens.
+
+It **never** receives which app, site, domain or Screen Time token was blocked or opened, browsing data,
+screenshots, per-app usage, typed reasons, "why" notes, urge ratings, Custom module labels or custom domains.
+
+Enforcement:
+- `supabase/tests/00_privacy_and_grants.test.sql` scans `information_schema` for identity-carrying column and
+  argument names, forbids json/jsonb/bytea/array columns, and pins the **exact** text-column allowlist
+  (`profiles.display_name`, `device_tokens.apns_token`, `partnerships.invite_code_sha256`, `heartbeats.app_version`,
+  each shape-checked), and pins **every** column of every `public` table with its type to
+  [`privacy-allowlist.json`](privacy-allowlist.json) (test 13: a new column of any type fails until it is added
+  there; `scripts/check-privacy-allowlist.sh` keeps the JSON and the test list equal).
+- Every Edge Function rejects unknown request fields (`400 invalid_input` + `field`).
+- Push payloads use only loc-keys, the display name and numbers (tests in `functions/tests/shared_test.ts`).
+- Logs pass through `_shared/log.ts`, which drops names, ids, tokens, free text **and module kinds** (vice
+  categories next to request metadata would link a person to e.g. gambling; 03 §6.4: event type, status, counts).
+- `.claude/hooks/privacy-guard.sh` scans `backend/`, `api/` and the client payload/service code
+  (`UngoonCore/Sources/UngoonCore/Privacy/`, `App/Sources/Services/`).
+
+### Privacy decisions (made in this change — owner to confirm)
+1. **`module_kind` is stored** (social/gaming/gambling/porn/custom). It is the user's own vice category, not app
+   identity, and D6 needs it (the partner approves "Gaming for 15 min", sees streaks per module, gets "changed
+   Gambling from Lockdown to Commit"; PR-5 allows module kind in pushes). It is still sensitive (it reveals e.g. a
+   gambling problem), so: readable only by the user and their **active** partner; pushes use a neutral word when
+   the module owner enables `discreet_notifications` (PR-5); Custom modules are only `custom` + a numeric slot 1–3 (presets use 0),
+   never the label (MO-4).
+2. **Heartbeats keep no history**: one row per device, overwritten. The partner never reads heartbeats directly,
+   only `partner_overview()` (last check-in time + authorisation state).
+3. **Self-check mismatches** are stored as a count and never pushed (TA-5).
+4. **Invite codes** are stored only as SHA-256; the plain code is returned once.
+5. **No squad names** (stub tables carry no text; PR-2).
+6. **Partner sees per-module data by default** (PA-4 Q3 proposed default); `profiles.partner_view = 'overall'`
+   ("Show my partner only an overall state") is enforced **server-side**: the partner has no direct SELECT on
+   `module_states`, `streak_counts` or `tamper_events` and reads them only through `partner_modules()`,
+   `partner_tamper_events()` and `unlock_request_counts()`, which then return aggregates / null module kinds,
+   change kinds and levels; pushes about the user use the neutral word. Requests the user *sends* (unlock /
+   weakening) still name the module to the partner who must answer them — the user's own explicit disclosure.
+7. **Partner history starts at pairing**: partner reads return only events / requests of the **current** pairing
+   (`detected_at >= accepted_at`, `partnership_id`), and pushes are addressed when the event happens, so a new
+   partner never sees or receives an earlier pairing's history. Self-check diagnostics are never shown to partners.
+8. **Retention (Proposed)**: tamper events, requests and SOS pings are deleted after 90 days, invite attempts after
+   1 h, delivered outbox rows after 30 days (by `watchdog_scan`).
+
+## Schema (migrations)
+
+| Migration | Contents |
+|---|---|
+| `20261203000100_core_schema.sql` | enums, tables, CHECK/UNIQUE constraints, indexes, the D7 header comment |
+| `20261203000200_rls.sql` | RLS enabled + **forced** everywhere, grants, policies, `ungoon_private` helpers |
+| `20261203000300_functions.sql` | SECURITY DEFINER state machines: pairing, requests, heartbeat, tamper, SOS, partner reads, outbox, watchdog |
+| `20261203000400_watchdog_cron.sql` | pg_cron + pg_net schedule, Vault cron secret, `verify_cron_secret` |
+
+Tables: `profiles`, `device_tokens`, `partnerships`, `invite_attempts` (server-internal), `squads` +
+`squad_members` (v1.1 stub), `unlock_requests` (unlock + LV-11 weakening requests), `heartbeats`, `module_states`,
+`streak_counts`, `tamper_events`, `sos_pings`, `notification_outbox` (server-internal).
+`partnerships.requester_id` = the protected user who invited; `partner_id` = the accountability partner.
+Mutual pairing (PA-3) = two rows in opposite directions, both `mutual = true`.
+
+**Write model.** Clients write directly (PostgREST, column-scoped grants) only to `profiles`, `device_tokens`,
+`module_states` and `streak_counts`, own rows. Everything else goes through SECURITY DEFINER functions (called by
+the Edge Functions with the user's JWT), so rate limits and state machines cannot be bypassed.
+
+**Durable notifications (outbox).** Every function that must tell someone (pairing, unpairing, request created /
+answered / expired, revocation, restore, back online, silence, weakening, threshold raise, SOS) inserts one
+`notification_outbox` row per recipient **in the same transaction**. Recipients are the partners at that moment.
+The Edge Function that made the call drains its caller's rows right away (`claim_notifications(p_subject)` →
+APNs → `finish_notifications`); `tamper-watchdog` drains whatever is left every 15 min. Claims take a 5-min lease
+with `FOR UPDATE SKIP LOCKED`, so overlapping drainers never double-send; failed sends are released and retried
+(≤ 10 attempts, ≤ 7 days). Consequence: calling e.g. `/rest/v1/rpc/record_heartbeat` or `end_partnership`
+directly still alerts the partner (≤ 15 min later), and a revocation resolved before its push went out still yields
+both "protection switched off" and "back on".
+
+**Threshold raise (TA-3).** Raising `heartbeat_threshold_hours` is a weakening: trigger `profiles_threshold_guard`
+records a `threshold_raised` event (hours from/to), alerts the partner, and the previous lower value stays in force
+for one new-threshold window (`effective_threshold_hours`), so raising it right before going silent does not delay
+the alert. Lowering is free. There is **no** UPDATE grant on
+`unlock_requests`: the partner answers only through `respond_unlock_request`, which touches only `status`,
+`granted_minutes`, `responded_at`.
+
+## RLS matrix
+
+`own` = the row's user; `partner` = the user's **active** partner (ended pairing → no access, PA-5);
+`other` = any other signed-in user; `anon` has no grant on any table or function.
+
+| Table | own | partner | other | anon | writes |
+|---|---|---|---|---|---|
+| profiles | read, insert, update (name, threshold, discreet, partner_view) | read (active counterpart either direction) | — | — | direct (threshold raise → trigger) |
+| device_tokens | read, insert, update, delete | — | — | — | direct |
+| partnerships | read all own (as requester) | read **active** rows where they are partner | — | — | `pairing` fn only |
+| invite_attempts | — | — | — | — | definer fn only |
+| squads / squad_members (stub) | read if member | — | — | — | none yet |
+| unlock_requests | read all own | read **pending** requests addressed to them, current pairing | — | — | `unlock-request` / `unlock-respond` only |
+| heartbeats | read own | — (last check-in via `partner_overview()`) | — | — | `heartbeat` fn only |
+| module_states | read, insert, update, delete | — (via `partner_modules()`) | — | — | direct |
+| streak_counts | read, insert, update, delete | — (via `partner_modules()`) | — | — | direct |
+| tamper_events | read | — (via `partner_tamper_events()`) | — | — | `tamper-report` / heartbeat / watchdog / trigger |
+| sos_pings | read | — (`partner_overview().last_sos_at` + push) | — | — | `sos` fn only |
+| notification_outbox | — | — | — | — | definer fns; service role drains |
+
+Read RPCs (partner = active partner only, else `UG_NOT_FOUND`): `partner_overview()` (PA-4; effective threshold,
+`partner_view`, `last_sos_at`), `partner_modules(p_user)` (PA-4/ST-4), `partner_tamper_events(p_user, p_limit)`
+(TA-6), `unlock_request_counts(p_user)` (UR-6; self = all history; partner = current pairing only). All honour
+`partner_view` and the current pairing's `accepted_at`. Partners therefore get no Realtime feed of tamper events
+(push + refetch instead). Service-role only: `watchdog_scan()`, `claim_notifications()`, `finish_notifications()`,
+`verify_cron_secret()`.
+
+## Edge Functions (`supabase/functions/`)
+
+| Function | Stories | Does |
+|---|---|---|
+| `pairing` | PA-1..PA-6 | `create_invite` / `accept` / `end`; pushes the other side |
+| `unlock-request` | UR-1, UR-4, LV-11 | validated create of an unlock or "Ask partner" weakening request (rate-limited in SQL); pushes the partner |
+| `unlock-respond` | UR-2, LV-11 | approve (unlock: 5/15/30/60 min; weakening: no minutes) or deny; pushes the requester |
+| `heartbeat` | TA-2, TA-3, TA-7, TA-1 | upsert; "back online" / "protection back on" / revocation pushes |
+| `tamper-report` | TA-1, TA-4, TA-5, LV-11 | store device-detected events (every `weaken_change`, weakening started/cancelled); push partner (not self-check) |
+| `sos` | SO-4 | one-tap ping, opt-in module kind, 1 per 10 min; pushes the partner |
+| `tamper-watchdog` | TA-3, UR-4 | cron-only; silence episodes, request expiry, retention, outbox drain/retries |
+
+Each function = `index.ts` (wires real deps) + `handler.ts` (logic, tested with fakes). Shared modules in
+`_shared/`: `validate.ts` (strict allowlisted input), `errors.ts` (`UG_*` → HTTP), `push.ts` (catalogue + fan-out),
+`apns.ts` (APNs HTTP/2 ES256 provider token), `outbox.ts` (lease-based outbox drain), `log.ts` (privacy-safe
+logs), `deps.ts` / `supabase.ts` (seam).
+
+**Limits (all Proposed — owner to confirm, from the PRD):** invite 24 h single use; 10 failed codes/h → 1 h lock
+(serialised per account with an advisory lock, so parallel calls cannot overshoot), plus a global brake of 300
+failed codes/h across all accounts, and only verified accounts (confirmed email / Apple, not anonymous) may try codes
+— hosted Auth must keep email confirmation on (locally it is off, so local accounts count as verified); SOS 1 per
+10 min;
+≤ 5 users per partner; unlock 5/15/30/60 min, ≤ 1 pending per module, ≥ 10 min apart, ≤ 6 per **rolling 24 h**
+(PRD UR-4; no time zone needed, and UngoonCore's `UnlockRequestPolicy` uses the same window), requests expire after 30 min; client timestamps accepted from −30 days to +5 min (SC-6);
+≤ 100 tamper reports per 24 h.
+
+### Push (APNs)
+`_shared/apns.ts` reads `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_TOPIC` (bundle id — **provisional**
+`ch.phish.ungoon`, NFR-13) and `APNS_PRIVATE_KEY` (.p8 PEM). Phase 0 has no Apple account, so they are unset and
+every push is logged as `push.skipped` and dropped. Never commit a key; in production set them as function secrets
+(owner). Each device token carries its own `apns_env` (sandbox/production). 410/BadDeviceToken → token deleted.
+
+**Push catalogue** (the app's String Catalog must define these keys; `<kind>` is a module kind, `discreet` when the
+module owner enabled discreet notifications **or** the overall partner view, or `any` when no module applies;
+`<change>` is a `weaken_change`, `lower_level.<from>_<to>` for level drops, or `change` under the overall view):
+`push.unlock_requested.<kind>` (name, minutes; category `UNLOCK_REQUEST`), `push.unlock_approved.<kind>` (name,
+minutes), `push.unlock_denied.<kind>` (name), `push.unlock_expired.<kind>`, `push.weakening_requested.<kind>.<change>`
+(category `WEAKENING_REQUEST`), `push.weakening_approved|denied|expired.<kind>`, `push.partner_paired` (name),
+`push.partner_unpaired` (name), `push.auth_revoked` (name), `push.heartbeat_missing` (name, hours),
+`push.module_weakened.<kind>.<change>`, `push.weakening_started.<kind>.<change>`,
+`push.weakening_cancelled.<kind>.<change>` (name), `push.threshold_raised` (name, from h, to h),
+`push.back_online` (name), `push.protection_restored` (name), `push.sos.<kind|none>` (name; category `SOS`).
+Custom data: `ungoon.type` + `request_id` / `event_id` only.
+
+### Watchdog schedule (TA-3)
+Migration `20261203000400` schedules cron job `ungoon-tamper-watchdog` (`*/15 * * * *`) →
+`ungoon_private.invoke_watchdog()` → `net.http_post` to `<ungoon_functions_url>/tamper-watchdog` with header
+`x-ungoon-cron-secret`. The secret is generated **inside** the DB (Vault `ungoon_cron_secret`); the function asks
+the DB to verify it, so the secret never sits in env or git. `ungoon_functions_url` is set by `seed.sql` locally
+(`http://supabase_kong_ungoon:8000/functions/v1`); on a hosted project the owner sets it once:
+`select vault.create_secret('https://<ref>.supabase.co/functions/v1', 'ungoon_functions_url');` — until then the
+job is a no-op. Manual run (local): `select ungoon_private.invoke_watchdog();` then
+`select status_code, content from net._http_response order by id desc limit 1;`.
+
+Silence rule: a paired user whose newest heartbeat (server receive time; pairing time if none ever arrived) is
+older than `profiles.heartbeat_threshold_hours` (default **36 h**, allowed 24/36/48/72, PRD TA-3 *Proposed*, brief
+§4 Q2) gets one `heartbeat_missing` episode, enforced by a partial unique index (idempotent); the next heartbeat
+resolves it and sends "back online" if the alert went out (an alert still queued is withdrawn instead). The
+threshold used is the *effective* one (a raise takes one new-threshold window to apply, see above).
+
+## Tests
+
+- pgTAP (`supabase test db`): 4 files, **246 assertions** — privacy/grants scan incl. the pinned column allowlist
+  (14), constraints (38), RLS matrix positive + negative incl. other user, anon, ex-partner after unpairing, the
+  overall partner view and a NEW partner who must not see the earlier pairing's history (90), state machines,
+  outbox, threshold guard, SOS, weakening requests, invite brakes, retention and watchdog (104).
+- Deno (`deno test`): **48 tests** — validation (unknown fields rejected, every weaken_change), error mapping, log
+  sanitising (no module kinds), push payload allowlist + discreet / overall mode, outbox row mapping, APNs ES256
+  token verified with a key generated at test time, sender status mapping, and every handler with fake deps
+  (auth, limits, outbox drain/lease settlement/retry).
+
+## Open items
+- PR-4 account deletion/export is not built yet.
+- LV-11 for unpairing at Lockdown (PA-5) is enforced on the device (only it knows levels); the server ends at once
+  and the device reports `weakening_started` / `module_weakened` with `unpair_with_lockdown`.
+- Port binding (above) — `lan-guard.sh` is ready; applying it is an owner decision.

@@ -1,0 +1,11 @@
+# MobileBuildMCP project config (Mac). Field names per getsentry/XcodeBuildMCP docs — re-check after upgrades.
+sentryDisabled: true
+enabledWorkflows:
+  - simulator
+  - ui-automation
+  - simulator-management
+  - swift-package
+  - debugging
+sessionDefaults:
+  projectPath: apps/ios/Ungoon.xcodeproj
+  scheme: Ungoon

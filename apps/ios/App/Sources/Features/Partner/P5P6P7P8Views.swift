@@ -1,0 +1,425 @@
+import SwiftUI
+import UngoonCore
+
+/// P5 · Friend overview. Never on this screen: app or site names, Custom labels, reasons, minutes used.
+struct P5FriendOverviewView: View {
+  @State private var store: FriendOverviewStore
+
+  init(store: FriendOverviewStore) {
+    _store = State(initialValue: store)
+  }
+
+  var body: some View {
+    List {
+      switch store.phase {
+      case .loading:
+        LoadingRow(verb: String(localized: "Loading…"))
+      case .offline:
+        StatusBanner(
+          kind: .error,
+          title: String(localized: "You're offline. Partner features need a connection."))
+      case .error:
+        StatusBanner(
+          kind: .error, title: String(localized: "That didn't work. Try again in a moment."))
+      case .loaded(let overview):
+        loaded(overview)
+      }
+    }
+    .navigationTitle(Text(verbatim: store.friend.displayName))
+    .navigationBarTitleDisplayMode(.inline)
+    .task {
+      if store.phase == .loading { await store.load() }
+    }
+    .refreshable { await store.load() }
+    .sheet(item: $store.openRequest) { request in
+      P6RequestDecisionView(store: RequestDecisionStore(app: store.app, request: request))
+    }
+  }
+
+  @ViewBuilder private func loaded(_ overview: FriendOverview) -> some View {
+    let name = store.friend.displayName
+    Section {
+      if store.variant == .stale {
+        StatusBanner(
+          kind: .warning,
+          title: String(localized: "No check-in for \(String(store.silentHours)) h."),
+          message: String(localized: "The app may have been removed, or the phone is off."))
+      }
+      Text(store.lastCheckInText(overview))
+      Text("Alert after \(String(overview.thresholdHours)) h").foregroundStyle(.secondary)
+    }
+    switch overview.sharing {
+    case .overallOnly(let isProtected, let modulesOn, let best):
+      Section {
+        ProtectionDot(status: isProtected ? .protected : .notProtected)
+        Text("\(String(modulesOn)) modules on · best streak \(String(best)) d")
+        Text("\(name) shares only an overall state.").foregroundStyle(.secondary)
+      }
+    case .perModule(let rows):
+      Section {
+        if store.variant == .empty {
+          Text("\(name) hasn't turned on any modules yet.")
+        } else {
+          ForEach(rows) { row in
+            FriendModuleRow(row: row, calendar: store.app.calendar)
+              .opacity(store.variant == .stale ? 0.5 : 1)
+          }
+        }
+      }
+    }
+    if let request = overview.openRequest {
+      Section {
+        Button {
+          store.openRequest = request
+        } label: {
+          Label {
+            Text(requestLine(request))
+          } icon: {
+            Image(systemName: "hourglass")
+          }
+          .frame(minHeight: 44)
+        }
+      }
+    }
+    Section {
+      NavigationLink {
+        P7AlertsView(store: AlertsStore(app: store.app, friend: store.friend))
+      } label: {
+        Text("Alerts")
+      }
+      Text(
+        "30 days: requests \(String(overview.counts30Days.requests)) · approved \(String(overview.counts30Days.approvals)) · denied \(String(overview.counts30Days.denials))"
+      )
+      Text("SOS sessions \(String(overview.sosSessions30Days))")
+      ShareLink(item: store.messageText) {
+        Text("Message \(name)").frame(minHeight: 44)
+      }
+    }
+  }
+
+  private func requestLine(_ request: PartnerRequest) -> String {
+    let module = ModuleText.partnerFacingName(request.slot)
+    switch request.kind {
+    case .unlock(let minutes, _):
+      return String(localized: "Request: \(module) \(String(minutes)) min")
+    case .weakening:
+      return String(localized: "Request: make \(module) less strict")
+    }
+  }
+}
+
+/// "Gambling  LOCKDOWN  41 d (41)  until 3 Mar 2027": one VoiceOver element.
+struct FriendModuleRow: View {
+  let row: FriendModuleState
+  let calendar: Calendar
+
+  var body: some View {
+    HStack {
+      VStack(alignment: .leading, spacing: 4) {
+        HStack {
+          Text(ModuleText.partnerFacingName(row.id)).font(.headline)
+          if row.isEnabled {
+            LevelBadge(level: row.level)
+          } else {
+            Text("off").foregroundStyle(.secondary)
+          }
+        }
+        if let until = row.lockedUntil {
+          Text("until \(Fmt.day(until, calendar))").font(.subheadline).foregroundStyle(.secondary)
+        }
+      }
+      Spacer()
+      if row.isEnabled {
+        Text("\(String(row.streak.current)) d (\(String(row.streak.best)))").monospacedDigit()
+      }
+    }
+    .frame(minHeight: 44)
+    .accessibilityElement(children: .combine)
+  }
+}
+
+/// P6 · Request decision (partner side).
+struct P6RequestDecisionView: View {
+  @State private var store: RequestDecisionStore
+  @Environment(\.dismiss) private var dismiss
+
+  init(store: RequestDecisionStore) {
+    _store = State(initialValue: store)
+  }
+
+  var body: some View {
+    NavigationStack {
+      ScrollView {
+        VStack(alignment: .leading, spacing: 16) { content }
+          .padding()
+      }
+      .navigationTitle(title)
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button {
+            dismiss()
+          } label: {
+            Text("Close")
+          }
+        }
+      }
+    }
+  }
+
+  private var title: Text {
+    store.isWeakening ? Text("Change request") : Text("Unlock request")
+  }
+
+  @ViewBuilder private var content: some View {
+    let name = store.request.requesterName
+    switch store.phase {
+    case .open, .sending, .error:
+      switch store.request.kind {
+      case .unlock(let minutes, _):
+        Text("\(name) asks to unlock").font(.headline)
+        if let reason = store.reasonText {
+          Text("\(store.moduleName) for \(String(minutes)) min · \(reason)").font(.title3.bold())
+        } else {
+          Text("\(store.moduleName) for \(String(minutes)) min").font(.title3.bold())
+        }
+        Text(store.sentText).foregroundStyle(.secondary)
+        TimelineView(.periodic(from: .now, by: 60)) { _ in
+          let left = Int(store.request.expiresAt.timeIntervalSince(store.app.now))
+          Text("\(Fmt.duration(seconds: left)) left to answer").foregroundStyle(.secondary)
+        }
+        PrimaryButton(
+          title: String(localized: "Approve \(String(minutes)) min"),
+          isLoading: store.phase == .sending
+        ) {
+          Task { await store.approve() }
+        }
+        Menu {
+          ForEach(RuleConstants.unlockDurationsMinutes, id: \.self) { value in
+            Button {
+              Task { await store.approve(minutes: value) }
+            } label: {
+              Text("\(String(value)) min")
+            }
+          }
+        } label: {
+          Text("Approve for…").frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityLabel(Text("Approve for, menu, 5, 15, 30 or 60 minutes"))
+        SecondaryButton(title: String(localized: "Deny"), role: .destructive) {
+          Task { await store.deny() }
+        }
+        Text("You'll never see which app.").font(.footnote).foregroundStyle(.secondary)
+      case .weakening(let from, let to):
+        Text("\(name) wants to make \(store.moduleName) less strict:").font(.headline)
+        HStack {
+          LevelBadge(level: from)
+          Image(systemName: "arrow.right").accessibilityLabel(Text("to"))
+          LevelBadge(level: to)
+        }
+        PrimaryButton(title: String(localized: "Approve"), isLoading: store.phase == .sending) {
+          Task { await store.approve() }
+        }
+        SecondaryButton(title: String(localized: "Deny"), role: .destructive) {
+          Task { await store.deny() }
+        }
+        Text("If you don't answer, nothing changes.").font(.footnote).foregroundStyle(.secondary)
+      }
+      if case .error(let message) = store.phase {
+        StatusBanner(kind: .error, title: message)
+      }
+    case .answered(let message):
+      StatusBanner(kind: .success, title: message)
+    case .expired:
+      Text(
+        "This request expired at \(Fmt.time(store.request.expiresAt, store.app.calendar)) or was withdrawn. Nothing to do."
+      )
+    }
+  }
+}
+
+/// P7 · Alerts feed.
+struct P7AlertsView: View {
+  @State private var store: AlertsStore
+
+  init(store: AlertsStore) {
+    _store = State(initialValue: store)
+  }
+
+  var body: some View {
+    List {
+      if let error = store.errorText {
+        StatusBanner(kind: .error, title: error)
+      }
+      if store.alerts.isEmpty, !store.isLoading {
+        Text("No alerts. Quiet is good.").foregroundStyle(.secondary)
+      }
+      ForEach(store.alerts) { alert in
+        VStack(alignment: .leading, spacing: 8) {
+          HStack(alignment: .top) {
+            Image(systemName: store.symbol(alert)).accessibilityHidden(true)
+            Text(store.sentence(alert))
+            Spacer()
+            Text(Fmt.dayTime(alert.at, store.app.calendar)).font(.caption).foregroundStyle(
+              .secondary)
+          }
+          .accessibilityElement(children: .combine)
+          if store.offersMessage(alert) {
+            ShareLink(item: store.messageText) {
+              Text("Message \(alert.friendName)").frame(minHeight: 44)
+            }
+            .buttonStyle(.bordered)
+          }
+        }
+      }
+    }
+    .navigationTitle(Text("Alerts"))
+    .navigationBarTitleDisplayMode(.inline)
+    .task { if store.alerts.isEmpty { await store.load() } }
+    .refreshable { await store.load() }
+  }
+}
+
+/// P8 · Unpair.
+struct P8UnpairView: View {
+  @State private var store: UnpairStore
+  @Environment(\.dismiss) private var dismiss
+
+  init(store: UnpairStore) {
+    _store = State(initialValue: store)
+  }
+
+  var body: some View {
+    NavigationStack {
+      ScrollView {
+        VStack(alignment: .leading, spacing: 16) { content }
+          .padding()
+      }
+      .navigationTitle(Text("Unpair from \(store.partnerName)?"))
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button {
+            dismiss()
+          } label: {
+            Text("Cancel")
+          }
+        }
+      }
+    }
+  }
+
+  @ViewBuilder private var content: some View {
+    switch store.phase {
+    case .immediate, .working, .error:
+      Text(
+        "\(store.partnerName) won't get your requests or alerts any more. You can pair again later."
+      )
+      if store.phase == .error {
+        StatusBanner(kind: .error, title: String(localized: "Couldn't unpair. Try again."))
+      }
+      PrimaryButton(
+        title: String(localized: "Unpair"), isLoading: store.phase == .working, role: .destructive
+      ) {
+        Task { await store.unpair() }
+      }
+      .tint(.red)
+      .accessibilityLabel(Text("Unpair from \(store.partnerName)"))
+    case .gated(let until):
+      StatusBanner(
+        kind: .warning,
+        title: String(
+          localized:
+            "\(store.lockdownModuleName) is at Lockdown. Unpairing counts as making it less strict."
+        ))
+      PrimaryButton(title: String(localized: "Wait 24 hours, then unpair")) { store.waitInstead() }
+      Text(
+        "Unpairing would happen at \(Fmt.dayTime(until, store.app.calendar)). Then the module will need a lock period or a lower level."
+      )
+      .font(.footnote)
+      .foregroundStyle(.secondary)
+    case .scheduled(let at):
+      StatusBanner(
+        kind: .info,
+        title: String(localized: "Unpairing at \(Fmt.dayTime(at, store.app.calendar))."))
+    case .done:
+      StatusBanner(
+        kind: .success,
+        title: String(
+          localized: "You're no longer paired with \(store.partnerName). They were told."))
+      PrimaryButton(title: String(localized: "Done")) { dismiss() }
+    }
+  }
+}
+
+// Previews use PreviewData, which is DEBUG-only (it must not ship in Release).
+#if DEBUG
+#Preview("P5-Loaded") {
+  PreviewData.overviewPreview(.loaded)
+}
+
+#Preview("P5-Stale") {
+  PreviewData.overviewPreview(.stale)
+}
+
+#Preview("P5-OverallOnly") {
+  PreviewData.overviewPreview(.overallOnly)
+}
+
+#Preview("P5-Empty") {
+  PreviewData.overviewPreview(.empty)
+}
+
+#Preview("P6-Unlock") {
+  P6RequestDecisionView(
+    store: RequestDecisionStore(
+      app: PreviewData.model(.partnerFor), request: PreviewData.unlockRequest))
+}
+
+#Preview("P6-Weakening") {
+  P6RequestDecisionView(
+    store: RequestDecisionStore(
+      app: PreviewData.model(.partnerFor), request: PreviewData.weakeningRequest))
+}
+
+#Preview("P6-Answered") {
+  P6RequestDecisionView(
+    store: RequestDecisionStore(
+      app: PreviewData.model(.partnerFor), request: PreviewData.unlockRequest,
+      phase: .answered("You approved 15 min at 14:04.")))
+}
+
+#Preview("P6-Expired") {
+  P6RequestDecisionView(
+    store: RequestDecisionStore(
+      app: PreviewData.model(.partnerFor), request: PreviewData.unlockRequest, phase: .expired))
+}
+
+#Preview("P7-Revoked") { PreviewData.alertsPreview(.revoked) }
+#Preview("P7-Silent") { PreviewData.alertsPreview(.silent(hours: 36)) }
+#Preview("P7-BackOnline") { PreviewData.alertsPreview(.backOnline) }
+#Preview("P7-Restored") { PreviewData.alertsPreview(.restored) }
+#Preview("P7-Weakened") {
+  PreviewData.alertsPreview(.weakened(slot: .gambling, from: .lockdown, to: .commit))
+}
+#Preview("P7-WeakeningStarted") {
+  PreviewData.alertsPreview(
+    .weakeningStarted(
+      slot: .porn, from: .lockdown, to: .commit, appliesAt: FixedClock.reference + 86_400))
+}
+#Preview("P7-SOS") { PreviewData.alertsPreview(.sos) }
+#Preview("P7-Empty") { PreviewData.alertsPreview(nil) }
+
+#Preview("P8-Immediate") {
+  P8UnpairView(store: UnpairStore(app: PreviewData.model(.pairedNoLockdown)))
+}
+
+#Preview("P8-Gated") {
+  P8UnpairView(store: UnpairStore(app: PreviewData.model(.protected)))
+}
+
+#Preview("P8-Done") {
+  P8UnpairView(store: UnpairStore(app: PreviewData.model(.protected), phase: .done))
+}
+#endif

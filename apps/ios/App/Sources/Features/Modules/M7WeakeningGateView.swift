@@ -1,0 +1,208 @@
+import SwiftUI
+import UngoonCore
+
+/// M7 · Weakening gate (sheet). Wait texts are static ("Ready at 14:05"); only the button state follows the clock.
+struct M7WeakeningGateView: View {
+  @State private var store: WeakeningGateStore
+  @Environment(\.dismiss) private var dismiss
+
+  init(store: WeakeningGateStore) {
+    _store = State(initialValue: store)
+  }
+
+  var body: some View {
+    NavigationStack {
+      ScrollView {
+        VStack(alignment: .leading, spacing: 16) {
+          Text(store.request.summary)
+            .font(.title3.bold())
+            .accessibilityAddTraits(.isHeader)
+          content
+          if let error = store.errorText {
+            StatusBanner(kind: .error, title: error)
+          }
+        }
+        .padding()
+      }
+      .navigationTitle(Text("Make \(store.name) less strict"))
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button {
+            dismiss()
+          } label: {
+            Text("Close")
+          }
+        }
+      }
+      .onChange(of: store.phase) { _, phase in
+        if phase == .done { dismiss() }
+      }
+    }
+  }
+
+  @ViewBuilder private var content: some View {
+    switch store.phase {
+    case .nudge(let readyAt):
+      Text("Take a breath first.")
+      Text("Ready at \(Fmt.time(readyAt, store.app.calendar)).").foregroundStyle(.secondary)
+      confirmButton
+      SecondaryButton(title: String(localized: "Keep it as it is")) { dismiss() }
+
+    case .commit(let readyAt):
+      Text("Wait: ready at \(Fmt.time(readyAt, store.app.calendar)).")
+      VStack(alignment: .leading, spacing: 4) {
+        Text("Why? (at least \(String(RuleConstants.commitReasonMinimumCharacters)) characters)")
+          .font(.headline)
+        TextField(text: $store.reason, prompt: Text("A few honest words"), axis: .vertical) {
+          Text("Reason")
+        }
+        .lineLimit(3...6)
+        .textFieldStyle(.roundedBorder)
+        .accessibilityHint(Text("Stays on this phone."))
+        Text("\(String(store.reasonCount))/\(String(RuleConstants.commitReasonMinimumCharacters))+")
+          .font(.caption)
+          .foregroundStyle(store.isReasonValid ? Color.secondary : Color.orange)
+          .frame(maxWidth: .infinity, alignment: .trailing)
+      }
+      confirmButton
+
+    case .lockdownChoice(let canAsk, let delayUntil):
+      if canAsk {
+        PrimaryButton(
+          title: String(localized: "Ask \(store.partnerName)"), isLoading: store.isWorking
+        ) {
+          Task { await store.askPartner() }
+        }
+        Text("\(store.partnerName) approves or denies.").font(.footnote).foregroundStyle(.secondary)
+      }
+      SecondaryButton(title: String(localized: "Wait 24 hours")) {
+        Task { await store.waitInstead() }
+      }
+      Group {
+        if canAsk {
+          Text(
+            "Applies at \(Fmt.dayTime(delayUntil, store.app.calendar)). You can cancel. \(store.partnerName) is told."
+          )
+        } else {
+          Text("Applies at \(Fmt.dayTime(delayUntil, store.app.calendar)). You can cancel.")
+        }
+      }
+      .font(.footnote)
+      .foregroundStyle(.secondary)
+
+    case .lockActive(let until):
+      Label {
+        Text("Locked until \(Fmt.dayTime(until, store.app.calendar))")
+      } icon: {
+        Image(systemName: "lock.fill")
+      }
+      .font(.headline)
+      Text("No level changes until then. Making it stricter still works.")
+      Text("Struggling right now?").font(.headline)
+      SOSButton(fullWidth: true) {
+        store.openSOS()
+        dismiss()
+      }
+
+    case .sent(_, let at):
+      LoadingRow(
+        verb: String(
+          localized: "Asked \(store.partnerName) at \(Fmt.time(at, store.app.calendar))."))
+      Text("\(store.name) stays at \(store.currentLevelName) until they answer.")
+      PrimaryButton(title: String(localized: "Check for an answer"), isLoading: store.isWorking) {
+        Task { await store.checkAnswer() }
+      }
+      SecondaryButton(title: String(localized: "Withdraw request")) {
+        Task { await store.withdraw() }
+      }
+      SecondaryButton(title: String(localized: "Wait 24 hours instead")) {
+        Task { await store.waitInstead() }
+      }
+
+    case .denied:
+      Text("\(store.partnerName) said no. \(store.name) stays at \(store.currentLevelName).")
+      SecondaryButton(title: String(localized: "Wait 24 hours instead")) {
+        Task { await store.waitInstead() }
+      }
+      SOSButton(fullWidth: true) {
+        store.openSOS()
+        dismiss()
+      }
+
+    case .expired:
+      Text("No answer from \(store.partnerName) within 24 h. Nothing changed.")
+      PrimaryButton(title: String(localized: "Ask again"), isLoading: store.isWorking) {
+        Task { await store.askAgain() }
+      }
+      SecondaryButton(title: String(localized: "Wait 24 hours")) {
+        Task { await store.waitInstead() }
+      }
+
+    case .scheduled:
+      if let pending = store.pendingStore {
+        M8PendingChangeContent(store: pending)
+      }
+      PrimaryButton(title: String(localized: "OK")) { dismiss() }
+
+    case .done:
+      EmptyView()
+
+    case .rejected(let message):
+      StatusBanner(kind: .info, title: message)
+    }
+  }
+
+  private var confirmButton: some View {
+    TimelineView(.periodic(from: .now, by: 1)) { _ in
+      let now = store.app.now
+      PrimaryButton(title: store.confirmTitle(at: now), isEnabled: store.canConfirm(at: now)) {
+        Task { await store.confirm() }
+      }
+    }
+  }
+}
+
+// Previews use PreviewData, which is DEBUG-only (it must not ship in Release).
+#if DEBUG
+#Preview("M7-Nudge") {
+  let model = PreviewData.model(.protected)
+  M7WeakeningGateView(store: PreviewData.gateStore(model, slot: .social, to: nil, openCap: 20))
+}
+
+#Preview("M7-Commit") {
+  let model = PreviewData.model(.protected)
+  M7WeakeningGateView(store: PreviewData.gateStore(model, slot: .gaming, to: .nudge))
+}
+
+#Preview("M7-LockdownChoice") {
+  let model = PreviewData.model(.protected)
+  M7WeakeningGateView(store: PreviewData.gateStore(model, slot: .porn, to: .commit))
+}
+
+#Preview("M7-LockActive") {
+  let model = PreviewData.model(.protected)
+  M7WeakeningGateView(store: PreviewData.gateStore(model, slot: .gambling, to: .commit))
+}
+
+#Preview("M7-Sent") {
+  let model = PreviewData.model(.protected)
+  let store = PreviewData.gateStore(model, slot: .porn, to: .commit)
+  store.phase = .sent(requestID: UUID(), at: model.now)
+  return M7WeakeningGateView(store: store)
+}
+
+#Preview("M7-Denied") {
+  let model = PreviewData.model(.protected)
+  let store = PreviewData.gateStore(model, slot: .porn, to: .commit)
+  store.phase = .denied
+  return M7WeakeningGateView(store: store)
+}
+
+#Preview("M7-Expired") {
+  let model = PreviewData.model(.protected)
+  let store = PreviewData.gateStore(model, slot: .porn, to: .commit)
+  store.phase = .expired
+  return M7WeakeningGateView(store: store)
+}
+#endif

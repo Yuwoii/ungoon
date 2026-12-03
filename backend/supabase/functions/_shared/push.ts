@@ -1,0 +1,252 @@
+// Notification catalogue + fan-out (PR-5, TA-6, UR-2, PA-2, PA-5, NFR-9).
+//
+// Payloads carry ONLY: a localisation key, the subject's display name, minutes/hours numbers, and opaque ids for
+// the in-app deep link. The module kind is encoded in the loc-key (so the app's String Catalog words it), and is
+// replaced by `discreet` when the module owner turned on discreet notifications (PR-5) or chose the overall
+// partner view (PA-4 / Q3; then the change kind and levels are dropped too). Never an app, site,
+// domain, token, reason text or Custom label (PR-1, PR-2). The app's catalog must define every key built here
+// (pattern documented in backend/README.md "Push catalogue").
+import type { DeviceTarget, PushSender } from "./apns.ts";
+import type { Level, ModuleKind, WeakenChange } from "./validate.ts";
+import type { Logger } from "./log.ts";
+
+type Req = { requestId: string; moduleKind: ModuleKind };
+type Weak = { eventId: string; moduleKind: ModuleKind | null; change: WeakenChange; from: Level | null; to: Level | null };
+export type Message =
+  | ({ type: "unlock_requested"; minutes: number } & Req) // UR-2 → partner
+  | ({ type: "unlock_approved"; minutes: number } & Req) // UR-2 → user
+  | ({ type: "unlock_denied" } & Req) // UR-2 → user
+  | ({ type: "unlock_expired" } & Req) // UR-4 → user ("No answer")
+  | ({ type: "weakening_requested"; change: WeakenChange; from: Level | null; to: Level | null } & Req) // LV-11 → partner
+  | ({ type: "weakening_approved" } & Req) // LV-11 → user
+  | ({ type: "weakening_denied" } & Req) // LV-11 → user
+  | ({ type: "weakening_expired" } & Req) // LV-11 → user
+  | { type: "partner_paired" } // PA-2 → inviter
+  | { type: "partner_unpaired" } // PA-5 → the other side
+  | { type: "auth_revoked"; eventId: string } // TA-1 → partner
+  | { type: "heartbeat_missing"; eventId: string; thresholdHours: number } // TA-3 → partner
+  | { type: "back_online"; eventId: string } // TA-3 → partner
+  | { type: "protection_restored"; eventId: string } // TA-7 → partner
+  | ({ type: "module_weakened" } & Weak) // TA-4 → partner
+  | ({ type: "weakening_started" } & Weak) // TA-4 / LV-11 → partner
+  | ({ type: "weakening_cancelled" } & Weak) // LV-11 → partner
+  | { type: "threshold_raised"; eventId: string; fromHours: number; toHours: number } // TA-3 → partner
+  | { type: "sos"; moduleKind: ModuleKind | null }; // SO-4 → partner
+
+export interface Subject {
+  displayName: string;
+  /** PR-5: the module owner's discreet setting → module kind replaced by `discreet`. */
+  discreet: boolean;
+  /** PA-4 / Q3: the module owner chose "overall state only" → also no module kind, change kind or levels. */
+  overall?: boolean;
+}
+
+const CATEGORY: Partial<Record<Message["type"], string>> = { // privacy-ok: APNs notification category (action set), not an app category
+  unlock_requested: "UNLOCK_REQUEST", // actions Approve / Deny / Approve for… (UR-2), defined in the app
+  weakening_requested: "WEAKENING_REQUEST", // actions Approve / Deny (LV-11)
+  auth_revoked: "TAMPER_ALERT",
+  heartbeat_missing: "TAMPER_ALERT",
+  module_weakened: "TAMPER_ALERT",
+  weakening_started: "TAMPER_ALERT",
+  threshold_raised: "TAMPER_ALERT",
+  sos: "SOS",
+};
+
+function kindKey(kind: ModuleKind | null, s: Subject): string {
+  if (s.discreet || s.overall) return "discreet";
+  return kind ?? "any";
+}
+
+/** `<change>` or, for lower_level, `lower_level.<from>_<to>`; `change` when the owner chose the overall view. */
+function changeKey(change: WeakenChange, from: Level | null, to: Level | null, s: Subject): string {
+  if (s.overall) return "change";
+  return change === "lower_level" && from && to ? `lower_level.${from}_${to}` : change;
+}
+
+/** Build the APNs payload for one message. Pure; unit-tested for the privacy allowlist. */
+export function buildPayload(msg: Message, subject: Subject): Record<string, unknown> {
+  const name = subject.displayName;
+  let locKey: string;
+  let args: string[] = [name];
+  const data: Record<string, string> = { type: msg.type };
+  switch (msg.type) {
+    case "unlock_requested":
+    case "unlock_approved":
+      locKey = `push.${msg.type}.${kindKey(msg.moduleKind, subject)}`;
+      args = [name, String(msg.minutes)];
+      data.request_id = msg.requestId;
+      break;
+    case "weakening_requested":
+      locKey = `push.weakening_requested.${kindKey(msg.moduleKind, subject)}.${changeKey(msg.change, msg.from, msg.to, subject)}`;
+      data.request_id = msg.requestId;
+      break;
+    case "unlock_denied":
+    case "unlock_expired":
+    case "weakening_approved":
+    case "weakening_denied":
+    case "weakening_expired":
+      locKey = `push.${msg.type}.${kindKey(msg.moduleKind, subject)}`;
+      data.request_id = msg.requestId;
+      break;
+    case "module_weakened":
+    case "weakening_started":
+    case "weakening_cancelled":
+      locKey = `push.${msg.type}.${kindKey(msg.moduleKind, subject)}.${changeKey(msg.change, msg.from, msg.to, subject)}`;
+      data.event_id = msg.eventId;
+      break;
+    case "heartbeat_missing":
+      locKey = "push.heartbeat_missing";
+      args = [name, String(msg.thresholdHours)];
+      data.event_id = msg.eventId;
+      break;
+    case "threshold_raised":
+      locKey = "push.threshold_raised";
+      args = [name, String(msg.fromHours), String(msg.toHours)];
+      data.event_id = msg.eventId;
+      break;
+    case "auth_revoked":
+    case "back_online":
+    case "protection_restored":
+      locKey = `push.${msg.type}`;
+      data.event_id = msg.eventId;
+      break;
+    case "sos":
+      locKey = `push.sos.${msg.moduleKind ? kindKey(msg.moduleKind, subject) : "none"}`;
+      break;
+    case "partner_paired":
+    case "partner_unpaired":
+      locKey = `push.${msg.type}`;
+      break;
+  }
+  const aps: Record<string, unknown> = {
+    alert: { "loc-key": locKey, "loc-args": args },
+    sound: "default",
+    "thread-id": msg.type.startsWith("unlock_") || msg.type.startsWith("weakening_r") ||
+        msg.type === "weakening_approved" || msg.type === "weakening_denied" || msg.type === "weakening_expired"
+      ? "request"
+      : "partner",
+  };
+  const category = CATEGORY[msg.type]; // privacy-ok: APNs notification category (action set), not an app category
+  if (category) aps.category = category; // privacy-ok: APNs notification category (action set), not an app category
+  return { aps, ungoon: data };
+}
+
+export interface PushStore {
+  /** Display name + discreet flag (service role). */
+  subject(userId: string): Promise<Subject | null>;
+  /** APNs tokens of these users (service role). */
+  deviceTokens(userIds: string[]): Promise<DeviceTarget[]>;
+  /** Remove tokens APNs reported as unregistered. */
+  deleteDeviceTokens(tokens: string[]): Promise<void>;
+}
+
+export interface DeliverySummary {
+  targets: number;
+  sent: number;
+  skipped: number;
+  failed: number;
+  unregistered: number;
+}
+
+/** "Delivered" for idempotency purposes: nothing failed transiently (skips and dead tokens are final). */
+export function settled(s: DeliverySummary): boolean {
+  return s.failed === 0;
+}
+
+/**
+ * Send one message to every device of `recipients`. `nameOf` is whose display name is shown; `moduleOwner` whose
+ * discreet flag applies (defaults to nameOf). Never throws for delivery problems.
+ */
+export async function notify(
+  deps: { store: PushStore; push: PushSender; log: Logger },
+  recipients: string[],
+  msg: Message,
+  nameOf: string,
+  moduleOwner: string = nameOf,
+): Promise<DeliverySummary> {
+  const summary: DeliverySummary = { targets: 0, sent: 0, skipped: 0, failed: 0, unregistered: 0 };
+  if (recipients.length === 0) return summary;
+  const named = await deps.store.subject(nameOf);
+  const owner = moduleOwner === nameOf ? named : await deps.store.subject(moduleOwner);
+  const subject: Subject = { displayName: named?.displayName ?? "", discreet: owner?.discreet ?? true,
+    overall: owner?.overall ?? false };
+  const payload = buildPayload(msg, subject);
+  const targets = await deps.store.deviceTokens(recipients);
+  summary.targets = targets.length;
+  const dead: string[] = [];
+  for (const t of targets) {
+    const r = await deps.push.send(t, payload, { collapseId: collapseIdFor(msg) });
+    summary[r.status]++;
+    if (r.status === "unregistered") dead.push(t.token);
+  }
+  if (dead.length) await deps.store.deleteDeviceTokens(dead);
+  deps.log.info("push.fanout", { type: msg.type, targets: summary.targets, sent: summary.sent,
+    skipped: summary.skipped, failed: summary.failed, unregistered: summary.unregistered });
+  return summary;
+}
+
+function collapseIdFor(msg: Message): string | undefined {
+  if ("requestId" in msg) return `u-${msg.requestId}`;
+  if ("eventId" in msg) return `t-${msg.eventId}`;
+  return undefined;
+}
+
+/** One notification_outbox row (public.claim_notifications). Only enums, numbers, ids and timestamps. */
+export interface OutboxRow {
+  id: number;
+  type: string;
+  recipient_id: string;
+  subject_id: string;
+  module_owner_id: string;
+  module_kind: ModuleKind | null;
+  weaken_change: WeakenChange | null;
+  level_from: Level | null;
+  level_to: Level | null;
+  minutes: number | null;
+  hours_from: number | null;
+  hours_to: number | null;
+  request_id: string | null;
+  event_id: string | null;
+}
+
+/** Map an outbox row to its push message; null = nothing to send (malformed row, settled without a push). */
+export function outboxMessage(r: OutboxRow): Message | null {
+  const req = r.request_id && r.module_kind ? { requestId: r.request_id, moduleKind: r.module_kind } : null;
+  const ev = r.event_id;
+  switch (r.type) {
+    case "unlock_requested":
+    case "unlock_approved":
+      return req && r.minutes ? { type: r.type, ...req, minutes: r.minutes } : null;
+    case "unlock_denied":
+    case "unlock_expired":
+    case "weakening_approved":
+    case "weakening_denied":
+    case "weakening_expired":
+      return req ? { type: r.type, ...req } : null;
+    case "weakening_requested":
+      return req && r.weaken_change
+        ? { type: r.type, ...req, change: r.weaken_change, from: r.level_from, to: r.level_to }
+        : null;
+    case "module_weakened":
+    case "weakening_started":
+    case "weakening_cancelled":
+      return ev && r.weaken_change
+        ? { type: r.type, eventId: ev, moduleKind: r.module_kind, change: r.weaken_change, from: r.level_from, to: r.level_to }
+        : null;
+    case "heartbeat_missing":
+      return ev ? { type: r.type, eventId: ev, thresholdHours: r.minutes ?? 36 } : null;
+    case "threshold_raised":
+      return ev && r.hours_from && r.hours_to ? { type: r.type, eventId: ev, fromHours: r.hours_from, toHours: r.hours_to } : null;
+    case "auth_revoked":
+    case "back_online":
+    case "protection_restored":
+      return ev ? { type: r.type, eventId: ev } : null;
+    case "sos":
+      return { type: "sos", moduleKind: r.module_kind };
+    case "partner_paired":
+    case "partner_unpaired":
+      return { type: r.type };
+    default:
+      return null;
+  }
+}

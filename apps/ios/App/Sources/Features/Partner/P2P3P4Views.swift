@@ -1,0 +1,337 @@
+import SwiftUI
+import UIKit
+import UngoonCore
+
+/// P2 · Sign in at pairing. Phase 0: "Continue with Apple" calls the fake service; the system
+/// `SignInWithAppleButton` + the Sign in with Apple capability arrive with the Apple Developer account.
+struct P2SignInView: View {
+  @State private var store: SignInStore
+  @Environment(\.dismiss) private var dismiss
+  let onDone: () -> Void
+
+  init(store: SignInStore, onDone: @escaping () -> Void) {
+    _store = State(initialValue: store)
+    self.onDone = onDone
+  }
+
+  var body: some View {
+    NavigationStack {
+      ScrollView {
+        VStack(alignment: .leading, spacing: 16) { content }
+          .padding()
+      }
+      .navigationTitle(Text("Sign in to pair"))
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button {
+            dismiss()
+          } label: {
+            Text("Cancel")
+          }
+        }
+      }
+      .onChange(of: store.phase) { _, phase in
+        if phase == .done { onDone() }
+      }
+    }
+  }
+
+  @ViewBuilder private var content: some View {
+    switch store.phase {
+    case .choose, .working:
+      Text(
+        "Pairing needs an account so your partner can reach you. We store a name and a login. Nothing else."
+      )
+      Button {
+        Task { await store.continueWithApple() }
+      } label: {
+        Label {
+          Text("Continue with Apple")
+        } icon: {
+          Image(systemName: "apple.logo")
+        }
+        .frame(maxWidth: .infinity, minHeight: 44)
+      }
+      .buttonStyle(.borderedProminent)
+      .tint(.primary)
+      .disabled(store.phase == .working)
+      Text("or").foregroundStyle(.secondary).frame(maxWidth: .infinity)
+      TextField(text: $store.email, prompt: Text("you@example.com")) { Text("Email") }
+        .textContentType(.emailAddress)
+        .keyboardType(.emailAddress)
+        .textInputAutocapitalization(.never)
+        .autocorrectionDisabled()
+        .textFieldStyle(.roundedBorder)
+      SecondaryButton(title: String(localized: "Email me a link"), isEnabled: store.isEmailValid) {
+        Task { await store.sendLink() }
+      }
+    case .emailSent(let email):
+      Text("We sent a link to \(email). Open it on this iPhone. It works once, for 1 hour.")
+      TimelineView(.periodic(from: .now, by: 1)) { _ in
+        let now = store.app.now
+        SecondaryButton(title: store.resendTitle(at: now), isEnabled: store.resendWait(at: now) == 0) {
+          Task { await store.sendLink() }
+        }
+      }
+      Button {
+        store.phase = .choose
+      } label: {
+        Text("Wrong address? Change it")
+      }
+      if store.app.env.fakePartner != nil {
+        Button {
+          store.simulateLinkOpened()
+        } label: {
+          Text(verbatim: "DEBUG · Open the link")
+        }
+      }
+    case .linkExpired:
+      StatusBanner(
+        kind: .error, title: String(localized: "That link has expired or was already used."))
+      PrimaryButton(title: String(localized: "Send a new link")) { Task { await store.sendLink() } }
+    case .displayName:
+      Text("What should your partner see?").font(.headline)
+      TextField(text: $store.displayName, prompt: Text("Alex")) { Text("Your name") }
+        .textContentType(.nickname)
+        .textFieldStyle(.roundedBorder)
+      Text("\(String(store.trimmedName.count))/\(String(Account.displayNameLength.upperBound))")
+        .font(.caption.monospacedDigit())
+        .frame(maxWidth: .infinity, alignment: .trailing)
+      Text("Only this name is shared. Use a nickname if you like.").foregroundStyle(.secondary)
+      PrimaryButton(title: String(localized: "Continue"), isEnabled: store.isNameValid) {
+        Task { await store.saveName() }
+      }
+    case .error:
+      StatusBanner(
+        kind: .error,
+        title: String(localized: "Couldn't sign in. Check your connection and try again."))
+      PrimaryButton(title: String(localized: "Try again")) { store.phase = .choose }
+    case .done:
+      ProgressView()
+    }
+  }
+}
+
+/// P3 · Invite.
+struct P3InviteView: View {
+  @State private var store: InviteStore
+  @Environment(\.dismiss) private var dismiss
+
+  init(store: InviteStore) {
+    _store = State(initialValue: store)
+  }
+
+  var body: some View {
+    NavigationStack {
+      ScrollView {
+        VStack(alignment: .leading, spacing: 16) { content }
+          .padding()
+      }
+      .navigationTitle(Text("Invite a partner"))
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .confirmationAction) {
+          Button {
+            dismiss()
+          } label: {
+            Text("Done")
+          }
+        }
+      }
+      .task {
+        if store.phase == .creating, store.createsOnAppear { await store.create() }
+      }
+    }
+  }
+
+  @ViewBuilder private var content: some View {
+    switch store.phase {
+    case .creating:
+      LoadingRow(verb: String(localized: "Making your invite…"))
+    case .ready(let invite):
+      Text("Send this to someone you trust:")
+      HStack {
+        Text(verbatim: invite.formattedCode)
+          .font(.largeTitle.monospaced().bold())
+          .accessibilityLabel(Text(verbatim: invite.code.map(String.init).joined(separator: ", ")))
+        Spacer()
+        Button {
+          UIPasteboard.general.string = invite.formattedCode
+          store.didCopy = true
+        } label: {
+          Image(systemName: store.didCopy ? "checkmark" : "doc.on.doc").frame(
+            minWidth: 44, minHeight: 44)
+        }
+        .accessibilityLabel(Text("Copy code"))
+      }
+      Text("or the link: \(invite.link.absoluteString)").font(.footnote).textSelection(.enabled)
+      Text(store.expiryText(invite)).foregroundStyle(.secondary)
+      ShareLink(item: store.shareText(invite)) {
+        Text("Share invite").frame(maxWidth: .infinity, minHeight: 44)
+      }
+      .buttonStyle(.borderedProminent)
+      Text("A new invite cancels this one.").font(.footnote).foregroundStyle(.secondary)
+    case .expired:
+      Text("This invite expired.")
+      PrimaryButton(title: String(localized: "Make a new invite")) { Task { await store.create() } }
+    case .offline, .error:
+      StatusBanner(
+        kind: .error, title: String(localized: "You're offline. Invites need a connection."))
+      PrimaryButton(title: String(localized: "Try again")) { Task { await store.create() } }
+    }
+  }
+}
+
+/// P4 · Accept invite. One generic error for every bad-code case (PA-2).
+struct P4AcceptInviteView: View {
+  @State private var store: AcceptInviteStore
+  @Environment(\.dismiss) private var dismiss
+
+  init(store: AcceptInviteStore) {
+    _store = State(initialValue: store)
+  }
+
+  var body: some View {
+    NavigationStack {
+      ScrollView {
+        VStack(alignment: .leading, spacing: 16) { content }
+          .padding()
+      }
+      .navigationTitle(title)
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button {
+            dismiss()
+          } label: {
+            Text("Cancel")
+          }
+        }
+      }
+      .onChange(of: store.phase) { _, phase in
+        if phase == .done { dismiss() }
+      }
+    }
+  }
+
+  private var title: Text {
+    if case .confirm(let inviter) = store.phase { return Text("Be \(inviter)'s partner?") }
+    return Text("Enter a code")
+  }
+
+  @ViewBuilder private var content: some View {
+    switch store.phase {
+    case .entry, .checking, .failed:
+      Text("Got a code from a friend?")
+      TextField(text: $store.code, prompt: Text(verbatim: "K7P2-XQ9M")) { Text("Invite code") }
+        .font(.title2.monospaced())
+        .textInputAutocapitalization(.characters)
+        .autocorrectionDisabled()
+        .textFieldStyle(.roundedBorder)
+        .accessibilityLabel(Text("Invite code, 8 characters"))
+        .onChange(of: store.code) { _, value in store.normaliseInput(value) }
+      if case .failed = store.phase {
+        StatusBanner(kind: .error, title: store.errorText)
+      }
+      PrimaryButton(
+        title: String(localized: "Continue"), isEnabled: store.canContinue,
+        isLoading: store.phase == .checking
+      ) {
+        Task { await store.lookUp() }
+      }
+    case .confirm(let inviter), .accepting(let inviter):
+      Text(
+        "You'll get \(inviter)'s unlock requests, SOS pings and alerts if protection goes off. You'll see levels, streaks and states. Never apps, sites or screenshots."
+      )
+      PrimaryButton(title: String(localized: "Yes, I'm in"), isLoading: store.isAccepting) {
+        Task { await store.accept() }
+      }
+      SecondaryButton(title: String(localized: "No"), action: store.decline)
+    case .done:
+      ProgressView()
+    }
+  }
+}
+
+// Previews use PreviewData, which is DEBUG-only (it must not ship in Release).
+#if DEBUG
+#Preview("P2-Choose") {
+  P2SignInView(store: SignInStore(app: PreviewData.model(.soloSocial)), onDone: {})
+}
+
+#Preview("P2-EmailSent") {
+  P2SignInView(
+    store: SignInStore(app: PreviewData.model(.soloSocial), phase: .emailSent("you@example.com")),
+    onDone: {})
+}
+
+#Preview("P2-LinkExpired") {
+  P2SignInView(
+    store: SignInStore(app: PreviewData.model(.soloSocial), phase: .linkExpired), onDone: {})
+}
+
+#Preview("P2-DisplayName") {
+  let store = SignInStore(app: PreviewData.model(.soloSocial), phase: .displayName)
+  store.displayName = "Alex"
+  return P2SignInView(store: store, onDone: {})
+}
+
+#Preview("P2-Error") {
+  P2SignInView(store: SignInStore(app: PreviewData.model(.soloSocial), phase: .error), onDone: {})
+}
+
+#Preview("P3-Creating") {
+  P3InviteView(store: InviteStore(app: PreviewData.model(.soloSocial), createsOnAppear: false))
+}
+
+#Preview("P3-Ready") {
+  P3InviteView(
+    store: InviteStore(app: PreviewData.model(.soloSocial), phase: .ready(PreviewData.invite)))
+}
+
+#Preview("P3-Expired") {
+  P3InviteView(store: InviteStore(app: PreviewData.model(.soloSocial), phase: .expired))
+}
+
+#Preview("P3-Offline") {
+  P3InviteView(store: InviteStore(app: PreviewData.model(.soloSocial), phase: .offline))
+}
+
+#Preview("P4-Entry") {
+  P4AcceptInviteView(store: AcceptInviteStore(app: PreviewData.model(.soloSocial), code: "K7P2-XQ"))
+}
+
+#Preview("P4-Confirm") {
+  P4AcceptInviteView(
+    store: AcceptInviteStore(app: PreviewData.model(.soloSocial), phase: .confirm(inviter: "Alex")))
+}
+
+#Preview("P4-Error") {
+  P4AcceptInviteView(
+    store: AcceptInviteStore(app: PreviewData.model(.soloSocial), phase: .failed(.invalidCode)))
+}
+
+#Preview("P4-RateLimited") {
+  P4AcceptInviteView(
+    store: AcceptInviteStore(
+      app: PreviewData.model(.soloSocial),
+      phase: .failed(.rateLimited(retryAt: FixedClock.reference + 1080))))
+}
+
+#Preview("P4-Self") {
+  P4AcceptInviteView(
+    store: AcceptInviteStore(app: PreviewData.model(.soloSocial), phase: .failed(.ownInvite)))
+}
+
+#Preview("P4-AlreadyPaired") {
+  P4AcceptInviteView(
+    store: AcceptInviteStore(
+      app: PreviewData.model(.soloSocial), phase: .failed(.alreadyPaired(name: "Alex"))))
+}
+
+#Preview("P4-PartnerCap") {
+  P4AcceptInviteView(
+    store: AcceptInviteStore(app: PreviewData.model(.soloSocial), phase: .failed(.partnerCap)))
+}
+#endif
