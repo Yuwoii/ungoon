@@ -27,7 +27,7 @@ tags: [ungoon, product, brief, source-of-truth]
 ### D1. Name and identifiers — ✅ Decided 2026-12-03
 **Ungoon** is the working name for development. It may be renamed before store launch or kept. Use the token `{{APP}}` in user-facing copy, so a rename is a search-and-replace.
 
-The bundle ID prefix **`ch.phish.ungoon` is final** (✅ 2026-12-03). Users never see it, so it stays even if the product is renamed. The Family Controls distribution entitlement is requested per bundle ID (PF-02), so the identifiers are fixed and the app has **at most 4 extensions**:
+The bundle ID prefix **`ch.phish.ungoon` is final** (✅ 2026-12-03). Users never see it, so it stays even if the product is renamed. The Family Controls (Distribution) capability must be enabled on every App ID that uses Screen Time (PF-02; the entitlement itself was granted account-wide on 2026-12-03), so the identifiers are fixed and the app has **at most 4 extensions**:
 
 | Target | Bundle ID |
 |---|---|
@@ -52,9 +52,8 @@ The bundle ID prefix **`ch.phish.ungoon` is final** (✅ 2026-12-03). Users neve
 ### D4. Apple Developer account — ✅ Decided 2026-12-03 (account active)
 The paid Apple Developer Program membership (99 USD a year) **exists since 2026-12-03**. The owner is the **Account Holder**.
 - **Screen Time on a real device:** the Family Controls capability **requires a paid team** (verified 2026-12-03, PF-01; a free Personal Team cannot sign it). Development-signed device builds work immediately now that the account is paid.
-- **TestFlight and the App Store:** these need Apple to approve the **Family Controls distribution entitlement** for the app *and for every extension's* bundle ID (PF-02). Only the **Account Holder** can request it.
-- **Next step (now):** register the App Group and the **5 IDs** from D1, then submit **5 Family Controls distribution requests** (app + ShieldConfiguration, ShieldAction, DeviceActivityMonitor, DeviceActivityReport). Checklist: `~/ungoon/docs/APPLE-ACCOUNT-DAY.md`.
-- **Wait:** Apple gives no SLA. Budget **1–6 weeks** from the requests to the first Screen Time TestFlight build (PF-03). Device testing with development signing continues meanwhile.
+- **TestFlight and the App Store:** need the **Family Controls (Distribution)** entitlement. ✅ **Approved 2026-12-03, account-wide:** the request was one "Request entitlement" button with no bundle-ID input, and Apple assigned it to the whole account within minutes (PF-02, PF-03). No per-ID requests and no 1–6 week wait.
+- **Next step (now):** register the App Group and the **5 IDs** from D1, enable the managed capability **"Family Controls (Distribution)"** on each of the 5 App IDs (app + ShieldConfiguration, ShieldAction, DeviceActivityMonitor, DeviceActivityReport) in Certificates, Identifiers & Profiles, then refresh the provisioning profiles. Checklist: `~/ungoon/docs/APPLE-ACCOUNT-DAY.md`.
 - The Simulator keeps using the Screen Time "fake" adapter, because Screen Time authorisation does not work in the Simulator (PF-01).
 
 ### D5. Strictness: per vice, chosen by the user — ✅ Decided 2026-12-03
@@ -131,7 +130,7 @@ Friends beta: free. Store: honest pricing as the counter-position to QUITTR's ha
 **Later:** Squads (v1.1), Spielsperre flow (v1.1), Android (v2), an AI coach on Claude Haiku that can never see browsing data (v2), pricing/StoreKit (pre-launch), and a possible "overall state only" partner privacy option (D6).
 
 ## 3. Known platform risks
-1. **Distribution-entitlement approval time.** This blocks TestFlight. No Apple SLA; budget 1–6 weeks (PF-03).
+1. ~~**Distribution-entitlement approval time.**~~ **Resolved 2026-12-03:** approved within minutes, account-wide (PF-02, PF-03). No longer the long pole; what remains is enabling the capability on the 5 App IDs and refreshing profiles.
 2. **Reliability of iOS Screen Time APIs.** Competitors report shields failing silently and tokens rotating; Opal's 2026 redesign broke rules. DeviceActivity callbacks can be dropped or late (Apple-acknowledged FB13884981), and the monitor extension has a memory limit of about 6 MB (field reports). Build a self-check: on every launch and foreground, verify that the shields expected are actually applied, and never alert the partner on one missed event (PF-17, PF-18).
 3. **Revoking authorisation is trivial on iOS.** This is mitigated by tamper alerts (D6).
 4. **Android (later):** Play's declarations for AccessibilityService and VpnService. VpnService apps must register as an **Organization** (D-U-N-S), and a local DNS filter is a review grey area, so it is **not in Android v1**. The lowest-risk path is UsageStats + overlay (PF-21, PF-22). For friends, sideload the APK first.
@@ -147,5 +146,6 @@ Resolved on 2026-12-03: the heartbeat threshold (36 h default, D6) and whether t
 
 ## Changelog
 
+- **2026-12-03 (third pass):** D4 + §3 risk 1 + D1 wording: the Family Controls (Distribution) entitlement was approved within minutes at **account level** (one button, no bundle-ID input), so the 5 per-ID requests and the 1–6 week wait are superseded; remaining step = enable the capability on the 5 App IDs and refresh profiles (PF-02, PF-03 observed 2026-12-03).
 - **2026-12-03 (second pass):** applied all 13 edits from [[research/platform-facts]] §9, approved by the owner: D4 (paid team required, Account Holder, 5 requests, 1–6 weeks), D1 (5 bundle IDs, ≤ 4 extensions), F2 (50 tokens per type, perishable tokens), F3 + D5 (shield limits, typed reason and requests in the app), F4 (string domains only in the web filter), D9(a) scope and process, D9(b) top-50 list instead of the full list on iOS v1, D9(c) helpline number, F8 (heartbeat is the primary tamper signal), F5 + risk 2 (unreliable callbacks, ~6 MB monitor), risk 4 (Android VpnService needs an Organization account), new risk 5 (list licence), D6 (never "tamper-proof", unshieldable system apps). Owner decisions: D1 prefix `ch.phish.ungoon` final; D4 account active; D6 partner sees per-module levels (no setting in v1) and heartbeat default 36 h (24/36/48/72 h); D7, D8 (Supabase; hosted project still needs a separate OK) and D9 decided; D10 stays Proposed. Open questions on the threshold and partner visibility closed.
 - **2026-12-03 (first pass):** brief written from the brainstorm and research pass.

@@ -55,6 +55,7 @@ cat <<'TXT'
    (verify.sh adds /opt/homebrew/bin and /usr/local/bin to PATH itself, since non-login SSH shells lack Homebrew)
 7. Start a session in the repo:  claude   → ask: "run the ios-build-verify skill on the hello-world app"
 8. Device builds (PHASE 1, account active since 2026-12-03): bundle IDs ch.phish.ungoon… are final (brief D1).
-   Register the 5 IDs and submit the 5 Family Controls distribution requests (docs/APPLE-ACCOUNT-DAY.md), then
+   Register the 5 IDs and enable Family Controls (Distribution) on each (granted account-wide 2026-12-03;
+   docs/APPLE-ACCOUNT-DAY.md step 6), then
    xcodegen generate --spec project.screentime.yml  with the team set as in APPLE-ACCOUNT-DAY.md step 10.
 TXT

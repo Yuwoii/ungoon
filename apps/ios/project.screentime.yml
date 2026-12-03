@@ -1,6 +1,6 @@
 # XcodeGen spec for the REAL Screen Time build (PHASE 1: needs a paid Apple Developer team + the Family Controls
-# capability; App Store/TestFlight also need Apple's Family Controls *distribution* entitlement for the app AND each
-# extension bundle ID, brief D4). Generate with:  xcodegen generate --spec project.screentime.yml
+# capability; App Store/TestFlight also need the Family Controls (Distribution) capability on the App ID of the app AND
+# each extension; the entitlement was granted account-wide 2026-12-03, brief D4). Generate with:  xcodegen generate --spec project.screentime.yml
 # It includes project.yml (XcodeGen merges: dictionaries merge, arrays append) and adds:
 #   - SWIFT_ACTIVE_COMPILATION_CONDITIONS UNGOON_FAMILY_CONTROLS on the app (real adapter compiled in)
 #   - entitlements (com.apple.developer.family-controls + App Group) on the app and the three extensions
@@ -8,8 +8,8 @@
 #   - Extensions/Shared (App Group state + selection coding) compiled into the app and all three extensions;
 #     Extensions/Shared/Localizable.xcstrings is the extensions' String Catalog (`String(localized:)` in an extension
 #     reads the extension's own bundle), excluded from the app target
-# All bundle IDs and the App Group are final (brief D1, 2026-12-03); each extension ID needs its own Family Controls
-# distribution request (brief D4).
+# All bundle IDs and the App Group are final (brief D1, 2026-12-03); each extension's App ID needs the Family Controls
+# (Distribution) capability enabled (brief D4).
 include:
   - path: project.yml
 targets:

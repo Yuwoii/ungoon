@@ -31,3 +31,7 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
   1. Mac: first Simulator build of `project.yml`, fix compile errors in `App/`, run AppTests (54 store tests) and UngoonCore on Darwin (`docs/MAC-HANDOFF.md`, issues 01–02).
   2. Mac: Fake-adapter walk-through and preview screenshots (issues 03–04), then the accessibility pass (issue 09).
   3. NUC: fill the gaps from the INDEX map: screens M5 (schedule and limits), M9 (web blocking), M10 (streak history), S9 (unlock status); tag ON-1 in `O1ExplainerView`.
+
+## 2026-12-03 — Family Controls (Distribution) approved, account-wide
+- The distribution request on developer.apple.com was a single "Request entitlement" button with **no bundle-ID input**; Apple approved it **within minutes at account level** (email: "assigned to your account … you can now configure this capability for eligible apps"). This supersedes the open question above ("request … for every bundle ID", "1–6 weeks wait"): no per-ID requests, no wait, no longer the long pole.
+- Remaining owner step: register the 5 App IDs + App Group, enable the managed capability **"Family Controls (Distribution)"** on each App ID (Certificates, Identifiers & Profiles → App ID → Additional / Managed Capabilities), refresh provisioning profiles. Docs updated: [[research/platform-facts]] PF-02/PF-03, [[00 Product Brief]] D4 + risk 1, [[03 Tech Architecture]], [[04 PRD]], [[Ungoon/README|README]], repo `docs/APPLE-ACCOUNT-DAY.md` and friends.

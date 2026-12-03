@@ -16,7 +16,7 @@ tags: [ungoon, architecture, ios, supabase, screen-time, privacy]
 > This document turns [[00 Product Brief]] and [[04 PRD]] into a buildable architecture. Where they disagree, **the brief wins**, then the PRD. Every design choice here is **Proposed — owner to confirm** unless it repeats a ✅ decision from the brief. Platform claims come from [[research/platform-facts]] (PF-01 … PF-31, checked 2026-12-03); anything not covered there is marked **UNVERIFIED**.
 
 > [!info] Phase 1: Apple Developer account active since 2026-12-03 (brief D4)
-> A free Personal Team **cannot** use Family Controls (PF-01, refuted); the paid team now exists. Simulator builds keep using `FakeScreenTimeAdapter` (`apps/ios/project.yml`). The real adapter and the extensions compile only with the build flag `UNGOON_FAMILY_CONTROLS` through `apps/ios/project.screentime.yml`, for development-signed device builds. TestFlight waits for the 5 Family Controls distribution requests (PF-02, PF-03). The bundle ID prefix `ch.phish.ungoon` and the App Group `group.ch.phish.ungoon` are **final** (brief D1, ✅ 2026-12-03).
+> A free Personal Team **cannot** use Family Controls (PF-01, refuted); the paid team now exists. Simulator builds keep using `FakeScreenTimeAdapter` (`apps/ios/project.yml`). The real adapter and the extensions compile only with the build flag `UNGOON_FAMILY_CONTROLS` through `apps/ios/project.screentime.yml`, for development-signed device builds. The Family Controls (Distribution) entitlement was granted account-wide on 2026-12-03 (PF-02, PF-03); TestFlight now only needs the capability enabled on the 5 App IDs and refreshed profiles. The bundle ID prefix `ch.phish.ungoon` and the App Group `group.ch.phish.ungoon` are **final** (brief D1, ✅ 2026-12-03).
 
 > [!info] How platform facts changed the design
 > Boxes marked **⚑ PF-xx** below show where a verified or refuted platform fact changed a choice. The short list is in §13.
@@ -126,9 +126,9 @@ flowchart TB
 | DeviceActivityReport | `ch.phish.ungoon.DeviceActivityReport` | `project.screentime.yml` (not yet added) | 1 |
 
 > [!info] ⚑ PF-02
-> The Family Controls **distribution** entitlement is requested per bundle ID, by the Account Holder only. So the set is fixed at **5 IDs (app + at most 4 extensions)** (brief D1) and the justification text was written in Phase 0. The account is active since 2026-12-03: the next step is to register the IDs and submit the 5 requests (brief D4, `docs/APPLE-ACCOUNT-DAY.md`). Approval time is unknown (PF-03, UNVERIFIED): plan 1–6 weeks to the first Screen Time TestFlight.
+> The Family Controls **distribution** entitlement was **assigned to the whole account on 2026-12-03**, within minutes of one "Request entitlement" click (no bundle-ID input; PF-02, PF-03 observed). The capability still has to be **enabled on each App ID** that uses Screen Time, so the set stays fixed at **5 IDs (app + at most 4 extensions)** (brief D1). Next step: register the IDs, enable "Family Controls (Distribution)" on all 5, refresh the profiles (brief D4, `docs/APPLE-ACCOUNT-DAY.md`). The Phase 0 justification text was not needed.
 
-The Report extension renders usage charts inside the app only (Apple runs it sandboxed without network). Its ID is one of the 5 the brief fixes (D1), so it is registered and requested with the others; if it is the one request still pending when the other four are approved, the target is simply not shipped yet.
+The Report extension renders usage charts inside the app only (Apple runs it sandboxed without network). Its ID is one of the 5 the brief fixes (D1), so it is registered and gets the Family Controls (Distribution) capability with the others; if it is not ready when the other four ship, the target is simply not shipped yet.
 
 ---
 
@@ -764,7 +764,7 @@ Nothing in this document creates a hosted account, links a project or deploys a 
 | Fact | Change |
 |---|---|
 | PF-01 Personal Team cannot use Family Controls | all Phase 0 builds use the Fake adapter; real adapter behind `UNGOON_FAMILY_CONTROLS` (§4) |
-| PF-02 entitlement per bundle ID | 5 final IDs (brief D1), ≤ 4 extensions, justification written in Phase 0, 5 requests submitted by the Account Holder (§2.1) |
+| PF-02 entitlement per bundle ID (superseded 2026-12-03: account-level grant) | 5 final IDs (brief D1), ≤ 4 extensions; capability "Family Controls (Distribution)" enabled on each App ID (§2.1) |
 | PF-04 no uninstall protection | partner + heartbeat is the deterrent; no "tamper-proof" wording (§7.2, R-10) |
 | PF-05/06 silent revocation | request + read on every launch; server derives revocation from heartbeats (AR-6) |
 | PF-07 50 tokens per type | global cap validated in UngoonCore and Fake (§5.2) |

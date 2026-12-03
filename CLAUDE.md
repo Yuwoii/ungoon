@@ -16,7 +16,8 @@ Phase 1 = the owner's paid Apple Developer Program membership is active (since 2
 - **Device** builds use `apps/ios/project.screentime.yml` (real adapter behind `#if UNGOON_FAMILY_CONTROLS`, the
   extensions, entitlements; skill: `screen-time-adapter`). The team ID stays out of git (pass it at generate/build
   time, see `docs/APPLE-ACCOUNT-DAY.md` step 10).
-- Registering IDs, the 5 Family Controls distribution requests, keys, App Store Connect and TestFlight are **owner**
+- Registering IDs, enabling Family Controls (Distribution) on the 5 App IDs (entitlement granted account-wide
+  2026-12-03), keys, App Store Connect and TestFlight are **owner**
   actions (Account Holder; checklist `docs/APPLE-ACCOUNT-DAY.md`). Agents never sign in to Apple portals.
 - The bundle ID prefix `ch.phish.ungoon` is **final** (brief D1, 2026-12-03): app `ch.phish.ungoon`, extensions
   `ch.phish.ungoon.ShieldConfiguration`, `.ShieldAction`, `.DeviceActivityMonitor`, `.DeviceActivityReport`,

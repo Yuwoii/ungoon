@@ -23,12 +23,12 @@ xcodegen generate --spec project.screentime.yml     # device, real adapter (both
 - On the NUC, `scripts/app-typecheck-linux.sh` type-checks (and runs AppTests for) every Foundation-only app file
   — stores, model, services, preview data — under Swift 6 + MainActor default isolation. Views need the Mac.
 - Screen Time shields do not work in the Simulator, and TestFlight/App Store need Apple's Family Controls
-  *distribution* entitlement for the app **and each extension** bundle ID (brief D4) — the account is active since
-  2026-12-03, so the 5 requests go in now (`docs/APPLE-ACCOUNT-DAY.md`).
+  *distribution* entitlement (✅ granted account-wide 2026-12-03, brief D4) enabled as a capability on the App ID of
+  the app **and each extension** (`docs/APPLE-ACCOUNT-DAY.md` step 6).
 - **Final identifiers** (brief D1, 2026-12-03): bundle prefix `ch.phish.ungoon`, app `ch.phish.ungoon`, extensions
   `ch.phish.ungoon.{ShieldConfiguration,ShieldAction,DeviceActivityMonitor,DeviceActivityReport}` (the Report
   extension is not a target yet), tests `ch.phish.ungoon.tests` (not registered), App Group `group.ch.phish.ungoon`.
-  They match the App IDs registered for the Family Controls distribution requests; do not rename them.
+  They match the App IDs registered with the Family Controls (Distribution) capability; do not rename them.
 - Minimum iOS 26.0, Xcode 27.x, Swift 6 language mode, strict concurrency, MainActor default isolation for the app
   and test targets (Proposed — owner to confirm, same as Rootframe).
 

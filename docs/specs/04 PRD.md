@@ -17,7 +17,7 @@ tags: [ungoon, prd, requirements, ios, v1]
 > `{{APP}}` is the product-name token (working value **Ungoon**, brief D1). User-facing copy always uses the token.
 
 > [!warning] Apple Developer account active since 2026-12-03 (brief D4)
-> Phase 0 was built and run in the Simulator against `FakeScreenTimeAdapter` (NFR-6), which remains the Simulator path. Every acceptance criterion that names a Screen Time API (FamilyControls, ManagedSettings, DeviceActivity, shield extensions) can only be **verified on a real device** with a development-signed build of `project.screentime.yml` (possible now that the paid team exists). TestFlight waits for the 5 Family Controls distribution requests (brief D4). Platform facts marked **UNVERIFIED** come from [[02 Competitor Analysis]] / [[research/platform-facts]] and must be confirmed before they drive a build decision.
+> Phase 0 was built and run in the Simulator against `FakeScreenTimeAdapter` (NFR-6), which remains the Simulator path. Every acceptance criterion that names a Screen Time API (FamilyControls, ManagedSettings, DeviceActivity, shield extensions) can only be **verified on a real device** with a development-signed build of `project.screentime.yml` (possible now that the paid team exists). The Family Controls (Distribution) entitlement was granted account-wide on 2026-12-03; TestFlight needs only the capability enabled on the 5 App IDs and refreshed profiles (brief D4). Platform facts marked **UNVERIFIED** come from [[02 Competitor Analysis]] / [[research/platform-facts]] and must be confirmed before they drive a build decision.
 
 > [!info] Identifiers (final, brief D1 ✅ 2026-12-03)
 > Bundle ID prefix **`ch.phish.ungoon`** is final. App `ch.phish.ungoon`; extensions `ch.phish.ungoon.ShieldConfiguration`, `ch.phish.ungoon.ShieldAction`, `ch.phish.ungoon.DeviceActivityMonitor`, `ch.phish.ungoon.DeviceActivityReport`; App Group `group.ch.phish.ungoon`. Each of the 5 IDs needs the Family Controls distribution entitlement (brief D4).
@@ -601,10 +601,10 @@ Every story names the component that **owns the rule** (where the logic lives an
 - **Given** a shield, **then** it renders in ≤ **300 ms**.
 
 #### NFR-12 App Review readiness — v1 · iOS
-- **Given** the app, **then** it uses only public APIs, requests `.individual` authorisation (not `.child`), has a real privacy policy and in-app account deletion (brief D2), and the Family Controls distribution entitlement is requested for the app and **each** extension bundle ID on the day the Apple account is active (brief D4).
+- **Given** the app, **then** it uses only public APIs, requests `.individual` authorisation (not `.child`), has a real privacy policy and in-app account deletion (brief D2), and the Family Controls (Distribution) capability (entitlement granted account-wide 2026-12-03) is enabled on the App ID of the app and of **each** extension (brief D4).
 
 #### NFR-13 Bundle IDs — v1 · iOS
-- **Given** any place a bundle ID or App Group appears (`project.yml`, `project.screentime.yml`, entitlements, docs), **then** it uses the final prefix `ch.phish.ungoon` (brief D1, ✅ 2026-12-03) and exactly the 5 IDs plus the App Group listed there, so that every ID matches a registered App ID with a distribution request.
+- **Given** any place a bundle ID or App Group appears (`project.yml`, `project.screentime.yml`, entitlements, docs), **then** it uses the final prefix `ch.phish.ungoon` (brief D1, ✅ 2026-12-03) and exactly the 5 IDs plus the App Group listed there, so that every ID matches a registered App ID with the Family Controls (Distribution) capability enabled.
 
 ---
 
@@ -659,7 +659,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 | Q1 | Final name, and a collision check before buying any domain | Brief §4 | Keep "Ungoon" for development; `{{APP}}` token everywhere |
 | Q2 | ~~Heartbeat threshold for the "app deleted" alert~~ **Decided 2026-12-03** (brief D6) | Brief D6 | **36 h** default, user-selectable 24/36/48/72 h (TA-3) |
 | Q3 | ~~Does the partner see each module's level or only the overall state?~~ **Decided 2026-12-03** (brief D6) | Brief D6 | Per-module level in v1, not a setting; "overall state only" is a possible later privacy option (PA-4) |
-| Q4 | Family Controls distribution entitlement timing | Brief D4 | Account active 2026-12-03: register the 5 IDs and submit the 5 requests now; budget 1–6 weeks (PF-03) |
+| Q4 | Family Controls distribution entitlement timing | Brief D4 | ✅ Resolved 2026-12-03: entitlement approved within minutes, account-wide (PF-02, PF-03); remaining: enable the capability on the 5 App IDs, refresh profiles |
 | Q5 | ~~Exact token cap per shield set~~ **Answered:** 50 per token type (PF-07). Still open: is the cap shared across stores, and how often do tokens rotate (PF-09)? | Brief F2, §3 | 50 per type in UngoonCore, warn at 40 (MO-3); assume shared until a device test |
 | Q6 | ~~Can `WebDomain` be built from strings?~~ **Answered:** only inside `webContent.blockedByFilter`, max 50 (PF-13) | Brief F4 | 40 gambling + 10 custom domains in one shared filter (WB-2, WB-4) |
 | Q7 | Can the shield action / monitor extensions make network calls and observe authorisation changes? | This PRD (UR-1, TA-1, TA-2) | Assume **no**; route through the app until verified |

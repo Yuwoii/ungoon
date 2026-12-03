@@ -30,7 +30,7 @@ the owner; proposed brief edits sit in platform-facts §9).
 | D1 | Name and identifiers (working name, `{{APP}}` token, final prefix `ch.phish.ungoon`, 5 bundle IDs + App Group) | ✅ Decided | `### D1. Name` |
 | D2 | Audience and stage (friends beta → store-ready) | ✅ Decided | `### D2. Audience and stage` |
 | D3 | Platforms and stack (iOS Swift/SwiftUI first, Android later) | ✅ Decided | `### D3. Platforms and stack` |
-| D4 | Apple Developer account (active 2026-12-03; next: 5 distribution requests) | ✅ Decided | `### D4. Apple Developer account` |
+| D4 | Apple Developer account (active 2026-12-03; Family Controls (Distribution) granted account-wide 2026-12-03; next: enable it on the 5 App IDs) | ✅ Decided | `### D4. Apple Developer account` |
 | D5 | Strictness per vice: Nudge / Commit / Lockdown, weakening rule | ✅ Decided | `### D5. Strictness` |
 | D6 | Partner and social layer (unlock requests, tamper alerts, SOS, squads; per-module partner view; heartbeat 36 h) | ✅ Decided | `### D6. Partner and social layer` |
 | D7 | Privacy position (on-device data, no third-party analytics) | ✅ Decided — enforced as a hard rule | `### D7. Privacy position` |

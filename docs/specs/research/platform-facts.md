@@ -30,8 +30,8 @@ tags: [ungoon, research, platform, ios, screen-time, android, play-policy, spiel
 | ID | Claim | Verdict | Design impact | Source |
 |---|---|---|---|---|
 | PF-01 | Family Controls runs on a device with a free Personal Team | **refuted** | No device Screen Time until the paid account exists; Fake adapter for all of Phase 0 | [Supported capabilities](https://developer.apple.com/help/account/reference/supported-capabilities-ios) |
-| PF-02 | Distribution entitlement is requested per bundle ID (app + each extension) | **verified** | Fix 5 bundle IDs now; Account Holder submits 5 requests on day 1 | [Requesting the entitlement](https://developer.apple.com/documentation/familycontrols/requesting-the-family-controls-entitlement) |
-| PF-03 | Typical wait for distribution approval | **still-unverified** | Budget 1–6 weeks; no beta date before all IDs show "Assigned" | [Forum 809190](https://developer.apple.com/forums/thread/809190) |
+| PF-02 | Distribution entitlement is requested per bundle ID (app + each extension) | **superseded** (observed 2026-12-03: one account-level grant) | Still 5 bundle IDs; enable the "Family Controls (Distribution)" capability on each of the 5 App IDs, refresh profiles. No per-ID requests | [Requesting the entitlement](https://developer.apple.com/documentation/familycontrols/requesting-the-family-controls-entitlement) |
+| PF-03 | Typical wait for distribution approval | **observed** (approved within minutes, 2026-12-03) | No wait left; TestFlight gated only by enabling the capability on the 5 App IDs + profiles | [Forum 809190](https://developer.apple.com/forums/thread/809190) |
 | PF-04 | `.individual` gives uninstall protection | **refuted** | Partner is the only deterrent; "protection ended" is a first-class event; never say "tamper-proof" | [requestAuthorization(for:)](https://developer.apple.com/documentation/familycontrols/authorizationcenter/requestauthorization(for:)) |
 | PF-05 | One Settings toggle revokes and shields drop at once | **partly-true** | Assume it; show "protection off since …" + heartbeat "stale" | [Forum 820796](https://developer.apple.com/forums/thread/820796) |
 | PF-06 | Revocation is reliably observable via `authorizationStatus` | **partly-true** (unreliable) | Re-check on every launch/foreground; heartbeat is primary; Fake must simulate silent revocation | [authorizationStatus](https://developer.apple.com/documentation/familycontrols/authorizationcenter/authorizationstatus) |
@@ -83,7 +83,7 @@ tags: [ungoon, research, platform, ios, screen-time, android, play-policy, spiel
 | [[02 Competitor Analysis]] Spielsperre "central register run by the casinos" | (stated as fact) | **PARTLY TRUE** | PF-27. Each operator keeps one and shares; a joint one is allowed, its existence unconfirmed. |
 | [[02 Competitor Analysis]] Spielsperre source "esbk.admin.ch/de/spielsperre" | (cited) | **NOT FOUND** | No dedicated ESBK procedure page was found; requests go to operators. Cite Fedlex instead. |
 | [[02 Competitor Analysis]] one sec PNAS | (stated as fact) | **VERIFIED** | PF-31. |
-| [[00 Product Brief]] §3 risk 1 (approval time) | (no figure) | **STILL UNVERIFIED** | PF-03. No Apple SLA. |
+| [[00 Product Brief]] §3 risk 1 (approval time) | (no figure) | **RESOLVED** (2026-12-03) | PF-03. Approved within minutes, account-wide. No Apple SLA in general. |
 
 ---
 
@@ -97,14 +97,25 @@ tags: [ungoon, research, platform, ios, screen-time, android, play-policy, spiel
 - **Design impact:** real FamilyControls / ManagedSettings / DeviceActivity code stays behind `UNGOON_FAMILY_CONTROLS`; `FakeScreenTimeAdapter` drives every Phase 0 build and test. First on-device Screen Time test = the day the 99 USD membership is active (development-signed builds work at once).
 - Sources: [supported capabilities](https://developer.apple.com/help/account/reference/supported-capabilities-ios), [forum 803362](https://developer.apple.com/forums/thread/803362), [configuring Family Controls](https://developer.apple.com/documentation/xcode/configuring-family-controls)
 
-### PF-02 Distribution entitlement per bundle ID: verified
+### PF-02 Distribution entitlement per bundle ID: superseded (account-level grant observed 2026-12-03)
+
+> [!success] Observed 2026-12-03 (Apple email to the Account Holder)
+> The request on developer.apple.com was a single **"Request entitlement"** button with **no bundle-ID input**. Apple approved it within minutes at **account level**: *"The entitlement for Family Controls (Distribution) has been assigned to your account, and you can now configure this capability for eligible apps. If you're enrolled as an organization, Admins on your team can also use this capability."*
+> **Superseded:** the per-bundle-ID request flow and the per-ID approval lag below (kept as history). **Remaining step:** enable the managed capability **"Family Controls (Distribution)"** on each of the 5 App IDs (app + 4 extensions) in Certificates, Identifiers & Profiles (App ID → Additional / Managed Capabilities), then regenerate the provisioning profiles.
+
+*History (research pass, before 2026-12-03):*
 - Apple: *"If your app includes a Screen Time API app extension such as Device Activity Monitor, Device Activity Report, Shield Action, or Shield Configuration, submit the same request for the extension."* Request form: <https://developer.apple.com/contact/request/family-controls-distribution> or the Capability Requests tab.
 - Only the **Account Holder** can submit. Approval shows as **Assigned**; "Provisioning Support" lists covered distribution methods (development, Ad Hoc, App Store/TestFlight). Update each extension's provisioning profile.
 - Field report (Dec 2025): main app approved, Shield Configuration extension still "Submitted" after 2+ weeks → approvals are per bundle ID in practice.
 - **Design impact:** fix the 5 bundle IDs under the prefix `ch.phish.ungoon` (final since 2026-12-03, brief D1) (app + ShieldConfiguration + ShieldAction + DeviceActivityMonitor + DeviceActivityReport). Keep extensions ≤4. Write the request justification in Phase 0: self-control for an individual adult, partner accountability, no app identity leaves the device. TestFlight blocked until all 5 are Assigned.
 - Sources: [requesting the entitlement](https://developer.apple.com/documentation/familycontrols/requesting-the-family-controls-entitlement), [configuring Family Controls](https://developer.apple.com/documentation/xcode/configuring-family-controls), [FamilyControls](https://developer.apple.com/documentation/familycontrols), [forum 809208](https://developer.apple.com/forums/thread/809208)
 
-### PF-03 Approval wait: still-unverified
+### PF-03 Approval wait: observed 2026-12-03 (minutes)
+
+> [!success] Observed 2026-12-03
+> Approved within minutes of pressing "Request entitlement", for the whole account (PF-02). The **1–6 week budget below is superseded** for this account; no Apple SLA exists in general.
+
+*History (research pass, before 2026-12-03):*
 - No Apple timeline or SLA. DTS (Feb 2026) only advises a code-level support ticket with Team ID and bundle IDs if no response.
 - Field reports: ~1 day for all four (Dec 2025) up to 2+ weeks for one extension; others 3–4.5 weeks or longer.
 - **Design impact:** budget **1–6 weeks** from account creation to the first Screen Time TestFlight. Device testing with development signing continues meanwhile.

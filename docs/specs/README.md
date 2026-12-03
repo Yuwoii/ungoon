@@ -17,7 +17,7 @@ iOS-first anti-addiction app for four vices (social, gaming, gambling, porn, plu
 > - [[00 Product Brief]] is the **single source of truth**. Where another document disagrees, the brief wins. Decisions are marked **✅ Decided (date)** or **Proposed — owner to confirm**.
 > - **Privacy (D7) is a hard rule:** the backend never learns which app, site, domain or category was blocked or opened. Shared data = counts, levels, states, timestamps.
 > - `{{APP}}` is the product-name token (working value **Ungoon**). The bundle prefix `ch.phish.ungoon` is **final** (D1, ✅ 2026-12-03): app + 4 extensions + App Group `group.ch.phish.ungoon`.
-> - **Phase 1:** the paid **Apple Developer account is active since 2026-12-03** (D4). Next: register the 5 IDs and submit 5 Family Controls distribution requests (`~/ungoon/docs/APPLE-ACCOUNT-DAY.md`). The Simulator still runs on a fake Screen Time adapter; the real FamilyControls code is compiled only behind `UNGOON_FAMILY_CONTROLS` (`project.screentime.yml`, device builds).
+> - **Phase 1:** the paid **Apple Developer account is active since 2026-12-03** (D4). The Family Controls (Distribution) entitlement was approved account-wide within minutes on 2026-12-03. Next: register the 5 IDs and enable the "Family Controls (Distribution)" capability on each, then refresh profiles (`~/ungoon/docs/APPLE-ACCOUNT-DAY.md`). The Simulator still runs on a fake Screen Time adapter; the real FamilyControls code is compiled only behind `UNGOON_FAMILY_CONTROLS` (`project.screentime.yml`, device builds).
 
 ## At a glance
 
@@ -27,7 +27,7 @@ iOS-first anti-addiction app for four vices (social, gaming, gambling, porn, plu
 | Stack | Swift 6 + SwiftUI + Observation, XcodeGen, Swift Testing, String Catalog; `UngoonCore` SPM package; **Supabase** backend (D8, local CLI only in Phase 0); `api/openapi.yaml`. Android later (Kotlin + Compose) |
 | Hosts | NUC (Linux): docs, `UngoonCore`, backend, specs · Mac (Tailscale `100.123.44.113`, checkout `~/Documents/projects/ungoon/ungoon`): Xcode builds, Simulator, previews, device builds |
 | Repo | `~/ungoon` on the NUC (GitHub `Yuwoii/ungoon`, private; Mac work tracked as `host:mac` issues #1–#9). `docs/specs/` mirrors this folder via `scripts/sync-specs.sh` |
-| Phase | **1 — Apple Developer account active** (2026-12-03). Checklist: `~/ungoon/docs/APPLE-ACCOUNT-DAY.md` (register IDs, 5 distribution requests, first device build) |
+| Phase | **1 — Apple Developer account active** (2026-12-03). Checklist: `~/ungoon/docs/APPLE-ACCOUNT-DAY.md` (register IDs, enable Family Controls (Distribution) on the 5 App IDs, first device build) |
 | Status | Planning pack done; Phase 0 build verified on the NUC 2026-12-03 (190 UngoonCore tests, 246 pgTAP, 48 Deno, `verify.sh` green); first Mac Simulator build pending |
 
 ## Documents
@@ -52,7 +52,7 @@ Reading order: brief → 03 → 04 → 05 → 06; platform facts override older 
 | `CLAUDE.md` | Agent context, `PHASE: 1` marker (read by the `repo-guard` hook and `scripts/verify.sh`) |
 | `docs/knowledge/INDEX.md` | Map from every ID (D, F, stories, screens, FL, PF) to the doc heading and to the code/tests that mention it |
 | `docs/decisions/` | ADR-0001 Screen Time adapter seam, ADR-0002 Supabase backend |
-| `docs/APPLE-ACCOUNT-DAY.md` | Owner checklist now that the Apple account is active (IDs, distribution requests, first device build) |
+| `docs/APPLE-ACCOUNT-DAY.md` | Owner checklist now that the Apple account is active (IDs, Family Controls (Distribution) capability, first device build) |
 | `docs/MAC-HANDOFF.md`, `docs/issues/` | Mac session prompt + 9 `host:mac` work items |
 | `backend/privacy-allowlist.json` | Every backend column (PR-1), checked by pgTAP and `scripts/check-privacy-allowlist.sh` |
 | `scripts/verify.sh` | Full NUC check (Swift tests, privacy scan, db reset + pgTAP, Deno, OpenAPI lint) |
@@ -61,7 +61,7 @@ Reading order: brief → 03 → 04 → 05 → 06; platform facts override older 
 
 | # | Decision | Recommendation | Where |
 |---|---|---|---|
-| 1 | **Family Controls distribution** (blocking TestFlight) | Account is active (2026-12-03). Register the 5 IDs + App Group, submit 5 requests now (1–6 weeks, PF-03) | Brief D4, `APPLE-ACCOUNT-DAY.md` |
+| 1 | **Family Controls distribution** (blocking TestFlight) | ✅ Entitlement approved account-wide 2026-12-03 (minutes, PF-02/PF-03). Remaining: register the 5 IDs + App Group, enable the capability on each App ID, refresh profiles | Brief D4, `APPLE-ACCOUNT-DAY.md` |
 | 2 | **Name** | Keep "Ungoon" for development; collision check before buying a domain | Brief §4, PRD Q1 |
 | 3 | **Hosted Supabase project** | D8 is decided; creating the hosted project still needs a separate owner OK | Brief D8 |
 | 4 | **Pricing** (D10) | Decide before store launch | Brief D10 |

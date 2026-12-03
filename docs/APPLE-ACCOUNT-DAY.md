@@ -2,8 +2,9 @@
 
 > **When to use:** now. The Apple Developer Program membership is **active since 2026-12-03** (brief D4) and
 > `CLAUDE.md` says `PHASE: 1`. The bundle prefix `ch.phish.ungoon` is **final** (brief D1), so step 2 and step 9
-> are already done; the next owner action is steps 3–6 (register the App Group and the 5 IDs, then submit the
-> 5 Family Controls distribution requests).
+> are already done. The Family Controls (Distribution) entitlement was **approved 2026-12-03 at account level**
+> (step 6), so the next owner action is steps 3–6: register the App Group and the 5 IDs, then enable
+> "Family Controls (Distribution)" on each of the 5 App IDs and refresh the profiles.
 > **Who:** the owner (the **Account Holder**). Several steps can only be done by the Account Holder (PF-02).
 > **Written:** 2026-12-03 (Phase 0), updated the same day for Phase 1. Portal menu names and URLs are as of that date; Apple renames menus often, so
 > if a path has moved, search the portal for the item name.
@@ -13,10 +14,11 @@ as **PF-nn** from the vault note `05_Projects/Ungoon/research/platform-facts.md`
 `docs/specs/research/platform-facts.md`). Steps marked **(general Apple process, not in platform-facts)** come from
 Apple's standard developer workflow and were **not** fact-checked in the 2026-12-03 pass: verify them on the day.
 
-**The one thing that matters most:** submit the Family Controls **distribution** entitlement requests (step 6) on
-the same day. There is no Apple SLA; field reports range from ~1 day to 4.5+ weeks, and approval is per bundle ID
-(PF-02, PF-03). Budget **1–6 weeks** from account activation to the first Screen Time TestFlight build. Everything
-else on this list can wait a day; step 6 cannot.
+**Update 2026-12-03:** the Family Controls **distribution** entitlement is **already granted**. The request was a
+single "Request entitlement" button with no bundle-ID input, and Apple assigned it **to the whole account within
+minutes** (PF-02, PF-03, observed 2026-12-03). The old plan (5 per-ID requests, 1–6 week wait) is superseded; its
+justification drafts are kept in the appendix as history. What is left is portal work: enable the capability on
+each App ID (step 6) and refresh the profiles.
 
 ---
 
@@ -29,15 +31,15 @@ else on this list can wait a day; step 6 cannot.
 | 3 | Register **App Group** | Identifiers | instant |
 | 4 | Register **App IDs** (app + each extension) with capabilities | Identifiers | instant |
 | 5 | Enable **Family Controls (Development)** on each App ID | Identifiers | instant (paid team, no request, PF-01) |
-| 6 | **Request Family Controls distribution** for each ID | contact form | **1–6 weeks** (PF-03) |
+| 6 | ~~Request distribution per ID~~ ✅ entitlement granted account-wide 2026-12-03 → **enable Family Controls (Distribution)** on each of the 5 App IDs, refresh profiles | Identifiers | instant (PF-02, PF-03) |
 | 7 | Create **APNs auth key** (.p8) | Keys | instant |
 | 8 | **Sign in with Apple**: App ID capability, key, (optional) Services ID | Identifiers + Keys | instant |
 | 9 | ~~Drop the provisional wording in the repo; flip `PHASE`~~ ✅ done 2026-12-03 | repo | — |
 | 10 | Build with `project.screentime.yml`, first device run | Mac + iPhone | same day |
 | 11 | Real-shield test plan (§11) | iPhone | 1–3 days |
-| 12 | App Store Connect record, privacy label draft, export compliance, internal testers | App Store Connect | record instant; TestFlight blocked until step 6 is approved |
+| 12 | App Store Connect record, privacy label draft, export compliance, internal testers | App Store Connect | record instant; TestFlight needs step 6 done on all 5 IDs |
 
-Do steps 1 → 8 in one sitting at a desk: the identifiers have to exist before the requests in step 6 can name them.
+Do steps 1 → 8 in one sitting at a desk: the identifiers have to exist before step 6 can enable the capability on them.
 
 ---
 
@@ -52,7 +54,8 @@ Do steps 1 → 8 in one sitting at a desk: the identifiers have to exist before 
 3. Open <https://developer.apple.com/account> → **Membership details**. Write down:
    - **Team ID** (10 characters, e.g. `AB12CD34EF`). It is used for `DEVELOPMENT_TEAM` (step 10) and `APNS_TEAM_ID`
      (step 7). It is not a secret, but it stays out of git (see step 10 for how).
-   - **Account Holder** = the owner. Only the Account Holder can submit the distribution request (PF-02).
+   - **Account Holder** = the owner. The Family Controls (Distribution) entitlement is assigned to this account
+     (2026-12-03); for an organization, Admins on the team can also configure it (PF-02).
 4. App Store Connect: <https://appstoreconnect.apple.com/business> (**Business** / Agreements) → accept the current
    **Free Apps** agreement if shown. Paid Apps (banking, tax) is **not** needed for the free friends beta (brief D10).
 5. Xcode on the Mac → **Settings → Accounts** → add the Apple ID → the paid team appears next to the Personal Team.
@@ -72,7 +75,7 @@ The decision is in the vault brief D1 (the repo mirror updates via `scripts/sync
 The identifiers to register (from `apps/ios/project.yml` and `apps/ios/project.screentime.yml`; Tech Architecture
 §3 bundle table; PF-02):
 
-| Target | Bundle ID (final) | Source | Distribution request? |
+| Target | Bundle ID (final) | Source | Family Controls (Distribution) capability? |
 |---|---|---|---|
 | App `Ungoon` | `ch.phish.ungoon` | `project.yml` | yes |
 | ShieldConfiguration | `ch.phish.ungoon.ShieldConfiguration` | `project.screentime.yml` | yes |
@@ -82,10 +85,9 @@ The identifiers to register (from `apps/ios/project.yml` and `apps/ios/project.s
 | UngoonTests | `ch.phish.ungoon.tests` | `project.yml` | no (not registered; hosted unit tests) |
 | App Group | `group.ch.phish.ungoon` | `Entitlements/*.entitlements`, `Extensions/Shared/ShieldSharedState.swift` | — |
 
-> **DeviceActivityReport (decided 2026-12-03, brief D1/D4):** it is one of the 5 IDs, so **register and request
-> it with the others** (costs nothing, avoids a second wait later). If it is the one ID
-> still "Submitted" when the other four are "Assigned", simply do not ship the target (plan B, §14). Keep the total
-> at ≤ 4 extensions (PF-02).
+> **DeviceActivityReport (decided 2026-12-03, brief D1/D4):** it is one of the 5 IDs, so **register it and enable
+> the capability with the others** (costs nothing). If the target is not ready when the other four ship, simply do
+> not ship it yet. Keep the total at ≤ 4 extensions (PF-02).
 
 ## 3. Register the App Group
 
@@ -108,6 +110,7 @@ type **App**). One App ID per row with "yes" in the table above (4 or 5 IDs). Fo
 |---|---|---|---|---|---|
 | **App Groups** → Configure → `group.ch.phish.ungoon` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | **Family Controls (Development)** | ✓ | ✓ | ✓ | ✓ | ✓ |
+| **Family Controls (Distribution)** (step 6) | ✓ | ✓ | ✓ | ✓ | ✓ |
 | **Push Notifications** | ✓ | — | — | — | — |
 | **Sign In with Apple** (Enable as a primary App ID) | ✓ | — | — | — | — |
 
@@ -122,65 +125,23 @@ needed for Ad Hoc, TestFlight and the App Store (PF-02 "Provisioning Support").
 
 Check: Identifiers → open each App ID → "Family Controls (Development)" is ticked and saved.
 
-## 6. Request the Family Controls DISTRIBUTION entitlement (same day, every ID)
+## 6. Family Controls DISTRIBUTION: enable on every App ID (✅ entitlement granted 2026-12-03)
 
-**Only the Account Holder can submit** (PF-02). Apple: *"If your app includes a Screen Time API app extension such
-as Device Activity Monitor, Device Activity Report, Shield Action, or Shield Configuration, submit the same request
-for the extension."* (PF-02).
+**Done 2026-12-03: account-level grant.** The request on developer.apple.com was one **"Request entitlement"** button
+with **no bundle-ID input**. Apple approved it within minutes: *"The entitlement for Family Controls (Distribution)
+has been assigned to your account, and you can now configure this capability for eligible apps. If you're enrolled
+as an organization, Admins on your team can also use this capability."* (PF-02, PF-03, observed 2026-12-03). The old
+per-bundle-ID request flow and its 1–6 week wait no longer apply.
 
-- Form: <https://developer.apple.com/contact/request/family-controls-distribution> (or developer account →
-  **Identifiers** → App ID → **Capability Requests** tab) (PF-02).
-- Submit **one request per bundle ID**: app + ShieldConfiguration + ShieldAction + DeviceActivityMonitor
-  + DeviceActivityReport = **5 requests** (brief D4). Field report: approvals arrive per ID, one extension lagged 2+ weeks (PF-02).
-- Record each submission (date, ID) in `docs/log/` so the wait is measurable (PF-03 is still-unverified).
-- Status to watch: each App ID → Family Controls shows **Assigned**, and "Provisioning Support" lists Development,
-  Ad Hoc and App Store/TestFlight (PF-02). After approval, regenerate/refresh each target's provisioning profile
-  (Xcode automatic signing does this; PF-02 "Update each extension's provisioning profile").
-- If nothing has moved after ~3 weeks: file a **code-level support request** with Team ID + all bundle IDs
-  (DTS advice, PF-03): <https://developer.apple.com/support/technical/>.
-
-### Draft justification text (paste and adapt per ID)
-
-Keep it factual. Do not call the app "parental controls" (it uses `.individual` authorisation, NFR-12) and never
-call it tamper-proof (PF-04, platform-facts §9 item 13).
-
-**App (`ch.phish.ungoon`):**
-
-> Ungoon is a self-control app for adults who want help limiting their own use of social media, games, gambling
-> and pornography. The user authorises it for themself with FamilyControls `.individual` authorisation; there is no
-> parent/child relationship and no device management. The user chooses apps, categories and websites with Apple's
-> FamilyActivityPicker, and Ungoon shields them with ManagedSettings at a strictness level the user picks per
-> category (a pause screen, a cooldown, or a hard lock), on a schedule enforced with DeviceActivity.
-> The user can optionally pair with a trusted friend (an "accountability partner") who can approve a temporary
-> unlock and is told if protection is switched off. Privacy is the core design rule: all Screen Time tokens and
-> selections stay on the device. Our server never receives which apps, categories or websites are blocked or used,
-> no browsing data and no screenshots; it only stores account, pairing, request and streak data as counts, levels,
-> states and timestamps. The app uses only public APIs, has no ads or third-party analytics, and the user can
-> revoke authorisation at any time in Settings.
-
-**ShieldConfiguration (`ch.phish.ungoon.ShieldConfiguration`):**
-
-> Shield Configuration extension of Ungoon (`ch.phish.ungoon`). It renders the shield the user sees when opening an app or
-> website they chose to limit: a title, a short message and buttons matching the strictness level the user picked
-> (pause, cooldown, or locked). It reads only the user's own settings from the app's App Group and makes no network
-> requests. Same purpose and privacy model as the main app request.
-
-**ShieldAction (`ch.phish.ungoon.ShieldAction`):**
-
-> Shield Action extension of Ungoon (`ch.phish.ungoon`). It handles the shield's buttons: close the app, continue after a
-> pause, or hand off to Ungoon to ask the user's accountability partner for a temporary unlock. It records the
-> choice in the App Group for the main app; it makes no network requests and never records which app was shielded.
-
-**DeviceActivityMonitor (`ch.phish.ungoon.DeviceActivityMonitor`):**
-
-> Device Activity Monitor extension of Ungoon (`ch.phish.ungoon`). It applies and removes the user's shields at the start
-> and end of schedules the user set, and when a daily time allowance the user chose is used up. It writes only
-> counters and timestamps to the App Group and makes no network requests.
-
-**DeviceActivityReport (`ch.phish.ungoon.DeviceActivityReport`):**
-
-> Device Activity Report extension of Ungoon (`ch.phish.ungoon`). It shows the user their own usage of the categories they
-> chose to limit, inside the app only. The data stays in the system's report sandbox and is never sent anywhere.
+What is left (instant, portal only):
+1. Identifiers → open each of the **5 App IDs** (app + ShieldConfiguration + ShieldAction + DeviceActivityMonitor
+   + DeviceActivityReport) → **Additional / Managed Capabilities** (Apple moves this between tabs; search the page
+   for "Family Controls") → enable **Family Controls (Distribution)** → Save.
+2. Check: each App ID shows Family Controls (Distribution) enabled, next to Family Controls (Development) from step 4.
+3. Refresh the provisioning profiles of all 5 targets: Xcode automatic signing regenerates them on the next build
+   (Settings → Accounts → Download Manual Profiles if it does not); manual profiles must be regenerated in
+   Profiles (PF-02 "Update each extension's provisioning profile").
+4. Note the date in `docs/log/`.
 
 ## 7. APNs auth key (.p8)
 
@@ -325,8 +286,8 @@ Anything that contradicts a PF entry → update `research/platform-facts.md` in 
 
 ## 12. App Store Connect, TestFlight, privacy label, export compliance
 
-Can be prepared on the day; uploading Screen Time builds to TestFlight is **blocked until every ID in step 6 is
-Assigned** (PF-02).
+Can be prepared on the day; uploading Screen Time builds to TestFlight needs **step 6 done on all 5 App IDs** (capability
+enabled, profiles refreshed) (PF-02).
 
 1. **App record:** <https://appstoreconnect.apple.com/apps> → **+** → New App → iOS, name (working name; must be
    unique on the store; `Ungoon` is a working name, brief D1 / §4 open question), primary language English,
@@ -365,11 +326,11 @@ Assigned** (PF-02).
 7. **Upload:** Xcode → Product → **Archive** (Release, `project.screentime.yml`) → Organizer → Distribute App →
    App Store Connect / TestFlight. Processing usually takes 5–30 min (general Apple process).
 
-## 13. What still waits for Apple's approval
+## 13. What still waits
 
 | Item | Blocked until | Who / where | Fact |
 |---|---|---|---|
-| TestFlight (internal and external) with Screen Time | **all** distribution requests (4–5 IDs) are **Assigned** | step 6 | PF-02, PF-03 |
+| TestFlight (internal and external) with Screen Time | Family Controls (Distribution) **enabled on all 5 App IDs** + profiles refreshed (entitlement itself ✅ granted 2026-12-03) | step 6 (owner, minutes) | PF-02, PF-03 |
 | Ad Hoc builds with Family Controls | same | step 6 | PF-02 ("Provisioning Support") |
 | App Store submission | same + App Review | later | brief D4, NFR-12 |
 | External TestFlight testers | Beta App Review (+ privacy policy URL) | later | general Apple process |
@@ -380,20 +341,13 @@ the APNs **sandbox**, Sign in with Apple in development builds (PF-01).
 
 ## 14. Rollback and plan B
 
-**If the distribution entitlement is slow (> 2 weeks for any ID):**
-1. **Keep testing with development signing.** Development builds with Family Controls (Development) run on any
-   registered device. Friends can be added: register their UDIDs
-   (<https://developer.apple.com/account/resources/devices/list>; 100 iPhones per membership year), archive, then
-   Organizer → Distribute App → **Debugging** (development export) → install the `.ipa` with Apple Configurator or
-   Finder; each friend enables Developer Mode. Clunky but real (general Apple process, not in platform-facts).
-2. **Ship what is approved.** If only DeviceActivityReport lags, drop that target (it is optional, Tech
-   Architecture §3) and ship the other four. If ShieldAction or ShieldConfiguration lags, there is no workaround:
-   those are core (F3).
-3. **Partner-only TestFlight (optional):** a TestFlight build from plain `project.yml` (no Family Controls
-   entitlement, no extensions) lets friends test pairing, unlock requests, SOS, streaks and push against the backend
-   while blocking stays on development builds. It must clearly say "blocking not active in this build", and
-   `FakeScreenTimeAdapter` must not pretend to protect anyone (it would mislead a real user).
-4. **Escalate** after ~3 weeks: code-level support request with Team ID + bundle IDs (PF-03).
+**Plan B for the distribution wait is no longer needed** (entitlement granted account-wide 2026-12-03). If the
+Distribution capability cannot be enabled on an App ID, or a profile will not pick it up:
+1. **Keep testing with development signing** (Family Controls (Development) from step 4): registered devices only,
+   friends' UDIDs can be added (100 iPhones per year), Organizer → Distribute App → **Debugging** (general Apple
+   process, not in platform-facts).
+2. **Escalate**: code-level support request with Team ID + the affected bundle IDs
+   (<https://developer.apple.com/support/technical/>).
 
 **If a step goes wrong:**
 - **Wrong prefix in the repo:** the step 9 replacement is one commit → `git revert`. Nothing in the repo depends on
@@ -405,6 +359,56 @@ the APNs **sandbox**, Sign in with Apple in development builds (PF-01).
   git history as compromised (rewrite before any push; the repo has no remote yet).
 - **Device build broken after the switch:** `xcodegen generate` (plain `project.yml`) still gives the Simulator
   build with the Fake adapter; keep working there until the `project.screentime.yml` build is fixed.
+
+---
+
+## Appendix: justification drafts (historical, unused)
+
+Written in Phase 0 for the per-bundle-ID request form. **Not needed:** on 2026-12-03 the request had no text field
+and was approved account-wide (step 6). Kept for reference in case Apple ever asks for a justification.
+
+### Draft justification text (per ID)
+
+Keep it factual. Do not call the app "parental controls" (it uses `.individual` authorisation, NFR-12) and never
+call it tamper-proof (PF-04, platform-facts §9 item 13).
+
+**App (`ch.phish.ungoon`):**
+
+> Ungoon is a self-control app for adults who want help limiting their own use of social media, games, gambling
+> and pornography. The user authorises it for themself with FamilyControls `.individual` authorisation; there is no
+> parent/child relationship and no device management. The user chooses apps, categories and websites with Apple's
+> FamilyActivityPicker, and Ungoon shields them with ManagedSettings at a strictness level the user picks per
+> category (a pause screen, a cooldown, or a hard lock), on a schedule enforced with DeviceActivity.
+> The user can optionally pair with a trusted friend (an "accountability partner") who can approve a temporary
+> unlock and is told if protection is switched off. Privacy is the core design rule: all Screen Time tokens and
+> selections stay on the device. Our server never receives which apps, categories or websites are blocked or used,
+> no browsing data and no screenshots; it only stores account, pairing, request and streak data as counts, levels,
+> states and timestamps. The app uses only public APIs, has no ads or third-party analytics, and the user can
+> revoke authorisation at any time in Settings.
+
+**ShieldConfiguration (`ch.phish.ungoon.ShieldConfiguration`):**
+
+> Shield Configuration extension of Ungoon (`ch.phish.ungoon`). It renders the shield the user sees when opening an app or
+> website they chose to limit: a title, a short message and buttons matching the strictness level the user picked
+> (pause, cooldown, or locked). It reads only the user's own settings from the app's App Group and makes no network
+> requests. Same purpose and privacy model as the main app request.
+
+**ShieldAction (`ch.phish.ungoon.ShieldAction`):**
+
+> Shield Action extension of Ungoon (`ch.phish.ungoon`). It handles the shield's buttons: close the app, continue after a
+> pause, or hand off to Ungoon to ask the user's accountability partner for a temporary unlock. It records the
+> choice in the App Group for the main app; it makes no network requests and never records which app was shielded.
+
+**DeviceActivityMonitor (`ch.phish.ungoon.DeviceActivityMonitor`):**
+
+> Device Activity Monitor extension of Ungoon (`ch.phish.ungoon`). It applies and removes the user's shields at the start
+> and end of schedules the user set, and when a daily time allowance the user chose is used up. It writes only
+> counters and timestamps to the App Group and makes no network requests.
+
+**DeviceActivityReport (`ch.phish.ungoon.DeviceActivityReport`):**
+
+> Device Activity Report extension of Ungoon (`ch.phish.ungoon`). It shows the user their own usage of the categories they
+> chose to limit, inside the app only. The data stays in the system's report sandbox and is never sent anywhere.
 
 ---
 
