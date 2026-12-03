@@ -92,8 +92,8 @@ Enforcement:
 3. **Self-check mismatches** are stored as a count and never pushed (TA-5).
 4. **Invite codes** are stored only as SHA-256; the plain code is returned once.
 5. **No squad names** (stub tables carry no text; PR-2).
-6. **Partner sees per-module data by default** (PA-4 Q3 proposed default); `profiles.partner_view = 'overall'`
-   ("Show my partner only an overall state") is enforced **server-side**: the partner has no direct SELECT on
+6. **Partner sees per-module data** (PA-4; brief D6, decided 2026-12-03: the v1 behaviour, not a setting); `profiles.partner_view = 'overall'`
+   (a dormant later privacy option, not offered by the v1 app) is still enforced **server-side**: the partner has no direct SELECT on
    `module_states`, `streak_counts` or `tamper_events` and reads them only through `partner_modules()`,
    `partner_tamper_events()` and `unlock_request_counts()`, which then return aggregates / null module kinds,
    change kinds and levels; pushes about the user use the neutral word. Requests the user *sends* (unlock /
@@ -194,9 +194,9 @@ failed codes/h across all accounts, and only verified accounts (confirmed email 
 ≤ 100 tamper reports per 24 h.
 
 ### Push (APNs)
-`_shared/apns.ts` reads `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_TOPIC` (bundle id — **provisional**
-`ch.phish.ungoon`, NFR-13) and `APNS_PRIVATE_KEY` (.p8 PEM). Phase 0 has no Apple account, so they are unset and
-every push is logged as `push.skipped` and dropped. Never commit a key; in production set them as function secrets
+`_shared/apns.ts` reads `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_TOPIC` (bundle id — **final**
+`ch.phish.ungoon`, brief D1, NFR-13) and `APNS_PRIVATE_KEY` (.p8 PEM). Until the owner creates the APNs key (Apple
+account active since 2026-12-03), they are unset and every push is logged as `push.skipped` and dropped. Never commit a key; in production set them as function secrets
 (owner). Each device token carries its own `apns_env` (sandbox/production). 410/BadDeviceToken → token deleted.
 
 **Push catalogue** (the app's String Catalog must define these keys; `<kind>` is a module kind, `discreet` when the

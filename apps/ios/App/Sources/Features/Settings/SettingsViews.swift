@@ -75,7 +75,7 @@ struct T1SettingsView: View {
         VStack(alignment: .leading, spacing: 2) {
           Text(verbatim: store.versionLine)
           #if DEBUG
-            Text("\(AppBrand.provisionalBundleID) (bundle ID provisional)")
+            Text(verbatim: AppBrand.bundleID)
           #endif
         }
       }
@@ -264,12 +264,14 @@ struct T3CheckInsView: View {
         } footer: {
           Text("\(partner) can see this setting.")
         }
-        Section {
-          Toggle(isOn: $store.overallOnly) {
-            Text("Show \(partner) only an overall state")
+        if CheckInsStore.offersOverallOption {
+          Section {
+            Toggle(isOn: $store.overallOnly) {
+              Text("Show \(partner) only an overall state")
+            }
+          } footer: {
+            Text("Hides the level per module.")
           }
-        } footer: {
-          Text("Hides the level per module.")
         }
       } else {
         Section {

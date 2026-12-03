@@ -32,7 +32,7 @@ final class SettingsStore {
     return check.after.isHealthy ? String(localized: "OK") : String(localized: "Problem")
   }
 
-  /// "Ungoon 0.1 (1)" + the provisional bundle ID (debug builds only, ⚙ T1).
+  /// "Ungoon 0.1 (1)"; the view adds the bundle ID below it in debug builds only (⚙ T1).
   var versionLine: String {
     let info = Bundle.main.infoDictionary
     let version = info?["CFBundleShortVersionString"] as? String ?? "0.1"
@@ -307,7 +307,8 @@ final class TakeoverStore {
   }
 }
 
-/// T3 Check-ins (TA-2, TA-3, PA-4): heartbeat threshold and the overall-state-only switch.
+/// T3 Check-ins (TA-2, TA-3, PA-4): heartbeat threshold. The overall-state-only switch is kept for a later privacy
+/// option but not offered in v1 (brief D6, 2026-12-03: the partner always sees per-module levels).
 @Observable
 final class CheckInsStore {
   let app: AppModel
@@ -322,6 +323,9 @@ final class CheckInsStore {
     get { app.settings.heartbeatThresholdHours }
     set { app.setHeartbeatThreshold(newValue) }
   }
+
+  /// Brief D6 (2026-12-03): v1 shows the partner each module's level; no "overall state only" toggle in T3.
+  static let offersOverallOption = false
 
   var overallOnly: Bool {
     get { app.settings.overallStateOnly }

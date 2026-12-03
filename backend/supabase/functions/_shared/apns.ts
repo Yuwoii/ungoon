@@ -3,10 +3,11 @@
 // Configuration comes ONLY from environment variables — never commit a key:
 //   APNS_KEY_ID       10-char key id of the .p8 auth key
 //   APNS_TEAM_ID      10-char Apple Developer team id
-//   APNS_TOPIC        app bundle id — PROVISIONAL `ch.phish.ungoon` (brief D1, NFR-13: confirm when the account exists)
+//   APNS_TOPIC        app bundle id — `ch.phish.ungoon` (final, brief D1 2026-12-03, NFR-13)
 //   APNS_PRIVATE_KEY  contents of the .p8 file (PKCS#8 PEM, ES256)
-// Phase 0 has no Apple Developer account (brief D4), so these are absent and pushFromEnv() returns the
-// NoopPushSender, which logs "push.skipped" and does nothing.
+// Until the owner creates the APNs key and sets these as function secrets (brief D4 account active since 2026-12-03;
+// docs/APPLE-ACCOUNT-DAY.md step 7), they are absent and pushFromEnv() returns the NoopPushSender, which logs
+// "push.skipped" and does nothing.
 //
 // HTTP/2: Deno's fetch negotiates HTTP/2 via ALPN for https endpoints, which APNs requires.
 import type { Logger } from "./log.ts";

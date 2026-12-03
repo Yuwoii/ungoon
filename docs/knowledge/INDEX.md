@@ -27,22 +27,22 @@ the owner; proposed brief edits sit in platform-facts §9).
 ## Decisions (`00 Product Brief.md` §1)
 | ID | Topic | Status (2026-12-03) | Heading |
 |---|---|---|---|
-| D1 | Name (working name, `{{APP}}` token, bundle prefix) | ✅ Decided (prefix to confirm) | `### D1. Name` |
+| D1 | Name and identifiers (working name, `{{APP}}` token, final prefix `ch.phish.ungoon`, 5 bundle IDs + App Group) | ✅ Decided | `### D1. Name` |
 | D2 | Audience and stage (friends beta → store-ready) | ✅ Decided | `### D2. Audience and stage` |
 | D3 | Platforms and stack (iOS Swift/SwiftUI first, Android later) | ✅ Decided | `### D3. Platforms and stack` |
-| D4 | Apple Developer account (blocking; entitlement wait) | Proposed | `### D4. Apple Developer account` |
+| D4 | Apple Developer account (active 2026-12-03; next: 5 distribution requests) | ✅ Decided | `### D4. Apple Developer account` |
 | D5 | Strictness per vice: Nudge / Commit / Lockdown, weakening rule | ✅ Decided | `### D5. Strictness` |
-| D6 | Partner and social layer (unlock requests, tamper alerts, SOS, squads) | ✅ Decided | `### D6. Partner and social layer` |
-| D7 | Privacy position (on-device data, no third-party analytics) | Proposed — enforced as a hard rule | `### D7. Privacy position` |
-| D8 | Backend: Supabase | Proposed | `### D8. Backend` |
-| D9 | Swiss gambling flow (Spielsperre, foreign domains, helplines) | Proposed | `### D9. Swiss gambling flow` |
+| D6 | Partner and social layer (unlock requests, tamper alerts, SOS, squads; per-module partner view; heartbeat 36 h) | ✅ Decided | `### D6. Partner and social layer` |
+| D7 | Privacy position (on-device data, no third-party analytics) | ✅ Decided — enforced as a hard rule | `### D7. Privacy position` |
+| D8 | Backend: Supabase (hosted project needs a separate owner OK) | ✅ Decided | `### D8. Backend` |
+| D9 | Swiss gambling flow (Spielsperre, top-50 gambling list, helpline 0800 040 080) | ✅ Decided | `### D9. Swiss gambling flow` |
 | D10 | Pricing | Proposed | `### D10. Pricing` |
 
 ## v1 scope (`00 Product Brief.md` §2 table)
 | ID | Feature | PRD epic | Where it lands |
 |---|---|---|---|
 | F1 | Onboarding + Screen Time authorisation | ON | app + `ScreenTimeAdapter` |
-| F2 | Modules + FamilyActivityPicker — cap **50 tokens per type, verified** (PF-07; the brief still says "about 50, UNVERIFIED") | MO | app + adapter; cap constant in `UngoonCore` |
+| F2 | Modules + FamilyActivityPicker — cap **50 tokens per type** (PF-07), perishable tokens (PF-09) | MO | app + adapter; cap constant in `UngoonCore` |
 | F3 | Levels Nudge / Commit / Lockdown | LV | `UngoonCore` rules + ShieldConfiguration/ShieldAction |
 | F4 | Web blocking (Porn, Gambling) — string domains work **only** in `webContent.blockedByFilter`, max 50 shared (PF-13, answered) → 40 gambling + 10 custom (Proposed) | WB | adapter, one web store (03 §4.4) |
 | F5 | Schedules and allowances | SC | DeviceActivityMonitor |
@@ -85,7 +85,7 @@ the owner; proposed brief edits sit in platform-facts §9).
 | Topic | Section |
 |---|---|
 | Decisions AR-* | `## 1. Architecture decisions at a glance` |
-| Targets, provisional bundle IDs | `### 2.1 Targets and bundle IDs` |
+| Targets, bundle IDs (final) | `### 2.1 Targets and bundle IDs` |
 | `ScreenTimeAdapter` seam, two XcodeGen specs | `## 4.` (`### 4.1` … `### 4.3`) |
 | Named stores, web store, 50-domain budget | `### 4.4 Store layout` |
 | Rules engine, self-check, trusted clock | `## 5.` |
@@ -100,7 +100,7 @@ the owner; proposed brief edits sit in platform-facts §9).
 - Summary table of **PF-01 … PF-31**: `## 1. Summary table` (`| PF-07 |` …). Detail: `### PF-07 …` headings in
   §3 (iOS account/authorisation PF-01–06), §4 (shields/tokens PF-07–13), §5 (network/DeviceActivity PF-14–18),
   §6 (Android PF-19–22), §7 (Spielsperre PF-23–30), §8 (one sec evidence PF-31).
-- §2: status of every UNVERIFIED item in the brief and 02. §9: proposed brief edits (owner decides).
+- §2: status of every UNVERIFIED item in the brief and 02. §9: brief edits (all 13 approved and applied 2026-12-03).
 - Most-used: PF-07 token cap 50/type · PF-08 50 named stores · PF-09 tokens rotate · PF-10 shield opens the app on
   26.5+ · PF-12 shield = 2 buttons + ≤ 3 submenu items (26.4+) · PF-13 string domains only in the web filter (≤ 50) ·
   PF-14 no `NEFilterDataProvider` with `.individual`.
@@ -219,7 +219,7 @@ Path prefixes: `Core/` = `apps/ios/Packages/UngoonCore/Sources/UngoonCore/`, `Co
 | NFR-10 | `#### NFR-10 Security` | §1, §8.3 | — | — |
 | NFR-11 | `#### NFR-11 Battery and performance` | — | — | — |
 | NFR-12 | `#### NFR-12 App Review readiness` | — | — | — |
-| NFR-13 | `#### NFR-13 Provisional bundle IDs` | — | `fn/_shared/apns.ts` | — |
+| NFR-13 | `#### NFR-13 Bundle IDs` | — | `fn/_shared/apns.ts` | — |
 
 ### Screens (`05 User Flows.md` §1 inventory row; `06 Wireframes.md` `### <ID> · …`, states as `#### <ID>-<State>`)
 

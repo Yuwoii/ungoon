@@ -35,8 +35,9 @@ tokens rotate (§3 risk 2), so the app needs a self-check anyway.
   with the fake.
 - − The real adapter and extensions cannot be compiled on the NUC or verified in the Simulator; they get device
   checks only in Phase 1. Two specs must stay in step (bundle IDs, deployment target).
-- − Provisional identifiers (`ch.phish.ungoon…`, `group.ch.phish.ungoon`) must be renamed in both specs and the
-  entitlement files once the account exists.
+- − Identifiers (`ch.phish.ungoon…`, `group.ch.phish.ungoon`) must stay identical in both specs and the
+  entitlement files. (Update 2026-12-03: the account exists and brief D1 made the prefix final, so no rename is
+  needed.)
 
 ## Alternatives considered
 - **Build the extensions into `project.yml` now:** breaks Simulator/CI builds without a team; rejected.

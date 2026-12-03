@@ -1,9 +1,11 @@
 # Apple Account Day: checklist
 
-> **When to use:** the day the Apple Developer Program membership becomes **active** (brief D4). Until then nothing
-> in here may be done: `CLAUDE.md` says `PHASE: 0`, and the `repo-guard` hook enforces it.
+> **When to use:** now. The Apple Developer Program membership is **active since 2026-12-03** (brief D4) and
+> `CLAUDE.md` says `PHASE: 1`. The bundle prefix `ch.phish.ungoon` is **final** (brief D1), so step 2 and step 9
+> are already done; the next owner action is steps 3–6 (register the App Group and the 5 IDs, then submit the
+> 5 Family Controls distribution requests).
 > **Who:** the owner (the **Account Holder**). Several steps can only be done by the Account Holder (PF-02).
-> **Written:** 2026-12-03 (Phase 0). Portal menu names and URLs are as of that date; Apple renames menus often, so
+> **Written:** 2026-12-03 (Phase 0), updated the same day for Phase 1. Portal menu names and URLs are as of that date; Apple renames menus often, so
 > if a path has moved, search the portal for the item name.
 
 **Sources.** `docs/specs/00 Product Brief.md` wins over everything (D1, D2, D4, D6, D7, D8). Platform facts are cited
@@ -23,14 +25,14 @@ else on this list can wait a day; step 6 cannot.
 | # | Step | Portal | Typical wait after the step |
 |---|---|---|---|
 | 1 | Confirm membership, note the **Team ID** | developer.apple.com/account | enrolment itself: usually ≤ 48 h (general Apple process) |
-| 2 | Decide the **final bundle prefix** (before registering anything) | — | owner decision, ~15 min |
+| 2 | ~~Decide the final bundle prefix~~ ✅ done 2026-12-03: `ch.phish.ungoon` (brief D1) | — | — |
 | 3 | Register **App Group** | Identifiers | instant |
 | 4 | Register **App IDs** (app + each extension) with capabilities | Identifiers | instant |
 | 5 | Enable **Family Controls (Development)** on each App ID | Identifiers | instant (paid team, no request, PF-01) |
 | 6 | **Request Family Controls distribution** for each ID | contact form | **1–6 weeks** (PF-03) |
 | 7 | Create **APNs auth key** (.p8) | Keys | instant |
 | 8 | **Sign in with Apple**: App ID capability, key, (optional) Services ID | Identifiers + Keys | instant |
-| 9 | Replace the provisional prefix in the repo; flip `PHASE` | repo | ~30 min |
+| 9 | ~~Drop the provisional wording in the repo; flip `PHASE`~~ ✅ done 2026-12-03 | repo | — |
 | 10 | Build with `project.screentime.yml`, first device run | Mac + iPhone | same day |
 | 11 | Real-shield test plan (§11) | iPhone | 1–3 days |
 | 12 | App Store Connect record, privacy label draft, export compliance, internal testers | App Store Connect | record instant; TestFlight blocked until step 6 is approved |
@@ -49,42 +51,39 @@ Do steps 1 → 8 in one sitting at a desk: the identifiers have to exist before 
    about 48 h; general Apple process, not in platform-facts.)
 3. Open <https://developer.apple.com/account> → **Membership details**. Write down:
    - **Team ID** (10 characters, e.g. `AB12CD34EF`). It is used for `DEVELOPMENT_TEAM` (step 10) and `APNS_TEAM_ID`
-     (step 7). It is not a secret, but Phase 0 rules keep it out of git (see step 10 for how).
+     (step 7). It is not a secret, but it stays out of git (see step 10 for how).
    - **Account Holder** = the owner. Only the Account Holder can submit the distribution request (PF-02).
 4. App Store Connect: <https://appstoreconnect.apple.com/business> (**Business** / Agreements) → accept the current
    **Free Apps** agreement if shown. Paid Apps (banking, tax) is **not** needed for the free friends beta (brief D10).
 5. Xcode on the Mac → **Settings → Accounts** → add the Apple ID → the paid team appears next to the Personal Team.
 
-## 2. Decide the final bundle prefix
+## 2. The final bundle prefix (✅ decided 2026-12-03)
 
-Brief D1: "Bundle ID prefix: `ch.<owner>.ungoon` (to be confirmed when the Apple account exists)". Today every
-identifier uses the **provisional** prefix `ch.phish.ungoon` (NFR-13).
-
-Decide **before step 3**, because:
+Brief D1 (✅ 2026-12-03): the bundle ID prefix **`ch.phish.ungoon` is final**, with the 5 IDs below and the App
+Group `group.ch.phish.ungoon`. Every identifier in the repo already uses it (NFR-13). Why it had to be fixed before
+step 3:
 - A bundle ID is **permanent** once an App Store Connect app record uses it (general Apple process, not in
   platform-facts). The display name can change later (D1 rename); the bundle ID cannot.
 - Users never see the bundle ID, so keeping `ungoon` in it is fine even if the product is renamed.
 - Extension IDs must start with the app's ID (`<app-id>.<Extension>`).
 
-Write the decision into the vault brief D1 (owner edits the brief; the repo mirror updates via
-`scripts/sync-specs.sh`). Below, `<PREFIX>` means the final prefix (for example `ch.phish.ungoon` if it is kept).
+The decision is in the vault brief D1 (the repo mirror updates via `scripts/sync-specs.sh`).
 
 The identifiers to register (from `apps/ios/project.yml` and `apps/ios/project.screentime.yml`; Tech Architecture
 §3 bundle table; PF-02):
 
-| Target | Provisional bundle ID (today) | Final | Source | Distribution request? |
-|---|---|---|---|---|
-| App `Ungoon` | `ch.phish.ungoon` | `<PREFIX>` | `project.yml` | yes |
-| ShieldConfiguration | `ch.phish.ungoon.ShieldConfiguration` | `<PREFIX>.ShieldConfiguration` | `project.screentime.yml` | yes |
-| ShieldAction | `ch.phish.ungoon.ShieldAction` | `<PREFIX>.ShieldAction` | `project.screentime.yml` | yes |
-| DeviceActivityMonitor | `ch.phish.ungoon.DeviceActivityMonitor` | `<PREFIX>.DeviceActivityMonitor` | `project.screentime.yml` | yes |
-| DeviceActivityReport (**optional**, not yet a target) | `ch.phish.ungoon.DeviceActivityReport` | `<PREFIX>.DeviceActivityReport` | Tech Architecture §3 ("not yet added") | yes, **if kept** |
-| UngoonTests | `ch.phish.ungoon.tests` | `<PREFIX>.tests` | `project.yml` | no (not registered; hosted unit tests) |
-| App Group | `group.ch.phish.ungoon` | `group.<PREFIX>` | `Entitlements/*.entitlements`, `Extensions/Shared/ShieldSharedState.swift` | — |
+| Target | Bundle ID (final) | Source | Distribution request? |
+|---|---|---|---|
+| App `Ungoon` | `ch.phish.ungoon` | `project.yml` | yes |
+| ShieldConfiguration | `ch.phish.ungoon.ShieldConfiguration` | `project.screentime.yml` | yes |
+| ShieldAction | `ch.phish.ungoon.ShieldAction` | `project.screentime.yml` | yes |
+| DeviceActivityMonitor | `ch.phish.ungoon.DeviceActivityMonitor` | `project.screentime.yml` | yes |
+| DeviceActivityReport (not yet a target) | `ch.phish.ungoon.DeviceActivityReport` | Tech Architecture §3 ("not yet added") | yes |
+| UngoonTests | `ch.phish.ungoon.tests` | `project.yml` | no (not registered; hosted unit tests) |
+| App Group | `group.ch.phish.ungoon` | `Entitlements/*.entitlements`, `Extensions/Shared/ShieldSharedState.swift` | — |
 
-> **DeviceActivityReport decision (owner, today):** PF-02 recommends fixing **5** IDs and requesting all 5 on day 1;
-> Tech Architecture §3 says the Report extension is optional and should be dropped "if the request process is slow".
-> Recommended: **register and request it anyway** (costs nothing, avoids a second wait later). If it is the one ID
+> **DeviceActivityReport (decided 2026-12-03, brief D1/D4):** it is one of the 5 IDs, so **register and request
+> it with the others** (costs nothing, avoids a second wait later). If it is the one ID
 > still "Submitted" when the other four are "Assigned", simply do not ship the target (plan B, §14). Keep the total
 > at ≤ 4 extensions (PF-02).
 
@@ -93,7 +92,7 @@ The identifiers to register (from `apps/ios/project.yml` and `apps/ios/project.s
 <https://developer.apple.com/account/resources/identifiers/list/applicationGroup> → **+** → **App Groups** →
 Continue.
 - Description: `Ungoon shared state`
-- Identifier: `group.<PREFIX>`
+- Identifier: `group.ch.phish.ungoon`
 - Register.
 
 ## 4. Register the App IDs
@@ -107,7 +106,7 @@ type **App**). One App ID per row with "yes" in the table above (4 or 5 IDs). Fo
 
 | Capability | App | ShieldConfiguration | ShieldAction | DeviceActivityMonitor | DeviceActivityReport |
 |---|---|---|---|---|---|
-| **App Groups** → Configure → `group.<PREFIX>` | ✓ | ✓ | ✓ | ✓ | ✓ |
+| **App Groups** → Configure → `group.ch.phish.ungoon` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | **Family Controls (Development)** | ✓ | ✓ | ✓ | ✓ | ✓ |
 | **Push Notifications** | ✓ | — | — | — | — |
 | **Sign In with Apple** (Enable as a primary App ID) | ✓ | — | — | — | — |
@@ -132,7 +131,7 @@ for the extension."* (PF-02).
 - Form: <https://developer.apple.com/contact/request/family-controls-distribution> (or developer account →
   **Identifiers** → App ID → **Capability Requests** tab) (PF-02).
 - Submit **one request per bundle ID**: app + ShieldConfiguration + ShieldAction + DeviceActivityMonitor
-  (+ DeviceActivityReport if kept). Field report: approvals arrive per ID, one extension lagged 2+ weeks (PF-02).
+  + DeviceActivityReport = **5 requests** (brief D4). Field report: approvals arrive per ID, one extension lagged 2+ weeks (PF-02).
 - Record each submission (date, ID) in `docs/log/` so the wait is measurable (PF-03 is still-unverified).
 - Status to watch: each App ID → Family Controls shows **Assigned**, and "Provisioning Support" lists Development,
   Ad Hoc and App Store/TestFlight (PF-02). After approval, regenerate/refresh each target's provisioning profile
@@ -145,7 +144,7 @@ for the extension."* (PF-02).
 Keep it factual. Do not call the app "parental controls" (it uses `.individual` authorisation, NFR-12) and never
 call it tamper-proof (PF-04, platform-facts §9 item 13).
 
-**App (`<PREFIX>`):**
+**App (`ch.phish.ungoon`):**
 
 > Ungoon is a self-control app for adults who want help limiting their own use of social media, games, gambling
 > and pornography. The user authorises it for themself with FamilyControls `.individual` authorisation; there is no
@@ -159,28 +158,28 @@ call it tamper-proof (PF-04, platform-facts §9 item 13).
 > states and timestamps. The app uses only public APIs, has no ads or third-party analytics, and the user can
 > revoke authorisation at any time in Settings.
 
-**ShieldConfiguration (`<PREFIX>.ShieldConfiguration`):**
+**ShieldConfiguration (`ch.phish.ungoon.ShieldConfiguration`):**
 
-> Shield Configuration extension of Ungoon (`<PREFIX>`). It renders the shield the user sees when opening an app or
+> Shield Configuration extension of Ungoon (`ch.phish.ungoon`). It renders the shield the user sees when opening an app or
 > website they chose to limit: a title, a short message and buttons matching the strictness level the user picked
 > (pause, cooldown, or locked). It reads only the user's own settings from the app's App Group and makes no network
 > requests. Same purpose and privacy model as the main app request.
 
-**ShieldAction (`<PREFIX>.ShieldAction`):**
+**ShieldAction (`ch.phish.ungoon.ShieldAction`):**
 
-> Shield Action extension of Ungoon (`<PREFIX>`). It handles the shield's buttons: close the app, continue after a
+> Shield Action extension of Ungoon (`ch.phish.ungoon`). It handles the shield's buttons: close the app, continue after a
 > pause, or hand off to Ungoon to ask the user's accountability partner for a temporary unlock. It records the
 > choice in the App Group for the main app; it makes no network requests and never records which app was shielded.
 
-**DeviceActivityMonitor (`<PREFIX>.DeviceActivityMonitor`):**
+**DeviceActivityMonitor (`ch.phish.ungoon.DeviceActivityMonitor`):**
 
-> Device Activity Monitor extension of Ungoon (`<PREFIX>`). It applies and removes the user's shields at the start
+> Device Activity Monitor extension of Ungoon (`ch.phish.ungoon`). It applies and removes the user's shields at the start
 > and end of schedules the user set, and when a daily time allowance the user chose is used up. It writes only
 > counters and timestamps to the App Group and makes no network requests.
 
-**DeviceActivityReport (`<PREFIX>.DeviceActivityReport`, if kept):**
+**DeviceActivityReport (`ch.phish.ungoon.DeviceActivityReport`):**
 
-> Device Activity Report extension of Ungoon (`<PREFIX>`). It shows the user their own usage of the categories they
+> Device Activity Report extension of Ungoon (`ch.phish.ungoon`). It shows the user their own usage of the categories they
 > chose to limit, inside the app only. The data stays in the system's report sandbox and is never sent anywhere.
 
 ## 7. APNs auth key (.p8)
@@ -197,7 +196,7 @@ Storage rules (NFR-10, brief D8, `.gitignore` already ignores `*.p8` and `.env*`
   `/mnt/data/ungoon/secrets/AuthKey_<KEYID>.p8` (`install -d -m 700 /mnt/data/ungoon/secrets`, file mode `600`;
   homelab root-disk rule: data under `/mnt/data/<service>/`).
 - How it is consumed: `backend/supabase/functions/_shared/apns.ts` reads `APNS_KEY_ID`, `APNS_TEAM_ID`,
-  `APNS_TOPIC` (= the final app bundle ID `<PREFIX>`) and `APNS_PRIVATE_KEY` (PEM contents of the .p8). Without them
+  `APNS_TOPIC` (= the final app bundle ID `ch.phish.ungoon`) and `APNS_PRIVATE_KEY` (PEM contents of the .p8). Without them
   every push logs `push.skipped` (backend README "Push (APNs)").
   - **Phase 1, local stack:** an env file **outside the repo**, e.g. `/mnt/data/ungoon/secrets/functions.env`
     (mode 600), passed with `supabase functions serve --env-file /mnt/data/ungoon/secrets/functions.env`. Device
@@ -214,17 +213,17 @@ nonce. Supabase guide: <https://supabase.com/docs/guides/auth/social-login/auth-
 
 1. **App ID capability:** done in step 4 (Sign In with Apple, primary App ID on the app's ID).
 2. **Key** (needed to revoke Apple tokens on account deletion, PR-4, and to mint a client secret):
-   Keys → **+** → name `Ungoon SIWA` → tick **Sign in with Apple** → Configure → primary App ID `<PREFIX>` →
+   Keys → **+** → name `Ungoon SIWA` → tick **Sign in with Apple** → Configure → primary App ID `ch.phish.ungoon` →
    Register → Download once. Same storage rules as step 7 (`/mnt/data/ungoon/secrets/`, password manager, never
    the repo).
 3. **Services ID** (needed only for the web/OAuth flow: the hosted Supabase callback, and Android later, brief D3):
    <https://developer.apple.com/account/resources/identifiers/list/serviceId> → **+** → Services IDs →
-   identifier `<PREFIX>.signin` (suggestion; also provisional until registered) → enable Sign in with Apple →
-   Configure → primary App ID `<PREFIX>`, domain + return URL = `https://<project-ref>.supabase.co/auth/v1/callback`.
+   identifier `ch.phish.ungoon.signin` (suggestion; not part of the 5 Family Controls IDs) → enable Sign in with Apple →
+   Configure → primary App ID `ch.phish.ungoon`, domain + return URL = `https://<project-ref>.supabase.co/auth/v1/callback`.
    That URL exists only once a hosted project exists (owner approval, D8), so this sub-step can wait; the native
    iOS flow does not need it.
 4. **Supabase config** (later, when the backend task is picked up, not today): `backend/supabase/config.jsonc`
-   → `auth.external.apple`: `enabled: true`, `client_id` = the app bundle ID `<PREFIX>` (plus the Services ID if the
+   → `auth.external.apple`: `enabled: true`, `client_id` = the app bundle ID `ch.phish.ungoon` (plus the Services ID if the
    web flow is used), `secret` stays `env(SUPABASE_AUTH_EXTERNAL_APPLE_SECRET)`. The secret is a JWT signed with the
    SIWA key; it expires after at most 6 months, so put a renewal reminder in the calendar (general Apple process,
    not in platform-facts).
@@ -233,9 +232,11 @@ nonce. Supabase guide: <https://supabase.com/docs/guides/auth/social-login/auth-
    only): `com.apple.developer.applesignin = [Default]`, `aps-environment = development` (Xcode sets `production`
    in distribution profiles automatically).
 
-## 9. Replace the provisional prefix in the repo, flip the phase
+## 9. Replace the provisional prefix in the repo, flip the phase (✅ done 2026-12-03)
 
-Only after step 2 is decided. One commit, so it can be reverted (§14).
+> Done on 2026-12-03: the prefix stayed `ch.phish.ungoon`, so only the `PROVISIONAL` comments and wording were
+> removed (`BuildInfo.provisionalBundleIDPrefix` was renamed `bundleIDPrefix`), and `CLAUDE.md` now says
+> `PHASE: 1 (Apple Developer account active 2026-12-03)`. The record below is kept for reference.
 
 List every occurrence (run from `~/ungoon`):
 
@@ -256,9 +257,9 @@ Files that contain it on 2026-12-03 (25 files incl. the mirror):
 
 Then:
 1. Replace the IDs; drop every `PROVISIONAL` comment that is now final (NFR-13 says the switch should be one
-   search-and-replace). If `<PREFIX>` stays `ch.phish.ungoon`, only the comments change.
-2. Owner changes the `CLAUDE.md` line to `PHASE: 1 (Apple account active)` (CLAUDE.md, Phase 0 rules). This
-   unlocks the `repo-guard` hook for entitlements and the flag.
+   search-and-replace). If `ch.phish.ungoon` stays `ch.phish.ungoon`, only the comments change.
+2. Change the `CLAUDE.md` line to `PHASE: 1 (Apple Developer account active 2026-12-03)`. The `repo-guard` hook
+   and `scripts/verify.sh` keep `project.yml` free of Family Controls in every phase.
 3. Run `scripts/verify.sh` on the NUC (UngoonCore tests, privacy allowlist check) and on the Mac.
 4. Log the date and the final IDs in `docs/log/`.
 
@@ -266,8 +267,8 @@ Then:
 
 On the **Mac** (FamilyControls does not compile on Linux, PF-01 also: no Screen Time in the Simulator).
 
-1. **Team ID locally, not in git.** `project.yml` has `DEVELOPMENT_TEAM: ""` and Phase 0 forbids a real team ID in
-   it. Options (owner picks one, then document it in `apps/ios/README.md`):
+1. **Team ID locally, not in git.** `project.yml` has `DEVELOPMENT_TEAM: ""` and a real team ID is never committed
+   in it. Options (owner picks one, then document it in `apps/ios/README.md`):
    - XcodeGen expands environment variables: change the value to `DEVELOPMENT_TEAM: "${UNGOON_TEAM_ID}"` and run
      `UNGOON_TEAM_ID=<TEAMID> xcodegen generate --spec project.screentime.yml`; put the export in `~/.zshrc` on
      the Mac. Recommended: nothing team-specific is committed.
@@ -289,7 +290,7 @@ On the **Mac** (FamilyControls does not compile on Linux, PF-01 also: no Screen 
    PF-04) → "approved"; pick a harmless app (e.g. a game) in the FamilyActivityPicker → apply Nudge → open the app
    from the Home Screen → the {{APP}} shield appears. If that works, the real adapter (`FamilyControlsScreenTimeAdapter`)
    and the ShieldConfiguration extension are alive.
-5. Keep the Phase 0 path working: `xcodegen generate` (plain `project.yml`) must still build for the Simulator with
+5. Keep the Simulator path working: `xcodegen generate` (plain `project.yml`) must still build for the Simulator with
    the Fake adapter (NFR-6).
 
 ## 11. Test plan for the real shields (device, development signing)
@@ -329,7 +330,7 @@ Assigned** (PF-02).
 
 1. **App record:** <https://appstoreconnect.apple.com/apps> → **+** → New App → iOS, name (working name; must be
    unique on the store; `Ungoon` is a working name, brief D1 / §4 open question), primary language English,
-   Bundle ID `<PREFIX>` (pick from the list; **permanent** after this), SKU `ungoon-ios`, User Access: Full.
+   Bundle ID `ch.phish.ungoon` (pick from the list; **permanent** after this), SKU `ungoon-ios`, User Access: Full.
 2. **Internal testers = owner + friends:** internal testers must be **users of the App Store Connect team**
    (<https://appstoreconnect.apple.com/access/users> → invite each friend with a minimal role, e.g. "Customer
    Support"; up to 100), then TestFlight → Internal Testing → create group "Friends" → add them. Internal builds
@@ -402,8 +403,8 @@ the APNs **sandbox**, Sign in with Apple in development builds (PF-01).
   is final: after that the bundle ID is permanent.
 - **Key leaked or committed:** revoke it in Keys immediately, create a new one, update the secrets, and treat the
   git history as compromised (rewrite before any push; the repo has no remote yet).
-- **Device build broken after the switch:** `xcodegen generate` (plain `project.yml`) still gives the Phase 0
-  Simulator build with the Fake adapter; `PHASE` can go back to `0` in `CLAUDE.md` until it is fixed.
+- **Device build broken after the switch:** `xcodegen generate` (plain `project.yml`) still gives the Simulator
+  build with the Fake adapter; keep working there until the `project.screentime.yml` build is fixed.
 
 ---
 

@@ -8,7 +8,7 @@
 
   /// What the shield extensions need per module: level + the opaque selection (to find which module a token is in).
   nonisolated enum ShieldSharedState {
-    /// PROVISIONAL (brief D1): must match Entitlements/*.entitlements.
+    /// Final App Group (brief D1, 2026-12-03): must match Entitlements/*.entitlements.
     static let appGroupID = "group.ch.phish.ungoon"
 
     static var defaults: UserDefaults? { UserDefaults(suiteName: appGroupID) }

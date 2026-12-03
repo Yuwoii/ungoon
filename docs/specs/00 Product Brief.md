@@ -1,6 +1,6 @@
 ---
 type: product-brief
-status: proposed
+status: decided
 created: 2026-12-03
 updated: 2026-12-03
 project: Ungoon
@@ -15,17 +15,28 @@ tags: [ungoon, product, brief, source-of-truth]
 > Decisions are marked **✅ Decided (date)** or **Proposed — owner to confirm**.
 
 > [!info] Inputs
-> Brainstorm session with Claude on 2026-12-03, plus a market and platform research pass on the same day (summarised in [[02 Competitor Analysis]]). Facts marked UNVERIFIED there must be checked before they drive a build decision.
+> Brainstorm session with Claude on 2026-12-03, plus a market and platform research pass on the same day (summarised in [[02 Competitor Analysis]]). The platform claims were fact-checked the same day in [[research/platform-facts]] (PF-01 … PF-31); the owner approved all 13 proposed edits from its §9 on 2026-12-03 and they are applied below (see the changelog at the bottom).
 
 > [!abstract] Planning pack (navigation only, no decision changes)
-> All follow this brief: [[03 Tech Architecture]] · [[04 PRD]] · [[05 User Flows]] · [[06 Wireframes]] · [[research/platform-facts]] (fact check PF-01 … PF-31, with proposed edits to this brief in its §9). Repo: `~/ungoon`.
+> All follow this brief: [[03 Tech Architecture]] · [[04 PRD]] · [[05 User Flows]] · [[06 Wireframes]] · [[research/platform-facts]] (fact check PF-01 … PF-31). Repo: `~/ungoon`.
 
 ---
 
 ## 1. Decisions
 
-### D1. Name — ✅ Decided 2026-12-03 (working name)
-**Ungoon** for development. It may be renamed before store launch or kept. Use the token `{{APP}}` in user-facing copy, so a rename is a search-and-replace. Bundle ID prefix: `ch.<owner>.ungoon` (to be confirmed when the Apple account exists).
+### D1. Name and identifiers — ✅ Decided 2026-12-03
+**Ungoon** is the working name for development. It may be renamed before store launch or kept. Use the token `{{APP}}` in user-facing copy, so a rename is a search-and-replace.
+
+The bundle ID prefix **`ch.phish.ungoon` is final** (✅ 2026-12-03). Users never see it, so it stays even if the product is renamed. The Family Controls distribution entitlement is requested per bundle ID (PF-02), so the identifiers are fixed and the app has **at most 4 extensions**:
+
+| Target | Bundle ID |
+|---|---|
+| App | `ch.phish.ungoon` |
+| ShieldConfiguration extension | `ch.phish.ungoon.ShieldConfiguration` |
+| ShieldAction extension | `ch.phish.ungoon.ShieldAction` |
+| DeviceActivityMonitor extension | `ch.phish.ungoon.DeviceActivityMonitor` |
+| DeviceActivityReport extension | `ch.phish.ungoon.DeviceActivityReport` |
+| App Group (shared by all five) | `group.ch.phish.ungoon` |
 
 ### D2. Audience and stage — ✅ Decided 2026-12-03
 - **Now:** the owner and friends (closed beta, no money).
@@ -38,11 +49,13 @@ tags: [ungoon, product, brief, source-of-truth]
 - **Why not Flutter or React Native:** the blocking core (Screen Time shield and monitor extensions on iOS; UsageStats, overlay and VPN on Android) is native-only either way. A cross-platform layer would only share the settings UI and would add a bridge to maintain. AI keeps the two native apps in step.
 - **Shared parts:** this brief, the PRD, an OpenAPI contract for the backend, and shared blocklist data (JSON).
 
-### D4. Apple Developer account — Proposed (blocking)
-The owner has **no Apple Developer Program membership yet** (2026-12-03) and will get one (99 USD a year).
-- **Until it exists:** the app shell, onboarding, social UI, backend and pure-logic package can be built and run in the Simulator. A Screen Time "fake" adapter stands in for the real one.
-- **Screen Time on a real device:** this needs the Family Controls capability, which is **expected** to require a paid team (free personal teams probably cannot sign it — verify).
-- **TestFlight and the App Store:** these also need Apple to approve the **Family Controls distribution entitlement** for the app *and for every extension's* bundle ID. **Request it the same day the account is active.** The wait is the long pole of the whole project.
+### D4. Apple Developer account — ✅ Decided 2026-12-03 (account active)
+The paid Apple Developer Program membership (99 USD a year) **exists since 2026-12-03**. The owner is the **Account Holder**.
+- **Screen Time on a real device:** the Family Controls capability **requires a paid team** (verified 2026-12-03, PF-01; a free Personal Team cannot sign it). Development-signed device builds work immediately now that the account is paid.
+- **TestFlight and the App Store:** these need Apple to approve the **Family Controls distribution entitlement** for the app *and for every extension's* bundle ID (PF-02). Only the **Account Holder** can request it.
+- **Next step (now):** register the App Group and the **5 IDs** from D1, then submit **5 Family Controls distribution requests** (app + ShieldConfiguration, ShieldAction, DeviceActivityMonitor, DeviceActivityReport). Checklist: `~/ungoon/docs/APPLE-ACCOUNT-DAY.md`.
+- **Wait:** Apple gives no SLA. Budget **1–6 weeks** from the requests to the first Screen Time TestFlight build (PF-03). Device testing with development signing continues meanwhile.
+- The Simulator keeps using the Screen Time "fake" adapter, because Screen Time authorisation does not work in the Simulator (PF-01).
 
 ### D5. Strictness: per vice, chosen by the user — ✅ Decided 2026-12-03
 Each **module** has its own targets, schedule and **level**:
@@ -50,7 +63,7 @@ Each **module** has its own targets, schedule and **level**:
 | Level | Behaviour | Suggested default |
 |---|---|---|
 | **Nudge** | A pause screen, then "Open anyway" or "Close", plus a limit on opens per day. Evidence: one sec (PNAS 2023) found that having the dismiss *choice* mattered most; a reflective message alone did nothing. | Social |
-| **Commit** | A cooldown that grows each time, a typed reason, and a daily allowance in minutes. | Gaming |
+| **Commit** | A cooldown that grows each time, a typed reason, and a daily allowance in minutes. The typed reason is entered **in the app**, not on the shield (see F3). | Gaming |
 | **Lockdown** | Hard shield. It unlocks **only** through partner approval (D6) or when a lock period the user set ends (1 day to 1 year, cannot be shortened). | Gambling, Porn |
 
 Modules for v1: **Social, Gaming, Gambling, Porn**, plus **Custom** (anything the user picks).
@@ -58,29 +71,39 @@ Changing a module to a *weaker* level is itself subject to that module's current
 
 ### D6. Partner and social layer — ✅ Decided 2026-12-03 (core feature)
 - **The partner is the key.** Neither OS lets a self-control app prevent its own uninstall (on iOS, the `.individual` Screen Time authorisation can be revoked with one toggle; on Android, Play policy forbids using accessibility to block uninstalling outside parental controls). So the deterrent is **social, not technical**.
+- **Never describe {{APP}} as tamper-proof or un-removable** on either platform (PF-04, PF-20). Certain system apps (Phone, Settings, Messages, the Safari app, Find My …) cannot be shielded; never promise to block them (PF-11).
 - **Partner (1:1, can be mutual):**
   - Receives **unlock requests** (push notification → approve or deny, with an optional timer such as "15 min").
-  - Receives **tamper alerts**: Screen Time authorisation revoked, app deleted (the device stops checking in for more than N hours), or a module weakened.
+  - Receives **tamper alerts**: Screen Time authorisation revoked, app deleted (the device stops checking in for longer than the **heartbeat threshold**), or a module weakened.
+  - **Heartbeat threshold — ✅ Decided 2026-12-03:** default **36 h** (a daily check-in plus 12 h grace); the user can change it to **24, 36, 48 or 72 h**, and the partner can see the value.
   - Receives **SOS** pings.
-  - Sees only streaks, levels and states. **Never** sees which app or site, never browsing history, never screenshots.
+  - **Sees each module's level — ✅ Decided 2026-12-03:** the partner sees the state **per module** (module kind, on/off, level, lock end, streaks), for example "Porn: Lockdown". This is the v1 behaviour, not a setting. An "overall state only" privacy option may come later; it is not part of v1.
+  - **Never** sees which app or site, never browsing history, never screenshots, never Custom module names.
 - **Squad (3–8 friends):** shared streaks, a weekly check-in, group challenges and a light "who's struggling" signal (only if the person opts in).
 - **Without a partner:** the app is still fully usable. Lockdown then uses lock periods only.
 
-### D7. Privacy position — Proposed
-- All blocking and usage data stays **on the device**. The backend stores only accounts, pairings, squads, unlock requests, check-in heartbeats and streak counts.
+### D7. Privacy position — ✅ Decided 2026-12-03
+- All blocking and usage data stays **on the device**. The backend stores only accounts, pairings, squads, unlock requests, check-in heartbeats, module levels and states, and streak counts.
 - No ad SDKs and no third-party analytics in v1.
 - This is the main difference from Covenant Eyes and Ever Accountable, which take screenshots, and should be a headline of the marketing.
 
-### D8. Backend — Proposed
+### D8. Backend — ✅ Decided 2026-12-03
 **Supabase** (managed): Auth (Sign in with Apple + email magic link), Postgres with row-level security, Realtime, and Edge Functions for push (APNs) and the tamper watchdog cron.
 - **Why not the homelab:** if NUC 1 goes down, partners cannot unlock anyone, which is unacceptable for a lockout app.
 - The Postgres schema is portable, so a move to self-hosted Supabase is possible later.
+- **Still needs a separate owner OK:** creating the hosted Supabase project. Until then all backend work runs on the local CLI stack.
 
-### D9. Swiss gambling flow — Proposed (differentiator)
+### D9. Swiss gambling flow — ✅ Decided 2026-12-03 (differentiator)
 Inside the Gambling module:
-- **(a) Guided Spielsperre:** explain the national casino self-exclusion (ESBK; it covers Swiss land-based and online casinos, Swisslos, Loterie Romande and Liechtenstein), link the official request path, and include a reminder flow. Ungoon never submits on the user's behalf.
-- **(b) Device-level block** of *foreign* gambling domains and apps, which the national ban does not reach, set to Lockdown by default.
-- **(c)** Links to the SOS-Spielsucht helplines.
+- **(a) Guided Spielsperre:** explain the Swiss casino self-exclusion and link the official request path, with a reminder flow. {{APP}} never submits on the user's behalf.
+  - **Scope:** casinos in person and online, plus **online** lotteries and sports betting (Swisslos, Loterie Romande); Liechtenstein casinos since 7 Jan 2025 (PF-24, PF-25).
+  - **Who:** the request goes to an **operator** (any casino or licensed online operator), not to the ESBK. A partner can only report concerns to an operator; the operator decides (PF-23).
+  - **Duration:** a voluntary exclusion lasts indefinitely; it can be lifted after at least 3 months, and only with a recognised specialist involved (PF-26). The register is kept by the operators, is not public, and {{APP}} never checks a user's status (PF-27).
+- **(b) Device-level block of gambling sites.** The full official ESBK/Gespa list (~4,800 domains) **cannot be applied on iOS v1**: plain-string domains only work in Apple's web content filter, which takes at most 50, and a content filter or DNS proxy is not available with `.individual` authorisation (PF-13, PF-14, PF-15).
+  - **v1:** Apple's adult filter, plus a curated **top-50 gambling list** (licensed Swiss operators and the biggest offshore sites), plus the gambling category and the sites and apps the user picks (tokens). Default level: Lockdown. The 50-domain filter budget is shared with the user's own custom domains, so the curated list fills what custom domains leave (the split, 40 + 10, is in [[04 PRD]] WB-3 / WB-4).
+  - **Post-v1:** a research spike on the iOS 26 URL filter with its own PIR server, which could take the full list (PF-16).
+  - Note: the official lists cover only **unlicensed foreign** sites, so they miss licensed Swiss ones (PF-28).
+- **(c) Help:** SOS Spielsucht **0800 040 080** (24 h, free, anonymous; German, French, and Liechtenstein), with links to sos-spielsucht.ch and sos-jeu.ch (PF-30).
 
 ### D10. Pricing — Proposed (decide before store launch)
 Friends beta: free. Store: honest pricing as the counter-position to QUITTR's hard paywall, which users call "predatory".
@@ -95,25 +118,34 @@ Friends beta: free. Store: honest pricing as the counter-position to QUITTR's ha
 | ID | Feature | Notes |
 |---|---|---|
 | F1 | Onboarding + Screen Time authorisation (`.individual`) | Explain *why* before Apple's system prompt; handle denial |
-| F2 | Modules + FamilyActivityPicker per module | Tokens are opaque and **capped at about 50 per shield set** (UNVERIFIED) — warn the user near the limit |
-| F3 | Levels Nudge / Commit / Lockdown | Shield extension + ShieldAction; the pause and cooldown live in the shield UI |
-| F4 | Web blocking for Porn + Gambling | `webContent` adult filter + a shipped list of gambling domains (verify that `WebDomain` can be built from strings) |
-| F5 | Schedules and allowances | DeviceActivity monitor extension |
+| F2 | Modules + FamilyActivityPicker per module | Tokens are opaque and capped at **50 per type** (apps, categories, web domains; documented). Assume the cap is shared across stores until tested; warn the user near the limit (PF-07). Tokens are **perishable**: they can expire (iOS 26.5+), are hit by a known rotation bug, and are voided when authorisation is revoked → the app needs a "re-pick apps" flow (PF-09) |
+| F3 | Levels Nudge / Commit / Lockdown | Shield extension + ShieldAction. The shield can show only an icon, a title, a subtitle, 2 buttons and ≤ 3 submenu items (PF-12), so the Nudge pause and the Commit cooldown are shown on the shield, but the **typed reason (Commit) and partner/unlock requests happen in the app**, reached via `.openParentalControlsApp` on iOS 26.5+ or a local notification on older iOS (PF-10) |
+| F4 | Web blocking for Porn + Gambling | Strings work only in `webContent.blockedByFilter = .auto(≤ 50 domains, except: ≤ 50)`; `shield.webDomains` needs picker tokens (≤ 50) (PF-13). Adult filter + the curated gambling list (D9b), sharing the 50-domain budget with custom domains |
+| F5 | Schedules and allowances | DeviceActivity monitor extension. Callbacks can be dropped or arrive late (Apple-acknowledged FB13884981): reconcile on every foreground and never alert the partner on one missed event. The monitor extension has a memory limit of about 6 MB (field reports), so it stays minimal (PF-17, PF-18) |
 | F6 | Partner pairing (invite link/code) | Supabase |
 | F7 | Unlock requests | Push → approve → app removes the shield for a set time |
-| F8 | Tamper alerts | Detect authorisation revocation on launch and in the monitor; heartbeat watchdog in an Edge Function cron |
+| F8 | Tamper alerts | Detect authorisation revocation on launch and foreground via `requestAuthorization(for: .individual)` + a status read (the change publisher is unreliable; detection inside the monitor is unverified). The **server heartbeat is the primary tamper signal**: an Edge Function cron alerts the partner when a device is silent past the threshold (D6, default 36 h) (PF-05, PF-06) |
 | F9 | SOS / urge mode | 10-minute urge-surfing timer, the user's own "why" note, one-tap ping to the partner |
 | F10 | Streaks | Kept per module; only counts are shared |
 
-**Later:** Squads (v1.1), Spielsperre flow (v1.1), Android (v2), an AI coach on Claude Haiku that can never see browsing data (v2), and pricing/StoreKit (pre-launch).
+**Later:** Squads (v1.1), Spielsperre flow (v1.1), Android (v2), an AI coach on Claude Haiku that can never see browsing data (v2), pricing/StoreKit (pre-launch), and a possible "overall state only" partner privacy option (D6).
 
 ## 3. Known platform risks
-1. **Distribution-entitlement approval time.** This blocks TestFlight.
-2. **Reliability of iOS Screen Time APIs.** Competitors report shields failing silently and tokens rotating; Opal's 2026 redesign broke rules. Build a self-check: on every launch, verify that the shields expected are actually applied.
+1. **Distribution-entitlement approval time.** This blocks TestFlight. No Apple SLA; budget 1–6 weeks (PF-03).
+2. **Reliability of iOS Screen Time APIs.** Competitors report shields failing silently and tokens rotating; Opal's 2026 redesign broke rules. DeviceActivity callbacks can be dropped or late (Apple-acknowledged FB13884981), and the monitor extension has a memory limit of about 6 MB (field reports). Build a self-check: on every launch and foreground, verify that the shields expected are actually applied, and never alert the partner on one missed event (PF-17, PF-18).
 3. **Revoking authorisation is trivial on iOS.** This is mitigated by tamper alerts (D6).
-4. **Android (later):** Play's declarations for AccessibilityService and VpnService. For friends, sideload the APK first.
+4. **Android (later):** Play's declarations for AccessibilityService and VpnService. VpnService apps must register as an **Organization** (D-U-N-S), and a local DNS filter is a review grey area, so it is **not in Android v1**. The lowest-risk path is UsageStats + overlay (PF-21, PF-22). For friends, sideload the APK first.
+5. **Licence of the ESBK/Gespa lists** is inferred from URG Art. 5, not granted. Attribute the source and list dates, and confirm by email before shipping them (PF-29).
 
 ## 4. Open questions
 - Final name, and a collision check before buying any domain.
-- The precise heartbeat threshold for an "app deleted" alert, which trades false alarms against latency.
-- Whether the partner may *see* the level of each module, or only the overall state.
+- Pricing (D10), before store launch.
+
+Resolved on 2026-12-03: the heartbeat threshold (36 h default, D6) and whether the partner sees each module's level (yes, per module, D6).
+
+---
+
+## Changelog
+
+- **2026-12-03 (second pass):** applied all 13 edits from [[research/platform-facts]] §9, approved by the owner: D4 (paid team required, Account Holder, 5 requests, 1–6 weeks), D1 (5 bundle IDs, ≤ 4 extensions), F2 (50 tokens per type, perishable tokens), F3 + D5 (shield limits, typed reason and requests in the app), F4 (string domains only in the web filter), D9(a) scope and process, D9(b) top-50 list instead of the full list on iOS v1, D9(c) helpline number, F8 (heartbeat is the primary tamper signal), F5 + risk 2 (unreliable callbacks, ~6 MB monitor), risk 4 (Android VpnService needs an Organization account), new risk 5 (list licence), D6 (never "tamper-proof", unshieldable system apps). Owner decisions: D1 prefix `ch.phish.ungoon` final; D4 account active; D6 partner sees per-module levels (no setting in v1) and heartbeat default 36 h (24/36/48/72 h); D7, D8 (Supabase; hosted project still needs a separate OK) and D9 decided; D10 stays Proposed. Open questions on the threshold and partner visibility closed.
+- **2026-12-03 (first pass):** brief written from the brainstorm and research pass.

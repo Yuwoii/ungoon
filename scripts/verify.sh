@@ -3,11 +3,18 @@
 #   Both hosts: UngoonCore swift test, config sanity, PHASE marker, privacy scan (brief D7) of backend/, api/ and the
 #   client payload/service code, backend column allowlist (JSON == pgTAP list).
 #   If available: Supabase local stack (db reset + test db), Edge Function deno tests, OpenAPI lint.
-#   macOS: also xcodegen + xcodebuild test of the Phase 0 (Simulator) spec.
+#   macOS: also xcodegen + xcodebuild test of the Simulator spec (project.yml); missing xcodegen is a skip.
 # Exits non-zero on the first failing check. Missing tools are reported as "skipped", never as failures.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 skip() { echo "   skipped: $*"; }
+# macOS: non-login SSH shells do not source the Homebrew shellenv, so xcodegen / swiftlint are missing from PATH.
+if [ "$(uname)" = Darwin ]; then
+  for d in /usr/local/bin /opt/homebrew/bin; do
+    if [ -d "$d" ]; then case ":$PATH:" in *":$d:"*) ;; *) PATH="$d:$PATH";; esac; fi
+  done
+  export PATH
+fi
 [ -f "$HOME/.local/share/swiftly/env.sh" ] && . "$HOME/.local/share/swiftly/env.sh"
 
 echo "== UngoonCore: swift test"
@@ -23,8 +30,10 @@ if python3 -c 'import yaml' 2>/dev/null; then
     || { echo "   FAIL: YAML does not parse" >&2; exit 1; }
 else skip "PyYAML missing"; fi
 grep -E '^PHASE: ' CLAUDE.md | sed 's/^/   /'
-if grep -qE '^PHASE: 0' CLAUDE.md && grep -qE 'family-controls|UNGOON_FAMILY_CONTROLS' apps/ios/project.yml; then
-  echo "   FAIL: PHASE 0 but project.yml references Family Controls" >&2; exit 1
+grep -qE '^PHASE: [01]( |$)' CLAUDE.md || { echo "   FAIL: CLAUDE.md has no 'PHASE: 0 …' or 'PHASE: 1 …' line" >&2; exit 1; }
+# Every phase: project.yml is the Simulator spec; Family Controls belongs in project.screentime.yml only.
+if grep -qE 'family-controls|UNGOON_FAMILY_CONTROLS' apps/ios/project.yml; then
+  echo "   FAIL: project.yml references Family Controls (use project.screentime.yml)" >&2; exit 1
 fi
 
 echo "== spec mirror (docs/specs)"
@@ -69,10 +78,16 @@ elif command -v npx >/dev/null && [ "${VERIFY_NO_NETWORK:-0}" != 1 ]; then
 else skip "redocly/npx unavailable (or VERIFY_NO_NETWORK=1)"; fi
 
 if [ "$(uname)" = Darwin ]; then
-  echo "== app: xcodegen + xcodebuild test (Phase 0 spec, Simulator)"
-  (cd apps/ios && xcodegen generate --quiet)
-  SIM="${UNGOON_SIM:-iPhone 17}"
-  xcodebuild -project apps/ios/Ungoon.xcodeproj -scheme Ungoon -destination "platform=iOS Simulator,name=$SIM" -quiet test
+  echo "== app: xcodegen + xcodebuild test (project.yml, Simulator)"
+  if ! command -v xcodegen >/dev/null; then
+    skip "xcodegen not installed (brew install xcodegen, or run scripts/bootstrap-mac.sh)"
+  elif ! command -v xcodebuild >/dev/null; then
+    skip "xcodebuild not found (install Xcode and run xcode-select)"
+  else
+    (cd apps/ios && xcodegen generate --quiet)
+    SIM="${UNGOON_SIM:-iPhone 17}"
+    xcodebuild -project apps/ios/Ungoon.xcodeproj -scheme Ungoon -destination "platform=iOS Simulator,name=$SIM" -quiet test
+  fi
 else
   skip "app build (needs macOS + Xcode)"
 fi

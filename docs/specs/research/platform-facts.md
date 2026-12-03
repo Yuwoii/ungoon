@@ -13,7 +13,7 @@ tags: [ungoon, research, platform, ios, screen-time, android, play-policy, spiel
 # Platform facts: fact check of the research pass (2026-12-03)
 
 > [!important] Follows the brief
-> [[00 Product Brief]] stays the single source of truth. This note **does not change it**. It records what 4 research agents verified or refuted on 2026-12-03 and lists **proposed** edits as "Proposed edit to [[00 Product Brief]]" for the owner to accept or reject (section 7).
+> [[00 Product Brief]] stays the single source of truth. This note **does not change it**. It records what 4 research agents verified or refuted on 2026-12-03 and lists the edits it proposed to [[00 Product Brief]] (section 9). The owner approved all of them on 2026-12-03 and they have been **applied** to the brief.
 > Input: the UNVERIFIED items and platform claims in [[02 Competitor Analysis]], plus the "verify" notes in the brief (D4, F2, F4).
 
 > [!info] Verdict key
@@ -101,7 +101,7 @@ tags: [ungoon, research, platform, ios, screen-time, android, play-policy, spiel
 - Apple: *"If your app includes a Screen Time API app extension such as Device Activity Monitor, Device Activity Report, Shield Action, or Shield Configuration, submit the same request for the extension."* Request form: <https://developer.apple.com/contact/request/family-controls-distribution> or the Capability Requests tab.
 - Only the **Account Holder** can submit. Approval shows as **Assigned**; "Provisioning Support" lists covered distribution methods (development, Ad Hoc, App Store/TestFlight). Update each extension's provisioning profile.
 - Field report (Dec 2025): main app approved, Shield Configuration extension still "Submitted" after 2+ weeks → approvals are per bundle ID in practice.
-- **Design impact:** fix the 5 bundle IDs now under the **provisional** prefix `ch.phish.ungoon` (app + ShieldConfiguration + ShieldAction + DeviceActivityMonitor + DeviceActivityReport). Keep extensions ≤4. Write the request justification in Phase 0: self-control for an individual adult, partner accountability, no app identity leaves the device. TestFlight blocked until all 5 are Assigned.
+- **Design impact:** fix the 5 bundle IDs under the prefix `ch.phish.ungoon` (final since 2026-12-03, brief D1) (app + ShieldConfiguration + ShieldAction + DeviceActivityMonitor + DeviceActivityReport). Keep extensions ≤4. Write the request justification in Phase 0: self-control for an individual adult, partner accountability, no app identity leaves the device. TestFlight blocked until all 5 are Assigned.
 - Sources: [requesting the entitlement](https://developer.apple.com/documentation/familycontrols/requesting-the-family-controls-entitlement), [configuring Family Controls](https://developer.apple.com/documentation/xcode/configuring-family-controls), [FamilyControls](https://developer.apple.com/documentation/familycontrols), [forum 809208](https://developer.apple.com/forums/thread/809208)
 
 ### PF-03 Approval wait: still-unverified
@@ -282,9 +282,10 @@ tags: [ungoon, research, platform, ios, screen-time, android, play-policy, spiel
 
 ---
 
-## 9. Proposed edits to [[00 Product Brief]]
+## 9. Proposed edits to [[00 Product Brief]] — Applied 2026-12-03
 
-> [!todo] Owner decision needed. None of these have been applied to the brief.
+> [!success] Applied 2026-12-03
+> The owner approved all 13 edits on 2026-12-03 and they are now in [[00 Product Brief]] (see its changelog). In edit 2 the prefix is now **final**, not provisional (brief D1). The list below is kept as the record of what changed.
 
 1. **Proposed edit to [[00 Product Brief]] D4:** replace "expected to require a paid team (free personal teams probably cannot sign it — verify)" with "**requires a paid team** (verified 2026-12-03, PF-01); development-signed device builds work immediately once paid". Add: "Only the **Account Holder** can request distribution; submit **5 requests** (app + 4 extensions) on day 1. No Apple SLA; budget **1–6 weeks** to the first Screen Time TestFlight" (PF-02, PF-03).
 2. **Proposed edit to [[00 Product Brief]] D1:** list the 5 bundle IDs under the provisional prefix `ch.phish.ungoon` (app, ShieldConfiguration, ShieldAction, DeviceActivityMonitor, DeviceActivityReport) and cap extensions at 4 (PF-02).
@@ -300,7 +301,7 @@ tags: [ungoon, research, platform, ios, screen-time, android, play-policy, spiel
 12. **Proposed edit to [[00 Product Brief]] §3 (new risk):** "Licence of the ESBK/Gespa lists is inferred from URG Art. 5, not granted; attribute and confirm by email before shipping" (PF-29).
 13. **Proposed edit to [[00 Product Brief]] D6:** add "Never describe {{APP}} as tamper-proof or un-removable on either platform" (PF-04, PF-20). Also: certain system apps (Phone, Settings, Messages, Safari app, Find My…) cannot be shielded; do not promise it (PF-11).
 
-> [!note] Suggested follow-up for [[02 Competitor Analysis]]
+> [!note] Suggested follow-up for [[02 Competitor Analysis]] — applied 2026-12-03
 > Mark the `NEFilterDataProvider` line as VERIFIED, change "the shield cannot open your own app" to "until iOS 26.5", qualify "System apps cannot be shielded" as "some system apps", qualify the Spielsperre third-party, scope and register bullets as in §2, and replace the `esbk.admin.ch/de/spielsperre` source with Fedlex BGS/VGS links.
 
 ---

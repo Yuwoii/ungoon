@@ -6,17 +6,21 @@ client, Screen Time APIs (FamilyControls / ManagedSettings / DeviceActivity) for
 (brief D8). Android comes later (Kotlin + Compose) from the same spec and `api/openapi.yaml`.
 
 ```
-PHASE: 0 (no Apple Developer account)
+PHASE: 1 (Apple Developer account active 2026-12-03)
 ```
-Phase 0 = everything that can be done **before** the owner has an Apple Developer Program membership (none exists
-on 2026-12-03, brief D4). While this line says `PHASE: 0`:
-- Build and run only in the **Simulator** with `apps/ios/project.yml` and the `FakeScreenTimeAdapter`.
-- Real Screen Time code lives behind `#if UNGOON_FAMILY_CONTROLS` and is only compiled by
-  `apps/ios/project.screentime.yml` (skill: `screen-time-adapter`). Never add the Family Controls entitlement,
-  a team ID or extension targets to `project.yml`.
-- No signing, provisioning, TestFlight, App Store Connect, or entitlement requests: the owner does those once the
-  account exists (then the owner changes this line to `PHASE: 1 (Apple account active)`).
-- The bundle ID prefix `ch.phish.ungoon` is **provisional** (brief D1: confirm when the account exists).
+Phase 1 = the owner's paid Apple Developer Program membership is active (since 2026-12-03, brief D4). Phase 0
+(everything before the account) is done. Rules now:
+- **Simulator** builds keep using `apps/ios/project.yml` and the `FakeScreenTimeAdapter` (Screen Time does not work
+  in the Simulator). Never add the Family Controls entitlement, a team ID or extension targets to `project.yml`;
+  the `repo-guard` hook and `scripts/verify.sh` enforce this in every phase.
+- **Device** builds use `apps/ios/project.screentime.yml` (real adapter behind `#if UNGOON_FAMILY_CONTROLS`, the
+  extensions, entitlements; skill: `screen-time-adapter`). The team ID stays out of git (pass it at generate/build
+  time, see `docs/APPLE-ACCOUNT-DAY.md` step 10).
+- Registering IDs, the 5 Family Controls distribution requests, keys, App Store Connect and TestFlight are **owner**
+  actions (Account Holder; checklist `docs/APPLE-ACCOUNT-DAY.md`). Agents never sign in to Apple portals.
+- The bundle ID prefix `ch.phish.ungoon` is **final** (brief D1, 2026-12-03): app `ch.phish.ungoon`, extensions
+  `ch.phish.ungoon.ShieldConfiguration`, `.ShieldAction`, `.DeviceActivityMonitor`, `.DeviceActivityReport`,
+  App Group `group.ch.phish.ungoon`. Do not rename them.
 
 ## Read first
 1. `docs/specs/00 Product Brief.md` — **the Brief wins over every other doc** (decisions D1–D10, v1 scope F1–F10,
@@ -30,11 +34,10 @@ on 2026-12-03, brief D4). While this line says `PHASE: 0`:
 ## Hosts
 | Host | What runs there |
 |---|---|
-| **Mac** (MacBook Air M3 16 GB, `macbook-air-von-phitien`, Tailscale `100.65.104.41`) | Xcode 27.x, Simulator, everything under `apps/ios` that imports SwiftUI/UIKit/FamilyControls; MCPs `xcode` + `MobileBuildMCP` |
+| **Mac** (Apple Silicon MacBook, Tailscale `100.123.44.113`, user `phi`, checkout `~/Documents/projects/ungoon/ungoon`) | Xcode 27.x, Simulator, everything under `apps/ios` that imports SwiftUI/UIKit/FamilyControls; MCPs `xcode` + `MobileBuildMCP` |
 | **NUC** (`adguard-srv`, Linux) | Vault docs, backend (Supabase CLI project in `backend/`), `api/openapi.yaml`, `swift test` for `UngoonCore` (Swift 6.4.2 via swiftly: `. ~/.local/share/swiftly/env.sh` first) |
 
-On the NUC you cannot build the app: do pure-Swift / docs / backend work and open a `host:mac` GitHub issue (once
-the repo exists) or a `docs/log/` note for anything that needs Xcode. Check the host with `uname` before running
+On the NUC you cannot build the app: do pure-Swift / docs / backend work and open a `host:mac` GitHub issue or a `docs/log/` note for anything that needs Xcode. Check the host with `uname` before running
 Apple tooling. SwiftUI, UIKit and FamilyControls do not compile on Linux.
 
 ## Build and test
@@ -42,7 +45,7 @@ Apple tooling. SwiftUI, UIKit and FamilyControls do not compile on Linux.
 # Mac — Simulator build, no entitlement, FakeScreenTimeAdapter
 cd apps/ios && xcodegen generate            # project.yml is the source of truth; *.xcodeproj is generated + gitignored
 xcodebuild -project Ungoon.xcodeproj -scheme Ungoon -destination 'platform=iOS Simulator,name=iPhone 17' test
-# Mac — Screen Time build (needs a paid team + the Family Controls capability; PHASE 1 only)
+# Mac — Screen Time build for a real device (paid team + Family Controls capability; PHASE 1)
 cd apps/ios && xcodegen generate --spec project.screentime.yml
 
 # Both hosts
@@ -80,8 +83,8 @@ cd backend && supabase start && supabase db reset && supabase test db
   `scripts/check-privacy-allowlist.sh`). The `privacy-reviewer` agent reviews every backend/API change. If a feature seems to need identity on the server, stop and ask the owner.
 - **No third-party analytics, ad or tracking SDKs**, no crash reporters that upload data, no fingerprinting.
 - **No outward-facing actions without the owner:** no sign-ups or hosted accounts (Supabase cloud, Apple, domains),
-  no purchases, no publishing, no TestFlight/App Store, no emails. Do not create the GitHub repo or `git push`
-  until the owner says so; never `git push --force`. Supabase work is the **local** CLI stack only (no
+  no purchases, no publishing, no TestFlight/App Store, no emails. The repo is GitHub `Yuwoii/ungoon` (private); the
+  orchestrator pushes `main` after verify passes; never `git push --force`. Supabase work is the **local** CLI stack only (no
   `supabase link`, `db push`, `functions deploy`).
 - Never read or print secrets (`.env*`, `*.p8`, `*.p12`, keychain items, `supabase/.temp`).
 - NUC root-disk rule: persisted data, dumps and outputs under `/mnt/data/ungoon/`; only code in `~/ungoon`.

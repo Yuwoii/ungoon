@@ -6,7 +6,7 @@ import Testing
   #expect(BuildInfo.product == "Ungoon")
 }
 
-@Test func phaseZeroUntilAppleAccountExists() {
-  #expect(BuildInfo.phase == 0)
-  #expect(BuildInfo.provisionalBundleIDPrefix == "ch.phish.ungoon")
+@Test func phaseOneWithFinalBundleIDPrefix() {
+  #expect(BuildInfo.phase == 1)
+  #expect(BuildInfo.bundleIDPrefix == "ch.phish.ungoon")
 }

@@ -15,12 +15,12 @@ tags: [ungoon, ux, user-flows, ios, v1]
 > [!important] Scope and authority
 > - Follows [[00 Product Brief]] (the single source of truth) and turns the stories of [[04 PRD]] into end-to-end flows. Where this note and the PRD disagree, the **PRD's value is used**; where the PRD and the brief disagree, **the brief wins**.
 > - Every story ID (ON-1 … NFR-13) is the PRD's. Every **screen ID** (O*, M*, S*, P*, X*, T*) is defined **once**, in [[#1. Canonical screen inventory]] below, and [[06 Wireframes]] uses the same IDs and state names.
-> - Numbers copied from the PRD keep its status: most are **Proposed — owner to confirm** (pause 8 s, cooldown 30 s doubling to 15 min, open cap 10, allowance 30 min, heartbeat threshold **36 h** with allowed values 24 / 36 / 48 / 72 h, request limits). Rules this note adds on top of the PRD are marked **⚙ Flow proposal** and listed in [[#13. Open questions]].
+> - Numbers copied from the PRD keep its status: most are **Proposed — owner to confirm** (pause 8 s, cooldown 30 s doubling to 15 min, open cap 10, allowance 30 min, request limits). The heartbeat threshold **36 h** with allowed values 24 / 36 / 48 / 72 h is **✅ Decided 2026-12-03** (brief D6), and so is per-module partner visibility. Rules this note adds on top of the PRD are marked **⚙ Flow proposal** and listed in [[#13. Open questions]].
 > - Technical mechanisms (App Group layout, named `ManagedSettingsStore`s, Edge Function names, monotonic clock) belong to [[03 Tech Architecture]]; this note only names the actor that does each step.
 
-> [!warning] No Apple Developer account yet (2026-12-03)
-> Every step whose actor is **Shield ext**, **Action ext** or **Monitor ext**, and every step that touches FamilyControls / ManagedSettings / DeviceActivity, runs in Phase 0 **only** against `FakeScreenTimeAdapter` in the Simulator (NFR-6). The real adapter compiles only with the build flag `UNGOON_FAMILY_CONTROLS`. Behaviour marked **UNVERIFIED** must be confirmed on a device after the account and the Family Controls capability exist (brief D4).
-> Bundle IDs in this note use the **provisional** prefix `ch.phish.ungoon` (NFR-13; brief D1 says confirm it once the account exists).
+> [!warning] Apple Developer account active since 2026-12-03 (brief D4)
+> In the Simulator, every step whose actor is **Shield ext**, **Action ext** or **Monitor ext**, and every step that touches FamilyControls / ManagedSettings / DeviceActivity, runs **only** against `FakeScreenTimeAdapter` (NFR-6). The real adapter compiles only with the build flag `UNGOON_FAMILY_CONTROLS` (device builds). Behaviour marked **UNVERIFIED** must be confirmed on a real device, which is possible now that the paid team exists (brief D4).
+> Bundle IDs in this note use the final prefix `ch.phish.ungoon` (NFR-13; brief D1, ✅ 2026-12-03).
 
 **Related:** [[00 Product Brief]] · [[02 Competitor Analysis]] · [[03 Tech Architecture]] · [[04 PRD]] · [[06 Wireframes]]
 
@@ -51,9 +51,9 @@ tags: [ungoon, ux, user-flows, ios, v1]
 | **App** | The {{APP}} app target (SwiftUI) via `ScreenTimeAdapter` |
 | **Core** | `UngoonCore` rules (pure Swift, runs inside the app and the extensions) |
 | **iOS** | System UI or framework behaviour (system prompts, `FamilyActivityPicker`, notification delivery) |
-| **Shield ext** | `ShieldConfigurationDataSource` extension, `ch.phish.ungoon.shield-config` (provisional) |
-| **Action ext** | `ShieldActionDelegate` extension, `ch.phish.ungoon.shield-action` (provisional) |
-| **Monitor ext** | `DeviceActivityMonitor` extension, `ch.phish.ungoon.monitor` (provisional) |
+| **Shield ext** | `ShieldConfigurationDataSource` extension, `ch.phish.ungoon.ShieldConfiguration` |
+| **Action ext** | `ShieldActionDelegate` extension, `ch.phish.ungoon.ShieldAction` |
+| **Monitor ext** | `DeviceActivityMonitor` extension, `ch.phish.ungoon.DeviceActivityMonitor` |
 | **Backend** | Supabase: Auth, Postgres + RLS, Realtime, Edge Functions incl. APNs push and the watchdog cron (brief D8) |
 
 ---
@@ -115,7 +115,7 @@ tags: [ungoon, ux, user-flows, ios, v1]
 | — | Sign in with Apple sheet `[system]` | — | — |
 | P3 | Invite | 8-character code + universal link, 24 h, single use; share sheet (PA-1) | `P3-Creating` · `P3-Ready` (code, link, expiry) · `P3-Expired` · `P3-Offline` |
 | P4 | Accept invite | Enter a code or open a link; confirm the inviter's display name (PA-2) | `P4-Entry` · `P4-Confirm` · `P4-Error` (one generic message for expired / used / unknown) · `P4-RateLimited` · `P4-Self` · `P4-AlreadyPaired` (inviter already has a partner) · `P4-PartnerCap` (already partner for 5) |
-| P5 | Friend overview | What a partner may see: per module kind on/off, level, lock end, streaks, last check-in, open requests, recent alerts; **no** app, site, label, reason or minutes (PA-4, ST-4, UR-6) | `P5-Loaded` · `P5-Stale` (last update older than the threshold) · `P5-OverallOnly` (user chose "overall state only", Q3) · `P5-Empty` (friend has no module on) |
+| P5 | Friend overview | What a partner may see: per module kind on/off, level, lock end, streaks, last check-in, open requests, recent alerts; **no** app, site, label, reason or minutes (PA-4, ST-4, UR-6) | `P5-Loaded` · `P5-Stale` (last update older than the threshold) · `P5-OverallOnly` (**not in v1**: reserved for a later "overall state only" privacy option; brief D6) · `P5-Empty` (friend has no module on) |
 | P6 | Request decision | Partner answers an unlock request or a Lockdown weakening request in the app (push actions do the same) (UR-2, LV-11) | `P6-Unlock` (Approve · Approve for… · Deny) · `P6-Weakening` ("Gambling: Lockdown → Commit"; Approve · Deny) · `P6-Answered` · `P6-Expired` |
 | P7 | Alerts | Tamper / SOS / status feed with "Message them" (TA-6) | `P7-Revoked` · `P7-Silent` · `P7-BackOnline` · `P7-Restored` · `P7-Weakened` · `P7-WeakeningStarted` · `P7-SOS` · `P7-Empty` |
 | P8 | Unpair | Confirm ending a pairing (PA-5) | `P8-Immediate` (partner side, or user with no Lockdown module) · `P8-Gated` (user with a Lockdown module → M7) · `P8-Done` |
@@ -137,7 +137,7 @@ tags: [ungoon, ux, user-flows, ios, v1]
 |---|---|---|---|
 | T1 | Settings | Entry to all settings, Squads "coming soon" stub ([[04 PRD]] §8) | `T1-Default` |
 | T2 | Account | Sign in, display name, export, delete (PR-4) | `T2-SignedOut` · `T2-SignedIn` · `T2-Exporting` · `T2-DeleteConfirm` · `T2-Deleted` |
-| T3 | Check-ins | Heartbeat threshold 24 / 36 / 48 / 72 h (default 36 h, visible to the partner), "Show my partner only an overall state" (TA-3, PA-4) | `T3-Default` · `T3-NoPartner` (explains it only matters when paired) |
+| T3 | Check-ins | Heartbeat threshold 24 / 36 / 48 / 72 h (default 36 h, visible to the partner) (TA-3). No "overall state only" toggle in v1: the partner always sees per-module levels (brief D6, PA-4) | `T3-Default` · `T3-NoPartner` (explains it only matters when paired) |
 | T4 | Notifications | Permission state, *Discreet notifications* (PR-5) | `T4-Allowed` · `T4-Denied` (link to iOS Settings) |
 | T5 | Protection status | Last self-check, per-module result, repaired count (TA-5, NFR-7) | `T5-OK` · `T5-Repaired` · `T5-Failed` (fix steps) · `T5-Checking` |
 | T6 | Protection off | Full-screen takeover when authorisation is not `.approved` (TA-7) | `T6-Revoked` · `T6-Restoring` · `T6-Restored` |
@@ -607,7 +607,7 @@ flowchart TD
 | 6 | Backend | P1-Paired | Pairing row; both see each other's display name; inviter pushed "{name} is now your partner". | PA-2 | — |
 | 7 | App | O7-Pairing / O7-Partner | Both sides get the notification pre-prompt once. | ON-7 | Partner denies → `P1-NotificationsOff` persistent warning: requests and alerts will not reach them in time. |
 | 8 | Both | P1-Mutual | If the friend also invites back and the original user accepts, pairing is mutual; each direction has its own rules, alerts and unpairing. | PA-3 | — |
-| 9 | Partner | P5-Loaded | From now on the partner sees only states (PA-4). | PA-4, ST-4 | User picked "overall state only" (T3) → `P5-OverallOnly`. |
+| 9 | Partner | P5-Loaded | From now on the partner sees only states, per module (e.g. "Porn: Lockdown") (PA-4, brief D6). | PA-4, ST-4 | — |
 | 10 | Partner | P8-Immediate | **Partner unpairs:** ends at once; user pushed "{name} is no longer your partner"; pending unlock and weakening requests cancelled; RLS removes the partner's access at once. | PA-5, NFR-10 | The user's Lockdown modules without a lock period keep working; the next edit requires a lock period or a lower level (LV-12); M1 shows a banner (⚙). |
 | 11 | User | P8-Immediate / P8-Gated | **User unpairs:** no Lockdown module → immediate, partner notified. Any Lockdown module → it is a weakening (FL-06): partner approval or 24 h; during an active lock period it is still allowed (unpairing does not weaken a lock period, ⚙ Q8). | PA-5, LV-11 | Pending 24 h unpair shown in `M8-Waiting`; partner sees `P7-WeakeningStarted`. |
 | 12 | User | T2-DeleteConfirm | Account deletion is never blocked, even at Lockdown; the partner is told "{name} left {{APP}}" before data is removed. | PR-4 | — |

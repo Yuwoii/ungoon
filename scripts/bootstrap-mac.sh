@@ -2,7 +2,8 @@
 # Run ON THE MAC by the owner, from the repo root:  bash scripts/bootstrap-mac.sh
 # Idempotent. Installs CLIs with Homebrew, registers MCP servers and plugins for Claude Code, copies Xcode's
 # bundled agent docs. It never signs in anywhere for you and never uploads anything.
-# PHASE 0: no Apple Developer account — a free Personal Team in Xcode is enough for Simulator builds.
+# PHASE 1 (Apple Developer account active 2026-12-03): Simulator builds need no signing; device builds use the paid
+# team with project.screentime.yml (docs/APPLE-ACCOUNT-DAY.md).
 set -euo pipefail
 [ "$(uname)" = Darwin ] || { echo "run this on the Mac"; exit 1; }
 say() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
@@ -38,21 +39,22 @@ say "Xcode bundled agent docs → docs/knowledge/apple-local (gitignored)"
 DOCS=$(find /Applications/Xcode.app/Contents -type d -name AdditionalDocumentation 2>/dev/null | head -1 || true)
 if [ -n "$DOCS" ]; then mkdir -p docs/knowledge/apple-local && rsync -a "$DOCS/" docs/knowledge/apple-local/ && echo "copied from $DOCS"; else echo "AdditionalDocumentation not found (fine)"; fi
 
-say "First build (Phase 0 spec, Simulator)"
+say "First build (project.yml, Simulator)"
 (cd apps/ios && xcodegen generate) && echo "generated apps/ios/Ungoon.xcodeproj"
 
 say "Manual steps (one time)"
 cat <<'TXT'
 1. Xcode → Settings → Intelligence → Model Context Protocol → "Allow external agents to use Xcode tools": While Xcode is Open.
-2. Xcode → Settings → Accounts: add your Apple ID (free Personal Team is fine for Simulator builds in PHASE 0).
-   Do NOT add the Family Controls capability yet — it lives in project.screentime.yml for PHASE 1.
+2. Xcode → Settings → Accounts: add your Apple ID; the paid team (active since 2026-12-03) appears next to the
+   Personal Team. Never add the Family Controls capability to project.yml — it lives in project.screentime.yml.
 3. Download an iOS 26+ simulator runtime (Xcode → Settings → Components) if none is installed.
 4. gh auth login   (same GitHub account as the NUC)
 5. Tailscale: keep the Mac logged in; for long agent runs: caffeinate -dimsu &   (stop with: kill %1)
 6. Optional, lets the NUC smoke-build: System Settings → General → Sharing → Remote Login (SSH) ON, then from the NUC
-   ssh <you>@100.65.104.41 'cd ~/Developer/ungoon && scripts/verify.sh'
+   ssh phi@100.123.44.113 'cd ~/Documents/projects/ungoon/ungoon && scripts/verify.sh'
+   (verify.sh adds /opt/homebrew/bin and /usr/local/bin to PATH itself, since non-login SSH shells lack Homebrew)
 7. Start a session in the repo:  claude   → ask: "run the ios-build-verify skill on the hello-world app"
-8. When the Apple Developer account exists (PHASE 1): confirm the bundle IDs (ch.phish.ungoon… are PROVISIONAL),
-   request the Family Controls distribution entitlement for the app and each extension the same day, then
-   xcodegen generate --spec project.screentime.yml  and change CLAUDE.md to  PHASE: 1 (Apple account active).
+8. Device builds (PHASE 1, account active since 2026-12-03): bundle IDs ch.phish.ungoon… are final (brief D1).
+   Register the 5 IDs and submit the 5 Family Controls distribution requests (docs/APPLE-ACCOUNT-DAY.md), then
+   xcodegen generate --spec project.screentime.yml  with the team set as in APPLE-ACCOUNT-DAY.md step 10.
 TXT

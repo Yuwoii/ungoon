@@ -4,9 +4,10 @@ description: The ScreenTimeAdapter seam (ADR-0001) — how every FamilyControls 
 ---
 # Screen Time adapter seam
 
-**Why:** there is no Apple Developer account yet (brief D4, `PHASE: 0`). The Family Controls capability cannot be
-signed without one and Screen Time shields do not work in the Simulator. Everything else (onboarding, modules,
-levels, partner, SOS, streaks, backend) must still be buildable and testable now.
+**Why:** Screen Time shields do not work in the Simulator, and the Family Controls capability can only be signed
+by a paid team. The account is active since 2026-12-03 (brief D4, `PHASE: 1`), so device builds are possible, but
+everything else (onboarding, modules, levels, partner, SOS, streaks, backend) must stay buildable and testable in
+the Simulator and on Linux without it.
 
 ## The seam
 - `protocol ScreenTimeAdapter: Sendable` lives in `UngoonCore` (Foundation only). It speaks in Ungoon terms, never
@@ -36,11 +37,11 @@ levels, partner, SOS, streaks, backend) must still be buildable and testable now
 ## The two XcodeGen specs
 | Spec | Use | Flag | Extensions | Entitlements |
 |---|---|---|---|---|
-| `apps/ios/project.yml` | Phase 0, Simulator, CI | — | none | none |
-| `apps/ios/project.screentime.yml` (`include: project.yml`) | Phase 1, real device, paid team | `UNGOON_FAMILY_CONTROLS` | ShieldConfiguration, ShieldAction, DeviceActivityMonitor | `com.apple.developer.family-controls` + App Group (all PROVISIONAL IDs) |
+| `apps/ios/project.yml` | Simulator, CI (every phase) | — | none | none |
+| `apps/ios/project.screentime.yml` (`include: project.yml`) | Phase 1, real device, paid team | `UNGOON_FAMILY_CONTROLS` | ShieldConfiguration, ShieldAction, DeviceActivityMonitor | `com.apple.developer.family-controls` + App Group (final IDs, brief D1) |
 
 Generate: `xcodegen generate` vs `xcodegen generate --spec project.screentime.yml` (both write `Ungoon.xcodeproj`).
-The `repo-guard` hook keeps the entitlement and the flag out of `project.yml` while `PHASE: 0`.
+The `repo-guard` hook keeps the entitlement and the flag out of `project.yml` in every phase.
 
 ## Extensions (code lands later, `apps/ios/Extensions/<Name>/`)
 - **ShieldConfiguration** — the shield UI per level (Nudge pause, Commit cooldown text, Lockdown).

@@ -1,13 +1,14 @@
 ---
 type: research
 created: 2026-12-03
+updated: 2026-12-03
 project: Ungoon
 tags: [ungoon, research, competitors]
 ---
 
 # 02 Competitor Analysis (research pass 2026-12-03)
 
-Most prices come from third-party comparison pages, many written by rival app makers, so treat them as indicative. **UNVERIFIED** means the item was not confirmed from a source.
+Most prices come from third-party comparison pages, many written by rival app makers, so treat them as indicative. **UNVERIFIED** means the item was not confirmed from a source. The platform and Spielsperre facts below were corrected on 2026-12-03 from the fact check in [[research/platform-facts]] (PF IDs in brackets).
 
 ## Social media and doomscrolling
 - **one sec (DE)**
@@ -68,10 +69,10 @@ No strong dedicated player found. **This is a gap.**
 ## Platform facts
 ### iOS
 - **Entitlement:** the Family Controls *distribution* entitlement must be approved for each bundle ID, extensions included.
-- **Tokens:** the picker returns opaque tokens and an app's identity is never readable. Tokens are capped at about 50 per shield set and rotate.
-- **Shield limits:** the shield cannot open your own app. System apps cannot be shielded.
+- **Tokens:** the picker returns opaque tokens and an app's identity is never readable. Tokens are capped at 50 per type (VERIFIED, PF-07) and rotate (VERIFIED, PF-09).
+- **Shield limits:** the shield cannot open your own app **until iOS 26.5** (since 26.5: `.openParentalControlsApp`, PF-10). **Some** system apps cannot be shielded (PF-11).
 - **Uninstall:** `.individual` authorisation gives no uninstall protection.
-- **Network filtering:** `NEFilterDataProvider` probably needs `.child` authorisation or a supervised device (UNVERIFIED).
+- **Network filtering:** `NEFilterDataProvider` needs `.child` authorisation or a supervised device (VERIFIED, PF-14).
 - **Wrappers:** for React Native, `react-native-device-activity` is the most mature; the Flutter plugins are immature.
 
 ### Android
@@ -79,17 +80,17 @@ No strong dedicated player found. **This is a gap.**
 - **Play policy:**
   - Accessibility needs a declaration and a video.
   - It forbids blocking uninstall outside parental-control apps.
-  - VpnService is allowed with a declaration, but a VPN that only filters DNS on the device is a grey area.
+  - VpnService is allowed with a declaration and an **Organization** developer account, but a VPN that only filters DNS on the device is a grey area (PF-21).
 
 ## Swiss gambling self-exclusion (Spielsperre)
-- Sources: ESBK, esbk.admin.ch/de/spielsperre.
-- **Who and how:** request it at any casino, in person or in writing.
-- **Register:** a central register run by the casinos; the regulator (ESBK) has no access to it.
+- Sources: [BGS (Geldspielgesetz) Art. 80–82](https://www.fedlex.admin.ch/eli/cc/2018/795/de), [VGS (Geldspielverordnung) Art. 84](https://fedlex.data.admin.ch/filestore/fedlex.data.admin.ch/eli/cc/2018/796/20240101/de/html/fedlex-data-admin-ch-eli-cc-2018-796-20240101-de-html-2.html). (No dedicated ESBK procedure page exists; the earlier `esbk.admin.ch/de/spielsperre` citation was not found.)
+- **Who and how:** request it from an operator (any casino or licensed online operator), in person or in writing; not from the ESBK (PF-23).
+- **Register:** each operator keeps one and they share it; a joint register is allowed but its existence is unconfirmed. It is not public and the regulator (ESBK) has no access to it (PF-27).
 - **Scope:**
-  - Covers land-based and online casinos, plus Swisslos and Loterie Romande.
+  - Covers land-based and online casinos, plus the **online** channels of Swisslos and Loterie Romande; retail lottery sales are unverified (PF-24).
   - Covers Liechtenstein since 7 Jan 2025.
-- **Duration:** no end date; can be lifted after 3 months at the earliest.
-- **Third parties:** family or counselling services can trigger it.
+- **Duration:** no end date; can be lifted after 3 months at the earliest, with a recognised specialist involved (PF-26).
+- **Third parties:** family and others can only **report** concerns to an operator, which decides; reports from counselling services or social authorities do oblige an exclusion (PF-23).
 - **The gap:** foreign sites reached through a VPN or mirror domains → Ungoon's device-level block (Brief D9).
 
 ---

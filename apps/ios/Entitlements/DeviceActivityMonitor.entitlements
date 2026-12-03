@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyLists/PLIST-1.0.dtd">
-<!-- Used ONLY by project.screentime.yml (PHASE 1). App Group ID is PROVISIONAL (brief D1). -->
+<!-- Used ONLY by project.screentime.yml (PHASE 1). App Group ID is final (brief D1, 2026-12-03). -->
 <plist version="1.0">
 <dict>
 	<key>com.apple.developer.family-controls</key>

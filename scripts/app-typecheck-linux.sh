@@ -32,6 +32,15 @@ nonisolated final class RelativeDateTimeFormatter {
     "\(Int(reference.timeIntervalSince(date) / 3600)) hours ago"
   }
 }
+nonisolated func clock_gettime_nsec_np(_ clock: clockid_t) -> UInt64 {
+  var ts = timespec()
+  clock_gettime(clock, &ts)
+  return UInt64(ts.tv_sec) * 1_000_000_000 + UInt64(ts.tv_nsec)
+}
+nonisolated func sysctlbyname(
+  _ name: String, _ oldp: UnsafeMutableRawPointer?, _ oldlenp: UnsafeMutablePointer<Int>?,
+  _ newp: UnsafeMutableRawPointer?, _ newlen: Int
+) -> Int32 { -1 }
 extension URL {
   nonisolated static var applicationSupportDirectory: URL { URL(fileURLWithPath: NSTemporaryDirectory()) }
 }

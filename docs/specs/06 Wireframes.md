@@ -15,13 +15,14 @@ tags: [ungoon, design, wireframes, ios, v1]
 > [!important] Scope and authority
 > - Low-fidelity **ASCII wireframes**, iPhone portrait, one box (40 columns) per screen **state**. They follow [[00 Product Brief]] (which wins over everything), [[04 PRD]] (story IDs ON-1 … NFR-13) and [[05 User Flows]].
 > - **Screen and state IDs are not defined here.** They come from [[05 User Flows#1. Canonical screen inventory]], and this note draws exactly those IDs. A new screen goes into that inventory first.
-> - Numbers come from the PRD and keep its status: most are **Proposed — owner to confirm**. That covers the 8 s pause, the cooldown of 30 s doubling to a 15 min cap, the open cap of 10, the 30 min allowance, the 5 min extension, the 36 h heartbeat (24 / 36 / 48 / 72 h allowed), and the unlock limits (5/15/30/60 min, 6 a day, 10 min apart, 30 min expiry).
+> - Numbers come from the PRD and keep its status: most are **Proposed — owner to confirm**. That covers the 8 s pause, the cooldown of 30 s doubling to a 15 min cap, the open cap of 10, the 30 min allowance, the 5 min extension, and the unlock limits (5/15/30/60 min, 6 a day, 10 min apart, 30 min expiry).
 > - Layout and copy choices this note adds are marked **⚙ Wireframe proposal** and gathered in [[#12. Open questions]].
 > - All copy uses the product token `{{APP}}` (brief D1). Copy is English only. German strings come from the String Catalog later (NFR-9).
 
-> [!warning] No Apple Developer account yet (2026-12-03)
-> In Phase 0, every Screen Time touchpoint runs through `ScreenTimeAdapter` → `FakeScreenTimeAdapter` in the Simulator (NFR-6). The real FamilyControls / ManagedSettings / DeviceActivity adapter compiles only with the `UNGOON_FAMILY_CONTROLS` build flag. That means the **shield screens (S1–S4) and every `[system]` box below are drawn from documentation, not from screenshots**. Each one must be checked on a device once the account and the Family Controls capability exist (brief D4).
-> The bundle ID prefix `ch.phish.ungoon` is **provisional** (NFR-13, brief D1).
+> [!warning] Drawn before any device test (Apple Developer account active since 2026-12-03, brief D4)
+> In the Simulator, every Screen Time touchpoint runs through `ScreenTimeAdapter` → `FakeScreenTimeAdapter` (NFR-6). The real FamilyControls / ManagedSettings / DeviceActivity adapter compiles only with the `UNGOON_FAMILY_CONTROLS` build flag. That means the **shield screens (S1–S4) and every `[system]` box below are drawn from documentation, not from screenshots**. Each one must be checked on a real device; that is possible now that the paid team exists (brief D4).
+> The bundle ID prefix `ch.phish.ungoon` is **final** (NFR-13, brief D1 ✅ 2026-12-03).
+> The 36 h heartbeat default (24 / 36 / 48 / 72 h allowed) and per-module partner visibility are **✅ Decided 2026-12-03** (brief D6).
 
 > [!danger] Privacy rule for every screen (brief D7, PR-1)
 > Some text may only appear **on the user's own phone**. That covers the app and site names Apple renders from tokens (`Label(token)`), Custom labels, typed reasons, the "why" note, custom domains and urge ratings.
@@ -2580,6 +2581,9 @@ The same text covers an expired, used or unknown code, so codes cannot be enumer
 ```
 
 #### P5-OverallOnly
+> [!note] Not in v1
+> The partner always sees per-module levels in v1 (brief D6, ✅ 2026-12-03). This state is kept for a possible later "overall state only" privacy option.
+
 ```text
 ┌── P5-OverallOnly ────────────────────┐
 │ ‹ Partner    Alex                    │
@@ -3087,7 +3091,7 @@ Only the session **count** may be shared (ST-3).
 │ Privacy and about              ›     │
 ├──────────────────────────────────────┤
 │ {{APP}} 0.1 (1) · ch.phish.ungoon    │
-│ (bundle ID provisional)              │
+│ (debug builds only)                  │
 ├──────────────────────────────────────┤
 │ ○ Home    ○ Partner    ▣ Settings    │
 └──────────────────────────────────────┘
@@ -3168,9 +3172,9 @@ The bundle ID line is shown only in debug builds (⚙).
 ```
 
 ### T3 · Check-ins
-- **Purpose:** set the heartbeat threshold and the overall-state-only option.
+- **Purpose:** set the heartbeat threshold (default 36 h, brief D6).
 - **Stories:** TA-2, TA-3, PA-4.
-- **Components:** a segmented control (24, 36, 48, 72 h), an explanation, and the "Show my partner only an overall state" toggle.
+- **Components:** a segmented control (24, 36, 48, 72 h) and an explanation. No "overall state only" toggle in v1: the partner always sees per-module levels (brief D6).
 - **VoiceOver:** the segments read "36 hours, selected".
 
 #### T3-Default
@@ -3182,10 +3186,6 @@ The bundle ID line is shown only in debug builds (⚙).
 │   silent for:                        │
 │   ○ 24  ◉ 36  ○ 48  ○ 72 hours       │
 │   Sam can see this setting.          │
-├──────────────────────────────────────┤
-│ Show Sam only an overall             │
-│ state                    (─○)        │
-│   Hides the level per module.        │
 └──────────────────────────────────────┘
 ```
 

@@ -8,7 +8,8 @@
 #   - Extensions/Shared (App Group state + selection coding) compiled into the app and all three extensions;
 #     Extensions/Shared/Localizable.xcstrings is the extensions' String Catalog (`String(localized:)` in an extension
 #     reads the extension's own bundle), excluded from the app target
-# All bundle IDs and the App Group are PROVISIONAL (brief D1).
+# All bundle IDs and the App Group are final (brief D1, 2026-12-03); each extension ID needs its own Family Controls
+# distribution request (brief D4).
 include:
   - path: project.yml
 targets:
@@ -40,7 +41,7 @@ targets:
       path: Entitlements/ShieldConfiguration.entitlements
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: ch.phish.ungoon.ShieldConfiguration   # PROVISIONAL
+        PRODUCT_BUNDLE_IDENTIFIER: ch.phish.ungoon.ShieldConfiguration
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) UNGOON_FAMILY_CONTROLS"
     info:
       path: Extensions/ShieldConfiguration/Info.plist
@@ -63,7 +64,7 @@ targets:
       path: Entitlements/ShieldAction.entitlements
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: ch.phish.ungoon.ShieldAction   # PROVISIONAL
+        PRODUCT_BUNDLE_IDENTIFIER: ch.phish.ungoon.ShieldAction
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) UNGOON_FAMILY_CONTROLS"
     info:
       path: Extensions/ShieldAction/Info.plist
@@ -87,7 +88,7 @@ targets:
       path: Entitlements/DeviceActivityMonitor.entitlements
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: ch.phish.ungoon.DeviceActivityMonitor   # PROVISIONAL
+        PRODUCT_BUNDLE_IDENTIFIER: ch.phish.ungoon.DeviceActivityMonitor
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) UNGOON_FAMILY_CONTROLS"
     info:
       path: Extensions/DeviceActivityMonitor/Info.plist

@@ -360,6 +360,8 @@ struct SmallStoreTests {
     #expect(store.threshold == 72)
     store.overallOnly = true
     #expect(store.app.settings.overallStateOnly)
+    // Brief D6 (2026-12-03): the toggle is not offered in v1; the partner sees per-module levels.
+    #expect(!CheckInsStore.offersOverallOption)
     #expect(CheckInsStore(app: PreviewData.model(.soloSocial)).partnerName == nil)
   }
 

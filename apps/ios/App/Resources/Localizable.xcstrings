@@ -11,16 +11,6 @@
         }
       }
     },
-    "%@ (bundle ID provisional)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ (bundle ID provisional)"
-          }
-        }
-      }
-    },
     "%@ already has a partner. They can unpair first.": {
       "localizations": {
         "en": {

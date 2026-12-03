@@ -1,40 +1,41 @@
-# Mac hand-off — first Simulator build of the Phase 0 app
+# Mac hand-off — first Simulator build of the app
 
 Written on the NUC on 2026-12-03. Paste everything between the two `-----8<-----` lines into a fresh Claude Code
-session **on the Mac** (`macbook-air-von-phitien`, Tailscale `100.65.104.41`, MacBook Air M3 16 GB, Xcode 27.x).
+session **on the Mac** (Apple Silicon MacBook, Tailscale `100.123.44.113`, user `phi`, Xcode 27.x; repo checkout
+`~/Documents/projects/ungoon/ungoon`). Updated 2026-12-03 for PHASE 1 (Apple Developer account active).
 The tracked work items are in `docs/issues/` (label `host:mac`); `scripts/open-mac-issues.sh` turns them into GitHub
 issues once the repo `Yuwoii/ungoon` exists.
 
 -----8<-----
 
 You are working on **Ungoon** (working name; `{{APP}}` in specs), an iOS-first anti-addiction app built around an
-accountability partner. This is **PHASE 0**: there is **no Apple Developer account**. The NUC (Linux) wrote the whole
-iOS app shell but cannot compile SwiftUI, so this session does the first real Xcode build, tests, previews and a
-Simulator walk-through.
+accountability partner. `CLAUDE.md` says **PHASE 1**: the paid Apple Developer account is active since 2026-12-03, but this hand-off is only
+about the **Simulator**. The NUC (Linux) wrote the whole iOS app shell but cannot compile SwiftUI, so this session
+does the first real Xcode build, tests, previews and a Simulator walk-through.
 
 ## 0. Ground rules (read before doing anything)
 - Read `CLAUDE.md` in the repo root first, then `docs/specs/00 Product Brief.md` only where you need it (the Brief wins
   over every other doc). Use the `spec-lookup` skill and `docs/knowledge/INDEX.md`; do not read large specs whole.
 - Check the host: `uname` must print `Darwin`.
-- **Phase 0 rules:** build with `apps/ios/project.yml` only. Do **not** run `xcodegen generate --spec
+- **Simulator only in this session:** build with `apps/ios/project.yml` only. Do **not** run `xcodegen generate --spec
   project.screentime.yml`, do not add the Family Controls capability/entitlement, a team ID, extension targets or the
-  `UNGOON_FAMILY_CONTROLS` flag to `project.yml` (the `repo-guard` hook refuses it). A free Personal Team, or no
-  signing at all, is enough for the Simulator. The bundle ID `ch.phish.ungoon` and App Group `group.ch.phish.ungoon`
-  are **PROVISIONAL**; do not change them.
+  `UNGOON_FAMILY_CONTROLS` flag to `project.yml` (the `repo-guard` hook refuses it). No signing is needed for the Simulator (device builds
+  with `project.screentime.yml` are a separate session with the owner). The bundle ID `ch.phish.ungoon` and App Group
+  `group.ch.phish.ungoon` are **final** (brief D1); do not change them.
 - **Privacy (Brief D7):** nothing that reaches the backend may carry an app, site, domain or category/activity token —
   only counts, levels, states, timestamps. If a compile fix tempts you to add such a field to anything under
   `Packages/UngoonCore/Sources/UngoonCore/Privacy/` or `App/Sources/Services/`, stop and report instead.
 - No third-party SDKs, no accounts, no sign-ups, no TestFlight. **Do not commit and do not push**; the NUC
   orchestrator commits. Never read or print secrets (`.env*`, `*.p8`, `*.p12`, keychain).
-- Never touch `~/Developer/rootframe` (or any Rootframe checkout).
+- Never touch any Rootframe checkout.
 - Max 2 simulators booted at once (16 GB Mac). Screenshots and agent output go to `artifacts/` (gitignored).
 
-## 1. Get the repo to `~/Developer/ungoon`
+## 1. Get the repo to `~/Documents/projects/ungoon/ungoon`
 Pick the case that applies:
 
 **A. The GitHub repo exists** (`gh repo view Yuwoii/ungoon` succeeds):
 ```bash
-mkdir -p ~/Developer && cd ~/Developer
+mkdir -p ~/Documents/projects/ungoon && cd ~/Documents/projects/ungoon
 [ -d ungoon/.git ] && git -C ungoon pull --ff-only || gh repo clone Yuwoii/ungoon
 cd ungoon
 ```
@@ -42,13 +43,13 @@ cd ungoon
 **B. The repo is not created yet** — copy the working tree from the NUC over Tailscale (SSH port 12679, user
 `nucadmin`, path `~/ungoon`). `.gitignore` is honoured so generated projects, build output and secrets are not copied:
 ```bash
-mkdir -p ~/Developer/ungoon
+mkdir -p ~/Documents/projects/ungoon/ungoon
 rsync -az --delete -e 'ssh -p 12679' \
   --filter=':- .gitignore' --exclude '.build/' --exclude 'artifacts/' \
-  nucadmin@100.75.215.89:ungoon/ ~/Developer/ungoon/
-cd ~/Developer/ungoon
+  nucadmin@100.75.215.89:ungoon/ ~/Documents/projects/ungoon/ungoon/
+cd ~/Documents/projects/ungoon/ungoon
 ```
-(`scp -P 12679 -r nucadmin@100.75.215.89:ungoon ~/Developer/` also works but copies `.build/` and is slower.)
+(`scp -P 12679 -r nucadmin@100.75.215.89:ungoon ~/Documents/projects/ungoon/` also works but copies `.build/` and is slower.)
 In case B the NUC remains the source of truth: when you finish, **send your changes back to a staging folder**, never
 straight over the NUC checkout:
 ```bash
@@ -105,8 +106,8 @@ never edits) with the simulator UDID; it saves `artifacts/previews/<PreviewName>
 Dynamic Type size and in dark mode. Fix only `block`/`major` findings that are clearly code bugs; list the rest.
 
 ## 7. Simulator walk-through on the Fake adapter
-Fresh install (erase the app first), DEBUG build, `FakeScreenTimeAdapter` + `FakePartnerService` (the default in
-Phase 0; no network). Screenshot each step to `artifacts/walk/NN-<screen>.png` with `screenshot` + `snapshot_ui`:
+Fresh install (erase the app first), DEBUG build, `FakeScreenTimeAdapter` + `FakePartnerService` (the default for
+Simulator builds; no network). Screenshot each step to `artifacts/walk/NN-<screen>.png` with `screenshot` + `snapshot_ui`:
 1. **Onboarding:** O1 pages 1–3 → O2 (the O2-Fake sheet lets you choose approve / deny; try deny once → O3-Denied →
    resume, then approve) → O4 level choice → O5 pick targets in the fake picker (`FakeActivityPicker`) → O6 apply →
    O6-Protected (or O6-Partial).

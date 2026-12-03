@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# PreToolUse (Write|Edit|MultiEdit): refuse hand edits of generated / mirrored files and keep Phase 0 rules.
-# Ungoon has no GATE0; the Phase marker in CLAUDE.md only guards the plain (Simulator) project spec.
+# PreToolUse (Write|Edit|MultiEdit): refuse hand edits of generated / mirrored files and keep project.yml Simulator-only.
+# Ungoon has no GATE0. CLAUDE.md carries `PHASE: 1 (Apple Developer account active 2026-12-03)`; the project.yml
+# guard applies in every phase, so it no longer reads the marker.
 set -euo pipefail
 input=$(cat)
 path=$(printf '%s' "$input" | python3 -c 'import json,sys; d=json.load(sys.stdin); print((d.get("tool_input") or {}).get("file_path",""))')
@@ -11,12 +12,11 @@ case "$path" in
   */docs/specs/*)
     echo "Ungoon: docs/specs is a read-only mirror of the vault. Edit the vault (spec-keeper, NUC) and run scripts/sync-specs.sh." >&2; exit 2 ;;
   */apps/ios/project.yml)
-    # Phase 0: the Simulator spec must stay free of the Family Controls entitlement, team IDs and the flag.
-    if grep -qE '^PHASE: 0' "$root/CLAUDE.md" 2>/dev/null; then
-      new=$(printf '%s' "$input" | python3 -c 'import json,sys; t=(json.load(sys.stdin).get("tool_input") or {}); print(t.get("content") or t.get("new_string") or "\n".join(e.get("new_string","") for e in t.get("edits") or []))')
-      if printf '%s' "$new" | grep -qE 'family-controls|UNGOON_FAMILY_CONTROLS|DEVELOPMENT_TEAM: *"?[A-Z0-9]{10}'; then
-        echo "Ungoon PHASE 0: keep FamilyControls entitlements, UNGOON_FAMILY_CONTROLS and team IDs out of project.yml — they belong in project.screentime.yml (skill: screen-time-adapter)." >&2; exit 2
-      fi
+    # Every phase (CLAUDE.md `PHASE: 0` or `PHASE: 1`): the Simulator spec stays free of the Family Controls
+    # entitlement, literal team IDs and the flag. Device builds use project.screentime.yml (PHASE 1).
+    new=$(printf '%s' "$input" | python3 -c 'import json,sys; t=(json.load(sys.stdin).get("tool_input") or {}); print(t.get("content") or t.get("new_string") or "\n".join(e.get("new_string","") for e in t.get("edits") or []))')
+    if printf '%s' "$new" | grep -qE 'family-controls|UNGOON_FAMILY_CONTROLS|DEVELOPMENT_TEAM: *"?[A-Z0-9]{10}'; then
+      echo "Ungoon: keep FamilyControls entitlements, UNGOON_FAMILY_CONTROLS and team IDs out of project.yml (Simulator spec, every phase) — they belong in project.screentime.yml (skill: screen-time-adapter)." >&2; exit 2
     fi ;;
 esac
 exit 0

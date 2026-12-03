@@ -16,16 +16,16 @@ tags: [ungoon, prd, requirements, ios, v1]
 > This PRD turns [[00 Product Brief]] into buildable, testable requirements. Where the two disagree, **the brief wins** until it is changed there first. Decisions copied from the brief keep their brief ID (D1–D10, F1–F10). Anything this PRD adds beyond the brief is marked **Proposed — owner to confirm**; most concrete numbers below (pause lengths, cooldown steps, caps, timers) fall in that group.
 > `{{APP}}` is the product-name token (working value **Ungoon**, brief D1). User-facing copy always uses the token.
 
-> [!warning] No Apple Developer account yet (2026-12-03)
-> Phase 0 is built and run in the Simulator against `FakeScreenTimeAdapter` (NFR-6). Every acceptance criterion that names a Screen Time API (FamilyControls, ManagedSettings, DeviceActivity, shield extensions) can only be **verified on a real device after** the account exists and the Family Controls capability is available (brief D4). Platform facts marked **UNVERIFIED** come from [[02 Competitor Analysis]] / [[research/platform-facts]] and must be confirmed before they drive a build decision.
+> [!warning] Apple Developer account active since 2026-12-03 (brief D4)
+> Phase 0 was built and run in the Simulator against `FakeScreenTimeAdapter` (NFR-6), which remains the Simulator path. Every acceptance criterion that names a Screen Time API (FamilyControls, ManagedSettings, DeviceActivity, shield extensions) can only be **verified on a real device** with a development-signed build of `project.screentime.yml` (possible now that the paid team exists). TestFlight waits for the 5 Family Controls distribution requests (brief D4). Platform facts marked **UNVERIFIED** come from [[02 Competitor Analysis]] / [[research/platform-facts]] and must be confirmed before they drive a build decision.
 
-> [!info] Provisional identifiers
-> Bundle ID prefix **`ch.phish.ungoon`** is **provisional** (brief D1: confirm when the Apple account exists). Extensions are planned as `ch.phish.ungoon.shield-config`, `ch.phish.ungoon.shield-action`, `ch.phish.ungoon.monitor` (all provisional). Each needs the Family Controls distribution entitlement (brief D4).
+> [!info] Identifiers (final, brief D1 ✅ 2026-12-03)
+> Bundle ID prefix **`ch.phish.ungoon`** is final. App `ch.phish.ungoon`; extensions `ch.phish.ungoon.ShieldConfiguration`, `ch.phish.ungoon.ShieldAction`, `ch.phish.ungoon.DeviceActivityMonitor`, `ch.phish.ungoon.DeviceActivityReport`; App Group `group.ch.phish.ungoon`. Each of the 5 IDs needs the Family Controls distribution entitlement (brief D4).
 
 **Related:** [[00 Product Brief]] · [[02 Competitor Analysis]] · [[03 Tech Architecture]] · [[05 User Flows]] · [[06 Wireframes]] · [[research/platform-facts]]
 
 > [!info] Platform-fact pass (2026-12-03, after the first draft)
-> [[research/platform-facts]] (PF-01 … PF-31) answered several items this PRD first marked UNVERIFIED. Stories that changed cite the PF ID: MO-3 (PF-07), LV-5 / UR-1 / SO-1 (PF-10, PF-12), WB-2 / WB-4 (PF-13), §8 (PF-14), Q5 / Q6 / Q8. The brief is unchanged; the edits it would need are proposed in [[research/platform-facts]] §9 for the owner.
+> [[research/platform-facts]] (PF-01 … PF-31) answered several items this PRD first marked UNVERIFIED. Stories that changed cite the PF ID: MO-3 (PF-07), LV-5 / UR-1 / SO-1 (PF-10, PF-12), WB-2 / WB-4 (PF-13), §8 (PF-14), Q5 / Q6 / Q8. The owner approved the brief edits proposed in [[research/platform-facts]] §9 and they were applied to the brief on 2026-12-03.
 
 ---
 
@@ -357,7 +357,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 *As a partner, I want to see how my friend is doing without spying, so that trust is kept (brief D6).*
 - **Given** I am someone's partner, **then** I see per module kind: enabled or not, level, lock-period end time if any, current streak and best streak, and the last check-in time; plus open unlock requests and recent tamper events.
 - **Given** any partner screen, **then** there is **no** app name, site, domain, category, Custom label, reason text, usage minutes per app or screenshot (PR-1).
-- **Open question Q3 (brief §4):** whether the partner sees the **level of each module** or only the overall state. *Proposed default:* per-module level, with a user setting "Show my partner only an overall state" (Proposed — owner to confirm). The setting is enforced **server-side** (`profiles.partner_view`): the partner reads module data only through backend functions, which then return aggregates without module kinds or levels, and pushes about the user use the neutral wording.
+- **Given** v1, **then** the partner always sees the level **per module** (e.g. "Porn: Lockdown"); this is not a user setting (brief D6, ✅ Decided 2026-12-03; closes Q3). The partner reads module data only through backend functions. *Later privacy option, not v1:* an "overall state only" view. The backend already supports it (`profiles.partner_view = overall`: aggregates without module kinds or levels, neutral push wording), but v1 always writes `per_module` and the app shows no toggle for it.
 - **Given** a new partner, **then** they see only events, requests and counts from the start of the **current** pairing, never an earlier partner's history, and are not pushed about events that happened before they paired.
 
 #### PA-5 Unpair — v1 · backend · UngoonCore · iOS
@@ -428,7 +428,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 #### TA-3 Silence watchdog — v1 · backend
 *As a partner, I want an alert when the device goes quiet, so that deleting the app is not invisible (brief F8).*
 - **Given** an Edge Function cron runs every **15 min**, **when** a paired user's last heartbeat is older than the **heartbeat threshold**, **then** the partner gets one push "{name}'s phone hasn't checked in for 36 h. The app may have been removed", worded as possible, not certain.
-- **Given** the threshold, **then** the default is **36 h** (**Proposed — owner to confirm; brief §4 open question Q2**): a daily check-in plus 12 h grace, chosen because iOS background refresh is not guaranteed and a shorter threshold would cause false alarms when the user simply does not open the app. Allowed values 24 / 36 / 48 / 72 h, set by the user and visible to the partner. **Raising** the threshold is a weakening: the partner is pushed "{name} raised the check-in window from 36 h to 72 h", and the previous lower value stays in force for one new-threshold window, so a raise just before going silent does not delay the alert. Lowering is free.
+- **Given** the threshold, **then** the default is **36 h** (brief D6, ✅ Decided 2026-12-03; closes Q2): a daily check-in plus 12 h grace, chosen because iOS background refresh is not guaranteed and a shorter threshold would cause false alarms when the user simply does not open the app. Allowed values 24 / 36 / 48 / 72 h, set by the user and visible to the partner. **Raising** the threshold is a weakening: the partner is pushed "{name} raised the check-in window from 36 h to 72 h", and the previous lower value stays in force for one new-threshold window, so a raise just before going silent does not delay the alert. Lowering is free.
 - **Given** an alert was sent, **then** no further silence alert is sent until a new heartbeat arrives (one alert per silence episode); when it arrives, the partner gets "{name} is back online".
 
 #### TA-4 Module weakened alert — v1 · backend · iOS
@@ -603,8 +603,8 @@ Every story names the component that **owns the rule** (where the logic lives an
 #### NFR-12 App Review readiness — v1 · iOS
 - **Given** the app, **then** it uses only public APIs, requests `.individual` authorisation (not `.child`), has a real privacy policy and in-app account deletion (brief D2), and the Family Controls distribution entitlement is requested for the app and **each** extension bundle ID on the day the Apple account is active (brief D4).
 
-#### NFR-13 Provisional bundle IDs — v1 · iOS
-- **Given** any place a bundle ID or App Group appears (`project.yml`, entitlements, docs), **then** it uses the provisional prefix `ch.phish.ungoon` with a "provisional" comment, so the switch after D4 is one search-and-replace.
+#### NFR-13 Bundle IDs — v1 · iOS
+- **Given** any place a bundle ID or App Group appears (`project.yml`, `project.screentime.yml`, entitlements, docs), **then** it uses the final prefix `ch.phish.ungoon` (brief D1, ✅ 2026-12-03) and exactly the 5 IDs plus the App Group listed there, so that every ID matches a registered App ID with a distribution request.
 
 ---
 
@@ -628,7 +628,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 | Brief decision | Where it lands |
 |---|---|
 | D1 Name / bundle ID | NFR-9, NFR-13 |
-| D4 Apple account (blocking) | NFR-6, NFR-12, warning callout at the top |
+| D4 Apple account (active 2026-12-03) | NFR-6, NFR-12, warning callout at the top |
 | D5 Levels and weakening | LV-1 … LV-12 |
 | D6 Partner layer | PA-*, UR-*, TA-*, SO-4, ST-4 |
 | D7 Privacy | PR-*, NFR-10 |
@@ -657,9 +657,9 @@ Every story names the component that **owns the rule** (where the logic lives an
 | # | Question | Source | Proposed default |
 |---|---|---|---|
 | Q1 | Final name, and a collision check before buying any domain | Brief §4 | Keep "Ungoon" for development; `{{APP}}` token everywhere |
-| Q2 | Heartbeat threshold for the "app deleted" alert (false alarms vs latency) | Brief §4 | **36 h** default, user-selectable 24/36/48/72 h (TA-3) |
-| Q3 | Does the partner see each module's level or only the overall state? | Brief §4 | Per-module level, with an opt-in "overall state only" setting (PA-4) |
-| Q4 | Apple Developer account and Family Controls distribution entitlement timing | Brief D4 | Request the entitlement for app + every extension the day the account is active |
+| Q2 | ~~Heartbeat threshold for the "app deleted" alert~~ **Decided 2026-12-03** (brief D6) | Brief D6 | **36 h** default, user-selectable 24/36/48/72 h (TA-3) |
+| Q3 | ~~Does the partner see each module's level or only the overall state?~~ **Decided 2026-12-03** (brief D6) | Brief D6 | Per-module level in v1, not a setting; "overall state only" is a possible later privacy option (PA-4) |
+| Q4 | Family Controls distribution entitlement timing | Brief D4 | Account active 2026-12-03: register the 5 IDs and submit the 5 requests now; budget 1–6 weeks (PF-03) |
 | Q5 | ~~Exact token cap per shield set~~ **Answered:** 50 per token type (PF-07). Still open: is the cap shared across stores, and how often do tokens rotate (PF-09)? | Brief F2, §3 | 50 per type in UngoonCore, warn at 40 (MO-3); assume shared until a device test |
 | Q6 | ~~Can `WebDomain` be built from strings?~~ **Answered:** only inside `webContent.blockedByFilter`, max 50 (PF-13) | Brief F4 | 40 gambling + 10 custom domains in one shared filter (WB-2, WB-4) |
 | Q7 | Can the shield action / monitor extensions make network calls and observe authorisation changes? | This PRD (UR-1, TA-1, TA-2) | Assume **no**; route through the app until verified |
