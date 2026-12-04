@@ -115,12 +115,19 @@ final class AccountStore {
     if let partner = app.partnerName {
       return String(
         localized:
-          "Your account, pairing, requests and streak counts are deleted from our server within 24 h. \(partner) is told you left. Shields on this phone stay until you remove \(AppBrand.name)."
+          """
+          Your account, pairing, requests and streak counts are deleted from our server within 24 \
+          h. \(partner) is told you left. Shields on this phone stay until you remove \
+          \(AppBrand.name).
+          """
       )
     }
     return String(
       localized:
-        "Your account, pairing, requests and streak counts are deleted from our server within 24 h. Shields on this phone stay until you remove \(AppBrand.name)."
+        """
+        Your account, pairing, requests and streak counts are deleted from our server within 24 \
+        h. Shields on this phone stay until you remove \(AppBrand.name).
+        """
     )
   }
 
@@ -148,7 +155,7 @@ final class AccountStore {
     phase = .deleting
     do {
       try await app.env.partner.deleteAccount()
-      await app.signOutAndForget()
+      await app.forgetAccountAndRecoveryCopies()
       phase = .deleted
     } catch {
       phase = .error(PartnerErrorText.message(error, calendar: app.calendar))
@@ -277,7 +284,10 @@ final class TakeoverStore {
     if let partner = app.partnerName {
       return String(
         localized:
-          "Screen Time access for \(AppBrand.name) was switched off, so nothing is blocked. \(partner) has been told. Your streaks restarted today."
+          """
+          Screen Time access for \(AppBrand.name) was switched off, so nothing is blocked. \
+          \(partner) has been told. Your streaks restarted today.
+          """
       )
     }
     return String(

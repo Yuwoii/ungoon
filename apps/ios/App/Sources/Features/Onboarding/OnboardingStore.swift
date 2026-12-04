@@ -17,7 +17,9 @@ final class OnboardingStore {
   }
 
   enum ApplyState: Equatable {
-    case waiting, checking, applied, failed
+    /// `needsTargets`: switched on with nothing picked. Not an iOS failure (FL-01 step 7: such a module can be
+    /// finished later), so "Try again" does not apply to it; the fix is to pick.
+    case waiting, checking, applied, failed, needsTargets
   }
 
   let app: AppModel
@@ -31,6 +33,8 @@ final class OnboardingStore {
   var isAddingCustom = false
   var whyDraft = ""
   var applyStates: [ModuleSlot: ApplyState] = [:]
+  /// True while `applyAll()` runs (applies, then the self-check).
+  private(set) var isApplyInFlight = false
 
   static let pageCount = 3
 
@@ -157,7 +161,7 @@ final class OnboardingStore {
   var protectTitle: String {
     if !hasAccess { return String(localized: "Continue") }
     if enabledDrafts.isEmpty { return String(localized: "Turn on at least one") }
-    return String(localized: "Protect \(String(enabledDrafts.count)) modules")
+    return String(localized: "Protect \(enabledDrafts.count) modules")
   }
 
   func protect() { step = .why }
@@ -191,22 +195,46 @@ final class OnboardingStore {
   }
 
   func applyAll() async {
+    guard !isApplyInFlight else { return }
+    isApplyInFlight = true
+    defer { isApplyInFlight = false }
     for module in enabledDrafts {
       applyStates[module.id] = .checking
-      let ok = await app.applyShield(for: module.id)
-      applyStates[module.id] = ok ? .applied : .failed
+      let didApply = await app.applyShield(for: module.id)
+      applyStates[module.id] = didApply ? .applied : .failed
     }
     // The self-check re-applies what is missing (TA-5), so its verdict is final for each row.
     await app.runSelfCheck(reportRepairs: false)
     for module in enabledDrafts {
       let status = app.modules[module.id].map(app.protection(for:)) ?? .off
-      applyStates[module.id] = status.isFailing || status == .noTargets ? .failed : .applied
+      applyStates[module.id] =
+        status == .noTargets ? .needsTargets : status.isFailing ? .failed : .applied
     }
     step = .result
   }
 
+  /// True from the first apply until the self-check has given its verdict, on the first run and on every retry
+  /// ("Try again", or after picking on O6-Partial, where `step` stays `.result`).
+  var isApplying: Bool {
+    step == .applying || isApplyInFlight
+      || applyStates.values.contains { $0 == .waiting || $0 == .checking }
+  }
+  /// O6-Protected ("You're protected." + "Go to Home") is a verdict: never shown while anything is still
+  /// being applied or checked.
+  var showsProtectedResult: Bool { !isApplying && unprotectedSlots.isEmpty }
+
+  /// Modules whose shield iOS did not put in place (TA-5). "Try again" and "Re-pick" are for these.
   var failedSlots: [ModuleSlot] { applyStates.filter { $0.value == .failed }.keys.sorted() }
-  var resultVariantID: String { failedSlots.isEmpty ? "O6-Protected" : "O6-Partial" }
+  /// Modules switched on with nothing picked: nothing to shield yet, and nothing iOS did wrong.
+  var unpickedSlots: [ModuleSlot] {
+    applyStates.filter { $0.value == .needsTargets }.keys.sorted()
+  }
+  /// Everything the O6-Partial banner counts.
+  var unprotectedSlots: [ModuleSlot] { (failedSlots + unpickedSlots).sorted() }
+  var resultVariantID: String {
+    if isApplying { return "O6-Applying" }
+    return unprotectedSlots.isEmpty ? "O6-Protected" : "O6-Partial"
+  }
 
   func name(_ slot: ModuleSlot) -> String {
     drafts[slot].map(ModuleText.name) ?? ModuleText.partnerFacingName(slot)
@@ -214,6 +242,9 @@ final class OnboardingStore {
 
   /// O6-Partial "Re-pick X apps": opens M3 for the first failed module.
   func repickFailed() { pickerItem = failedSlots.first.map(SlotItem.init) }
+
+  /// O6-Partial "Pick X apps": opens M3 for the first module with nothing picked.
+  func pickUnpicked() { pickerItem = unpickedSlots.first.map(SlotItem.init) }
 
   func retryFailed() async {
     for slot in failedSlots { applyStates[slot] = .waiting }

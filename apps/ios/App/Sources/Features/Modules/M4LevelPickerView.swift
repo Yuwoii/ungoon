@@ -48,11 +48,13 @@ struct M4LevelPickerView: View {
       store.selected = level
     } label: {
       VStack(alignment: .leading, spacing: 6) {
-        HStack {
-          Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
-            .accessibilityHidden(true)
-          LevelBadge(level: level)
-          Spacer()
+        ReflowRow {
+          HStack {
+            Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
+              .accessibilityHidden(true)
+            LevelBadge(level: level)
+          }
+        } trailing: {
           if level == store.current.level {
             Text("(current)").font(.caption).foregroundStyle(.secondary)
           } else if level < store.current.level, isSelected {
@@ -119,26 +121,26 @@ struct M4LevelPickerView: View {
 
 // Previews use PreviewData, which is DEBUG-only (it must not ship in Release).
 #if DEBUG
-#Preview("M4-Default") {
-  let model = PreviewData.model(.protected)
-  M4LevelPickerView(
-    store: LevelPickerStore(app: model, module: model.modules[.gaming] ?? .withDefaults(.gaming)),
-    onWeakening: { _ in }, onChooseLockPeriod: {})
-}
+  #Preview("M4-Default") {
+    let model = PreviewData.model(.protected)
+    M4LevelPickerView(
+      store: LevelPickerStore(app: model, module: model.modules[.gaming] ?? .withDefaults(.gaming)),
+      onWeakening: { _ in }, onChooseLockPeriod: {})
+  }
 
-#Preview("M4-NeedsLockPeriod") {
-  let model = PreviewData.model(.soloSocial)
-  M4LevelPickerView(
-    store: LevelPickerStore(
-      app: model, module: model.modules[.social] ?? .withDefaults(.social), selected: .lockdown),
-    onWeakening: { _ in }, onChooseLockPeriod: {})
-}
+  #Preview("M4-NeedsLockPeriod") {
+    let model = PreviewData.model(.soloSocial)
+    M4LevelPickerView(
+      store: LevelPickerStore(
+        app: model, module: model.modules[.social] ?? .withDefaults(.social), selected: .lockdown),
+      onWeakening: { _ in }, onChooseLockPeriod: {})
+  }
 
-#Preview("M4-Weakening") {
-  let model = PreviewData.model(.protected)
-  M4LevelPickerView(
-    store: LevelPickerStore(
-      app: model, module: model.modules[.gaming] ?? .withDefaults(.gaming), selected: .nudge),
-    onWeakening: { _ in }, onChooseLockPeriod: {})
-}
+  #Preview("M4-Weakening") {
+    let model = PreviewData.model(.protected)
+    M4LevelPickerView(
+      store: LevelPickerStore(
+        app: model, module: model.modules[.gaming] ?? .withDefaults(.gaming), selected: .nudge),
+      onWeakening: { _ in }, onChooseLockPeriod: {})
+  }
 #endif

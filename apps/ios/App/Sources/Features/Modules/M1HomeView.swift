@@ -12,7 +12,8 @@ struct M1HomeView: View {
   var body: some View {
     List {
       Section {
-        SOSButton(action: store.openSOS)
+        // Full row width: the touch area is the same as the accessibility frame (the whole row).
+        SOSButton(fullWidth: true, action: store.openSOS)
           .listRowSeparator(.hidden)
         banner
       }
@@ -44,9 +45,9 @@ struct M1HomeView: View {
             Text("Your why")
           }
         }
-        HStack {
+        ReflowRow {
           Text(store.partnerLine)
-          Spacer()
+        } trailing: {
           if !store.app.hasPartner {
             Text("Add in the Partner tab").font(.caption).foregroundStyle(.secondary)
           }
@@ -134,8 +135,9 @@ struct ModuleRow: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
+    let isLarge = dynamicTypeSize.isAccessibilitySize
     let layout =
-      dynamicTypeSize.isAccessibilitySize
+      isLarge
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
       : AnyLayout(HStackLayout(spacing: 12))
     layout {
@@ -143,7 +145,8 @@ struct ModuleRow: View {
         .frame(width: 28)
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 4) {
-        HStack(spacing: 8) {
+        // Name and badge share a line only while both fit; the badge drops under the name otherwise.
+        ReflowStack(stackedSpacing: 4) {
           Text(row.name).font(.headline)
           if row.isEnabled { LevelBadge(level: row.level) }
         }
@@ -151,17 +154,23 @@ struct ModuleRow: View {
           Text(detail).font(.subheadline).foregroundStyle(.secondary)
         }
       }
-      Spacer(minLength: 0)
-      VStack(alignment: .trailing, spacing: 4) {
+      if !isLarge { Spacer(minLength: 0) }
+      VStack(alignment: isLarge ? .leading : .trailing, spacing: 4) {
         Text("\(String(row.streakDays)) d").font(.subheadline.monospacedDigit())
         ProtectionDot(status: row.status)
       }
+      // The status column gets its one-line width first; the name column takes what is left.
+      .layoutPriority(1)
     }
     .frame(minHeight: 44)
+    .fullWidthListSeparator()
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(
       Text(
-        "\(row.name), \(ModuleText.levelName(row.level)), streak \(String(row.streakDays)) days, \(ProtectionDot.text(row.status))"
+        """
+        \(row.name), \(ModuleText.levelName(row.level)), streak \(row.streakDays) days, \
+        \(ProtectionDot.text(row.status))
+        """
       ))
   }
 }
@@ -187,13 +196,13 @@ struct AddModuleSheet: View {
                   dismiss()
                 }
               } label: {
-                HStack {
+                ReflowRow {
                   Label {
                     Text(ModuleText.kindName(slot.kind))
                   } icon: {
                     Image(systemName: ModuleText.symbol(slot.kind))
                   }
-                  Spacer()
+                } trailing: {
                   LevelBadge(level: slot.kind.defaultLevel)
                 }
                 .frame(minHeight: 44)
@@ -242,27 +251,27 @@ struct AddModuleSheet: View {
 
 // Previews use PreviewData, which is DEBUG-only (it must not ship in Release).
 #if DEBUG
-#Preview("M1-Empty") {
-  NavigationStack { M1HomeView(store: HomeStore(app: PreviewData.model(.empty))) }
-}
+  #Preview("M1-Empty") {
+    NavigationStack { M1HomeView(store: HomeStore(app: PreviewData.model(.empty))) }
+  }
 
-#Preview("M1-Protected") {
-  NavigationStack { M1HomeView(store: HomeStore(app: PreviewData.model(.protected))) }
-}
+  #Preview("M1-Protected") {
+    NavigationStack { M1HomeView(store: HomeStore(app: PreviewData.model(.protected))) }
+  }
 
-#Preview("M1-Repaired") {
-  NavigationStack { M1HomeView(store: HomeStore(app: PreviewData.model(.repaired))) }
-}
+  #Preview("M1-Repaired") {
+    NavigationStack { M1HomeView(store: HomeStore(app: PreviewData.model(.repaired))) }
+  }
 
-#Preview("M1-NotProtected") {
-  NavigationStack { M1HomeView(store: HomeStore(app: PreviewData.model(.notProtected))) }
-}
+  #Preview("M1-NotProtected") {
+    NavigationStack { M1HomeView(store: HomeStore(app: PreviewData.model(.notProtected))) }
+  }
 
-#Preview("M1-NeedsRepick") {
-  NavigationStack { M1HomeView(store: HomeStore(app: PreviewData.model(.needsRepick))) }
-}
+  #Preview("M1-NeedsRepick") {
+    NavigationStack { M1HomeView(store: HomeStore(app: PreviewData.model(.needsRepick))) }
+  }
 
-#Preview("M1-NoAccess") {
-  NavigationStack { M1HomeView(store: HomeStore(app: PreviewData.model(.noAccess))) }
-}
+  #Preview("M1-NoAccess") {
+    NavigationStack { M1HomeView(store: HomeStore(app: PreviewData.model(.noAccess))) }
+  }
 #endif

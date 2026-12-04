@@ -8,6 +8,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 skip() { echo "   skipped: $*"; }
+# `timeout` is GNU coreutils: present on Linux, absent on stock macOS (Homebrew coreutils installs it as `gtimeout`).
+# Without either, the command runs with no time limit.
+with_timeout() {
+  local seconds="$1"; shift
+  if command -v timeout >/dev/null; then timeout "$seconds" "$@"
+  elif command -v gtimeout >/dev/null; then gtimeout "$seconds" "$@"
+  else "$@"; fi
+}
 [ -f "$HOME/.local/share/swiftly/env.sh" ] && . "$HOME/.local/share/swiftly/env.sh"
 
 echo "== UngoonCore: swift test"
@@ -65,14 +73,16 @@ else skip "backend/supabase not created yet"; fi
 echo "== OpenAPI lint"
 if command -v redocly >/dev/null; then redocly lint api/openapi.yaml
 elif command -v npx >/dev/null && [ "${VERIFY_NO_NETWORK:-0}" != 1 ]; then
-  timeout 180 npx -y @redocly/cli@2.72.0 lint api/openapi.yaml || { echo "   OpenAPI lint failed" >&2; exit 1; }
+  with_timeout 180 npx -y @redocly/cli@2.72.0 lint api/openapi.yaml || { echo "   OpenAPI lint failed" >&2; exit 1; }
 else skip "redocly/npx unavailable (or VERIFY_NO_NETWORK=1)"; fi
 
 if [ "$(uname)" = Darwin ]; then
   echo "== app: xcodegen + xcodebuild test (Phase 0 spec, Simulator)"
   (cd apps/ios && xcodegen generate --quiet)
   SIM="${UNGOON_SIM:-iPhone 17}"
-  xcodebuild -project apps/ios/Ungoon.xcodeproj -scheme Ungoon -destination "platform=iOS Simulator,name=$SIM" -quiet test
+  # PHASE 0: no signing (CLAUDE.md). Without this the UngoonTests bundle fails at "Cannot code sign because the
+  # target does not have an Info.plist file" before any test runs.
+  xcodebuild -project apps/ios/Ungoon.xcodeproj -scheme Ungoon -destination "platform=iOS Simulator,name=$SIM" -quiet test CODE_SIGNING_ALLOWED=NO
 else
   skip "app build (needs macOS + Xcode)"
 fi

@@ -11,16 +11,6 @@
         }
       }
     },
-    "%@ (bundle ID provisional)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ (bundle ID provisional)"
-          }
-        }
-      }
-    },
     "%@ already has a partner. They can unpair first.": {
       "localizations": {
         "en": {
@@ -41,16 +31,6 @@
         }
       }
     },
-    "%@ apps": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ apps"
-          }
-        }
-      }
-    },
     "%@ asks to unlock": {
       "localizations": {
         "en": {
@@ -67,16 +47,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ can see this setting."
-          }
-        }
-      }
-    },
-    "%@ categories": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ categories"
           }
         }
       }
@@ -117,26 +87,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ d (best %@)"
-          }
-        }
-      }
-    },
-    "%@ days": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ days"
-          }
-        }
-      }
-    },
-    "%@ days, ends %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ days, ends %@"
           }
         }
       }
@@ -311,26 +261,6 @@
         }
       }
     },
-    "%@ minutes left": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ minutes left"
-          }
-        }
-      }
-    },
-    "%@ modules on · best streak %@ d": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ modules on · best streak %@ d"
-          }
-        }
-      }
-    },
     "%@ of %@ min left": {
       "localizations": {
         "en": {
@@ -371,12 +301,24 @@
         }
       }
     },
-    "%@ s pause · %@ opens a day": {
+    "%@ s pause · %lld opens a day": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ s pause · %@ opens a day"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ s pause · %lld open a day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ s pause · %lld opens a day"
+                }
+              }
+            }
           }
         }
       }
@@ -427,16 +369,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ stays at Lockdown."
-          }
-        }
-      }
-    },
-    "%@ time windows": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ time windows"
           }
         }
       }
@@ -581,12 +513,24 @@
         }
       }
     },
-    "%@, %@, streak %@ days, %@": {
+    "%@, %@, streak %lld days, %@": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, %@, streak %@ days, %@"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@, %@, streak %lld day, %@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@, %@, streak %lld days, %@"
+                }
+              }
+            }
           }
         }
       }
@@ -651,12 +595,24 @@
         }
       }
     },
-    "%@: %@ → %@ opens a day": {
+    "%@: %@ → %lld opens a day": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@: %@ → %@ opens a day"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@: %@ → %lld open a day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@: %@ → %lld opens a day"
+                }
+              }
+            }
           }
         }
       }
@@ -703,6 +659,94 @@
         }
       }
     },
+    "%lld apps": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld app"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld apps"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld categories": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld category"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld categories"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld days": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld days"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld days, ends %@": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld day, ends %@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld days, ends %@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld h": {
       "localizations": {
         "en": {
@@ -728,6 +772,28 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld hours"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld minutes left": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld minute left"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld minutes left"
                 }
               }
             }
@@ -772,6 +838,28 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld modules aren't protected."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld modules on · best streak %@ d": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld module on · best streak %@ d"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld modules on · best streak %@ d"
                 }
               }
             }
@@ -860,6 +948,28 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld sites"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld time windows": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld time window"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld time windows"
                 }
               }
             }
@@ -1067,12 +1177,24 @@
         }
       }
     },
-    "A pause, then you choose. Up to %@ opens a day.": {
+    "A pause, then you choose. Up to %lld opens a day.": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A pause, then you choose. Up to %@ opens a day."
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "A pause, then you choose. Up to %lld open a day."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "A pause, then you choose. Up to %lld opens a day."
+                }
+              }
+            }
           }
         }
       }
@@ -1113,6 +1235,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add"
+          }
+        }
+      }
+    },
+    "Add %lld days, ends %@": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Add %lld day, ends %@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Add %lld days, ends %@"
+                }
+              }
+            }
           }
         }
       }
@@ -2649,12 +2793,24 @@
         }
       }
     },
-    "Lock for %@ days": {
+    "Lock for %lld days": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lock for %@ days"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Lock for %lld day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Lock for %lld days"
+                }
+              }
+            }
           }
         }
       }
@@ -3129,6 +3285,16 @@
         }
       }
     },
+    "Nothing is picked for %@ yet. Pick its apps now, or later from Home.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is picked for %@ yet. Pick its apps now, or later from Home."
+          }
+        }
+      }
+    },
     "Nothing is protected yet.": {
       "localizations": {
         "en": {
@@ -3399,6 +3565,16 @@
         }
       }
     },
+    "Pick %@ apps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick %@ apps"
+          }
+        }
+      }
+    },
     "Pick a date": {
       "localizations": {
         "en": {
@@ -3549,12 +3725,24 @@
         }
       }
     },
-    "Protect %@ modules": {
+    "Protect %lld modules": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Protect %@ modules"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Protect %lld module"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Protect %lld modules"
+                }
+              }
+            }
           }
         }
       }
@@ -3861,12 +4049,24 @@
         }
       }
     },
-    "Saved. That's %@ urges ridden out this month.": {
+    "Saved. That's %lld urges ridden out this month.": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saved. That's %@ urges ridden out this month."
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Saved. That's %lld urge ridden out this month."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Saved. That's %lld urges ridden out this month."
+                }
+              }
+            }
           }
         }
       }
@@ -5577,6 +5777,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "needs access"
+          }
+        }
+      }
+    },
+    "no targets yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no targets yet"
           }
         }
       }

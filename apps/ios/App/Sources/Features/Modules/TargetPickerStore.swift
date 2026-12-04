@@ -79,13 +79,13 @@ enum TargetText {
   static func counts(_ counts: TargetCounts) -> String {
     var parts: [String] = []
     if counts.applications > 0 {
-      parts.append(String(localized: "\(String(counts.applications)) apps"))
+      parts.append(String(localized: "\(counts.applications) apps"))
     }
     if counts.categories > 0 {
-      parts.append(String(localized: "\(String(counts.categories)) categories"))
+      parts.append(String(localized: "\(counts.categories) categories"))
     }
     if counts.webDomains > 0 {
-      parts.append(String(localized: "\(String(counts.webDomains)) sites"))
+      parts.append(String(localized: "\(counts.webDomains) sites"))
     }
     if parts.isEmpty { return String(localized: "Nothing picked") }
     return parts.joined(separator: " · ")

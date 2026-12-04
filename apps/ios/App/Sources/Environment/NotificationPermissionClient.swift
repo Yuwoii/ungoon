@@ -16,8 +16,9 @@ final class FakeNotificationPermissionClient: NotificationPermissionClient {
   var answer: NotificationPermission
   private(set) var requestCount = 0
 
-  init(current: NotificationPermission = .notDetermined, answer: NotificationPermission = .allowed)
-  {
+  init(
+    current: NotificationPermission = .notDetermined, answer: NotificationPermission = .allowed
+  ) {
     self.current = current
     self.answer = answer
   }

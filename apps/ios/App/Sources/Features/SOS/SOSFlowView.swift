@@ -141,7 +141,8 @@ struct SOSFlowView: View {
 /// X2 · 10-minute urge timer. The countdown text updates every second; VoiceOver hears whole minutes only.
 struct X2UrgeTimerView: View {
   let store: SOSStore
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  /// The countdown follows Dynamic Type (64 pt at the default size).
+  @ScaledMetric(relativeTo: .largeTitle) private var clockSize: CGFloat = 64
 
   var body: some View {
     TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -149,7 +150,9 @@ struct X2UrgeTimerView: View {
       let left = store.secondsRemaining(at: now)
       VStack(spacing: 24) {
         Text(verbatim: Fmt.clock(seconds: left))
-          .font(.system(size: 64, weight: .light, design: .rounded).monospacedDigit())
+          .font(.system(size: clockSize, weight: .light, design: .rounded).monospacedDigit())
+          .lineLimit(1)
+          .minimumScaleFactor(0.5)
           .frame(maxWidth: .infinity)
           .accessibilityLabel(Text(store.accessibilityRemaining(at: now)))
         if left == 0 {
@@ -158,9 +161,10 @@ struct X2UrgeTimerView: View {
         } else {
           if store.app.sosTimerResumed {
             Text("Welcome back. The timer kept going while you were away.")
+              .multilineTextAlignment(.center)
               .foregroundStyle(.secondary)
           }
-          breathing(context.date)
+          BreathingGuide(date: context.date)
           Text(store.prompt(at: now))
             .font(.title3)
             .multilineTextAlignment(.center)
@@ -170,25 +174,6 @@ struct X2UrgeTimerView: View {
       .frame(maxWidth: .infinity)
     }
     .onAppear(perform: store.timerAppeared)
-  }
-
-  /// 4 s in, 4 s out. With Reduce Motion the circle becomes text.
-  @ViewBuilder private func breathing(_ date: Date) -> some View {
-    let breathingIn = Int(date.timeIntervalSinceReferenceDate / 4).isMultiple(of: 2)
-    if reduceMotion {
-      Text(breathingIn ? String(localized: "In…") : String(localized: "Out…"))
-        .font(.title2)
-    } else {
-      Circle()
-        .fill(.tint.opacity(0.25))
-        .frame(width: 160, height: 160)
-        .scaleEffect(breathingIn ? 1.0 : 0.6)
-        .animation(.easeInOut(duration: 4), value: breathingIn)
-        .overlay {
-          Text(breathingIn ? String(localized: "breathe in") : String(localized: "breathe out"))
-        }
-        .accessibilityHidden(true)
-    }
   }
 }
 
@@ -359,41 +344,41 @@ struct X6HelplinesView: View {
 
 // Previews use PreviewData, which is DEBUG-only (it must not ship in Release).
 #if DEBUG
-#Preview("X1-Paired") { SOSFlowView(store: SOSStore(app: PreviewData.model(.protected))) }
-#Preview("X1-Solo") { SOSFlowView(store: SOSStore(app: PreviewData.model(.soloSocial))) }
-#Preview("X1-Gambling") {
-  SOSFlowView(
-    store: SOSStore(app: PreviewData.model(.protected), context: SOSContext(fromGambling: true)))
-}
-#Preview("X2-Running") { SOSFlowView(store: SOSStore(app: PreviewData.model(.sosRunning))) }
-#Preview("X2-Resumed") { SOSFlowView(store: SOSStore(app: PreviewData.model(.sosResumed))) }
-#Preview("X2-Done") { SOSFlowView(store: SOSStore(app: PreviewData.model(.sosDone))) }
-#Preview("X3-Ask") {
-  SOSFlowView(store: SOSStore(app: PreviewData.model(.protected), phase: .checkOut))
-}
-#Preview("X3-Saved") {
-  SOSFlowView(store: SOSStore(app: PreviewData.model(.protected), phase: .saved))
-}
-#Preview("X4-Empty") {
-  NavigationStack { X4WhyView(store: WhyStore(app: PreviewData.model(.protected))) }
-}
-#Preview("X4-View") {
-  NavigationStack { X4WhyView(store: WhyStore(app: PreviewData.model(.whyFilled))) }
-}
-#Preview("X4-Edit") {
-  WhyEditor(store: WhyStore(app: PreviewData.model(.whyFilled), editing: .general))
-}
-#Preview("X5-Sent") {
-  SOSFlowView(store: SOSStore(app: PreviewData.model(.protected), phase: .ping(.sent)))
-}
-#Preview("X5-Queued") {
-  SOSFlowView(store: SOSStore(app: PreviewData.model(.protected), phase: .ping(.queued)))
-}
-#Preview("X5-Throttled") {
-  SOSFlowView(
-    store: SOSStore(
-      app: PreviewData.model(.protected),
-      phase: .ping(.throttled(retryAt: FixedClock.reference + 540))))
-}
-#Preview("X6-Default") { NavigationStack { X6HelplinesView() } }
+  #Preview("X1-Paired") { SOSFlowView(store: SOSStore(app: PreviewData.model(.protected))) }
+  #Preview("X1-Solo") { SOSFlowView(store: SOSStore(app: PreviewData.model(.soloSocial))) }
+  #Preview("X1-Gambling") {
+    SOSFlowView(
+      store: SOSStore(app: PreviewData.model(.protected), context: SOSContext(fromGambling: true)))
+  }
+  #Preview("X2-Running") { SOSFlowView(store: SOSStore(app: PreviewData.model(.sosRunning))) }
+  #Preview("X2-Resumed") { SOSFlowView(store: SOSStore(app: PreviewData.model(.sosResumed))) }
+  #Preview("X2-Done") { SOSFlowView(store: SOSStore(app: PreviewData.model(.sosDone))) }
+  #Preview("X3-Ask") {
+    SOSFlowView(store: SOSStore(app: PreviewData.model(.protected), phase: .checkOut))
+  }
+  #Preview("X3-Saved") {
+    SOSFlowView(store: SOSStore(app: PreviewData.model(.urgesSaved), phase: .saved))
+  }
+  #Preview("X4-Empty") {
+    NavigationStack { X4WhyView(store: WhyStore(app: PreviewData.model(.protected))) }
+  }
+  #Preview("X4-View") {
+    NavigationStack { X4WhyView(store: WhyStore(app: PreviewData.model(.whyFilled))) }
+  }
+  #Preview("X4-Edit") {
+    WhyEditor(store: WhyStore(app: PreviewData.model(.whyFilled), editing: .general))
+  }
+  #Preview("X5-Sent") {
+    SOSFlowView(store: SOSStore(app: PreviewData.model(.protected), phase: .ping(.sent)))
+  }
+  #Preview("X5-Queued") {
+    SOSFlowView(store: SOSStore(app: PreviewData.model(.protected), phase: .ping(.queued)))
+  }
+  #Preview("X5-Throttled") {
+    SOSFlowView(
+      store: SOSStore(
+        app: PreviewData.model(.protected),
+        phase: .ping(.throttled(retryAt: FixedClock.reference + 540))))
+  }
+  #Preview("X6-Default") { NavigationStack { X6HelplinesView() } }
 #endif

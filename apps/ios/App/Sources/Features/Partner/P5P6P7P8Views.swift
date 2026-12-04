@@ -52,7 +52,7 @@ struct P5FriendOverviewView: View {
     case .overallOnly(let isProtected, let modulesOn, let best):
       Section {
         ProtectionDot(status: isProtected ? .protected : .notProtected)
-        Text("\(String(modulesOn)) modules on · best streak \(String(best)) d")
+        Text("\(modulesOn) modules on · best streak \(String(best)) d")
         Text("\(name) shares only an overall state.").foregroundStyle(.secondary)
       }
     case .perModule(let rows):
@@ -88,7 +88,10 @@ struct P5FriendOverviewView: View {
         Text("Alerts")
       }
       Text(
-        "30 days: requests \(String(overview.counts30Days.requests)) · approved \(String(overview.counts30Days.approvals)) · denied \(String(overview.counts30Days.denials))"
+        """
+        30 days: requests \(String(overview.counts30Days.requests)) · approved \
+        \(String(overview.counts30Days.approvals)) · denied \(String(overview.counts30Days.denials))
+        """
       )
       Text("SOS sessions \(String(overview.sosSessions30Days))")
       ShareLink(item: store.messageText) {
@@ -114,9 +117,9 @@ struct FriendModuleRow: View {
   let calendar: Calendar
 
   var body: some View {
-    HStack {
+    ReflowRow {
       VStack(alignment: .leading, spacing: 4) {
-        HStack {
+        ReflowStack(stackedSpacing: 4) {
           Text(ModuleText.partnerFacingName(row.id)).font(.headline)
           if row.isEnabled {
             LevelBadge(level: row.level)
@@ -128,7 +131,7 @@ struct FriendModuleRow: View {
           Text("until \(Fmt.day(until, calendar))").font(.subheadline).foregroundStyle(.secondary)
         }
       }
-      Spacer()
+    } trailing: {
       if row.isEnabled {
         Text("\(String(row.streak.current)) d (\(String(row.streak.best)))").monospacedDigit()
       }
@@ -213,7 +216,7 @@ struct P6RequestDecisionView: View {
         Text("You'll never see which app.").font(.footnote).foregroundStyle(.secondary)
       case .weakening(let from, let to):
         Text("\(name) wants to make \(store.moduleName) less strict:").font(.headline)
-        HStack {
+        ReflowStack {
           LevelBadge(level: from)
           Image(systemName: "arrow.right").accessibilityLabel(Text("to"))
           LevelBadge(level: to)
@@ -233,7 +236,10 @@ struct P6RequestDecisionView: View {
       StatusBanner(kind: .success, title: message)
     case .expired:
       Text(
-        "This request expired at \(Fmt.time(store.request.expiresAt, store.app.calendar)) or was withdrawn. Nothing to do."
+        """
+        This request expired at \(Fmt.time(store.request.expiresAt, store.app.calendar)) or was \
+        withdrawn. Nothing to do.
+        """
       )
     }
   }
@@ -257,10 +263,13 @@ struct P7AlertsView: View {
       }
       ForEach(store.alerts) { alert in
         VStack(alignment: .leading, spacing: 8) {
-          HStack(alignment: .top) {
-            Image(systemName: store.symbol(alert)).accessibilityHidden(true)
-            Text(store.sentence(alert))
-            Spacer()
+          // The timestamp sits beside the sentence only while both fit on one line; otherwise under it.
+          ReflowRow(verticalAlignment: .top) {
+            HStack(alignment: .top) {
+              Image(systemName: store.symbol(alert)).accessibilityHidden(true)
+              Text(store.sentence(alert))
+            }
+          } trailing: {
             Text(Fmt.dayTime(alert.at, store.app.calendar)).font(.caption).foregroundStyle(
               .secondary)
           }
@@ -335,7 +344,10 @@ struct P8UnpairView: View {
         ))
       PrimaryButton(title: String(localized: "Wait 24 hours, then unpair")) { store.waitInstead() }
       Text(
-        "Unpairing would happen at \(Fmt.dayTime(until, store.app.calendar)). Then the module will need a lock period or a lower level."
+        """
+        Unpairing would happen at \(Fmt.dayTime(until, store.app.calendar)). Then the module will \
+        need a lock period or a lower level.
+        """
       )
       .font(.footnote)
       .foregroundStyle(.secondary)
@@ -355,71 +367,71 @@ struct P8UnpairView: View {
 
 // Previews use PreviewData, which is DEBUG-only (it must not ship in Release).
 #if DEBUG
-#Preview("P5-Loaded") {
-  PreviewData.overviewPreview(.loaded)
-}
+  #Preview("P5-Loaded") {
+    PreviewData.overviewPreview(.loaded)
+  }
 
-#Preview("P5-Stale") {
-  PreviewData.overviewPreview(.stale)
-}
+  #Preview("P5-Stale") {
+    PreviewData.overviewPreview(.stale)
+  }
 
-#Preview("P5-OverallOnly") {
-  PreviewData.overviewPreview(.overallOnly)
-}
+  #Preview("P5-OverallOnly") {
+    PreviewData.overviewPreview(.overallOnly)
+  }
 
-#Preview("P5-Empty") {
-  PreviewData.overviewPreview(.empty)
-}
+  #Preview("P5-Empty") {
+    PreviewData.overviewPreview(.empty)
+  }
 
-#Preview("P6-Unlock") {
-  P6RequestDecisionView(
-    store: RequestDecisionStore(
-      app: PreviewData.model(.partnerFor), request: PreviewData.unlockRequest))
-}
+  #Preview("P6-Unlock") {
+    P6RequestDecisionView(
+      store: RequestDecisionStore(
+        app: PreviewData.model(.partnerFor), request: PreviewData.unlockRequest))
+  }
 
-#Preview("P6-Weakening") {
-  P6RequestDecisionView(
-    store: RequestDecisionStore(
-      app: PreviewData.model(.partnerFor), request: PreviewData.weakeningRequest))
-}
+  #Preview("P6-Weakening") {
+    P6RequestDecisionView(
+      store: RequestDecisionStore(
+        app: PreviewData.model(.partnerFor), request: PreviewData.weakeningRequest))
+  }
 
-#Preview("P6-Answered") {
-  P6RequestDecisionView(
-    store: RequestDecisionStore(
-      app: PreviewData.model(.partnerFor), request: PreviewData.unlockRequest,
-      phase: .answered("You approved 15 min at 14:04.")))
-}
+  #Preview("P6-Answered") {
+    P6RequestDecisionView(
+      store: RequestDecisionStore(
+        app: PreviewData.model(.partnerFor), request: PreviewData.unlockRequest,
+        phase: .answered("You approved 15 min at 14:04.")))
+  }
 
-#Preview("P6-Expired") {
-  P6RequestDecisionView(
-    store: RequestDecisionStore(
-      app: PreviewData.model(.partnerFor), request: PreviewData.unlockRequest, phase: .expired))
-}
+  #Preview("P6-Expired") {
+    P6RequestDecisionView(
+      store: RequestDecisionStore(
+        app: PreviewData.model(.partnerFor), request: PreviewData.unlockRequest, phase: .expired))
+  }
 
-#Preview("P7-Revoked") { PreviewData.alertsPreview(.revoked) }
-#Preview("P7-Silent") { PreviewData.alertsPreview(.silent(hours: 36)) }
-#Preview("P7-BackOnline") { PreviewData.alertsPreview(.backOnline) }
-#Preview("P7-Restored") { PreviewData.alertsPreview(.restored) }
-#Preview("P7-Weakened") {
-  PreviewData.alertsPreview(.weakened(slot: .gambling, from: .lockdown, to: .commit))
-}
-#Preview("P7-WeakeningStarted") {
-  PreviewData.alertsPreview(
-    .weakeningStarted(
-      slot: .porn, from: .lockdown, to: .commit, appliesAt: FixedClock.reference + 86_400))
-}
-#Preview("P7-SOS") { PreviewData.alertsPreview(.sos) }
-#Preview("P7-Empty") { PreviewData.alertsPreview(nil) }
+  #Preview("P7-Revoked") { PreviewData.alertsPreview(.revoked) }
+  #Preview("P7-Silent") { PreviewData.alertsPreview(.silent(hours: 36)) }
+  #Preview("P7-BackOnline") { PreviewData.alertsPreview(.backOnline) }
+  #Preview("P7-Restored") { PreviewData.alertsPreview(.restored) }
+  #Preview("P7-Weakened") {
+    PreviewData.alertsPreview(.weakened(slot: .gambling, from: .lockdown, to: .commit))
+  }
+  #Preview("P7-WeakeningStarted") {
+    PreviewData.alertsPreview(
+      .weakeningStarted(
+        slot: .porn, from: .lockdown, to: .commit, appliesAt: FixedClock.reference + 86_400))
+  }
+  #Preview("P7-SOS") { PreviewData.alertsPreview(.sos) }
+  #Preview("P7-Empty") { PreviewData.alertsPreview(nil) }
 
-#Preview("P8-Immediate") {
-  P8UnpairView(store: UnpairStore(app: PreviewData.model(.pairedNoLockdown)))
-}
+  #Preview("P8-Immediate") {
+    P8UnpairView(store: UnpairStore(app: PreviewData.model(.pairedNoLockdown)))
+  }
 
-#Preview("P8-Gated") {
-  P8UnpairView(store: UnpairStore(app: PreviewData.model(.protected)))
-}
+  #Preview("P8-Gated") {
+    P8UnpairView(store: UnpairStore(app: PreviewData.model(.protected)))
+  }
 
-#Preview("P8-Done") {
-  P8UnpairView(store: UnpairStore(app: PreviewData.model(.protected), phase: .done))
-}
+  #Preview("P8-Done") {
+    P8UnpairView(store: UnpairStore(app: PreviewData.model(.protected), phase: .done))
+  }
 #endif

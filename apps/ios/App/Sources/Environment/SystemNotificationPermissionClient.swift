@@ -1,8 +1,10 @@
 import Foundation
 import UserNotifications
 
-/// UNUserNotificationCenter-backed client. The settings object never leaves the nonisolated helpers, so no
-/// non-Sendable value crosses to the main actor (verify on the Mac: Swift 6 + iOS 26 SDK annotations).
+/// UNUserNotificationCenter-backed client. `UNNotificationSettings` is not Sendable; the helpers read it where it
+/// is delivered and hand on only Sendable values (`NotificationPermission`, `Bool`). With approachable concurrency
+/// the `nonisolated` async helpers run on the caller's actor (here the main actor), not off it. Verified clean
+/// with Xcode 26.3 / Swift 6.2 against the iOS 26.2 SDK (strict concurrency, no unsafe opt-outs).
 struct SystemNotificationPermissionClient: NotificationPermissionClient {
   func status() async -> NotificationPermission { await Self.fetchStatus() }
 
@@ -16,7 +18,9 @@ struct SystemNotificationPermissionClient: NotificationPermissionClient {
     switch status {
     case .notDetermined: return .notDetermined
     case .denied: return .denied
-    default: return .allowed
+    case .authorized, .provisional, .ephemeral: return .allowed
+    // Same answer as before for a status this build does not know; the compiler flags new cases here.
+    @unknown default: return .allowed
     }
   }
 

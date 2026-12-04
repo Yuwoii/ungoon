@@ -68,11 +68,59 @@ func outboundKeys(_ partner: FakePartnerService) throws -> Set<String> {
       array.forEach(collect)
     }
   }
-  for data in try partner.sentHeartbeats.map({ try encoder.encode($0) })
+  let payloads =
+    try partner.sentHeartbeats.map({ try encoder.encode($0) })
     + partner.sentTamperEvents.map({ try encoder.encode($0) })
     + partner.sentUnlockRequests.map({ try encoder.encode($0) })
-  {
+  for data in payloads {
     collect(try JSONSerialization.jsonObject(with: data))
   }
   return keys
+}
+
+/// Forwards to a fake, but can hold one module's `applyShield` until released (a slow platform call).
+actor GatedScreenTimeAdapter: ScreenTimeAdapter {
+  private let fake: FakeScreenTimeAdapter
+  private var heldSlot: ModuleSlot?
+  private var held: [CheckedContinuation<Void, Never>] = []
+  private var watchers: [CheckedContinuation<Void, Never>] = []
+
+  init(fake: FakeScreenTimeAdapter) { self.fake = fake }
+
+  func hold(_ slot: ModuleSlot) { heldSlot = slot }
+
+  func release() {
+    heldSlot = nil
+    for continuation in held { continuation.resume() }
+    held = []
+  }
+
+  /// Returns once an `applyShield` call is being held.
+  func waitUntilHeld() async {
+    guard held.isEmpty else { return }
+    await withCheckedContinuation { watchers.append($0) }
+  }
+
+  func authorizationStatus() async -> ScreenTimeAuthorization { await fake.authorizationStatus() }
+
+  func requestAuthorization() async throws(ScreenTimeError) -> ScreenTimeAuthorization {
+    try await fake.requestAuthorization()
+  }
+
+  func applyShield(_ request: ShieldRequest) async throws(ScreenTimeError) {
+    if request.slot == heldSlot {
+      await withCheckedContinuation { continuation in
+        held.append(continuation)
+        for watcher in watchers { watcher.resume() }
+        watchers = []
+      }
+    }
+    try await fake.applyShield(request)
+  }
+
+  func clearShield(for slot: ModuleSlot) async throws(ScreenTimeError) {
+    try await fake.clearShield(for: slot)
+  }
+
+  func appliedShields() async -> [ModuleSlot: AppliedShield] { await fake.appliedShields() }
 }

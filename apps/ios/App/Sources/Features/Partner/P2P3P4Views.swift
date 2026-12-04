@@ -37,6 +37,12 @@ struct P2SignInView: View {
     }
   }
 
+  /// Verbatim on purpose: a localized-key `Text` turns an email address into a link and draws it in the tint
+  /// colour, so the empty field looked filled in. The string still comes from the catalog.
+  private var emailPrompt: Text {
+    Text(verbatim: String(localized: "you@example.com"))
+  }
+
   @ViewBuilder private var content: some View {
     switch store.phase {
     case .choose, .working:
@@ -51,13 +57,15 @@ struct P2SignInView: View {
         } icon: {
           Image(systemName: "apple.logo")
         }
+        // The fill is the primary colour (black in light, white in dark), so the label takes the opposite one.
+        .foregroundStyle(Color(uiColor: .systemBackground))
         .frame(maxWidth: .infinity, minHeight: 44)
       }
       .buttonStyle(.borderedProminent)
       .tint(.primary)
       .disabled(store.phase == .working)
       Text("or").foregroundStyle(.secondary).frame(maxWidth: .infinity)
-      TextField(text: $store.email, prompt: Text("you@example.com")) { Text("Email") }
+      TextField(text: $store.email, prompt: emailPrompt) { Text("Email") }
         .textContentType(.emailAddress)
         .keyboardType(.emailAddress)
         .textInputAutocapitalization(.never)
@@ -70,20 +78,22 @@ struct P2SignInView: View {
       Text("We sent a link to \(email). Open it on this iPhone. It works once, for 1 hour.")
       TimelineView(.periodic(from: .now, by: 1)) { _ in
         let now = store.app.now
-        SecondaryButton(title: store.resendTitle(at: now), isEnabled: store.resendWait(at: now) == 0) {
+        SecondaryButton(
+          title: store.resendTitle(at: now), isEnabled: store.resendWait(at: now) == 0
+        ) {
           Task { await store.sendLink() }
         }
       }
       Button {
         store.phase = .choose
       } label: {
-        Text("Wrong address? Change it")
+        Text("Wrong address? Change it").frame(minHeight: 44)
       }
       if store.app.env.fakePartner != nil {
         Button {
           store.simulateLinkOpened()
         } label: {
-          Text(verbatim: "DEBUG · Open the link")
+          Text(verbatim: "DEBUG · Open the link").frame(minHeight: 44)
         }
       }
     case .linkExpired:
@@ -151,11 +161,14 @@ struct P3InviteView: View {
       LoadingRow(verb: String(localized: "Making your invite…"))
     case .ready(let invite):
       Text("Send this to someone you trust:")
-      HStack {
+      ReflowRow {
+        // One line always: the code scales down before it would wrap in the middle.
         Text(verbatim: invite.formattedCode)
           .font(.largeTitle.monospaced().bold())
+          .lineLimit(1)
+          .minimumScaleFactor(0.4)
           .accessibilityLabel(Text(verbatim: invite.code.map(String.init).joined(separator: ", ")))
-        Spacer()
+      } trailing: {
         Button {
           UIPasteboard.general.string = invite.formattedCode
           store.didCopy = true
@@ -242,7 +255,10 @@ struct P4AcceptInviteView: View {
       }
     case .confirm(let inviter), .accepting(let inviter):
       Text(
-        "You'll get \(inviter)'s unlock requests, SOS pings and alerts if protection goes off. You'll see levels, streaks and states. Never apps, sites or screenshots."
+        """
+        You'll get \(inviter)'s unlock requests, SOS pings and alerts if protection goes off. \
+        You'll see levels, streaks and states. Never apps, sites or screenshots.
+        """
       )
       PrimaryButton(title: String(localized: "Yes, I'm in"), isLoading: store.isAccepting) {
         Task { await store.accept() }
@@ -256,82 +272,84 @@ struct P4AcceptInviteView: View {
 
 // Previews use PreviewData, which is DEBUG-only (it must not ship in Release).
 #if DEBUG
-#Preview("P2-Choose") {
-  P2SignInView(store: SignInStore(app: PreviewData.model(.soloSocial)), onDone: {})
-}
+  #Preview("P2-Choose") {
+    P2SignInView(store: SignInStore(app: PreviewData.model(.soloSocial)), onDone: {})
+  }
 
-#Preview("P2-EmailSent") {
-  P2SignInView(
-    store: SignInStore(app: PreviewData.model(.soloSocial), phase: .emailSent("you@example.com")),
-    onDone: {})
-}
+  #Preview("P2-EmailSent") {
+    P2SignInView(
+      store: SignInStore(app: PreviewData.model(.soloSocial), phase: .emailSent("you@example.com")),
+      onDone: {})
+  }
 
-#Preview("P2-LinkExpired") {
-  P2SignInView(
-    store: SignInStore(app: PreviewData.model(.soloSocial), phase: .linkExpired), onDone: {})
-}
+  #Preview("P2-LinkExpired") {
+    P2SignInView(
+      store: SignInStore(app: PreviewData.model(.soloSocial), phase: .linkExpired), onDone: {})
+  }
 
-#Preview("P2-DisplayName") {
-  let store = SignInStore(app: PreviewData.model(.soloSocial), phase: .displayName)
-  store.displayName = "Alex"
-  return P2SignInView(store: store, onDone: {})
-}
+  #Preview("P2-DisplayName") {
+    let store = SignInStore(app: PreviewData.model(.soloSocial), phase: .displayName)
+    store.displayName = "Alex"
+    return P2SignInView(store: store, onDone: {})
+  }
 
-#Preview("P2-Error") {
-  P2SignInView(store: SignInStore(app: PreviewData.model(.soloSocial), phase: .error), onDone: {})
-}
+  #Preview("P2-Error") {
+    P2SignInView(store: SignInStore(app: PreviewData.model(.soloSocial), phase: .error), onDone: {})
+  }
 
-#Preview("P3-Creating") {
-  P3InviteView(store: InviteStore(app: PreviewData.model(.soloSocial), createsOnAppear: false))
-}
+  #Preview("P3-Creating") {
+    P3InviteView(store: InviteStore(app: PreviewData.model(.soloSocial), createsOnAppear: false))
+  }
 
-#Preview("P3-Ready") {
-  P3InviteView(
-    store: InviteStore(app: PreviewData.model(.soloSocial), phase: .ready(PreviewData.invite)))
-}
+  #Preview("P3-Ready") {
+    P3InviteView(
+      store: InviteStore(app: PreviewData.model(.soloSocial), phase: .ready(PreviewData.invite)))
+  }
 
-#Preview("P3-Expired") {
-  P3InviteView(store: InviteStore(app: PreviewData.model(.soloSocial), phase: .expired))
-}
+  #Preview("P3-Expired") {
+    P3InviteView(store: InviteStore(app: PreviewData.model(.soloSocial), phase: .expired))
+  }
 
-#Preview("P3-Offline") {
-  P3InviteView(store: InviteStore(app: PreviewData.model(.soloSocial), phase: .offline))
-}
+  #Preview("P3-Offline") {
+    P3InviteView(store: InviteStore(app: PreviewData.model(.soloSocial), phase: .offline))
+  }
 
-#Preview("P4-Entry") {
-  P4AcceptInviteView(store: AcceptInviteStore(app: PreviewData.model(.soloSocial), code: "K7P2-XQ"))
-}
+  #Preview("P4-Entry") {
+    P4AcceptInviteView(
+      store: AcceptInviteStore(app: PreviewData.model(.soloSocial), code: "K7P2-XQ"))
+  }
 
-#Preview("P4-Confirm") {
-  P4AcceptInviteView(
-    store: AcceptInviteStore(app: PreviewData.model(.soloSocial), phase: .confirm(inviter: "Alex")))
-}
+  #Preview("P4-Confirm") {
+    P4AcceptInviteView(
+      store: AcceptInviteStore(
+        app: PreviewData.model(.soloSocial), phase: .confirm(inviter: "Alex")))
+  }
 
-#Preview("P4-Error") {
-  P4AcceptInviteView(
-    store: AcceptInviteStore(app: PreviewData.model(.soloSocial), phase: .failed(.invalidCode)))
-}
+  #Preview("P4-Error") {
+    P4AcceptInviteView(
+      store: AcceptInviteStore(app: PreviewData.model(.soloSocial), phase: .failed(.invalidCode)))
+  }
 
-#Preview("P4-RateLimited") {
-  P4AcceptInviteView(
-    store: AcceptInviteStore(
-      app: PreviewData.model(.soloSocial),
-      phase: .failed(.rateLimited(retryAt: FixedClock.reference + 1080))))
-}
+  #Preview("P4-RateLimited") {
+    P4AcceptInviteView(
+      store: AcceptInviteStore(
+        app: PreviewData.model(.soloSocial),
+        phase: .failed(.rateLimited(retryAt: FixedClock.reference + 1080))))
+  }
 
-#Preview("P4-Self") {
-  P4AcceptInviteView(
-    store: AcceptInviteStore(app: PreviewData.model(.soloSocial), phase: .failed(.ownInvite)))
-}
+  #Preview("P4-Self") {
+    P4AcceptInviteView(
+      store: AcceptInviteStore(app: PreviewData.model(.soloSocial), phase: .failed(.ownInvite)))
+  }
 
-#Preview("P4-AlreadyPaired") {
-  P4AcceptInviteView(
-    store: AcceptInviteStore(
-      app: PreviewData.model(.soloSocial), phase: .failed(.alreadyPaired(name: "Alex"))))
-}
+  #Preview("P4-AlreadyPaired") {
+    P4AcceptInviteView(
+      store: AcceptInviteStore(
+        app: PreviewData.model(.soloSocial), phase: .failed(.alreadyPaired(name: "Alex"))))
+  }
 
-#Preview("P4-PartnerCap") {
-  P4AcceptInviteView(
-    store: AcceptInviteStore(app: PreviewData.model(.soloSocial), phase: .failed(.partnerCap)))
-}
+  #Preview("P4-PartnerCap") {
+    P4AcceptInviteView(
+      store: AcceptInviteStore(app: PreviewData.model(.soloSocial), phase: .failed(.partnerCap)))
+  }
 #endif

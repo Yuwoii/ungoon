@@ -30,8 +30,7 @@ struct WeakeningRequest: Identifiable, Equatable {
     if current.isEnabled && !proposed.isEnabled { return String(localized: "Turn off \(name)") }
     if proposed.nudge.openCap != current.nudge.openCap {
       let from = String(current.nudge.openCap)
-      let to = String(proposed.nudge.openCap)
-      return String(localized: "\(name): \(from) → \(to) opens a day")
+      return String(localized: "\(name): \(from) → \(proposed.nudge.openCap) opens a day")
     }
     if proposed.targets != current.targets {
       return String(localized: "\(name): fewer apps and sites")

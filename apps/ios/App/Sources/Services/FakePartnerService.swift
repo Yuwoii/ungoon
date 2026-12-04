@@ -1,14 +1,22 @@
 import Foundation
 import UngoonCore
 
+/// What the fake backend remembers across launches of the Simulator build: who is signed in, the pairing state
+/// and the "I'm partner for" list. A real session survives a relaunch as well (Keychain + server).
+nonisolated struct FakePartnerSession: Codable, Sendable, Equatable {
+  var account: Account?
+  var partnerState: MyPartnerState = .none
+  var friendList: [FriendSummary] = []
+}
+
 /// In-memory backend for the Simulator, previews and tests (Phase 0: no network, no Supabase project).
 /// Scriptable: offline, a one-shot error, canned friends/overviews/alerts, the answer to a weakening request.
 /// It records every outbound payload so tests can assert the privacy allowlist (PR-1).
 final class FakePartnerService: PartnerService {
   // Scripted state
-  var account: Account?
-  var partnerState: MyPartnerState = .none
-  var friendList: [FriendSummary] = []
+  var account: Account? { didSet { saveSession() } }
+  var partnerState: MyPartnerState = .none { didSet { saveSession() } }
+  var friendList: [FriendSummary] = [] { didSet { saveSession() } }
   var overviews: [UUID: FriendOverview] = [:]
   var alertFeed: [UUID: [PartnerAlert]] = [:]
   var isOffline = false
@@ -41,7 +49,22 @@ final class FakePartnerService: PartnerService {
   static let pingGapSeconds: TimeInterval = 10 * 60
   static let maxFriends = 5
 
-  init() {}
+  /// Set only by the Simulator app (`AppEnvironment.live()`); previews and tests keep nothing.
+  private let sessionFile: FakeStateFile<FakePartnerSession>?
+
+  init(sessionFile: FakeStateFile<FakePartnerSession>? = nil) {
+    self.sessionFile = sessionFile
+    if let session = sessionFile?.load() {
+      account = session.account
+      partnerState = session.partnerState
+      friendList = session.friendList
+    }
+  }
+
+  private func saveSession() {
+    sessionFile?.save(
+      FakePartnerSession(account: account, partnerState: partnerState, friendList: friendList))
+  }
 
   private func gate() throws(PartnerError) {
     if let error = nextError {
@@ -195,9 +218,9 @@ final class FakePartnerService: PartnerService {
     sentUnlockRequests.append(payload)
   }
 
-  func sendWeakeningRequest(slot: ModuleSlot, from: Level, to: Level) async throws(PartnerError)
-    -> UUID
-  {
+  func sendWeakeningRequest(
+    slot: ModuleSlot, from: Level, to: Level
+  ) async throws(PartnerError) -> UUID {
     try gate()
     guard partnerState.partner != nil else { throw .server }
     let id = UUID()

@@ -20,7 +20,11 @@ final class PartnerHubStore {
   }
 
   let app: AppModel
-  var sheet: Sheet?
+  /// While a sheet is up (and until it has finished closing, see `sheetDismissed()`), O7 pre-prompts triggered
+  /// inside it wait in `AppModel`.
+  var sheet: Sheet? {
+    didSet { if sheet != nil { app.holdPrePrompts() } }
+  }
   var isLoading = false
 
   init(app: AppModel) { self.app = app }
@@ -66,6 +70,14 @@ final class PartnerHubStore {
   func cancelInvite() async {
     try? await app.env.partner.cancelInvite()
     await refresh()
+  }
+
+  /// The P1 sheet has finished closing. Also runs when P2 is swapped for P3 / P4, where `sheet` is already the
+  /// next one: then nothing happens. Otherwise an O7 pre-prompt queued by P3 or P4 is offered now (ON-7), and
+  /// one whose trigger fires later (a slow `createInvite()` / `acceptInvite()`) is offered directly.
+  func sheetDismissed() {
+    guard sheet == nil else { return }
+    app.presentQueuedPrePrompt()
   }
 
   /// After P2 finishes, continue where the user wanted to go.
@@ -210,7 +222,9 @@ final class InviteStore {
       let invite = try await app.env.partner.createInvite()
       phase = invite.expiresAt <= app.now ? .expired : .ready(invite)
       app.setMyPartner(.invitePending(invite))
-      app.offerPrePrompt(.pairing)
+      // P3 is a sheet: O7-Pairing follows when it closes (PartnerHubStore.sheetDismissed), or right away
+      // when it has closed already.
+      app.queuePrePrompt(.pairing)
     } catch {
       phase = error == .offline ? .offline : .error
     }
@@ -230,7 +244,10 @@ enum InviteText {
   static func share(_ invite: Invite, from name: String) -> String {
     String(
       localized:
-        "Be my \(AppBrand.name) partner? Code \(invite.formattedCode) or tap the link (valid 24 h). \(invite.link.absoluteString) — \(name)"
+        """
+        Be my \(AppBrand.name) partner? Code \(invite.formattedCode) or tap the link (valid 24 \
+        h). \(invite.link.absoluteString) — \(name)
+        """
     )
   }
 }
@@ -302,7 +319,9 @@ final class AcceptInviteStore {
     do {
       let friend = try await app.env.partner.acceptInvite(code: code)
       app.addFriend(friend)
-      app.offerPrePrompt(.partner)
+      // P4 is a sheet: O7-Partner follows when it closes (PartnerHubStore.sheetDismissed), or right away
+      // when it has closed already.
+      app.queuePrePrompt(.partner)
       phase = .done
     } catch {
       phase = .failed(error)
@@ -533,12 +552,19 @@ final class AlertsStore {
     case .weakened(let slot, let from, let to):
       return String(
         localized:
-          "\(name) made \(ModuleText.partnerFacingName(slot)) less strict: \(ModuleText.levelName(from)) → \(ModuleText.levelName(to))."
+          """
+          \(name) made \(ModuleText.partnerFacingName(slot)) less strict: \
+          \(ModuleText.levelName(from)) → \(ModuleText.levelName(to)).
+          """
       )
     case .weakeningStarted(let slot, let from, let to, let appliesAt):
       return String(
         localized:
-          "\(name) started a 24 h change: \(ModuleText.partnerFacingName(slot)) \(ModuleText.levelName(from)) → \(ModuleText.levelName(to)). Applies \(Fmt.dayTime(appliesAt, app.calendar))."
+          """
+          \(name) started a 24 h change: \(ModuleText.partnerFacingName(slot)) \
+          \(ModuleText.levelName(from)) → \(ModuleText.levelName(to)). Applies \
+          \(Fmt.dayTime(appliesAt, app.calendar)).
+          """
       )
     case .sos:
       return String(localized: "\(name) is having a hard moment and could use a message.")

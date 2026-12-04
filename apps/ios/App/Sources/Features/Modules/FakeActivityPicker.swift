@@ -48,8 +48,9 @@ struct FakeActivityPicker: View {
   }
 
   /// A checkmark row instead of a Toggle: no custom Binding needed, VoiceOver reads "selected".
-  private func row(_ path: WritableKeyPath<FakeSelection, Set<String>>, _ name: String) -> some View
-  {
+  private func row(
+    _ path: WritableKeyPath<FakeSelection, Set<String>>, _ name: String
+  ) -> some View {
     let isOn = fake[keyPath: path].contains(name)
     return Button {
       if isOn { fake[keyPath: path].remove(name) } else { fake[keyPath: path].insert(name) }

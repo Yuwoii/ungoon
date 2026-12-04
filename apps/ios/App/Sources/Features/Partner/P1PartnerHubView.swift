@@ -62,7 +62,7 @@ struct P1PartnerHubView: View {
     }
     .refreshable { await store.refresh() }
     .task { await store.refresh() }
-    .sheet(item: $store.sheet) { sheet in
+    .sheet(item: $store.sheet, onDismiss: store.sheetDismissed) { sheet in
       switch sheet {
       case .signInThenInvite, .signInThenCode:
         P2SignInView(store: SignInStore(app: store.app), onDone: store.signInFinished)
@@ -94,7 +94,7 @@ struct P1PartnerHubView: View {
           Text("Invite sent · \(invite.formattedCode)").font(.headline)
           Text("Expires \(Fmt.dayTime(invite.expiresAt, store.app.calendar))").foregroundStyle(
             .secondary)
-          HStack {
+          ReflowStack {
             ShareLink(item: shareText) {
               Text("Share again").frame(minHeight: 44)
             }
@@ -134,12 +134,14 @@ struct FriendRow: View {
   let friend: FriendSummary
 
   var body: some View {
-    HStack {
-      Text(verbatim: friend.displayName).font(.headline)
-      if friend.isMutual {
-        Image(systemName: "arrow.left.arrow.right").accessibilityLabel(Text("mutual"))
+    ReflowRow {
+      HStack {
+        Text(verbatim: friend.displayName).font(.headline)
+        if friend.isMutual {
+          Image(systemName: "arrow.left.arrow.right").accessibilityLabel(Text("mutual"))
+        }
       }
-      Spacer()
+    } trailing: {
       if friend.openAlerts > 0 {
         Label {
           Text("\(friend.openAlerts) alerts")
@@ -151,33 +153,38 @@ struct FriendRow: View {
       }
     }
     .frame(minHeight: 44)
+    .fullWidthListSeparator()
     .accessibilityElement(children: .combine)
   }
 }
 
 // Previews use PreviewData, which is DEBUG-only (it must not ship in Release).
 #if DEBUG
-#Preview("P1-NoPartner") {
-  NavigationStack { P1PartnerHubView(store: PartnerHubStore(app: PreviewData.model(.soloSocial))) }
-}
-
-#Preview("P1-InvitePending") {
-  NavigationStack {
-    P1PartnerHubView(store: PartnerHubStore(app: PreviewData.model(.invitePending)))
+  #Preview("P1-NoPartner") {
+    NavigationStack {
+      P1PartnerHubView(store: PartnerHubStore(app: PreviewData.model(.soloSocial)))
+    }
   }
-}
 
-#Preview("P1-Paired") {
-  NavigationStack { P1PartnerHubView(store: PartnerHubStore(app: PreviewData.model(.partnerFor))) }
-}
-
-#Preview("P1-Mutual") {
-  NavigationStack { P1PartnerHubView(store: PartnerHubStore(app: PreviewData.model(.mutual))) }
-}
-
-#Preview("P1-NotificationsOff") {
-  NavigationStack {
-    P1PartnerHubView(store: PartnerHubStore(app: PreviewData.model(.notificationsOff)))
+  #Preview("P1-InvitePending") {
+    NavigationStack {
+      P1PartnerHubView(store: PartnerHubStore(app: PreviewData.model(.invitePending)))
+    }
   }
-}
+
+  #Preview("P1-Paired") {
+    NavigationStack {
+      P1PartnerHubView(store: PartnerHubStore(app: PreviewData.model(.partnerFor)))
+    }
+  }
+
+  #Preview("P1-Mutual") {
+    NavigationStack { P1PartnerHubView(store: PartnerHubStore(app: PreviewData.model(.mutual))) }
+  }
+
+  #Preview("P1-NotificationsOff") {
+    NavigationStack {
+      P1PartnerHubView(store: PartnerHubStore(app: PreviewData.model(.notificationsOff)))
+    }
+  }
 #endif
