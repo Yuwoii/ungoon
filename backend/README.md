@@ -1,8 +1,11 @@
 # backend — Supabase (local CLI stack, Phase 0)
 
 Postgres + row-level security, Auth, Realtime and Deno Edge Functions for {{APP}} (brief D8, ADR-0002).
-**Phase 0 = local only.** Never `supabase login`, `link`, `db push`, `functions deploy`, `secrets set`, and never
-create a hosted project — the owner does that later (NFR-2).
+**Hosted project (since 2026-12-04):** `ungoon`, ref `hwgtpnseprzbciujfzaw`, eu-west-1, linked from this folder.
+Deployed: migrations 0100–0400 (`db push --remote`), all 7 functions, Vault `ungoon_functions_url` set, cron
+`ungoon-tamper-watchdog` active (manual invoke returned 200). Anonymous REST access to every table → 401; RLS forced on
+13/13 public tables. Develop on the local stack; deploy only on the owner's request. The pgTAP suite depends on
+`seed.sql` users and must run locally, never against the hosted DB.
 
 Contract: [`../api/openapi.yaml`](../api/openapi.yaml). PRD story IDs (PA-*, UR-*, TA-*, ST-*, PR-*) are in the
 SQL and TypeScript comments.

@@ -85,8 +85,10 @@ cd backend && supabase start && supabase db reset && supabase test db
 - **No third-party analytics, ad or tracking SDKs**, no crash reporters that upload data, no fingerprinting.
 - **No outward-facing actions without the owner:** no sign-ups or hosted accounts (Supabase cloud, Apple, domains),
   no purchases, no publishing, no TestFlight/App Store, no emails. The repo is GitHub `Yuwoii/ungoon` (private); the
-  orchestrator pushes `main` after verify passes; never `git push --force`. Supabase work is the **local** CLI stack only (no
-  `supabase link`, `db push`, `functions deploy`).
+  orchestrator pushes `main` after verify passes; never `git push --force`. Supabase: hosted project `ungoon` (ref `hwgtpnseprzbciujfzaw`, eu-west-1, created by the owner 2026-12-04) is
+  linked from `backend/`; develop and test on the **local** stack, and run `db push --remote` / `functions deploy`
+  only when the owner asked for that deploy. Never put test users or seed data in the hosted DB (the pgTAP suite
+  needs the local seed; run it locally). `DB_PASS` lives in `~/ungoon/.env` (600, gitignored).
 - Never read or print secrets (`.env*`, `*.p8`, `*.p12`, keychain items, `supabase/.temp`).
 - NUC root-disk rule: persisted data, dumps and outputs under `/mnt/data/ungoon/`; only code in `~/ungoon`.
 - Never modify `~/rootframe` (it is the reference project, not a dependency).
