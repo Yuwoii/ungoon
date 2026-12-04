@@ -26,3 +26,6 @@ backend/supabase/.branches/
 *.p12
 *.mobileprovision
 .DS_Store
+
+# stray CLI state when supabase is run from the repo root (the real project is backend/supabase)
+/supabase/
