@@ -71,6 +71,7 @@ struct P2SignInView: View {
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
         .textFieldStyle(.roundedBorder)
+        .accessibilityLabel(Text("Email"))
       SecondaryButton(title: String(localized: "Email me a link"), isEnabled: store.isEmailValid) {
         Task { await store.sendLink() }
       }
@@ -105,6 +106,7 @@ struct P2SignInView: View {
       TextField(text: $store.displayName, prompt: Text("Alex")) { Text("Your name") }
         .textContentType(.nickname)
         .textFieldStyle(.roundedBorder)
+        .accessibilityLabel(Text("Your name"))
       Text("\(String(store.trimmedName.count))/\(String(Account.displayNameLength.upperBound))")
         .font(.caption.monospacedDigit())
         .frame(maxWidth: .infinity, alignment: .trailing)

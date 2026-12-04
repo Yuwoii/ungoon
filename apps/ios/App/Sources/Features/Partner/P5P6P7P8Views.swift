@@ -321,10 +321,14 @@ struct P8UnpairView: View {
 
   @ViewBuilder private var content: some View {
     switch store.phase {
-    case .immediate, .working, .error:
+    case .confirm, .working, .error:
       Text(
-        "\(store.partnerName) won't get your requests or alerts any more. You can pair again later."
+        """
+        \(store.partnerName) will be told that you unpaired. They won't get your requests or alerts any \
+        more. You can pair again later.
+        """
       )
+      lockdownNotice
       if store.phase == .error {
         StatusBanner(kind: .error, title: String(localized: "Couldn't unpair. Try again."))
       }
@@ -335,32 +339,31 @@ struct P8UnpairView: View {
       }
       .tint(.red)
       .accessibilityLabel(Text("Unpair from \(store.partnerName)"))
-    case .gated(let until):
-      StatusBanner(
-        kind: .warning,
-        title: String(
-          localized:
-            "\(store.lockdownModuleName) is at Lockdown. Unpairing counts as making it less strict."
-        ))
-      PrimaryButton(title: String(localized: "Wait 24 hours, then unpair")) { store.waitInstead() }
-      Text(
-        """
-        Unpairing would happen at \(Fmt.dayTime(until, store.app.calendar)). Then the module will \
-        need a lock period or a lower level.
-        """
-      )
-      .font(.footnote)
-      .foregroundStyle(.secondary)
-    case .scheduled(let at):
-      StatusBanner(
-        kind: .info,
-        title: String(localized: "Unpairing at \(Fmt.dayTime(at, store.app.calendar))."))
     case .done:
       StatusBanner(
         kind: .success,
         title: String(
           localized: "You're no longer paired with \(store.partnerName). They were told."))
+      lockdownNotice
       PrimaryButton(title: String(localized: "Done")) { dismiss() }
+    }
+  }
+
+  /// LV-12: what unpairing leaves as it is. Information, not a gate.
+  @ViewBuilder private var lockdownNotice: some View {
+    if let pending = store.pendingNotice {
+      StatusBanner(kind: .info, title: pending)
+    }
+    if let notice = store.lockdownNotice {
+      StatusBanner(
+        kind: .info, title: notice,
+        message: String(
+          localized:
+            """
+            Without a partner nobody can approve an unlock, and the next change needs a lock period or a \
+            lower level.
+            """
+        ))
     }
   }
 }
@@ -421,14 +424,19 @@ struct P8UnpairView: View {
         slot: .porn, from: .lockdown, to: .commit, appliesAt: FixedClock.reference + 86_400))
   }
   #Preview("P7-SOS") { PreviewData.alertsPreview(.sos) }
+  #Preview("P7-Unpaired") { PreviewData.alertsPreview(.unpaired) }
   #Preview("P7-Empty") { PreviewData.alertsPreview(nil) }
 
   #Preview("P8-Immediate") {
     P8UnpairView(store: UnpairStore(app: PreviewData.model(.pairedNoLockdown)))
   }
 
-  #Preview("P8-Gated") {
+  #Preview("P8-Lockdown") {
     P8UnpairView(store: UnpairStore(app: PreviewData.model(.protected)))
+  }
+
+  #Preview("P8-Error") {
+    P8UnpairView(store: UnpairStore(app: PreviewData.model(.pairedNoLockdown), phase: .error))
   }
 
   #Preview("P8-Done") {

@@ -105,6 +105,29 @@ struct T1SettingsView: View {
         } label: {
           Text(verbatim: "Simulate: invite accepted")
         }
+        if store.canSimulateShieldHandoff {
+          Button {
+            Task { await store.simulateShieldHandoff(kind: .help) }
+          } label: {
+            Text(verbatim: "Simulate: shield Help")
+          }
+          Button {
+            Task { await store.simulateShieldHandoff(kind: .help, fromGambling: true) }
+          } label: {
+            Text(verbatim: "Simulate: shield Help (Gambling)")
+          }
+          .disabled(!store.canSimulateGamblingHelp)
+          Button {
+            Task { await store.simulateShieldHandoff(kind: .commitReason) }
+          } label: {
+            Text(verbatim: "Simulate: shield Commit reason")
+          }
+          Button {
+            Task { await store.simulateShieldHandoff(kind: .nudgePause) }
+          } label: {
+            Text(verbatim: "Simulate: shield Nudge pause")
+          }
+        }
         Toggle(isOn: $store.isFakeOffline) { Text(verbatim: "Fake backend offline") }
       } header: {
         Text(verbatim: "DEBUG · fakes")
@@ -356,6 +379,7 @@ struct T5ProtectionStatusView: View {
       case .ok:
         Section {
           StatusBanner(kind: .success, title: store.summary, message: store.checkedLine)
+          repairCount
         }
         rows
         Section {
@@ -364,7 +388,7 @@ struct T5ProtectionStatusView: View {
       case .repaired:
         Section {
           StatusBanner(kind: .success, title: store.summary, message: store.repairedDetail)
-          Text(store.repairsThisMonthLine).foregroundStyle(.secondary)
+          repairCount
         }
         rows
         Section {
@@ -395,6 +419,12 @@ struct T5ProtectionStatusView: View {
         store: TargetPickerStore(moduleName: ModuleText.name(module), targets: module.targets),
         onCancel: { store.repickItem = nil },
         onDone: { selection in Task { await store.saveRepick(selection) } })
+    }
+  }
+
+  @ViewBuilder private var repairCount: some View {
+    if let line = store.repairsThisMonthLine {
+      Text(line).foregroundStyle(.secondary)
     }
   }
 

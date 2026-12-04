@@ -48,8 +48,8 @@ struct M1HomeView: View {
         ReflowRow {
           Text(store.partnerLine)
         } trailing: {
-          if !store.app.hasPartner {
-            Text("Add in the Partner tab").font(.caption).foregroundStyle(.secondary)
+          if let hint = store.partnerHint {
+            Text(hint).font(.caption).foregroundStyle(.secondary)
           }
         }
         .accessibilityElement(children: .combine)
@@ -217,6 +217,7 @@ struct AddModuleSheet: View {
             TextField(text: $store.customLabel, prompt: Text("e.g. Shopping")) {
               Text("Name")
             }
+            .accessibilityLabel(Text("Name"))
             .accessibilityHint(Text("Stays on this phone."))
             Button {
               Task {

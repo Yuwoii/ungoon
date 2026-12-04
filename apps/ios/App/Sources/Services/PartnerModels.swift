@@ -125,7 +125,7 @@ nonisolated struct FriendOverview: Sendable, Hashable {
   var sosSessions30Days: Int
 }
 
-/// P7 feed item kinds (TA-1, TA-3, TA-4, TA-6, TA-7, SO-4).
+/// P7 feed item kinds (TA-1, TA-3, TA-4, TA-6, TA-7, SO-4, PA-5).
 nonisolated enum PartnerAlertKind: Sendable, Hashable {
   case revoked
   case silent(hours: Int)
@@ -134,6 +134,9 @@ nonisolated enum PartnerAlertKind: Sendable, Hashable {
   case weakened(slot: ModuleSlot, from: Level, to: Level)
   case weakeningStarted(slot: ModuleSlot, from: Level, to: Level, appliesAt: Date)
   case sos
+  /// PA-5 (owner decision 2026-12-04): the friend ended the pairing. A tamper-style alert like `revoked`: the name
+  /// and the time, no module, no level, nothing else.
+  case unpaired
 }
 
 nonisolated struct PartnerAlert: Sendable, Hashable, Identifiable {
@@ -144,6 +147,6 @@ nonisolated struct PartnerAlert: Sendable, Hashable, Identifiable {
 }
 
 /// M7: lifecycle of the user's own "Ask partner" weakening request.
-nonisolated enum OutgoingRequestStatus: Sendable, Hashable {
+nonisolated enum OutgoingRequestStatus: String, Sendable, Codable, Hashable {
   case pending, approved, denied, expired, withdrawn
 }

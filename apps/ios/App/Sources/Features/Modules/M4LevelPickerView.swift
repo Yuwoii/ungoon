@@ -76,12 +76,13 @@ struct M4LevelPickerView: View {
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .accessibilityElement(children: .ignore)
+    // The label goes on the button itself: wrapping it in a new element left the button in the tree as well,
+    // so every level was read twice.
     .accessibilityLabel(
       Text(
         "\(ModuleText.levelName(level)). \(ModuleText.levelSummary(level, module: store.current))")
     )
-    .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
   }
 
   @ViewBuilder private var outcomeSection: some View {

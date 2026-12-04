@@ -146,7 +146,10 @@
       }
     }
 
-    nonisolated static let webStoreName = ManagedSettingsStore.Name("ungoon.web")
+    // Computed, not stored: `ManagedSettingsStore.Name` is not Sendable, so a shared static value is rejected.
+    nonisolated static var webStoreName: ManagedSettingsStore.Name {
+      ManagedSettingsStore.Name("ungoon.web")
+    }
 
     nonisolated static func storeName(_ slot: ModuleSlot) -> ManagedSettingsStore.Name {
       ManagedSettingsStore.Name("ungoon.module.\(slot.rawValue)")

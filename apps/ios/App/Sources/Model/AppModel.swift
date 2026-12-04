@@ -38,6 +38,8 @@ final class AppModel {
   private(set) var modules: [ModuleSlot: Module] = [:]
   private(set) var runtimes: [ModuleSlot: ModuleRuntime] = [:]
   private(set) var pending = PendingChanges()
+  /// LV-11 "Ask partner": the open request per module (see `OpenWeakeningRequest`).
+  private(set) var weakeningRequests: [ModuleSlot: OpenWeakeningRequest] = [:]
   private(set) var streakDays: [ModuleSlot: [StreakDay]] = [:]
   private(set) var onboardingComplete = false
   private(set) var everApproved = false
@@ -47,7 +49,6 @@ final class AppModel {
   private(set) var unlockHistory: [UnlockRequestRecord] = []
   private(set) var shownPrePrompts: Set<PrePromptTrigger> = []
   private(set) var settings = UserSettings()
-  private(set) var pendingUnpairAt: Date?
   private(set) var repairNotice: RepairNotice?
   private(set) var repairsThisMonth: [Date] = []
   private var revokedAt: Date?
@@ -202,6 +203,7 @@ final class AppModel {
       await runSelfCheck(reportRepairs: true)
     }
     await refreshPartner()
+    if onboardingComplete { await refreshWeakeningRequests() }
     await syncNotificationPrivacy()
     await sendHeartbeatIfPaired()
     takeShieldHandoffs()
@@ -415,6 +417,8 @@ extension AppModel {
   /// Applies a module version whose gate has been passed (or was `applyNow`). Reports a weakening to the partner
   /// (TA-4) with slot + levels only.
   func commit(_ module: Module) async {
+    // An open "Ask partner" request was computed against the old settings: it is closed, never applied later.
+    await closeWeakeningRequest(module.id)
     let old = modules[module.id]
     modules[module.id] = module
     pending.moduleEdited(module.id)
@@ -448,6 +452,8 @@ extension AppModel {
   /// LV-11 "Wait 24 hours". Returns true when it replaced an older pending change (M8-Replaced).
   @discardableResult
   func schedulePendingChange(_ proposed: Module) async -> Bool {
+    // "Wait 24 hours instead": one weakening per module is in flight, so the request to the partner is withdrawn.
+    await closeWeakeningRequest(proposed.id)
     let replaced = pending.bySlot[proposed.id] != nil
     guard let base = modules[proposed.id] else { return replaced }
     let change = PendingChange(base: base, proposed: proposed, requestedAt: now)
@@ -491,8 +497,124 @@ extension AppModel {
     if !resolution.dropped.isEmpty { persist() }
   }
 
+  // MARK: "Ask partner" requests (LV-11, M7-Sent / M7-Denied / M7-Expired)
+
+  /// The open request for exactly this change, if there is one (M7 then resumes instead of asking again).
+  func weakeningRequest(
+    current: Module, proposed: Module, isDelete: Bool
+  ) -> OpenWeakeningRequest? {
+    guard let open = weakeningRequests[current.id], open.base == current,
+      open.proposed == proposed, open.isDelete == isDelete
+    else { return nil }
+    return open
+  }
+
+  /// "Ask partner": the backend gets the slot and the two levels only (PR-1). The request is remembered until
+  /// it is answered, withdrawn or expired. A newer request for the same module replaces the older one.
+  @discardableResult
+  func askPartner(
+    current: Module, proposed: Module, isDelete: Bool = false
+  ) async throws(PartnerError) -> OpenWeakeningRequest {
+    let id = try await env.partner.sendWeakeningRequest(
+      slot: current.id, from: current.level, to: proposed.level)
+    await closeWeakeningRequest(current.id)
+    let open = OpenWeakeningRequest(
+      id: id, base: current, proposed: proposed, isDelete: isDelete, sentAt: now)
+    weakeningRequests[current.id] = open
+    persist()
+    return open
+  }
+
+  /// Re-reads the backend (never trusts a push alone, G10). An approval applies the change at once; a denial
+  /// or an expiry is kept until the user has seen it (`acknowledgeWeakeningRequest`).
+  @discardableResult
+  func checkWeakeningRequest(
+    _ slot: ModuleSlot
+  ) async throws(PartnerError) -> WeakeningRequestOutcome {
+    guard let open = weakeningRequests[slot] else { return .none }
+    switch open.state {
+    case .denied: return .denied
+    case .expired: return .expired
+    case .pending: break
+    }
+    let status = try await backendStatus(of: open)
+    // The request may have been withdrawn or replaced while the call was under way.
+    guard weakeningRequests[slot]?.id == open.id else { return .none }
+    switch status {
+    case .pending:
+      return .pending
+    case .approved:
+      return await applyApproved(open)
+    case .denied:
+      weakeningRequests[slot]?.state = .denied
+      persist()
+      return .denied
+    case .expired, .withdrawn:
+      weakeningRequests[slot]?.state = .expired
+      persist()
+      return .expired
+    }
+  }
+
+  private func backendStatus(
+    of open: OpenWeakeningRequest
+  ) async throws(PartnerError) -> OutgoingRequestStatus {
+    do {
+      return try await env.partner.weakeningRequestStatus(open.id)
+    } catch {
+      // The backend no longer has it as an open request: nothing will ever be answered.
+      guard error == .requestClosed else { throw error }
+      return .expired
+    }
+  }
+
+  /// LV-11: the partner said yes, so the change applies at once, unless the module is no longer the one the
+  /// request was made for.
+  private func applyApproved(_ open: OpenWeakeningRequest) async -> WeakeningRequestOutcome {
+    weakeningRequests[open.slot] = nil
+    guard modules[open.slot] == open.base else {
+      persist()
+      return .none
+    }
+    if open.isDelete {
+      await deleteModule(open.slot)
+    } else {
+      await commit(open.proposed)
+    }
+    return .applied
+  }
+
+  /// Withdraws the module's open request (or forgets an answered one). Nothing about the module changes.
+  func closeWeakeningRequest(_ slot: ModuleSlot) async {
+    guard let open = weakeningRequests.removeValue(forKey: slot) else { return }
+    persist()
+    if open.state == .pending { try? await env.partner.withdrawWeakeningRequest(open.id) }
+  }
+
+  /// The user has seen M7-Denied / M7-Expired: the answered request is forgotten. A pending one stays.
+  func acknowledgeWeakeningRequest(_ slot: ModuleSlot) {
+    guard let open = weakeningRequests[slot], open.state != .pending else { return }
+    weakeningRequests[slot] = nil
+    persist()
+  }
+
+  /// Every foreground: answers that arrived while the app was closed or M7 was not on screen.
+  private func refreshWeakeningRequests() async {
+    guard !weakeningRequests.isEmpty else { return }
+    // The pairing ended (either side): the backend cancelled its open requests (PA-5).
+    guard hasPartner || partnerSyncError != nil else {
+      weakeningRequests = [:]
+      persist()
+      return
+    }
+    for slot in weakeningRequests.keys.sorted() {
+      _ = try? await checkWeakeningRequest(slot)
+    }
+  }
+
   /// MO-5: delete (after its gate).
   func deleteModule(_ slot: ModuleSlot) async {
+    await closeWeakeningRequest(slot)
     modules.removeValue(forKey: slot)
     runtimes.removeValue(forKey: slot)
     streakDays.removeValue(forKey: slot)
@@ -692,18 +814,42 @@ extension AppModel {
     friends.append(friend)
   }
 
-  /// PA-5: the unpair gate (Lockdown → partner approval or 24 h).
-  var unpairGate: ChangeGate { ChangePolicy.unpairGate(modules: moduleList, now: now) }
-
-  func unpair() async throws(PartnerError) {
-    try await env.partner.unpair()
-    myPartner = .none
-    pendingUnpairAt = nil
-    persist()
+  /// PA-5 / LV-12: the enabled Lockdown modules that have no active lock period. Once the user has no partner
+  /// they keep blocking and need a lock period or a lower level at their next edit.
+  var lockdownSlotsLeftByUnpair: [ModuleSlot] {
+    ChangePolicy.lockdownSlotsLeftByUnpair(modules: moduleList, now: now)
   }
 
-  func scheduleUnpair() {
-    pendingUnpairAt = now.addingTimeInterval(RuleConstants.lockdownWeakeningDelaySeconds)
+  /// LV-11 / LV-12: the pending 24 h changes that cannot apply once there is no partner (they would leave an
+  /// enabled Lockdown module without a lock period). Unpairing cancels them.
+  var pendingSlotsCancelledByUnpair: [ModuleSlot] {
+    pending.bySlot.values.filter { change in
+      guard let module = modules[change.slot] else { return false }
+      do throws(RuleError) {
+        try change.validateForApply(
+          current: module, hasPartner: false, now: max(now, change.appliesAt))
+        return false
+      } catch {
+        return error == .lockdownWithoutPartnerNeedsLockPeriod
+      }
+    }
+    .map(\.slot).sorted()
+  }
+
+  /// PA-5 (owner decision 2026-12-04): unpairing is never gated, at any level, and takes effect at once. The
+  /// backend tells the other person with a tamper-style alert (name and time only). Modules are not touched.
+  ///
+  /// What goes with the partner: open "Ask partner" requests (the backend cancels them, PA-5) and the pending
+  /// 24 h changes that are not valid without a partner (LV-11: they would be dropped at maturity anyway; here
+  /// they stop counting down at once, and P8 says so). Nothing is weakened by either.
+  func unpair() async throws(PartnerError) {
+    let cancelled = pendingSlotsCancelledByUnpair
+    try await env.partner.unpair()
+    myPartner = .none
+    weakeningRequests = [:]
+    for slot in cancelled { try? pending.cancel(slot) }
+    // A mutual pairing is no longer mutual in the other direction.
+    if let list = try? await env.partner.friends() { friends = list }
     persist()
   }
 
@@ -713,6 +859,10 @@ extension AppModel {
     myPartner = .none
     friends = []
     notificationPrivacySynced = false
+    if !weakeningRequests.isEmpty {
+      weakeningRequests = [:]
+      persist()
+    }
   }
 
   /// "Delete account" (PR-4), device side: the session is forgotten and the recovery copies of earlier,
@@ -770,6 +920,7 @@ extension AppModel {
     modules = Dictionary(uniqueKeysWithValues: snapshot.modules.map { ($0.id, $0) })
     runtimes = snapshot.runtimes
     pending = snapshot.pending
+    weakeningRequests = snapshot.weakeningRequests ?? [:]
     streakDays = snapshot.streakDays
     onboardingComplete = snapshot.onboardingComplete
     everApproved = snapshot.everApproved
@@ -781,7 +932,6 @@ extension AppModel {
     unlockHistory = snapshot.unlockHistory
     shownPrePrompts = snapshot.shownPrePrompts
     settings = snapshot.settings
-    pendingUnpairAt = snapshot.pendingUnpairAt
     repairNotice = snapshot.repairNotice
     repairsThisMonth = snapshot.repairsThisMonth
     revokedAt = snapshot.revokedAt
@@ -794,9 +944,10 @@ extension AppModel {
       moduleWhy: moduleWhy, timeReference: timeReference, deviceID: deviceID,
       urgeRecords: urgeRecords,
       unlockHistory: unlockHistory, shownPrePrompts: shownPrePrompts, settings: settings,
-      pendingUnpairAt: pendingUnpairAt, repairNotice: repairNotice,
+      repairNotice: repairNotice,
       repairsThisMonth: repairsThisMonth,
-      revokedAt: revokedAt)
+      revokedAt: revokedAt,
+      weakeningRequests: weakeningRequests.isEmpty ? nil : weakeningRequests)
   }
 
   /// Reads the stored state. A file that exists but cannot be read is not a fresh install.
@@ -839,7 +990,8 @@ extension AppModel {
       sosTimerStart: Date? = nil,
       sosTimerResumed: Bool = false,
       takeoverPhase: TakeoverPhase? = nil,
-      isChecking: Bool = false
+      isChecking: Bool = false,
+      weakeningRequest: OpenWeakeningRequest? = nil
     ) {
       if let authorization { self.authorization = authorization }
       if let lastCheck { self.lastCheck = lastCheck }
@@ -849,6 +1001,7 @@ extension AppModel {
       self.sosTimerResumed = sosTimerResumed
       if let takeoverPhase { self.takeoverPhase = takeoverPhase }
       self.isChecking = isChecking
+      if let weakeningRequest { weakeningRequests[weakeningRequest.slot] = weakeningRequest }
     }
   }
 #endif

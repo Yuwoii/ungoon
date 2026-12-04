@@ -25,6 +25,8 @@ final class WeakeningGateStore {
   var reason = ""
   var isWorking = false
   var errorText: String?
+  /// M7-Sent: when "Check for an answer" last found the request still unanswered.
+  private(set) var checkedAt: Date?
   /// M8 content shown after "Wait 24 hours": one store for the life of this sheet, so its state (Cancel →
   /// M8-Cancelled) survives re-renders of M7.
   private(set) var pendingStore: PendingChangeStore?
@@ -33,7 +35,10 @@ final class WeakeningGateStore {
   init(app: AppModel, request: WeakeningRequest, phase: Phase? = nil) {
     self.app = app
     self.request = request
-    let start = phase ?? Self.initialPhase(request.gate, now: app.now, calendar: app.calendar)
+    // An open "Ask partner" request for exactly this change is resumed (M7-Sent, or its answer), never re-asked.
+    let start =
+      phase ?? Self.resumedPhase(Self.openRequest(app, request))
+      ?? Self.initialPhase(request.gate, now: app.now, calendar: app.calendar)
     self.phase = start
     if case .scheduled(let replaced) = start {
       pendingStore = PendingChangeStore(app: app, slot: request.current.id, replaced: replaced)
@@ -46,12 +51,32 @@ final class WeakeningGateStore {
   func start() {
     guard !didStart else { return }
     didStart = true
+    // M7-Denied / M7-Expired are now on screen: the answered request is forgotten (its M2 banner goes away).
+    if (phase == .denied || phase == .expired) && Self.openRequest(app, request) != nil {
+      app.acknowledgeWeakeningRequest(request.current.id)
+    }
     guard case .commit = phase else { return }
     let slot = request.current.id
     app.startWeakeningCooldown(slot)
     if let run = app.runtime(for: slot).cooldown {
       let now = app.now
       phase = .commit(readyAt: now.addingTimeInterval(TimeInterval(run.remainingSeconds(at: now))))
+    }
+  }
+
+  private static func openRequest(
+    _ app: AppModel, _ request: WeakeningRequest
+  ) -> OpenWeakeningRequest? {
+    app.weakeningRequest(
+      current: request.current, proposed: request.proposed, isDelete: request.action == .delete)
+  }
+
+  static func resumedPhase(_ open: OpenWeakeningRequest?) -> Phase? {
+    guard let open else { return nil }
+    return switch open.state {
+    case .pending: .sent(requestID: open.id, at: open.sentAt)
+    case .denied: .denied
+    case .expired: .expired
     }
   }
 
@@ -101,6 +126,9 @@ final class WeakeningGateStore {
     return max(0, Int(readyAt.timeIntervalSince(now).rounded(.up)))
   }
 
+  /// The pause / cooldown is over (LV-10): M7 then says "Ready now." instead of a time that has passed.
+  func isReady(at now: Date) -> Bool { readyAt != nil && secondsLeft(at: now) == 0 }
+
   /// "Confirm (in 3 s)" while the pause / cooldown runs, then "Confirm".
   func confirmTitle(at now: Date) -> String {
     let left = secondsLeft(at: now)
@@ -141,14 +169,15 @@ final class WeakeningGateStore {
 
   // MARK: Lockdown (LV-11)
 
-  /// "Ask partner": slot + levels only (PR-1).
+  /// "Ask partner": slot + levels only (PR-1). The request lives in `AppModel`, so it survives closing M7.
   func askPartner() async {
     isWorking = true
     defer { isWorking = false }
     do {
-      let id = try await app.env.partner.sendWeakeningRequest(
-        slot: request.current.id, from: request.current.level, to: request.proposed.level)
-      phase = .sent(requestID: id, at: app.now)
+      let open = try await app.askPartner(
+        current: request.current, proposed: request.proposed, isDelete: request.action == .delete)
+      phase = .sent(requestID: open.id, at: open.sentAt)
+      checkedAt = nil
       errorText = nil
     } catch {
       errorText = PartnerErrorText.message(error, calendar: app.calendar)
@@ -157,17 +186,21 @@ final class WeakeningGateStore {
 
   /// Re-reads the backend (never trusts a push alone, G10).
   func checkAnswer() async {
-    guard case .sent(let id, _) = phase else { return }
+    guard case .sent = phase else { return }
+    let slot = request.current.id
     isWorking = true
     defer { isWorking = false }
     do {
-      switch try await app.env.partner.weakeningRequestStatus(id) {
-      case .approved:
-        await perform()
-        phase = .done
-      case .denied: phase = .denied
-      case .expired, .withdrawn: phase = .expired
-      case .pending: break
+      switch try await app.checkWeakeningRequest(slot) {
+      case .applied: phase = .done
+      case .denied:
+        app.acknowledgeWeakeningRequest(slot)
+        phase = .denied
+      case .expired:
+        app.acknowledgeWeakeningRequest(slot)
+        phase = .expired
+      case .pending: checkedAt = app.now
+      case .none: phase = choicePhase
       }
       errorText = nil
     } catch {
@@ -176,14 +209,19 @@ final class WeakeningGateStore {
   }
 
   func withdraw() async {
-    guard case .sent(let id, _) = phase else { return }
-    try? await app.env.partner.withdrawWeakeningRequest(id)
-    phase = .lockdownChoice(
+    guard case .sent = phase else { return }
+    await app.closeWeakeningRequest(request.current.id)
+    phase = choicePhase
+  }
+
+  private var choicePhase: Phase {
+    .lockdownChoice(
       canAsk: app.hasPartner,
       delayUntil: app.now.addingTimeInterval(RuleConstants.lockdownWeakeningDelaySeconds))
   }
 
-  /// "Wait 24 hours": a pending change (M8). For a delete, the module turns off after the wait.
+  /// "Wait 24 hours": a pending change (M8). For a delete, the module turns off after the wait. An open request
+  /// to the partner is withdrawn by `schedulePendingChange` ("instead").
   func waitInstead() async {
     let replaced = await app.schedulePendingChange(request.proposed)
     pendingStore = PendingChangeStore(app: app, slot: request.current.id, replaced: replaced)

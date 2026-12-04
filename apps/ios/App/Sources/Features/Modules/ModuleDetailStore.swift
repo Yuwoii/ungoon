@@ -52,6 +52,8 @@ final class ModuleDetailStore {
   var status: ProtectionStatus { module.map(app.protection(for:)) ?? .off }
   var streak: StreakSummary { app.streak(for: slot) }
   var pendingChange: PendingChange? { app.pending.bySlot[slot] }
+  /// LV-11 "Ask partner": the request that is waiting for the partner, or whose answer has not been seen yet.
+  var partnerRequest: OpenWeakeningRequest? { app.weakeningRequests[slot] }
 
   var variant: Variant {
     guard let module else { return .empty }
@@ -131,7 +133,42 @@ final class ModuleDetailStore {
     return String(localized: "Change applies in \(left)")
   }
 
+  private var partnerName: String { app.partnerName ?? String(localized: "your partner") }
+
+  /// Same sentences as M7-Sent / M7-Denied / M7-Expired.
+  var requestTitle: String? {
+    guard let open = partnerRequest else { return nil }
+    let level = ModuleText.levelName(open.base.level)
+    return switch open.state {
+    case .pending:
+      String(localized: "Asked \(partnerName) at \(Fmt.time(open.sentAt, app.calendar)).")
+    case .denied: String(localized: "\(partnerName) said no. \(name) stays at \(level).")
+    case .expired: String(localized: "No answer from \(partnerName) within 24 h. Nothing changed.")
+    }
+  }
+
+  var requestMessage: String? {
+    guard let open = partnerRequest, open.state == .pending else { return nil }
+    return String(
+      localized: "\(name) stays at \(ModuleText.levelName(open.base.level)) until they answer.")
+  }
+
+  var canWithdrawRequest: Bool { partnerRequest?.state == .pending }
+
   // MARK: Intents
+
+  /// Re-opens M7 for the open request (M7-Sent, M7-Denied or M7-Expired).
+  func viewRequest() {
+    guard let open = partnerRequest, let current = module else { return }
+    let gate = open.isDelete ? app.deleteGate(for: slot) : app.gate(for: open.proposed)
+    guard let gate else { return }
+    showGate(
+      WeakeningRequest(
+        current: current, proposed: open.proposed, gate: gate,
+        action: open.isDelete ? .delete : .apply))
+  }
+
+  func withdrawRequest() async { await app.closeWeakeningRequest(slot) }
 
   func openPicker() { sheet = .picker }
   func openLevel() { sheet = .level }
@@ -170,18 +207,20 @@ final class ModuleDetailStore {
     await route(proposed, gate: gate)
   }
 
-  /// MO-5: deleting an enabled module is gated like turning it off; from Off it is immediate.
+  /// MO-5: deleting an enabled module is gated like turning it off; from Off it is immediate. Inside a lock
+  /// period the answer is M7-LockActive (FL-06 step 2c), the same sheet every other weakening gets.
   func requestDelete() async {
     guard let current = module, let gate = app.deleteGate(for: slot) else { return }
     switch gate {
     case .applyNow:
       isDeleteConfirming = true
-    case .rejected(let error):
-      infoText = RuleErrorText.message(error, calendar: app.calendar)
-    default:
+    case .rejected(.lockPeriodActive), .nudgePause, .commitCooldown, .partnerApprovalOrDelay,
+      .delayOnly:
       var disabled = current
       disabled.isEnabled = false
       showGate(WeakeningRequest(current: current, proposed: disabled, gate: gate, action: .delete))
+    case .rejected(let error):
+      infoText = RuleErrorText.message(error, calendar: app.calendar)
     }
   }
 

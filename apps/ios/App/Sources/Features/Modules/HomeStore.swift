@@ -106,6 +106,14 @@ final class HomeStore {
     return String(localized: "Partner: none yet")
   }
 
+  /// Where to add a partner: only while there is none and no invite is out (the line above already says
+  /// "invite sent").
+  var partnerHint: String? {
+    if app.hasPartner { return nil }
+    if case .invitePending = app.myPartner { return nil }
+    return String(localized: "Add in the Partner tab")
+  }
+
   // MARK: Intents
 
   func openSOS() { app.openSOS() }

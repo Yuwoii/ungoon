@@ -289,21 +289,6 @@ struct PartnerStoreTests {
     let sentence = store.alerts.first.map(store.sentence) ?? ""
     #expect(sentence.contains("Custom 1"))
   }
-
-  @Test("P8: Lockdown makes unpairing a 24 h wait; otherwise immediate")
-  func unpair() async {
-    let gated = UnpairStore(app: PreviewData.model(.protected))
-    #expect(gated.variantID == "P8-Gated")
-    gated.waitInstead()
-    if case .scheduled = gated.phase {} else { Issue.record("expected scheduled") }
-
-    let model = PreviewData.model(.pairedNoLockdown)
-    let now = UnpairStore(app: model)
-    #expect(now.variantID == "P8-Immediate")
-    await now.unpair()
-    #expect(now.phase == .done)
-    #expect(!model.hasPartner)
-  }
 }
 
 @MainActor

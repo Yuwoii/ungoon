@@ -141,16 +141,6 @@
         }
       }
     },
-    "%@ is at Lockdown. Unpairing counts as making it less strict.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ is at Lockdown. Unpairing counts as making it less strict."
-          }
-        }
-      }
-    },
     "%@ is back online.": {
       "localizations": {
         "en": {
@@ -281,12 +271,12 @@
         }
       }
     },
-    "%@ of ~%@": {
+    "%@ of ~%@ per kind": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ of ~%@"
+            "value": "%@ of ~%@ per kind"
           }
         }
       }
@@ -353,6 +343,16 @@
         }
       }
     },
+    "%@ stay at Lockdown.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ stay at Lockdown."
+          }
+        }
+      }
+    },
     "%@ stays at %@ until they answer.": {
       "localizations": {
         "en": {
@@ -369,6 +369,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ stays at Lockdown."
+          }
+        }
+      }
+    },
+    "%@ unpaired from you. You no longer see their modules or alerts.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ unpaired from you. You no longer see their modules or alerts."
           }
         }
       }
@@ -403,12 +413,12 @@
         }
       }
     },
-    "%@ won't get your requests or alerts any more. You can pair again later.": {
+    "%@ will be told that you unpaired. They won't get your requests or alerts any more. You can pair again later.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ won't get your requests or alerts any more. You can pair again later."
+            "value": "%@ will be told that you unpaired. They won't get your requests or alerts any more. You can pair again later."
           }
         }
       }
@@ -541,16 +551,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@. %@"
-          }
-        }
-      }
-    },
-    "%@. %@ items": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@. %@ items"
           }
         }
       }
@@ -3877,6 +3877,16 @@
         }
       }
     },
+    "Ready now.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready now."
+          }
+        }
+      }
+    },
     "Reason": {
       "localizations": {
         "en": {
@@ -4961,22 +4971,22 @@
         }
       }
     },
-    "Unpairing at %@.": {
+    "Unpairing cancels the pending change to %@.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unpairing at %@."
+            "value": "Unpairing cancels the pending change to %@."
           }
         }
       }
     },
-    "Unpairing would happen at %@. Then the module will need a lock period or a lower level.": {
+    "Unpairing cancels the pending changes to %@.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unpairing would happen at %@. Then the module will need a lock period or a lower level."
+            "value": "Unpairing cancels the pending changes to %@."
           }
         }
       }
@@ -5027,16 +5037,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wait 24 hours instead"
-          }
-        }
-      }
-    },
-    "Wait 24 hours, then unpair": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wait 24 hours, then unpair"
           }
         }
       }
@@ -5207,6 +5207,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Withdraw request"
+          }
+        }
+      }
+    },
+    "Without a partner nobody can approve an unlock, and the next change needs a lock period or a lower level.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without a partner nobody can approve an unlock, and the next change needs a lock period or a lower level."
           }
         }
       }

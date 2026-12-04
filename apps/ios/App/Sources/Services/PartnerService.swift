@@ -29,6 +29,8 @@ protocol PartnerService: AnyObject {
   /// P4: returns the inviter's display name for P4-Confirm.
   func lookUpInvite(code: String) async throws(PartnerError) -> String
   func acceptInvite(code: String) async throws(PartnerError) -> FriendSummary
+  /// PA-5: ends the pairing with my partner at once, at any level; never gated and never a weakening. The server
+  /// tells the other person with a tamper-style alert (who and when only) and cancels the pairing's open requests.
   func unpair() async throws(PartnerError)
 
   // Partner side (P5, P6, P7)

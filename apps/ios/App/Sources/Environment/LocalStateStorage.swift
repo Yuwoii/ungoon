@@ -19,11 +19,13 @@ nonisolated struct DeviceSnapshot: Codable, Sendable, Equatable {
   var unlockHistory: [UnlockRequestRecord] = []
   var shownPrePrompts: Set<PrePromptTrigger> = []
   var settings = UserSettings()
-  var pendingUnpairAt: Date?
   var repairNotice: RepairNotice?
   var repairsThisMonth: [Date] = []
   /// TA-1: when a revocation was handled (cleared when access is back), so it is reported once.
   var revokedAt: Date?
+  /// LV-11: open "Ask partner" requests by module (nil when there are none, and in snapshots written before it
+  /// existed).
+  var weakeningRequests: [ModuleSlot: OpenWeakeningRequest]?
 }
 
 /// T3 / T4 settings.

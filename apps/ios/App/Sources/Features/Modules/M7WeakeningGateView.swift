@@ -46,12 +46,13 @@ struct M7WeakeningGateView: View {
     switch store.phase {
     case .nudge(let readyAt):
       Text("Take a breath first.")
-      Text("Ready at \(Fmt.time(readyAt, store.app.calendar)).").foregroundStyle(.secondary)
+      waitLine { Text("Ready at \(Fmt.time(readyAt, store.app.calendar)).") }
+        .foregroundStyle(.secondary)
       confirmButton
       SecondaryButton(title: String(localized: "Keep it as it is")) { dismiss() }
 
     case .commit(let readyAt):
-      Text("Wait: ready at \(Fmt.time(readyAt, store.app.calendar)).")
+      waitLine { Text("Wait: ready at \(Fmt.time(readyAt, store.app.calendar)).") }
       VStack(alignment: .leading, spacing: 4) {
         Text("Why? (at least \(String(RuleConstants.commitReasonMinimumCharacters)) characters)")
           .font(.headline)
@@ -60,6 +61,8 @@ struct M7WeakeningGateView: View {
         }
         .lineLimit(3...6)
         .textFieldStyle(.roundedBorder)
+        // Explicit: with a prompt, the field's own label closure is not what VoiceOver reads.
+        .accessibilityLabel(Text("Reason"))
         .accessibilityHint(Text("Stays on this phone."))
         Text("\(String(store.reasonCount))/\(String(RuleConstants.commitReasonMinimumCharacters))+")
           .font(.caption)
@@ -111,6 +114,11 @@ struct M7WeakeningGateView: View {
         verb: String(
           localized: "Asked \(store.partnerName) at \(Fmt.time(at, store.app.calendar))."))
       Text("\(store.name) stays at \(store.currentLevelName) until they answer.")
+      if let checkedAt = store.checkedAt {
+        Text("Checked \(Fmt.time(checkedAt, store.app.calendar)).")
+          .font(.footnote)
+          .foregroundStyle(.secondary)
+      }
       PrimaryButton(title: String(localized: "Check for an answer"), isLoading: store.isWorking) {
         Task { await store.checkAnswer() }
       }
@@ -154,6 +162,17 @@ struct M7WeakeningGateView: View {
     }
   }
 
+  /// The static "ready at" text while the pause / cooldown runs, "Ready now." once it is over.
+  private func waitLine(@ViewBuilder waiting: @escaping () -> Text) -> some View {
+    TimelineView(.periodic(from: .now, by: 1)) { _ in
+      if store.isReady(at: store.app.now) {
+        Text("Ready now.")
+      } else {
+        waiting()
+      }
+    }
+  }
+
   private var confirmButton: some View {
     TimelineView(.periodic(from: .now, by: 1)) { _ in
       let now = store.app.now
@@ -174,6 +193,15 @@ struct M7WeakeningGateView: View {
   #Preview("M7-Commit") {
     let model = PreviewData.model(.protected)
     M7WeakeningGateView(store: PreviewData.gateStore(model, slot: .gaming, to: .nudge))
+  }
+
+  #Preview("M7-Commit-Ready") {
+    let model = PreviewData.model(.protected)
+    let store = PreviewData.gateStore(model, slot: .gaming, to: .nudge)
+    store.start()
+    store.phase = .commit(readyAt: model.now)
+    store.reason = "Trying a lighter setup this week."
+    return M7WeakeningGateView(store: store)
   }
 
   #Preview("M7-LockdownChoice") {

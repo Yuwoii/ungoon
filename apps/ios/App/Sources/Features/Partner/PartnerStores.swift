@@ -508,7 +508,7 @@ enum PresetReasonText {
   }
 }
 
-/// P7 Alerts feed (TA-1, TA-3, TA-4, TA-6, TA-7, SO-4).
+/// P7 Alerts feed (TA-1, TA-3, TA-4, TA-6, TA-7, SO-4, PA-5).
 @Observable
 final class AlertsStore {
   let app: AppModel
@@ -568,12 +568,15 @@ final class AlertsStore {
       )
     case .sos:
       return String(localized: "\(name) is having a hard moment and could use a message.")
+    case .unpaired:
+      return String(
+        localized: "\(name) unpaired from you. You no longer see their modules or alerts.")
     }
   }
 
   func symbol(_ alert: PartnerAlert) -> String {
     switch alert.kind {
-    case .revoked, .silent: "exclamationmark.triangle.fill"
+    case .revoked, .silent, .unpaired: "exclamationmark.triangle.fill"
     case .backOnline, .restored: "checkmark.circle.fill"
     case .weakened: "arrow.down.circle.fill"
     case .weakeningStarted: "clock"
@@ -592,14 +595,13 @@ final class AlertsStore {
   var messageText: String { String(localized: "Hey, saw the alert. All ok?") }
 }
 
-/// P8 Unpair (PA-5, LV-11, LV-12).
+/// P8 Unpair (PA-5, LV-12). Owner decision 2026-12-04: unpairing is always allowed and immediate; the screen
+/// is a plain confirm that says the partner will be told and, if it applies, which Lockdown modules stay locked.
 @Observable
 final class UnpairStore {
   enum Phase: Equatable {
-    case immediate
-    case gated(delayUntil: Date)
+    case confirm
     case working
-    case scheduled(Date)
     case done
     case error
   }
@@ -607,44 +609,55 @@ final class UnpairStore {
   let app: AppModel
   var phase: Phase
   let partnerName: String
+  /// The modules whose pending 24 h change this unpair cancelled (kept for P8-Done, where they are gone).
+  private var cancelledSlots: [ModuleSlot]?
 
-  init(app: AppModel, phase: Phase? = nil) {
+  init(app: AppModel, phase: Phase = .confirm) {
     self.app = app
+    self.phase = phase
     partnerName = app.partnerName ?? String(localized: "your partner")
-    if let phase {
-      self.phase = phase
-    } else if case .partnerApprovalOrDelay(let until) = app.unpairGate {
-      self.phase = .gated(delayUntil: until)
-    } else {
-      self.phase = .immediate
-    }
   }
 
   var variantID: String {
     switch phase {
-    case .immediate, .working, .error: "P8-Immediate"
-    case .gated, .scheduled: "P8-Gated"
+    case .confirm, .working, .error: lockdownNotice == nil ? "P8-Immediate" : "P8-Lockdown"
     case .done: "P8-Done"
     }
   }
 
-  var lockdownModuleName: String {
-    app.enabledModules.first { $0.level == .lockdown }.map(ModuleText.name) ?? ""
+  /// LV-12: the Lockdown modules without a lock period, named before and after unpairing. They keep blocking;
+  /// nothing about them is weakened by unpairing.
+  var lockdownNotice: String? {
+    let names = app.lockdownSlotsLeftByUnpair.compactMap { app.modules[$0] }.map(
+      ModuleText.name)
+    guard let first = names.first else { return nil }
+    if names.count == 1 { return String(localized: "\(first) stays at Lockdown.") }
+    return String(localized: "\(names.formatted(.list(type: .and))) stay at Lockdown.")
+  }
+
+  /// LV-11 / LV-12: a pending 24 h change that keeps a module at Lockdown without a lock period cannot apply
+  /// without a partner. Unpairing cancels it; the screen says so before and after. Information, not a gate.
+  var pendingNotice: String? {
+    let names = (cancelledSlots ?? app.pendingSlotsCancelledByUnpair).map { slot in
+      app.modules[slot].map(ModuleText.name) ?? ModuleText.partnerFacingName(slot)
+    }
+    guard let first = names.first else { return nil }
+    if names.count == 1 {
+      return String(localized: "Unpairing cancels the pending change to \(first).")
+    }
+    return String(
+      localized: "Unpairing cancels the pending changes to \(names.formatted(.list(type: .and))).")
   }
 
   func unpair() async {
     phase = .working
+    let cancelled = app.pendingSlotsCancelledByUnpair
     do {
       try await app.unpair()
+      cancelledSlots = cancelled
       phase = .done
     } catch {
       phase = .error
     }
-  }
-
-  /// LV-11 via the 24 h path (asking the partner to approve their own removal is not offered in Phase 0).
-  func waitInstead() {
-    app.scheduleUnpair()
-    if let at = app.pendingUnpairAt { phase = .scheduled(at) }
   }
 }

@@ -22,6 +22,9 @@ targets:
         excludes: ["Localizable.xcstrings"]   # the app has its own catalog (App/Resources); two would collide
     entitlements:
       path: Entitlements/Ungoon.entitlements
+      properties:   # XcodeGen rewrites the file from these on every generate; without them it writes an empty dict
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.ch.phish.ungoon]
     dependencies:
       - target: ShieldConfiguration
       - target: ShieldAction
@@ -39,6 +42,9 @@ targets:
       - sdk: ManagedSettingsUI.framework
     entitlements:
       path: Entitlements/ShieldConfiguration.entitlements
+      properties:   # XcodeGen rewrites the file from these on every generate; without them it writes an empty dict
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.ch.phish.ungoon]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ch.phish.ungoon.ShieldConfiguration
@@ -62,6 +68,9 @@ targets:
       - sdk: ManagedSettings.framework
     entitlements:
       path: Entitlements/ShieldAction.entitlements
+      properties:   # XcodeGen rewrites the file from these on every generate; without them it writes an empty dict
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.ch.phish.ungoon]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ch.phish.ungoon.ShieldAction
@@ -86,6 +95,9 @@ targets:
       - sdk: ManagedSettings.framework
     entitlements:
       path: Entitlements/DeviceActivityMonitor.entitlements
+      properties:   # XcodeGen rewrites the file from these on every generate; without them it writes an empty dict
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.ch.phish.ungoon]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ch.phish.ungoon.DeviceActivityMonitor

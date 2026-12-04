@@ -36,10 +36,16 @@ struct M2ModuleDetailView: View {
             }
           }
         } label: {
-          Image(systemName: "ellipsis.circle")
-            .frame(minWidth: 44, minHeight: 44)
+          // The name sits inside the menu's own label: a label set on the Menu from outside added a second,
+          // unnamed button to the accessibility tree.
+          Label {
+            Text("More: delete")
+          } icon: {
+            Image(systemName: "ellipsis.circle")
+          }
+          .labelStyle(.iconOnly)
+          .frame(minWidth: 44, minHeight: 44)
         }
-        .accessibilityLabel(Text("More: delete"))
       }
     }
     .sheet(item: $store.sheet) { sheet in
@@ -115,6 +121,7 @@ struct M2ModuleDetailView: View {
         }
       }
     }
+    M2RequestBanner(store: store)
     switch store.variant {
     case .empty:
       Section {
@@ -208,6 +215,9 @@ struct M2ModuleDetailView: View {
         .frame(minHeight: 44)
       }
       .disabled(store.lockEnd != nil)
+      // One label and one value: the badge's own label ("Level Commit") made the row read "Level, Level Commit".
+      .accessibilityLabel(Text("Level"))
+      .accessibilityValue(Text(ModuleText.levelName(module.level)))
       .accessibilityHint(
         store.lockEnd.map { Text("Locked until \(Fmt.day($0, store.app.calendar))") }
           ?? Text("Opens the level picker"))

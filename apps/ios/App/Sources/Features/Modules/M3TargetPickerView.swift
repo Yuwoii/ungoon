@@ -61,8 +61,7 @@ struct M3TargetPickerView: View {
         Text(store.capLine).monospacedDigit()
       }
       .font(.subheadline)
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(Text("\(store.countLine). \(store.capLine) items"))
+      .accessibilityElement(children: .combine)
       switch store.variant {
       case .picking:
         Text("Tip: a category counts as one.")

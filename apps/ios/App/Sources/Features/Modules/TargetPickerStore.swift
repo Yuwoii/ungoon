@@ -62,11 +62,14 @@ final class TargetPickerStore {
     TargetText.counts(selection.counts)
   }
 
-  /// "7 of ~50": the largest per-type count against the cap.
+  /// The cap is per type (brief F2, MO-3, PF-07): apps, categories and sites each have their own 50.
+  var largestTypeCount: Int {
+    max(selection.counts.applications, selection.counts.categories, selection.counts.webDomains)
+  }
+
+  /// "7 of ~50 per kind": the fullest type against the cap, not the sum of all picks.
   var capLine: String {
-    let largest = max(
-      selection.counts.applications, selection.counts.categories, selection.counts.webDomains)
-    return String(localized: "\(String(largest)) of ~\(String(TokenLimit.perType))")
+    String(localized: "\(String(largestTypeCount)) of ~\(String(TokenLimit.perType)) per kind")
   }
 
   var overCapExcess: Int {

@@ -228,6 +228,7 @@ struct O4ModuleSetupView: View {
     }
     .alert(Text("Custom module"), isPresented: $store.isAddingCustom) {
       TextField(text: $store.customLabel, prompt: Text("e.g. Shopping")) { Text("Name") }
+        .accessibilityLabel(Text("Name"))
       Button {
         store.addCustom()
       } label: {
@@ -324,6 +325,7 @@ struct O5WhyView: View {
         }
         .lineLimit(4...10)
         .textFieldStyle(.roundedBorder)
+        .accessibilityLabel(Text("Your why"))
         .accessibilityLabel(Text("Your why. Stays on this phone."))
         Text("\(String(store.whyCount))/\(String(AppModel.whyLimit))")
           .font(.caption.monospacedDigit())

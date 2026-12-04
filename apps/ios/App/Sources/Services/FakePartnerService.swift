@@ -7,6 +7,8 @@ nonisolated struct FakePartnerSession: Codable, Sendable, Equatable {
   var account: Account?
   var partnerState: MyPartnerState = .none
   var friendList: [FriendSummary] = []
+  /// The user's own "Ask partner" requests (the server keeps them across launches). Nil in older files.
+  var outgoing: [UUID: OutgoingRequestStatus]?
 }
 
 /// In-memory backend for the Simulator, previews and tests (Phase 0: no network, no Supabase project).
@@ -35,9 +37,11 @@ final class FakePartnerService: PartnerService {
   private(set) var sentWeakeningRequests: [WeakeningRequestRecord] = []
   private(set) var sosPings: [Date] = []
   private(set) var answers: [UUID: RequestAnswer] = [:]
+  /// PA-5: the tamper-style "unpaired" alerts the former partner's phone got (their P7), newest last.
+  private(set) var alertsToFormerPartner: [PartnerAlert] = []
   /// PR-5: the server-side discreet flag (nil = never written; the server then treats the owner as discreet).
   private(set) var discreetNotifications: Bool?
-  private var outgoing: [UUID: OutgoingRequestStatus] = [:]
+  private var outgoing: [UUID: OutgoingRequestStatus] = [:] { didSet { saveSession() } }
 
   nonisolated struct WeakeningRequestRecord: Sendable, Hashable {
     var slot: ModuleSlot
@@ -58,12 +62,15 @@ final class FakePartnerService: PartnerService {
       account = session.account
       partnerState = session.partnerState
       friendList = session.friendList
+      outgoing = session.outgoing ?? [:]
     }
   }
 
   private func saveSession() {
     sessionFile?.save(
-      FakePartnerSession(account: account, partnerState: partnerState, friendList: friendList))
+      FakePartnerSession(
+        account: account, partnerState: partnerState, friendList: friendList,
+        outgoing: outgoing.isEmpty ? nil : outgoing))
   }
 
   private func gate() throws(PartnerError) {
@@ -179,9 +186,23 @@ final class FakePartnerService: PartnerService {
     return friend
   }
 
+  /// PA-5: ends at once, whatever the module levels are. Mirrors `end_partnership`: open requests of the pairing
+  /// are cancelled, a mutual pairing stops being mutual in the other direction, and the other person is told
+  /// (name and time only).
   func unpair() async throws(PartnerError) {
     try gate()
+    guard let link = partnerState.partner else { return }
     partnerState = .none
+    if link.isMutual {
+      for index in friendList.indices
+      where friendList[index].isMutual && friendList[index].displayName == link.displayName {
+        friendList[index].isMutual = false
+      }
+    }
+    for (id, status) in outgoing where status == .pending { outgoing[id] = .withdrawn }
+    alertsToFormerPartner.append(
+      PartnerAlert(
+        id: UUID(), friendName: account?.displayName ?? "", kind: .unpaired, at: clock()))
   }
 
   // MARK: Partner side
@@ -261,6 +282,24 @@ final class FakePartnerService: PartnerService {
   }
 
   // MARK: Simulator scripting (T1 debug section)
+
+  /// PA-5, partner side: a friend ended the pairing. Access to their data ends at once: no row on P1, no P5
+  /// overview, and none of their earlier alerts (module kinds, level changes). The only thing the former partner
+  /// can still read is the tamper-style alert itself (P7): who and when.
+  func simulateFriendUnpaired(_ friend: UUID) {
+    guard let summary = friendList.first(where: { $0.id == friend }) else { return }
+    friendList.removeAll { $0.id == friend }
+    overviews[friend] = nil
+    alertFeed[friend] = [
+      PartnerAlert(id: UUID(), friendName: summary.displayName, kind: .unpaired, at: clock())
+    ]
+    // Mirrors `end_partnership`: the reverse pairing, if there is one, is no longer mutual.
+    guard summary.isMutual, case .paired(var link) = partnerState,
+      link.isMutual, link.displayName == summary.displayName
+    else { return }
+    link.isMutual = false
+    partnerState = .paired(link)
+  }
 
   /// Someone accepted the user's pending invite.
   func simulateInviteAccepted(by name: String) {

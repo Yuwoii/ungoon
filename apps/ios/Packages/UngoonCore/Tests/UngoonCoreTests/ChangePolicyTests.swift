@@ -229,16 +229,50 @@ struct ChangePolicyTests {
         == .partnerApprovalOrDelay(delayUntil: TS.now + TS.hours(24)))
   }
 
-  @Test func unpairGate() {
+  /// PA-5 (owner decision 2026-12-04): unpairing has no gate at any level. What the rule reports is what it leaves
+  /// behind: enabled Lockdown modules without an active lock period (LV-12).
+  @Test func unpairLeavesLockdownModulesThatNeedALockPeriod() {
     #expect(
-      ChangePolicy.unpairGate(modules: [TS.module(.social), TS.module(.gaming)], now: TS.now)
-        == .applyNow)
-    #expect(
-      ChangePolicy.unpairGate(modules: [TS.module(.social), TS.module(.porn)], now: TS.now)
-        == .partnerApprovalOrDelay(delayUntil: TS.now + TS.hours(24)))
-    var disabled = TS.module(.porn)
+      ChangePolicy.lockdownSlotsLeftByUnpair(
+        modules: [TS.module(.social), TS.module(.gaming)], now: TS.now) == [])
+    let locked = TS.module(.gambling, lock: TS.lock(days: 7))
+    var disabled = TS.module(.custom1, level: .lockdown)
     disabled.isEnabled = false
-    #expect(ChangePolicy.unpairGate(modules: [disabled], now: TS.now) == .applyNow)
+    #expect(
+      ChangePolicy.lockdownSlotsLeftByUnpair(
+        modules: [TS.module(.porn), locked, disabled, TS.module(.social, level: .lockdown)],
+        now: TS.now) == [.social, .porn])
+    // A lock period that has ended no longer covers the module.
+    #expect(
+      ChangePolicy.lockdownSlotsLeftByUnpair(
+        modules: [locked], now: (locked.lockPeriod?.end ?? TS.now) + 1) == [.gambling])
+  }
+
+  /// After unpairing, a Lockdown module is not easier to leave: an edit that stays at Lockdown needs a lock
+  /// period (LV-12), and lowering the level waits 24 h with nobody to approve it sooner (LV-11).
+  @Test func partnerlessLockdownAfterUnpairStaysProtective() {
+    let current = TS.module(.porn)
+    var moreTargets = current
+    moreTargets.targets = TS.targets(apps: 9, tag: 4)
+    #expect(
+      gate(current, moreTargets, partner: false)
+        == .rejected(.lockdownWithoutPartnerNeedsLockPeriod))
+    var lower = current
+    lower.level = .commit
+    #expect(gate(current, lower, partner: false) == .delayOnly(delayUntil: TS.now + TS.hours(24)))
+    var withLock = current
+    withLock.lockPeriod = TS.lock(days: 7)
+    #expect(gate(current, withLock, partner: false) == .applyNow)
+  }
+
+  /// The retired `unpairWithLockdown` reason is never produced by classifying an edit.
+  @Test func noEditIsClassifiedAsUnpairing() {
+    for (name, edit, _) in Self.weakeningEdits {
+      var proposed = Self.base()
+      edit(&proposed)
+      let result = ModuleEditClassifier.classify(from: Self.base(), to: proposed)
+      #expect(!result.weakenings.contains(.unpairWithLockdown), "\(name)")
+    }
   }
 
   // MARK: Pending weakening (LV-11)
@@ -338,7 +372,8 @@ struct ChangePolicyTests {
     pending.submit(pendingFor(current, stillLockdown))
     let result = matured(&pending, current, at: TS.now + TS.hours(25), partner: false)
     #expect(result.apply.isEmpty)
-    #expect(result.dropped.map(\.reason) == [.noLongerValid(.lockdownWithoutPartnerNeedsLockPeriod)])
+    #expect(
+      result.dropped.map(\.reason) == [.noLongerValid(.lockdownWithoutPartnerNeedsLockPeriod)])
   }
 
   @Test func cancelApproveAndEditRemovePending() throws {

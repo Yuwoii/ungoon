@@ -13,6 +13,9 @@ public enum WeakeningReason: String, Sendable, Codable, Hashable, CaseIterable, 
   case shortenCooldown
   case webFilterOff
   case removeCustomDomain
+  /// Retired (owner decision 2026-12-04): unpairing is no longer a weakening (`ChangePolicy`, PA-5), so nothing in
+  /// the app produces this reason. It stays only because `api/openapi.yaml` still lists `unpair_with_lockdown`
+  /// and the enum is checked against that file; remove both together.
   case unpairWithLockdown
 
   public static func < (lhs: Self, rhs: Self) -> Bool {
@@ -244,14 +247,19 @@ public enum ChangePolicy {
       calendar: calendar)
   }
 
-  /// PA-5: unpairing by the **user**. With any enabled module at Lockdown it is a weakening under LV-11
-  /// (partner approval or 24 h delay); otherwise it applies at once. Lock periods keep running after unpairing, so
-  /// an active lock period does not block unpairing (**Proposed — owner to confirm**).
-  public static func unpairGate(modules: [Module], now: Date) -> ChangeGate {
-    let anyLockdown = modules.contains { $0.isEnabled && $0.level == .lockdown }
-    guard anyLockdown else { return .applyNow }
-    return .partnerApprovalOrDelay(
-      delayUntil: now.addingTimeInterval(RuleConstants.lockdownWeakeningDelaySeconds))
+  /// PA-5 (owner decision 2026-12-04): unpairing is **always allowed and takes effect at once**, for either side
+  /// and at every level. It is not a weakening: no gate, no partner approval, no 24 h delay. The other person is
+  /// told with a tamper-style alert instead (states and a timestamp only, brief D7).
+  ///
+  /// What unpairing leaves behind (LV-12): every enabled Lockdown module without an active lock period keeps
+  /// blocking, has nobody to approve an unlock, and needs a lock period or a lower level at its next edit (`gate`
+  /// rule 3; lowering the level is then a `delayOnly` 24 h weakening). Returns those slots in slot order, so the
+  /// unpair screen can say so before the user confirms. An empty result changes nothing about unpairing itself.
+  public static func lockdownSlotsLeftByUnpair(modules: [Module], now: Date) -> [ModuleSlot] {
+    modules
+      .filter { $0.isEnabled && $0.level == .lockdown && !$0.hasActiveLockPeriod(at: now) }
+      .map(\.id)
+      .sorted()
   }
 }
 

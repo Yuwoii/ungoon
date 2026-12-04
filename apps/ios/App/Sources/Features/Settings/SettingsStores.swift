@@ -63,6 +63,23 @@ final class SettingsStore {
     await app.refreshPartner()
   }
 
+  /// S5 rows exist only where the hand-off inbox is the fake one (never in the Screen Time build).
+  var canSimulateShieldHandoff: Bool { app.env.fakeHandoffs != nil }
+  /// Own row for X1-Gambling: "first enabled module" is Gambling only when nothing sorts before it.
+  var canSimulateGamblingHelp: Bool {
+    canSimulateShieldHandoff && app.enabledModules.contains { $0.id.kind == .gambling }
+  }
+
+  /// S5: queues what the Shield Action extension would queue (slot + kind + time only, D7) for the first
+  /// enabled module, or for the Gambling module, then refreshes like a foreground.
+  func simulateShieldHandoff(kind: ShieldHandoff.Kind, fromGambling: Bool = false) async {
+    let modules = app.enabledModules
+    let target = fromGambling ? modules.first { $0.id.kind == .gambling } : modules.first
+    guard let inbox = app.env.fakeHandoffs, let slot = target?.id else { return }
+    inbox.queued.append(ShieldHandoff(slot: slot, kind: kind, at: app.now))
+    await app.refresh()
+  }
+
   /// Toggles the fake backend's offline mode (X5-Queued, P3-Offline …).
   var isFakeOffline: Bool {
     get { app.env.fakePartner?.isOffline ?? false }
@@ -243,8 +260,10 @@ final class ProtectionStatusStore {
         "\(name)'s shield was missing at \(Fmt.time(check.at, app.calendar)) and was put back.")
   }
 
-  var repairsThisMonthLine: String {
-    String(localized: "Repairs this month: \(String(app.repairsInCurrentMonth))")
+  /// T5 keeps the repaired count (TA-5 diagnostic count) after a later clean check; nil while there is none.
+  var repairsThisMonthLine: String? {
+    guard app.repairsInCurrentMonth > 0 else { return nil }
+    return String(localized: "Repairs this month: \(String(app.repairsInCurrentMonth))")
   }
 
   func checkNow() async {
