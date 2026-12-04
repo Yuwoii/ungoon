@@ -66,24 +66,27 @@ struct M2ModuleDetailView: View {
 
   private var header: some View {
     Section {
-      HStack(spacing: 12) {
-        if let module = store.module {
-          LevelBadge(level: module.level)
+      ReflowRow(spacing: 12) {
+        ReflowStack(spacing: 12) {
+          if let module = store.module {
+            LevelBadge(level: module.level)
+          }
+          if store.variant == .off {
+            Text("Streak paused at \(String(store.streak.current)) d").font(.subheadline)
+          } else {
+            Text("Streak \(String(store.streak.current)) d").font(.subheadline)
+          }
         }
-        if store.variant == .off {
-          Text("Streak paused at \(String(store.streak.current)) d").font(.subheadline)
-        } else {
-          Text("Streak \(String(store.streak.current)) d").font(.subheadline)
-        }
-        Spacer()
+      } trailing: {
         ProtectionDot(status: store.status)
       }
+      .fullWidthListSeparator()
       .accessibilityElement(children: .combine)
     }
   }
 
   @ViewBuilder private var banners: some View {
-    if let counts = store.savedCounts {
+    if let counts = store.savedBannerCounts {
       Section {
         StatusBanner(
           kind: .success,
@@ -177,9 +180,9 @@ struct M2ModuleDetailView: View {
   private func targetsSection(_ module: Module) -> some View {
     Section {
       Button(action: store.openPicker) {
-        HStack {
+        ReflowRow {
           Text(store.targetsLine)
-          Spacer()
+        } trailing: {
           if store.variant == .locked { Text("Add") } else { Text("Edit") }
         }
         .frame(minHeight: 44)
@@ -192,12 +195,14 @@ struct M2ModuleDetailView: View {
   private func settingsSection(_ module: Module) -> some View {
     Section {
       Button(action: store.openLevel) {
-        HStack {
+        ReflowRow {
           Text("Level")
-          Spacer()
-          LevelBadge(level: module.level)
-          if store.lockEnd != nil {
-            Image(systemName: "lock.fill").accessibilityLabel(Text("Locked"))
+        } trailing: {
+          HStack {
+            LevelBadge(level: module.level)
+            if store.lockEnd != nil {
+              Image(systemName: "lock.fill").accessibilityLabel(Text("Locked"))
+            }
           }
         }
         .frame(minHeight: 44)
@@ -233,9 +238,9 @@ struct M2ModuleDetailView: View {
         Button {
           store.openLockPeriod()
         } label: {
-          HStack {
+          ReflowRow {
             Text("Lock period")
-            Spacer()
+          } trailing: {
             if let end = store.lockEnd {
               Text("Until \(Fmt.day(end, store.app.calendar)) · Extend")
             } else {
@@ -308,50 +313,58 @@ struct M2ModuleDetailView: View {
       M6LockPeriodView(
         store: LockPeriodStore(app: store.app, slot: store.slot, makesLockdown: makesLockdown),
         onChangeLevel: { store.openLevel() })
-    case .gate(let request):
-      M7WeakeningGateView(store: WeakeningGateStore(app: store.app, request: request))
+    case .gate(let gate):
+      M7WeakeningGateView(store: gate)
     }
   }
 }
 
 // Previews use PreviewData, which is DEBUG-only (it must not ship in Release).
 #if DEBUG
-#Preview("M2-Empty") {
-  let model = PreviewData.model(.gamingEmpty)
-  return NavigationStack { M2ModuleDetailView(store: ModuleDetailStore(app: model, slot: .gaming)) }
-}
-
-#Preview("M2-Loaded") {
-  let model = PreviewData.model(.protected)
-  return NavigationStack { M2ModuleDetailView(store: ModuleDetailStore(app: model, slot: .gaming)) }
-}
-
-#Preview("M2-Error") {
-  let model = PreviewData.model(.notProtected)
-  return NavigationStack { M2ModuleDetailView(store: ModuleDetailStore(app: model, slot: .gaming)) }
-}
-
-#Preview("M2-Locked") {
-  let model = PreviewData.model(.protected)
-  return NavigationStack {
-    M2ModuleDetailView(store: ModuleDetailStore(app: model, slot: .gambling))
+  #Preview("M2-Empty") {
+    let model = PreviewData.model(.gamingEmpty)
+    return NavigationStack {
+      M2ModuleDetailView(store: ModuleDetailStore(app: model, slot: .gaming))
+    }
   }
-}
 
-#Preview("M2-PendingChange") {
-  let model = PreviewData.model(.pendingChange)
-  return NavigationStack { M2ModuleDetailView(store: ModuleDetailStore(app: model, slot: .porn)) }
-}
+  #Preview("M2-Loaded") {
+    let model = PreviewData.model(.protected)
+    return NavigationStack {
+      M2ModuleDetailView(store: ModuleDetailStore(app: model, slot: .gaming))
+    }
+  }
 
-#Preview("M2-Off") {
-  let model = PreviewData.model(.socialOff)
-  return NavigationStack { M2ModuleDetailView(store: ModuleDetailStore(app: model, slot: .social)) }
-}
+  #Preview("M2-Error") {
+    let model = PreviewData.model(.notProtected)
+    return NavigationStack {
+      M2ModuleDetailView(store: ModuleDetailStore(app: model, slot: .gaming))
+    }
+  }
 
-#Preview("M3-Saved") {
-  let model = PreviewData.model(.protected)
-  let store = ModuleDetailStore(app: model, slot: .gaming)
-  store.savedCounts = TargetCounts(applications: 9, categories: 1)
-  return NavigationStack { M2ModuleDetailView(store: store) }
-}
+  #Preview("M2-Locked") {
+    let model = PreviewData.model(.protected)
+    return NavigationStack {
+      M2ModuleDetailView(store: ModuleDetailStore(app: model, slot: .gambling))
+    }
+  }
+
+  #Preview("M2-PendingChange") {
+    let model = PreviewData.model(.pendingChange)
+    return NavigationStack { M2ModuleDetailView(store: ModuleDetailStore(app: model, slot: .porn)) }
+  }
+
+  #Preview("M2-Off") {
+    let model = PreviewData.model(.socialOff)
+    return NavigationStack {
+      M2ModuleDetailView(store: ModuleDetailStore(app: model, slot: .social))
+    }
+  }
+
+  #Preview("M3-Saved") {
+    let model = PreviewData.model(.protected)
+    let store = ModuleDetailStore(app: model, slot: .gaming)
+    store.savedCounts = model.modules[.gaming]?.targets.counts
+    return NavigationStack { M2ModuleDetailView(store: store) }
+  }
 #endif

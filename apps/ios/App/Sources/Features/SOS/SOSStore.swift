@@ -103,7 +103,7 @@ final class SOSStore {
   /// VoiceOver hears the minutes only, so the countdown is announced at most once a minute.
   func accessibilityRemaining(at date: Date) -> String {
     let minutes = (secondsRemaining(at: date) + 59) / 60
-    return String(localized: "\(String(minutes)) minutes left")
+    return String(localized: "\(minutes) minutes left")
   }
 
   /// "End early" and X2-Done "Continue" both lead to the check-out (X3).
@@ -123,7 +123,7 @@ final class SOSStore {
 
   /// "That's 4 urges ridden out this month."
   var savedLine: String {
-    String(localized: "Saved. That's \(String(app.urgesThisMonth)) urges ridden out this month.")
+    String(localized: "Saved. That's \(app.urgesThisMonth) urges ridden out this month.")
   }
 
   func ratingLabel(_ value: Int) -> String {
@@ -146,10 +146,10 @@ final class SOSStore {
 
   var pingMessage: String {
     guard case .ping(let result) = phase else { return "" }
-    let me = app.account?.displayName ?? String(localized: "You")
+    let ownName = app.account?.displayName ?? String(localized: "You")
     switch result {
     case .sent:
-      return String(localized: "\(partnerName) got a ping: “\(me) is having a hard moment.”")
+      return String(localized: "\(partnerName) got a ping: “\(ownName) is having a hard moment.”")
     case .queued:
       return String(
         localized:
@@ -161,7 +161,10 @@ final class SOSStore {
       let last = retryAt.addingTimeInterval(-FakePartnerService.pingGapSeconds)
       return String(
         localized:
-          "You pinged \(partnerName) at \(Fmt.time(last, app.calendar)). You can ping again at \(Fmt.time(retryAt, app.calendar))."
+          """
+          You pinged \(partnerName) at \(Fmt.time(last, app.calendar)). You can ping again at \
+          \(Fmt.time(retryAt, app.calendar)).
+          """
       )
     }
   }

@@ -39,6 +39,7 @@ struct M7WeakeningGateView: View {
         if phase == .done { dismiss() }
       }
     }
+    .task { store.start() }
   }
 
   @ViewBuilder private var content: some View {
@@ -165,44 +166,44 @@ struct M7WeakeningGateView: View {
 
 // Previews use PreviewData, which is DEBUG-only (it must not ship in Release).
 #if DEBUG
-#Preview("M7-Nudge") {
-  let model = PreviewData.model(.protected)
-  M7WeakeningGateView(store: PreviewData.gateStore(model, slot: .social, to: nil, openCap: 20))
-}
+  #Preview("M7-Nudge") {
+    let model = PreviewData.model(.protected)
+    M7WeakeningGateView(store: PreviewData.gateStore(model, slot: .social, to: nil, openCap: 20))
+  }
 
-#Preview("M7-Commit") {
-  let model = PreviewData.model(.protected)
-  M7WeakeningGateView(store: PreviewData.gateStore(model, slot: .gaming, to: .nudge))
-}
+  #Preview("M7-Commit") {
+    let model = PreviewData.model(.protected)
+    M7WeakeningGateView(store: PreviewData.gateStore(model, slot: .gaming, to: .nudge))
+  }
 
-#Preview("M7-LockdownChoice") {
-  let model = PreviewData.model(.protected)
-  M7WeakeningGateView(store: PreviewData.gateStore(model, slot: .porn, to: .commit))
-}
+  #Preview("M7-LockdownChoice") {
+    let model = PreviewData.model(.protected)
+    M7WeakeningGateView(store: PreviewData.gateStore(model, slot: .porn, to: .commit))
+  }
 
-#Preview("M7-LockActive") {
-  let model = PreviewData.model(.protected)
-  M7WeakeningGateView(store: PreviewData.gateStore(model, slot: .gambling, to: .commit))
-}
+  #Preview("M7-LockActive") {
+    let model = PreviewData.model(.protected)
+    M7WeakeningGateView(store: PreviewData.gateStore(model, slot: .gambling, to: .commit))
+  }
 
-#Preview("M7-Sent") {
-  let model = PreviewData.model(.protected)
-  let store = PreviewData.gateStore(model, slot: .porn, to: .commit)
-  store.phase = .sent(requestID: UUID(), at: model.now)
-  return M7WeakeningGateView(store: store)
-}
+  #Preview("M7-Sent") {
+    let model = PreviewData.model(.protected)
+    let store = PreviewData.gateStore(model, slot: .porn, to: .commit)
+    store.phase = .sent(requestID: UUID(), at: model.now)
+    return M7WeakeningGateView(store: store)
+  }
 
-#Preview("M7-Denied") {
-  let model = PreviewData.model(.protected)
-  let store = PreviewData.gateStore(model, slot: .porn, to: .commit)
-  store.phase = .denied
-  return M7WeakeningGateView(store: store)
-}
+  #Preview("M7-Denied") {
+    let model = PreviewData.model(.protected)
+    let store = PreviewData.gateStore(model, slot: .porn, to: .commit)
+    store.phase = .denied
+    return M7WeakeningGateView(store: store)
+  }
 
-#Preview("M7-Expired") {
-  let model = PreviewData.model(.protected)
-  let store = PreviewData.gateStore(model, slot: .porn, to: .commit)
-  store.phase = .expired
-  return M7WeakeningGateView(store: store)
-}
+  #Preview("M7-Expired") {
+    let model = PreviewData.model(.protected)
+    let store = PreviewData.gateStore(model, slot: .porn, to: .commit)
+    store.phase = .expired
+    return M7WeakeningGateView(store: store)
+  }
 #endif

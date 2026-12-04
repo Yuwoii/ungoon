@@ -401,9 +401,9 @@ struct T5ProtectionStatusView: View {
   private var rows: some View {
     Section {
       ForEach(store.rows) { row in
-        HStack {
+        ReflowRow {
           Text(verbatim: row.name)
-          Spacer()
+        } trailing: {
           Label {
             Text(row.detail)
           } icon: {
@@ -413,6 +413,7 @@ struct T5ProtectionStatusView: View {
           .font(.subheadline)
         }
         .frame(minHeight: 44)
+        .fullWidthListSeparator()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("\(row.name), \(row.detail)"))
       }
@@ -514,74 +515,74 @@ struct T7PrivacyView: View {
 
 // Previews use PreviewData, which is DEBUG-only (it must not ship in Release).
 #if DEBUG
-#Preview("T1-Default") {
-  NavigationStack { T1SettingsView(store: SettingsStore(app: PreviewData.model(.protected))) }
-}
-#Preview("T2-SignedOut") {
-  NavigationStack { T2AccountView(store: AccountStore(app: PreviewData.model(.soloSocial))) }
-}
-#Preview("T2-SignedIn") {
-  NavigationStack { T2AccountView(store: AccountStore(app: PreviewData.model(.protected))) }
-}
-#Preview("T2-Exporting") {
-  NavigationStack {
-    T2AccountView(store: AccountStore(app: PreviewData.model(.protected), phase: .exporting))
+  #Preview("T1-Default") {
+    NavigationStack { T1SettingsView(store: SettingsStore(app: PreviewData.model(.protected))) }
   }
-}
-#Preview("T2-DeleteConfirm") {
-  NavigationStack {
-    T2AccountView(store: AccountStore(app: PreviewData.model(.protected), phase: .deleteConfirm))
+  #Preview("T2-SignedOut") {
+    NavigationStack { T2AccountView(store: AccountStore(app: PreviewData.model(.soloSocial))) }
   }
-}
-#Preview("T2-Deleted") {
-  NavigationStack {
-    T2AccountView(store: AccountStore(app: PreviewData.model(.soloSocial), phase: .deleted))
+  #Preview("T2-SignedIn") {
+    NavigationStack { T2AccountView(store: AccountStore(app: PreviewData.model(.protected))) }
   }
-}
-#Preview("T3-Default") {
-  NavigationStack { T3CheckInsView(store: CheckInsStore(app: PreviewData.model(.protected))) }
-}
-#Preview("T3-NoPartner") {
-  NavigationStack { T3CheckInsView(store: CheckInsStore(app: PreviewData.model(.soloSocial))) }
-}
-#Preview("T4-Allowed") {
-  NavigationStack {
-    T4NotificationsView(store: NotificationsStore(app: PreviewData.model(.protected)))
+  #Preview("T2-Exporting") {
+    NavigationStack {
+      T2AccountView(store: AccountStore(app: PreviewData.model(.protected), phase: .exporting))
+    }
   }
-}
-#Preview("T4-Denied") {
-  NavigationStack {
-    T4NotificationsView(store: NotificationsStore(app: PreviewData.model(.notificationsOff)))
+  #Preview("T2-DeleteConfirm") {
+    NavigationStack {
+      T2AccountView(store: AccountStore(app: PreviewData.model(.protected), phase: .deleteConfirm))
+    }
   }
-}
-#Preview("T5-OK") {
-  NavigationStack {
-    T5ProtectionStatusView(store: ProtectionStatusStore(app: PreviewData.model(.protected)))
+  #Preview("T2-Deleted") {
+    NavigationStack {
+      T2AccountView(store: AccountStore(app: PreviewData.model(.soloSocial), phase: .deleted))
+    }
   }
-}
-#Preview("T5-Repaired") {
-  NavigationStack {
-    T5ProtectionStatusView(store: ProtectionStatusStore(app: PreviewData.model(.repaired)))
+  #Preview("T3-Default") {
+    NavigationStack { T3CheckInsView(store: CheckInsStore(app: PreviewData.model(.protected))) }
   }
-}
-#Preview("T5-Failed") {
-  NavigationStack {
-    T5ProtectionStatusView(store: ProtectionStatusStore(app: PreviewData.model(.notProtected)))
+  #Preview("T3-NoPartner") {
+    NavigationStack { T3CheckInsView(store: CheckInsStore(app: PreviewData.model(.soloSocial))) }
   }
-}
-#Preview("T5-Checking") {
-  NavigationStack {
-    T5ProtectionStatusView(store: ProtectionStatusStore(app: PreviewData.model(.checking)))
+  #Preview("T4-Allowed") {
+    NavigationStack {
+      T4NotificationsView(store: NotificationsStore(app: PreviewData.model(.protected)))
+    }
   }
-}
-#Preview("T6-Revoked") {
-  T6TakeoverView(store: TakeoverStore(app: PreviewData.model(.takeover(.revoked))))
-}
-#Preview("T6-Restoring") {
-  T6TakeoverView(store: TakeoverStore(app: PreviewData.model(.takeover(.restoring))))
-}
-#Preview("T6-Restored") {
-  T6TakeoverView(store: TakeoverStore(app: PreviewData.model(.takeover(.restored))))
-}
-#Preview("T7-Default") { NavigationStack { T7PrivacyView() } }
+  #Preview("T4-Denied") {
+    NavigationStack {
+      T4NotificationsView(store: NotificationsStore(app: PreviewData.model(.notificationsOff)))
+    }
+  }
+  #Preview("T5-OK") {
+    NavigationStack {
+      T5ProtectionStatusView(store: ProtectionStatusStore(app: PreviewData.model(.protected)))
+    }
+  }
+  #Preview("T5-Repaired") {
+    NavigationStack {
+      T5ProtectionStatusView(store: ProtectionStatusStore(app: PreviewData.model(.repaired)))
+    }
+  }
+  #Preview("T5-Failed") {
+    NavigationStack {
+      T5ProtectionStatusView(store: ProtectionStatusStore(app: PreviewData.model(.notProtected)))
+    }
+  }
+  #Preview("T5-Checking") {
+    NavigationStack {
+      T5ProtectionStatusView(store: ProtectionStatusStore(app: PreviewData.model(.checking)))
+    }
+  }
+  #Preview("T6-Revoked") {
+    T6TakeoverView(store: TakeoverStore(app: PreviewData.model(.takeover(.revoked))))
+  }
+  #Preview("T6-Restoring") {
+    T6TakeoverView(store: TakeoverStore(app: PreviewData.model(.takeover(.restoring))))
+  }
+  #Preview("T6-Restored") {
+    T6TakeoverView(store: TakeoverStore(app: PreviewData.model(.takeover(.restored))))
+  }
+  #Preview("T7-Default") { NavigationStack { T7PrivacyView() } }
 #endif

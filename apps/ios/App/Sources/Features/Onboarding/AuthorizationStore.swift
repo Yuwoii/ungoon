@@ -93,7 +93,10 @@ final class AuthorizationStore {
     case .restricted:
       return String(
         localized:
-          "Screen Time is restricted on this iPhone, so Apple wouldn't ask. Check Settings › Screen Time, then try again."
+          """
+          Screen Time is restricted on this iPhone, so Apple wouldn't ask. Check Settings › \
+          Screen Time, then try again.
+          """
       )
     case .network:
       return String(localized: "Apple couldn't be reached. Check your connection.")

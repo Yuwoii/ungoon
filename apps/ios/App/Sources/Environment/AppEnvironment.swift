@@ -27,12 +27,26 @@ struct AppEnvironment {
       let handoffs: any ShieldHandoffInbox = AppGroupShieldHandoffInbox()
       let fakeHandoffs: FakeShieldHandoffInbox? = nil
     #else
-      let fake = FakeScreenTimeAdapter(status: .notDetermined, authorizationResponse: .approved)
-      let screenTime: any ScreenTimeAdapter = fake
+      #if DEBUG
+        // The fake remembers its authorisation and shields across launches, like the real system does.
+        let persisted = PersistingFakeScreenTimeAdapter(
+          file: FakeStateFile(name: "phase0-fake-screen-time.json"))
+        let fake = persisted.fake
+        let screenTime: any ScreenTimeAdapter = persisted
+      #else
+        let fake = FakeScreenTimeAdapter()
+        let screenTime: any ScreenTimeAdapter = fake
+      #endif
       let fakeHandoffs = FakeShieldHandoffInbox()
       let handoffs: any ShieldHandoffInbox = fakeHandoffs
     #endif
-    let partner = FakePartnerService()
+    // The fakes' memory files exist only in the DEBUG build without Screen Time (the Simulator build). A Screen
+    // Time build or a Release build never reads or writes them: a fake pairing must not outlive the process there.
+    #if DEBUG && !UNGOON_FAMILY_CONTROLS
+      let partner = FakePartnerService(sessionFile: FakeStateFile(name: "phase0-fake-partner.json"))
+    #else
+      let partner = FakePartnerService()
+    #endif
     return AppEnvironment(
       screenTime: screenTime,
       fakeScreenTime: fake,

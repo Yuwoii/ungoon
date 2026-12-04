@@ -5,6 +5,8 @@ import UngoonCore
 struct M6LockPeriodView: View {
   @State private var store: LockPeriodStore
   @Environment(\.dismiss) private var dismiss
+  /// Chip column width grows with the type size, so the grid falls back to one column at the largest sizes.
+  @ScaledMetric(relativeTo: .body) private var chipMinWidth: CGFloat = 88
   var onChangeLevel: (() -> Void)?
 
   init(store: LockPeriodStore, onChangeLevel: (() -> Void)? = nil) {
@@ -75,7 +77,7 @@ struct M6LockPeriodView: View {
 
   private var lockButtonTitle: String {
     if case .days(let days) = store.choice {
-      return String(localized: "Lock for \(String(days)) days")
+      return String(localized: "Lock for \(days) days")
     }
     return String(localized: "Lock")
   }
@@ -129,12 +131,15 @@ struct M6LockPeriodView: View {
   private func chips(
     _ days: [Int], selection: Binding<LockPeriodStore.Choice>, prefix: String = ""
   ) -> some View {
-    LazyVGrid(columns: [GridItem(.adaptive(minimum: 88))], alignment: .leading, spacing: 8) {
+    LazyVGrid(
+      columns: [GridItem(.adaptive(minimum: chipMinWidth))], alignment: .leading, spacing: 8
+    ) {
       ForEach(days, id: \.self) { value in
         chip(
           title: prefix + store.presetLabel(value),
           isSelected: selection.wrappedValue == .days(value),
-          accessibility: store.presetAccessibilityLabel(value)
+          accessibility: prefix.isEmpty
+            ? store.presetAccessibilityLabel(value) : store.extendAccessibilityLabel(value)
         ) { selection.wrappedValue = .days(value) }
       }
       chip(
@@ -146,9 +151,7 @@ struct M6LockPeriodView: View {
 
   private func chip(
     title: String, isSelected: Bool, accessibility: String, action: @escaping () -> Void
-  )
-    -> some View
-  {
+  ) -> some View {
     Button(action: action) {
       Text(title).frame(maxWidth: .infinity, minHeight: 44)
     }
@@ -161,18 +164,18 @@ struct M6LockPeriodView: View {
 
 // Previews use PreviewData, which is DEBUG-only (it must not ship in Release).
 #if DEBUG
-#Preview("M6-Choose") {
-  let model = PreviewData.model(.soloSocial)
-  M6LockPeriodView(store: LockPeriodStore(app: model, slot: .social, makesLockdown: true))
-}
+  #Preview("M6-Choose") {
+    let model = PreviewData.model(.soloSocial)
+    M6LockPeriodView(store: LockPeriodStore(app: model, slot: .social, makesLockdown: true))
+  }
 
-#Preview("M6-Active") {
-  let model = PreviewData.model(.protected)
-  M6LockPeriodView(store: LockPeriodStore(app: model, slot: .gambling))
-}
+  #Preview("M6-Active") {
+    let model = PreviewData.model(.protected)
+    M6LockPeriodView(store: LockPeriodStore(app: model, slot: .gambling))
+  }
 
-#Preview("M6-Ended") {
-  let model = PreviewData.model(.lockEnded)
-  M6LockPeriodView(store: LockPeriodStore(app: model, slot: .gambling), onChangeLevel: {})
-}
+  #Preview("M6-Ended") {
+    let model = PreviewData.model(.lockEnded)
+    M6LockPeriodView(store: LockPeriodStore(app: model, slot: .gambling), onChangeLevel: {})
+  }
 #endif

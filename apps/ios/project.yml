@@ -47,6 +47,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ch.phish.ungoon.tests   # not registered (hosted unit tests)
+        GENERATE_INFOPLIST_FILE: YES   # test bundle needs an Info.plist to be signed (Mac review 2026-12-04)
         SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
 schemes:
   Ungoon:

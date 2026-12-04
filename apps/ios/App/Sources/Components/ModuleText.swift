@@ -52,7 +52,7 @@ enum ModuleText {
   static func levelSummary(_ level: Level, module: Module) -> String {
     switch level {
     case .nudge:
-      let cap = String(module.nudge.openCap)
+      let cap = module.nudge.openCap
       return String(localized: "A pause, then you choose. Up to \(cap) opens a day.")
     case .commit:
       let minutes = String(module.commit.allowanceMinutes)

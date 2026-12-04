@@ -71,6 +71,11 @@ final class AppModel {
   /// S5: the module whose shield hand-off (Commit reason / Nudge pause) the user tapped; Home opens its M2.
   private(set) var handoffSlot: ModuleSlot?
   private var wasBackgrounded = false
+  /// True while a stored state file exists but could not be read (see `LocalStateLoad.unreadable`).
+  private(set) var isStoredStateUnreadable = false
+  /// True while the stored state file does not decode and no copy of it could be kept
+  /// (`LocalStateLoad.damaged`): the app runs on an empty state in memory and does not save over the file.
+  private(set) var isStoredStateDamaged = false
   /// PR-5: whether the server holds the current discreet flag (see `syncNotificationPrivacy`).
   private var notificationPrivacySynced = false
 
@@ -80,6 +85,13 @@ final class AppModel {
   private(set) var takeoverPhase: TakeoverPhase = .revoked
   var sosPresentation: SOSContext?
   var prePrompt: PrePromptTrigger?
+  /// An O7 pre-prompt whose trigger fired inside a sheet (P3, P4). It is offered when that sheet has closed:
+  /// the root presents O7, and it cannot present while another sheet of the same window is up or animating
+  /// (UIKit drops the presentation, and SwiftUI then takes the other sheet down with it).
+  private(set) var queuedPrePrompt: PrePromptTrigger?
+  /// True from the moment a sheet that can trigger a pre-prompt (P1's sheets) is asked for until it has
+  /// finished closing. Only then are triggers queued; with no such sheet up they are offered at once.
+  private(set) var isSheetHoldingPrePrompts = false
 
   /// X4 / O5: why-note length (PRD SO-3).
   static let whyLimit = 1000
@@ -88,7 +100,11 @@ final class AppModel {
 
   init(environment: AppEnvironment, snapshot: DeviceSnapshot? = nil) {
     env = environment
-    if let snapshot = snapshot ?? environment.storage.load() { restore(snapshot) }
+    if let snapshot {
+      restore(snapshot)
+    } else {
+      loadStoredState()
+    }
   }
 
   // MARK: Time (SC-6)
@@ -168,6 +184,11 @@ final class AppModel {
   /// Every foreground: time, day rollover, authorisation (TA-1/TA-7), matured weakenings (LV-11), self-check
   /// (TA-5), partner cache, heartbeat (TA-2).
   func refresh() async {
+    // Stored state that could not be read at launch (device locked) is read now; until that works the app
+    // knows nothing about this device, so it neither checks, reports nor saves anything.
+    // A damaged file that could not be set aside is tried again as well; meanwhile the app works, unsaved.
+    if isStoredStateUnreadable || isStoredStateDamaged { loadStoredState() }
+    guard !isStoredStateUnreadable else { return }
     // TODO(SC-6): when `needsTimeConfirmation`, fetch server time / an HTTPS Date header → `recordTrustedTime`.
     timeReference.observe(
       deviceNow: env.clock.now, uptime: env.clock.uptime, bootID: env.clock.bootID)
@@ -340,7 +361,11 @@ final class AppModel {
       .count
   }
 
-  // MARK: Module edits (LV-9 … LV-12, MO-5)
+}
+
+// MARK: - Module edits (LV-9 … LV-12, MO-5), notes, notifications, settings
+
+extension AppModel {
 
   /// The gate for a proposed version of a module (new modules are gated as "off → on").
   func gate(for proposed: Module, targetsRemoved: Int? = nil) -> ChangeGate {
@@ -396,11 +421,12 @@ final class AppModel {
     var runtime = runtimes[module.id] ?? ModuleRuntime(module: module, now: now, calendar: calendar)
     runtime.noteModuleState(module)
     runtimes[module.id] = runtime
-    if let old,
-      let event = TamperEventPayload.moduleWeakened(
+    let weakened = old.flatMap { old in
+      TamperEventPayload.moduleWeakened(
         from: old, to: module, classification: ModuleEditClassifier.classify(from: old, to: module),
         at: now)
-    {
+    }
+    if let event = weakened {
       await report(event)
     }
     persist()
@@ -429,8 +455,8 @@ final class AppModel {
     if let event = TamperEventPayload.weakeningEvent(
       .weakeningStarted, from: base, to: proposed,
       classification: ModuleEditClassifier.classify(from: base, to: proposed),
-      effectiveAt: change.appliesAt, at: now)
-    {
+      effectiveAt: change.appliesAt, at: now
+    ) {
       await report(event)
     }
     persist()
@@ -447,8 +473,8 @@ final class AppModel {
     }
     if let event = TamperEventPayload.weakeningEvent(
       .weakeningCancelled, from: change.base, to: change.proposed,
-      classification: ModuleEditClassifier.classify(from: change.base, to: change.proposed), at: now)
-    {
+      classification: ModuleEditClassifier.classify(from: change.base, to: change.proposed), at: now
+    ) {
       await report(event)
     }
     persist()
@@ -524,6 +550,31 @@ final class AppModel {
     persist()
   }
 
+  /// A sheet that can trigger a pre-prompt is being presented: triggers are queued until it has closed.
+  func holdPrePrompts() { isSheetHoldingPrePrompts = true }
+
+  /// For triggers that fire inside a sheet (P3, P4). While the sheet is up the trigger is only remembered
+  /// (nothing is recorded as shown until it is really offered). When the sheet has already closed (the call
+  /// that triggers it came back late), nobody would present a queued trigger, so it is offered at once.
+  func queuePrePrompt(_ trigger: PrePromptTrigger) {
+    guard isSheetHoldingPrePrompts else {
+      offerPrePrompt(trigger)
+      return
+    }
+    guard notificationPermission == .notDetermined, !shownPrePrompts.contains(trigger) else {
+      return
+    }
+    queuedPrePrompt = trigger
+  }
+
+  /// Called once the sheet that queued the pre-prompt has finished closing.
+  func presentQueuedPrePrompt() {
+    isSheetHoldingPrePrompts = false
+    guard let trigger = queuedPrePrompt else { return }
+    queuedPrePrompt = nil
+    offerPrePrompt(trigger)
+  }
+
   // MARK: Settings (T3, T4)
 
   func setHeartbeatThreshold(_ hours: Int) {
@@ -559,6 +610,11 @@ final class AppModel {
     }
   }
 
+}
+
+// MARK: - SOS (SO-1 … SO-5), partner cache, shield hand-offs, outbound, persistence
+
+extension AppModel {
   // MARK: SOS (SO-1 … SO-5)
 
   func openSOS(fromGambling: Bool = false) {
@@ -659,6 +715,13 @@ final class AppModel {
     notificationPrivacySynced = false
   }
 
+  /// "Delete account" (PR-4), device side: the session is forgotten and the recovery copies of earlier,
+  /// undecodable state files (why-notes, custom labels, selections) are removed.
+  func forgetAccountAndRecoveryCopies() async {
+    await signOutAndForget()
+    env.storage.removeSetAsideCopies()
+  }
+
   // MARK: Shield hand-offs (S5, flows FL-03 / FL-04 / FL-05)
 
   /// Takes what the Shield Action extension queued in the App Group and routes the newest fresh one. Older than
@@ -736,31 +799,56 @@ final class AppModel {
       revokedAt: revokedAt)
   }
 
-  private func persist() { env.storage.save(snapshot) }
+  /// Reads the stored state. A file that exists but cannot be read is not a fresh install.
+  private func loadStoredState() {
+    let wasDamaged = isStoredStateDamaged
+    isStoredStateDamaged = false
+    switch env.storage.load() {
+    case .loaded(let snapshot):
+      restore(snapshot)
+      isStoredStateUnreadable = false
+    case .missing:
+      isStoredStateUnreadable = false
+      // The damaged file has been set aside since the last try: what was done in memory meanwhile is saved.
+      if wasDamaged { persist() }
+    case .unreadable:
+      isStoredStateUnreadable = true
+    case .damaged:
+      isStoredStateUnreadable = false
+      isStoredStateDamaged = true
+    }
+  }
+
+  /// Never saves over stored state that was not read (or of which no copy could be kept): that would replace
+  /// it with an empty one.
+  private func persist() {
+    guard !isStoredStateUnreadable, !isStoredStateDamaged else { return }
+    env.storage.save(snapshot)
+  }
 }
 
 // Previews and tests only: seed the live (non-persisted) state synchronously. Lives in this file because the
 // setters are `private(set)`. DEBUG-only like PreviewData (every #Preview is wrapped in `#if DEBUG` too).
 #if DEBUG
-extension AppModel {
-  func debugSeed(
-    authorization: ScreenTimeAuthorization? = nil,
-    lastCheck: SelfCheckResult? = nil,
-    notificationPermission: NotificationPermission? = nil,
-    appliedChange: PendingChange? = nil,
-    sosTimerStart: Date? = nil,
-    sosTimerResumed: Bool = false,
-    takeoverPhase: TakeoverPhase? = nil,
-    isChecking: Bool = false
-  ) {
-    if let authorization { self.authorization = authorization }
-    if let lastCheck { self.lastCheck = lastCheck }
-    if let notificationPermission { self.notificationPermission = notificationPermission }
-    if let appliedChange { appliedChanges[appliedChange.slot] = appliedChange }
-    if let sosTimerStart { self.sosTimerStart = sosTimerStart }
-    self.sosTimerResumed = sosTimerResumed
-    if let takeoverPhase { self.takeoverPhase = takeoverPhase }
-    self.isChecking = isChecking
+  extension AppModel {
+    func debugSeed(
+      authorization: ScreenTimeAuthorization? = nil,
+      lastCheck: SelfCheckResult? = nil,
+      notificationPermission: NotificationPermission? = nil,
+      appliedChange: PendingChange? = nil,
+      sosTimerStart: Date? = nil,
+      sosTimerResumed: Bool = false,
+      takeoverPhase: TakeoverPhase? = nil,
+      isChecking: Bool = false
+    ) {
+      if let authorization { self.authorization = authorization }
+      if let lastCheck { self.lastCheck = lastCheck }
+      if let notificationPermission { self.notificationPermission = notificationPermission }
+      if let appliedChange { appliedChanges[appliedChange.slot] = appliedChange }
+      if let sosTimerStart { self.sosTimerStart = sosTimerStart }
+      self.sosTimerResumed = sosTimerResumed
+      if let takeoverPhase { self.takeoverPhase = takeoverPhase }
+      self.isChecking = isChecking
+    }
   }
-}
 #endif

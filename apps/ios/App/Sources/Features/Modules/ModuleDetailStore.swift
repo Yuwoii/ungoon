@@ -18,14 +18,15 @@ final class ModuleDetailStore {
     case level
     case picker
     case lockPeriod(makesLockdown: Bool)
-    case gate(WeakeningRequest)
+    /// M7. The store is made once by the intent that opens the gate, never inside a view body.
+    case gate(WeakeningGateStore)
 
     var id: String {
       switch self {
       case .level: "level"
       case .picker: "picker"
       case .lockPeriod(let makesLockdown): "lock-\(makesLockdown)"
-      case .gate(let request): "gate-\(request.id)"
+      case .gate(let gate): "gate-\(gate.request.id)"
       }
     }
   }
@@ -71,12 +72,19 @@ final class ModuleDetailStore {
 
   // MARK: Display lines
 
+  /// M3-Saved banner: only while it is still true. After a later change to the picks (an M7 removal, say)
+  /// the module no longer covers what the banner says, so it goes away.
+  var savedBannerCounts: TargetCounts? {
+    guard let savedCounts, savedCounts == module?.targets.counts else { return nil }
+    return savedCounts
+  }
+
   var targetsLine: String { TargetText.counts(module?.targets.counts ?? .zero) }
 
   var scheduleLine: String {
     switch module?.schedule ?? .always {
     case .always: String(localized: "Always")
-    case .windows(let list): String(localized: "\(String(list.count)) time windows")
+    case .windows(let list): String(localized: "\(list.count) time windows")
     }
   }
 
@@ -95,7 +103,7 @@ final class ModuleDetailStore {
   var nudgeLine: String {
     guard let nudge = module?.nudge else { return "" }
     return String(
-      localized: "\(String(nudge.pauseSeconds)) s pause · \(String(nudge.openCap)) opens a day")
+      localized: "\(String(nudge.pauseSeconds)) s pause · \(nudge.openCap) opens a day")
   }
 
   /// WB-1/WB-2/WB-4: Porn, Gambling and Custom modules have a web-blocking row.
@@ -131,7 +139,9 @@ final class ModuleDetailStore {
     sheet = .lockPeriod(makesLockdown: makesLockdown)
   }
 
-  func showGate(_ request: WeakeningRequest) { sheet = .gate(request) }
+  func showGate(_ request: WeakeningRequest) {
+    sheet = .gate(WeakeningGateStore(app: app, request: request))
+  }
 
   /// M3 Done: additions apply now (LV-9); removals route to M7 (⚙ Q11).
   func savePicked(_ selection: PickerSelection) async {
@@ -171,8 +181,7 @@ final class ModuleDetailStore {
     default:
       var disabled = current
       disabled.isEnabled = false
-      sheet = .gate(
-        WeakeningRequest(current: current, proposed: disabled, gate: gate, action: .delete))
+      showGate(WeakeningRequest(current: current, proposed: disabled, gate: gate, action: .delete))
     }
   }
 
@@ -201,7 +210,7 @@ final class ModuleDetailStore {
       infoText = nil
     case .rejected(.lockPeriodActive), .nudgePause, .commitCooldown, .partnerApprovalOrDelay,
       .delayOnly:
-      sheet = .gate(WeakeningRequest(current: current, proposed: proposed, gate: gate))
+      showGate(WeakeningRequest(current: current, proposed: proposed, gate: gate))
     case .rejected(let error):
       infoText = RuleErrorText.message(error, calendar: app.calendar)
     }

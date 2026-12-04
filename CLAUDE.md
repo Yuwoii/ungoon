@@ -35,7 +35,7 @@ Phase 1 = the owner's paid Apple Developer Program membership is active (since 2
 ## Hosts
 | Host | What runs there |
 |---|---|
-| **Mac** (Apple Silicon MacBook, Tailscale `100.123.44.113`, user `phi`, checkout `~/Documents/projects/ungoon/ungoon`) | Xcode 27.x, Simulator, everything under `apps/ios` that imports SwiftUI/UIKit/FamilyControls; MCPs `xcode` + `MobileBuildMCP` |
+| **Mac** (Apple Silicon MacBook, Tailscale `100.123.44.113`, user `phi`, checkout `~/Documents/projects/ungoon/ungoon`) | Xcode 26.3+ (Swift 6.2+; 27.x when available), Simulator, everything under `apps/ios` that imports SwiftUI/UIKit/FamilyControls; MCPs `xcode` + `MobileBuildMCP` |
 | **NUC** (`adguard-srv`, Linux) | Vault docs, backend (Supabase CLI project in `backend/`), `api/openapi.yaml`, `swift test` for `UngoonCore` (Swift 6.4.2 via swiftly: `. ~/.local/share/swiftly/env.sh` first) |
 
 On the NUC you cannot build the app: do pure-Swift / docs / backend work and open a `host:mac` GitHub issue or a `docs/log/` note for anything that needs Xcode. Check the host with `uname` before running
@@ -58,7 +58,7 @@ cd backend && supabase start && supabase db reset && supabase test db
 ```
 
 ## Conventions
-- Xcode 27.x / Swift 6.4, Swift 6 language mode, strict concurrency. App target: default MainActor isolation +
+- Xcode 26.3+ (Mac has 26.3 / Swift 6.2.4, accepted 2026-12-04) or 27.x; Swift 6 language mode, strict concurrency. App target: default MainActor isolation +
   approachable concurrency. `UngoonCore` stays nonisolated and `Sendable`, Foundation only, no dependencies.
 - SwiftUI + Observation (`@Observable` stores), no business logic in views, no third-party UI libraries.
   Skill: `swiftui-conventions`.

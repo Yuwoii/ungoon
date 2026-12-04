@@ -119,6 +119,41 @@ struct PartnerStoreTests {
     #expect(!text.contains("Social"))
   }
 
+  @Test("P2 → P3 → O7: the pairing pre-prompt waits until the P3 sheet has closed")
+  func prePromptAfterInviteSheet() async {
+    let harness = Harness(notifications: FakeNotificationPermissionClient(current: .notDetermined))
+    let model = harness.model
+    await model.refreshNotifications()
+    let hub = PartnerHubStore(app: model)
+    hub.invite()
+    #expect(hub.sheet == .signInThenInvite)
+    let signIn = SignInStore(app: model)
+    await signIn.continueWithApple()
+    signIn.displayName = "Robin"
+    await signIn.saveName()
+    hub.signInFinished()
+    #expect(hub.sheet == .invite)
+    // SwiftUI reports P2's dismissal while P3 is already the sheet: nothing may be presented then.
+    hub.sheetDismissed()
+    await InviteStore(app: model).create()
+    #expect(hub.variant == .invitePending)
+    #expect(hub.sheet == .invite)
+    #expect(model.prePrompt == nil)
+    #expect(model.queuedPrePrompt == .pairing)
+    hub.sheetDismissed()
+    #expect(model.prePrompt == nil)
+    // "Done" on P3.
+    hub.sheet = nil
+    hub.sheetDismissed()
+    #expect(model.prePrompt == .pairing)
+    #expect(model.queuedPrePrompt == nil)
+    // Once per trigger (ON-7).
+    model.prePrompt = nil
+    await InviteStore(app: model).create()
+    hub.sheetDismissed()
+    #expect(model.prePrompt == nil)
+  }
+
   @Test("P4: a valid code confirms then accepts; bad codes get one generic error")
   func acceptInvite() async {
     let model = PreviewData.model(.soloSocial)
@@ -164,6 +199,64 @@ struct PartnerStoreTests {
     #expect(store.resultVariantID == "O6-Partial")
     #expect(store.failedSlots == [.social])
   }
+
+  @Test("O6: a module switched on with nothing picked is not an iOS failure, and picking fixes it")
+  func partialWithoutTargets() async {
+    let model = PreviewData.model(.freshApproved)
+    let store = OnboardingStore(app: model, step: .modules)
+    store.setEnabled(.social, true)
+    store.setEnabled(.gaming, true)
+    store.pickerItem = SlotItem(slot: .social)
+    var selection = FakeSelection()
+    selection.apps = ["App A"]
+    store.savePick(PickerSelection(opaque: selection.opaque, counts: selection.counts))
+    // FL-01 step 7: a module with no targets can be finished later, so O4 does not block.
+    #expect(store.canProtect)
+    #expect(store.protectTitle == "Protect 2 modules")
+    store.protect()
+    await store.skipWhy()
+    #expect(store.resultVariantID == "O6-Partial")
+    #expect(store.failedSlots.isEmpty)
+    #expect(store.unpickedSlots == [.gaming])
+    #expect(store.applyStates[.social] == .applied)
+    // "Try again" changes nothing for it: there is still nothing to shield.
+    await store.retryFailed()
+    #expect(store.unpickedSlots == [.gaming])
+    #expect(store.failedSlots.isEmpty)
+    store.pickUnpicked()
+    #expect(store.pickerItem?.slot == .gaming)
+    store.savePick(PickerSelection(opaque: selection.opaque, counts: selection.counts))
+    await store.retryFailed()
+    #expect(store.resultVariantID == "O6-Protected")
+    #expect(store.unprotectedSlots.isEmpty)
+  }
+
+  // The Linux type-check stand-in for `String(localized:)` (scripts/app-typecheck-linux.sh) returns the key
+  // text, so the singular forms from the String Catalog can only be checked on Apple platforms.
+  #if canImport(Darwin)
+    @Test("Counts use the catalog's plural forms")
+    func plurals() async {
+      let model = PreviewData.model(.freshApproved)
+      let store = OnboardingStore(app: model, step: .modules)
+      store.setEnabled(.social, true)
+      #expect(store.protectTitle == "Protect 1 module")
+      #expect(
+        TargetText.counts(TargetCounts(applications: 1, categories: 1, webDomains: 1))
+          == "1 app · 1 category · 1 site")
+      #expect(
+        TargetText.counts(TargetCounts(applications: 2, categories: 3, webDomains: 4))
+          == "2 apps · 3 categories · 4 sites")
+      let lock = LockPeriodStore(app: PreviewData.model(.protected), slot: .gambling)
+      #expect(lock.presetAccessibilityLabel(1).hasPrefix("1 day, ends "))
+      #expect(lock.presetAccessibilityLabel(7).hasPrefix("7 days, ends "))
+      let saved = PreviewData.model(.soloSocial)
+      saved.saveUrge(rating: nil)
+      #expect(SOSStore(app: saved).savedLine == "Saved. That's 1 urge ridden out this month.")
+      #expect(
+        SOSStore(app: PreviewData.model(.urgesSaved)).savedLine
+          == "Saved. That's 4 urges ridden out this month.")
+    }
+  #endif
 
   @Test("P5 variants")
   func overviewVariants() {

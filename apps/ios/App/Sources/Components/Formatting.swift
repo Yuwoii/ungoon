@@ -1,6 +1,7 @@
 import Foundation
 
-/// Date and duration text. Always takes the injected calendar so previews and tests are stable.
+/// Date and duration text. Dates take the injected calendar so previews and tests are stable; `relative` is the
+/// exception (it has no calendar-dependent output and follows the current locale).
 enum Fmt {
   static func time(_ date: Date, _ calendar: Calendar) -> String {
     date.formatted(style(date: nil, time: .shortened, calendar))
@@ -27,11 +28,12 @@ enum Fmt {
     return String(format: "%02d:%02d", value / 60, value % 60)
   }
 
-  /// "2 hours ago".
+  /// "2 hours ago". Always past tense: a time at or after `now` (a check-in stamped by a clock that runs ahead
+  /// of this phone's) reads "1 second ago", never "in 0 seconds" or "in 1 hour".
   static func relative(_ date: Date, now: Date) -> String {
     let formatter = RelativeDateTimeFormatter()
     formatter.unitsStyle = .full
-    return formatter.localizedString(for: date, relativeTo: now)
+    return formatter.localizedString(for: min(date, now.addingTimeInterval(-1)), relativeTo: now)
   }
 
   private static func style(

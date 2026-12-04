@@ -13,6 +13,19 @@ struct O2AuthorizationView: View {
   }
 
   var body: some View {
+    // Scrolls when the content is taller than the screen or sheet (largest type sizes); centred otherwise.
+    FitOrScroll { content.padding() }
+      .accessibilityElement(children: .contain)
+      .task {
+        if store.phase == .idle { await store.start() }
+      }
+      .onChange(of: store.phase) { _, phase in
+        if phase == .approved { onFinished(.approved) }
+        if phase == .denied { onFinished(.denied) }
+      }
+  }
+
+  private var content: some View {
     VStack(spacing: 20) {
       switch store.phase {
       case .idle, .requesting:
@@ -37,15 +50,6 @@ struct O2AuthorizationView: View {
       case .denied, .approved:
         ProgressView()
       }
-    }
-    .padding()
-    .accessibilityElement(children: .contain)
-    .task {
-      if store.phase == .idle { await store.start() }
-    }
-    .onChange(of: store.phase) { _, phase in
-      if phase == .approved { onFinished(.approved) }
-      if phase == .denied { onFinished(.denied) }
     }
   }
 
@@ -75,20 +79,20 @@ struct O2AuthorizationView: View {
 
 // Previews use PreviewData, which is DEBUG-only (it must not ship in Release).
 #if DEBUG
-#Preview("O2-Requesting") {
-  O2AuthorizationView(
-    store: AuthorizationStore(app: PreviewData.model(.fresh), phase: .requesting),
-    onFinished: { _ in })
-}
+  #Preview("O2-Requesting") {
+    O2AuthorizationView(
+      store: AuthorizationStore(app: PreviewData.model(.fresh), phase: .requesting),
+      onFinished: { _ in })
+  }
 
-#Preview("O2-Error") {
-  O2AuthorizationView(
-    store: AuthorizationStore(app: PreviewData.model(.fresh), phase: .error(.restricted)),
-    onFinished: { _ in })
-}
+  #Preview("O2-Error") {
+    O2AuthorizationView(
+      store: AuthorizationStore(app: PreviewData.model(.fresh), phase: .error(.restricted)),
+      onFinished: { _ in })
+  }
 
-#Preview("O2-Fake") {
-  O2AuthorizationView(
-    store: AuthorizationStore(app: PreviewData.model(.fresh), phase: .fake), onFinished: { _ in })
-}
+  #Preview("O2-Fake") {
+    O2AuthorizationView(
+      store: AuthorizationStore(app: PreviewData.model(.fresh), phase: .fake), onFinished: { _ in })
+  }
 #endif

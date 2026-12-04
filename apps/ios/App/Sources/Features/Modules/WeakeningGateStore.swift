@@ -28,6 +28,7 @@ final class WeakeningGateStore {
   /// M8 content shown after "Wait 24 hours": one store for the life of this sheet, so its state (Cancel →
   /// M8-Cancelled) survives re-renders of M7.
   private(set) var pendingStore: PendingChangeStore?
+  @ObservationIgnored private var didStart = false
 
   init(app: AppModel, request: WeakeningRequest, phase: Phase? = nil) {
     self.app = app
@@ -37,8 +38,21 @@ final class WeakeningGateStore {
     if case .scheduled(let replaced) = start {
       pendingStore = PendingChangeStore(app: app, slot: request.current.id, replaced: replaced)
     }
-    // LV-10: the Commit gate runs the module's real cooldown run (resumed if one is already running).
-    if case .commit = start { app.startWeakeningCooldown(request.current.id) }
+  }
+
+  /// LV-10: the Commit gate runs the module's real cooldown run (resumed if one is already running), and the
+  /// "ready at" time follows that run. Called once when M7 appears (`.task`), never from `init`: a store may be
+  /// built while a view body runs, and writing AppModel state there re-renders that body without end.
+  func start() {
+    guard !didStart else { return }
+    didStart = true
+    guard case .commit = phase else { return }
+    let slot = request.current.id
+    app.startWeakeningCooldown(slot)
+    if let run = app.runtime(for: slot).cooldown {
+      let now = app.now
+      phase = .commit(readyAt: now.addingTimeInterval(TimeInterval(run.remainingSeconds(at: now))))
+    }
   }
 
   static func initialPhase(_ gate: ChangeGate, now: Date, calendar: Calendar) -> Phase {

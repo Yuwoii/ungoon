@@ -87,6 +87,8 @@ struct ModuleStoreTests {
       Issue.record("expected the Commit gate, got \(store.phase)")
       return
     }
+    // M7 starts the cooldown run when it appears (never from the store's init).
+    store.start()
     #expect(!store.canConfirm(at: model.now))
     clock?.advance(by: 3600)
     #expect(!store.canConfirm(at: model.now))
@@ -195,6 +197,17 @@ struct ModuleStoreTests {
     more.apps.insert("App A")
     await store.savePicked(PickerSelection(opaque: more.opaque, counts: more.counts, removed: 0))
     #expect(store.savedCounts == more.counts)
+    #expect(store.savedBannerCounts == more.counts)
+    // The banner must not outlive its truth: once the picks differ from what it says, it is gone.
+    if var changed = model.modules[.gaming] {
+      changed.targets = ShieldTargetSet(counts: TargetCounts(applications: 1))
+      await model.commit(changed)
+    }
+    #expect(store.savedBannerCounts == nil)
+    if var restored = model.modules[.gaming] {
+      restored.targets = ShieldTargetSet(opaque: more.opaque, counts: more.counts)
+      await model.commit(restored)
+    }
     var fewer = more
     fewer.apps.removeAll()
     await store.savePicked(

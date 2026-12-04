@@ -51,31 +51,142 @@ nonisolated enum PrePromptTrigger: String, Codable, Sendable, Hashable, CaseIter
   var id: Self { self }
 }
 
-protocol LocalStateStorage {
-  func load() -> DeviceSnapshot?
-  func save(_ snapshot: DeviceSnapshot)
+/// What reading the stored state found. "Nothing stored" and "stored but not readable" must never be mixed up:
+/// the first is a fresh install, the second must not be answered by saving an empty state over the file.
+nonisolated enum LocalStateLoad: Sendable, Equatable {
+  /// Nothing is stored (fresh install, or a damaged file of which a copy was set aside).
+  case missing
+  case loaded(DeviceSnapshot)
+  /// A file exists but cannot be read right now (for example: complete file protection while the device is
+  /// locked). The caller keeps its hands off the file and asks again later.
+  case unreadable
+  /// A file exists and was read, but it does not decode and no copy of it could be kept (neither moved nor
+  /// copied aside). The caller may carry on with an empty state in memory, but must not save over the file: it
+  /// asks again later, and saving starts once a copy exists.
+  case damaged
 }
 
-/// JSON file in Application Support, complete file protection.
-struct FileLocalStateStorage: LocalStateStorage {
-  var url: URL = URL.applicationSupportDirectory.appending(path: "ungoon-state.json")
+protocol LocalStateStorage {
+  func load() -> LocalStateLoad
+  /// False when nothing was written.
+  @discardableResult func save(_ snapshot: DeviceSnapshot) -> Bool
+  /// "Delete account" (PR-4): removes the copies of undecodable state files that were set aside for recovery.
+  func removeSetAsideCopies()
+}
 
-  func load() -> DeviceSnapshot? {
-    guard let data = try? Data(contentsOf: url) else { return nil }
-    return try? JSONDecoder().decode(DeviceSnapshot.self, from: data)
+extension LocalStateStorage {
+  func removeSetAsideCopies() {}
+}
+
+/// JSON file in Application Support, complete file protection (so it cannot be read while the device is locked:
+/// `load()` then reports `.unreadable`, never `.missing`).
+struct FileLocalStateStorage: LocalStateStorage {
+  /// How many set-aside copies are kept; the oldest go first.
+  static let setAsideLimit = 3
+
+  var url: URL = URL.applicationSupportDirectory.appending(path: "ungoon-state.json")
+  /// Moves the undecodable file aside. A seam for tests (a move that fails while the directory is writable).
+  var moveItem: (URL, URL) throws -> Void = { try FileManager.default.moveItem(at: $0, to: $1) }
+
+  func load() -> LocalStateLoad {
+    let data: Data
+    do {
+      data = try Data(contentsOf: url)
+    } catch {
+      return Self.isMissingFile(error) ? .missing : .unreadable
+    }
+    if let snapshot = try? JSONDecoder().decode(DeviceSnapshot.self, from: data) {
+      return .loaded(snapshot)
+    }
+    // Readable but not decodable (damaged, or written by an incompatible build): the bytes are kept next to
+    // the state file for recovery instead of being overwritten by the next save. Without a copy the file is
+    // left exactly as it is.
+    return setAside(data) ? .missing : .damaged
   }
 
-  func save(_ snapshot: DeviceSnapshot) {
-    guard let data = try? JSONEncoder().encode(snapshot) else { return }
-    try? FileManager.default.createDirectory(
-      at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-    try? data.write(to: url, options: [.atomic, .completeFileProtection])
+  @discardableResult
+  func save(_ snapshot: DeviceSnapshot) -> Bool {
+    guard let data = try? JSONEncoder().encode(snapshot) else { return false }
+    do {
+      try FileManager.default.createDirectory(
+        at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+      try data.write(to: url, options: [.atomic, .completeFileProtection])
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  /// Where an undecodable state file is moved to (`ungoon-state.unreadable-<n>.json`).
+  func setAsideURL(_ index: Int) -> URL {
+    url.deletingLastPathComponent().appending(path: "\(setAsidePrefix)\(index).json")
+  }
+
+  func removeSetAsideCopies() {
+    for index in setAsideIndices() { try? FileManager.default.removeItem(at: setAsideURL(index)) }
+  }
+
+  private var setAsidePrefix: String {
+    "\(url.deletingPathExtension().lastPathComponent).unreadable-"
+  }
+
+  /// The numbers of the set-aside copies that exist, oldest (lowest) first.
+  private func setAsideIndices() -> [Int] {
+    let names =
+      (try? FileManager.default.contentsOfDirectory(atPath: url.deletingLastPathComponent().path))
+      ?? []
+    let prefix = setAsidePrefix
+    return names.compactMap { name -> Int? in
+      guard name.hasPrefix(prefix), name.hasSuffix(".json") else { return nil }
+      return Int(name.dropFirst(prefix.count).dropLast(".json".count))
+    }.sorted()
+  }
+
+  /// Keeps the undecodable bytes: moves the file aside, or, when the move fails, writes the bytes that were
+  /// just read into the set-aside file. True only when a byte-for-byte copy exists; the original is never
+  /// removed before that.
+  private func setAside(_ data: Data) -> Bool {
+    let files = FileManager.default
+    let existing = setAsideIndices()
+    // The same bytes were already copied on an earlier load (the original could not be removed then).
+    if existing.contains(where: { (try? Data(contentsOf: setAsideURL($0))) == data }) {
+      try? files.removeItem(at: url)
+      return true
+    }
+    let target = setAsideURL((existing.last ?? 0) + 1)
+    if (try? moveItem(url, target)) != nil {
+      // Same protection as the state file: the copy holds why-notes, custom labels and selections.
+      try? files.setAttributes(
+        [.protectionKey: FileProtectionType.complete], ofItemAtPath: target.path)
+    } else {
+      guard (try? data.write(to: target, options: [.atomic, .completeFileProtection])) != nil,
+        (try? Data(contentsOf: target)) == data
+      else { return false }
+      // A copy exists, so the original may go. If it cannot be removed, the next save replaces it.
+      try? files.removeItem(at: url)
+    }
+    for index in setAsideIndices().dropLast(Self.setAsideLimit) {
+      try? files.removeItem(at: setAsideURL(index))
+    }
+    return true
+  }
+
+  private static func isMissingFile(_ error: any Error) -> Bool {
+    let cocoa = error as NSError
+    if cocoa.domain == NSCocoaErrorDomain {
+      return cocoa.code == NSFileReadNoSuchFileError || cocoa.code == NSFileNoSuchFileError
+    }
+    return cocoa.domain == NSPOSIXErrorDomain && cocoa.code == Int(ENOENT)
   }
 }
 
 final class InMemoryLocalStateStorage: LocalStateStorage {
   private(set) var snapshot: DeviceSnapshot?
   init(snapshot: DeviceSnapshot? = nil) { self.snapshot = snapshot }
-  func load() -> DeviceSnapshot? { snapshot }
-  func save(_ snapshot: DeviceSnapshot) { self.snapshot = snapshot }
+  func load() -> LocalStateLoad { snapshot.map(LocalStateLoad.loaded) ?? .missing }
+  @discardableResult
+  func save(_ snapshot: DeviceSnapshot) -> Bool {
+    self.snapshot = snapshot
+    return true
+  }
 }

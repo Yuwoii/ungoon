@@ -68,27 +68,27 @@ struct M8PendingChangeContent: View {
 
 // Previews use PreviewData, which is DEBUG-only (it must not ship in Release).
 #if DEBUG
-#Preview("M8-Waiting") {
-  let model = PreviewData.model(.pendingChange)
-  NavigationStack { M8PendingChangeView(store: PendingChangeStore(app: model, slot: .porn)) }
-}
-
-#Preview("M8-Applied") {
-  let model = PreviewData.model(.pendingApplied)
-  NavigationStack { M8PendingChangeView(store: PendingChangeStore(app: model, slot: .porn)) }
-}
-
-#Preview("M8-Cancelled") {
-  let model = PreviewData.model(.pendingChange)
-  let store = PendingChangeStore(app: model, slot: .porn)
-  store.didCancel = true
-  return NavigationStack { M8PendingChangeView(store: store) }
-}
-
-#Preview("M8-Replaced") {
-  let model = PreviewData.model(.pendingChange)
-  NavigationStack {
-    M8PendingChangeView(store: PendingChangeStore(app: model, slot: .porn, replaced: true))
+  #Preview("M8-Waiting") {
+    let model = PreviewData.model(.pendingChange)
+    NavigationStack { M8PendingChangeView(store: PendingChangeStore(app: model, slot: .porn)) }
   }
-}
+
+  #Preview("M8-Applied") {
+    let model = PreviewData.model(.pendingApplied)
+    NavigationStack { M8PendingChangeView(store: PendingChangeStore(app: model, slot: .porn)) }
+  }
+
+  #Preview("M8-Cancelled") {
+    let model = PreviewData.model(.pendingChange)
+    let store = PendingChangeStore(app: model, slot: .porn)
+    store.didCancel = true
+    return NavigationStack { M8PendingChangeView(store: store) }
+  }
+
+  #Preview("M8-Replaced") {
+    let model = PreviewData.model(.pendingChange)
+    NavigationStack {
+      M8PendingChangeView(store: PendingChangeStore(app: model, slot: .porn, replaced: true))
+    }
+  }
 #endif

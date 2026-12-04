@@ -56,7 +56,10 @@ struct O1ExplainerView: View {
           title: String(localized: "A pause before the apps that pull you in."),
           text: String(
             localized:
-              "\(AppBrand.name) puts a pause, a wait or a lock in front of the apps and sites you pick. You choose how strict, separately for social, gaming, gambling and porn."
+              """
+              \(AppBrand.name) puts a pause, a wait or a lock in front of the apps and sites you \
+              pick. You choose how strict, separately for social, gaming, gambling and porn.
+              """
           )
         )
         .tag(0)
@@ -64,7 +67,11 @@ struct O1ExplainerView: View {
           symbol: "lock.shield", title: String(localized: "What you pick stays here."),
           text: String(
             localized:
-              "Apple hands \(AppBrand.name) sealed tokens, not app names. Which apps and sites you block never leave this phone. A partner, if you add one, sees levels, streaks and states. No apps, no sites, no screenshots."
+              """
+              Apple hands \(AppBrand.name) sealed tokens, not app names. Which apps and sites you \
+              block never leave this phone. A partner, if you add one, sees levels, streaks and \
+              states. No apps, no sites, no screenshots.
+              """
           )
         )
         .tag(1)
@@ -72,7 +79,12 @@ struct O1ExplainerView: View {
           symbol: "hands.clap", title: String(localized: "You can switch this off."),
           text: String(
             localized:
-              "Apple lets you turn off Screen Time access in Settings at any time. \(AppBrand.name) can't stop that. If you have a partner, they'll be told. That's the deal. Next, Apple asks you to allow Screen Time access with Face ID or your passcode."
+              """
+              Apple lets you turn off Screen Time access in Settings at any time. \
+              \(AppBrand.name) can't stop that. If you have a partner, they'll be told. That's \
+              the deal. Next, Apple asks you to allow Screen Time access with Face ID or your \
+              passcode.
+              """
           )
         )
         .tag(2)
@@ -236,7 +248,7 @@ struct O4ModuleSetupView: View {
         Button {
           store.setLockPeriod(item.slot, days: days)
         } label: {
-          Text("\(String(days)) days")
+          Text("\(days) days")
         }
       }
     } message: { _ in
@@ -250,7 +262,7 @@ struct O4ModuleSetupView: View {
     VStack(alignment: .leading, spacing: 8) {
       // Explicit key-path member call: a Binding to a computed subscript, no hand-written Binding closures.
       Toggle(isOn: $store[dynamicMember: \OnboardingStore.[enabled: slot]]) {
-        HStack {
+        ReflowStack {
           Text(ModuleText.name(module)).font(.headline)
           if store.hasAccess {
             LevelBadge(level: module.level)
@@ -271,17 +283,17 @@ struct O4ModuleSetupView: View {
           StatusBanner(
             kind: .warning,
             title: String(localized: "Lockdown without a partner needs a lock period."))
-          HStack {
+          ReflowStack {
             Button {
               store.askLockPeriod(slot)
             } label: {
-              Text("Set lock period")
+              Text("Set lock period").frame(minHeight: 44)
             }
             .buttonStyle(.bordered)
             Button {
               store.lower(slot)
             } label: {
-              Text("Lower")
+              Text("Lower").frame(minHeight: 44)
             }
             .buttonStyle(.bordered)
           }
@@ -356,11 +368,11 @@ struct O6ApplyingView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 16) {
-        if store.step == .applying {
+        if store.isApplying {
           Text("Applying protection…").font(.title2.bold()).accessibilityAddTraits(.isHeader)
           rows
           Text("Checking that iOS really put the shields in place.").foregroundStyle(.secondary)
-        } else if store.failedSlots.isEmpty {
+        } else if store.showsProtectedResult {
           HeroSymbol(name: "checkmark.shield")
           Text("You're protected.").font(.title2.bold()).accessibilityAddTraits(.isHeader)
           Text(
@@ -372,7 +384,7 @@ struct O6ApplyingView: View {
         } else {
           StatusBanner(
             kind: .warning,
-            title: String(localized: "\(store.failedSlots.count) modules aren't protected.")
+            title: String(localized: "\(store.unprotectedSlots.count) modules aren't protected.")
           )
           rows
           if let first = store.failedSlots.first {
@@ -383,6 +395,20 @@ struct O6ApplyingView: View {
             SecondaryButton(
               title: String(localized: "Re-pick \(store.name(first)) apps"),
               action: store.repickFailed)
+          }
+          if let first = store.unpickedSlots.first {
+            Text(
+              "Nothing is picked for \(store.name(first)) yet. Pick its apps now, or later from Home."
+            )
+            if store.failedSlots.isEmpty {
+              PrimaryButton(
+                title: String(localized: "Pick \(store.name(first)) apps"),
+                action: store.pickUnpicked)
+            } else {
+              SecondaryButton(
+                title: String(localized: "Pick \(store.name(first)) apps"),
+                action: store.pickUnpicked)
+            }
           }
           SecondaryButton(title: String(localized: "Continue anyway (Home)"), action: store.finish)
         }
@@ -395,10 +421,12 @@ struct O6ApplyingView: View {
     VStack(alignment: .leading, spacing: 8) {
       ForEach(store.enabledDrafts) { module in
         let state = store.applyStates[module.id] ?? .waiting
-        HStack {
-          stateIcon(state)
-          Text(ModuleText.name(module))
-          Spacer()
+        ReflowRow {
+          HStack {
+            stateIcon(state)
+            Text(ModuleText.name(module))
+          }
+        } trailing: {
           Text(stateText(state)).foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .ignore)
@@ -413,6 +441,7 @@ struct O6ApplyingView: View {
     case .checking: ProgressView()
     case .applied: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
     case .failed: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
+    case .needsTargets: Image(systemName: "minus.circle").foregroundStyle(.secondary)
     }
   }
 
@@ -422,87 +451,97 @@ struct O6ApplyingView: View {
     case .checking: String(localized: "checking")
     case .applied: String(localized: "protected")
     case .failed: String(localized: "not protected")
+    case .needsTargets: String(localized: "no targets yet")
     }
   }
 }
 
 // Previews use PreviewData, which is DEBUG-only (it must not ship in Release).
 #if DEBUG
-#Preview("O1-Page1") {
-  NavigationStack { O1ExplainerView(store: OnboardingStore(app: PreviewData.model(.fresh))) }
-}
-
-#Preview("O1-Page2") {
-  let store = OnboardingStore(app: PreviewData.model(.fresh))
-  store.page = 1
-  return NavigationStack { O1ExplainerView(store: store) }
-}
-
-#Preview("O1-Page3") {
-  let store = OnboardingStore(app: PreviewData.model(.fresh))
-  store.page = 2
-  return NavigationStack { O1ExplainerView(store: store) }
-}
-
-#Preview("O3-Denied") {
-  O3ScreenTimeOffView(store: OnboardingStore(app: PreviewData.model(.fresh), step: .denied))
-}
-
-#Preview("O3-Resume") {
-  O3ScreenTimeOffView(store: OnboardingStore(app: PreviewData.model(.freshApproved), step: .resume))
-}
-
-#Preview("O4-Default") {
-  let store = OnboardingStore(app: PreviewData.model(.freshApproved), step: .modules)
-  store.setEnabled(.social, true)
-  store.setEnabled(.gaming, true)
-  return NavigationStack { O4ModuleSetupView(store: store) }
-}
-
-#Preview("O4-NeedsLockPeriod") {
-  let store = OnboardingStore(app: PreviewData.model(.freshApproved), step: .modules)
-  store.setEnabled(.porn, true)
-  return NavigationStack { O4ModuleSetupView(store: store) }
-}
-
-#Preview("O4-NoAccess") {
-  NavigationStack {
-    O4ModuleSetupView(store: OnboardingStore(app: PreviewData.model(.fresh), step: .modules))
+  #Preview("O1-Page1") {
+    NavigationStack { O1ExplainerView(store: OnboardingStore(app: PreviewData.model(.fresh))) }
   }
-}
 
-#Preview("O5-Empty") {
-  NavigationStack {
-    O5WhyView(store: OnboardingStore(app: PreviewData.model(.freshApproved), step: .why))
+  #Preview("O1-Page2") {
+    let store = OnboardingStore(app: PreviewData.model(.fresh))
+    store.page = 1
+    return NavigationStack { O1ExplainerView(store: store) }
   }
-}
 
-#Preview("O5-Filled") {
-  let store = OnboardingStore(app: PreviewData.model(.freshApproved), step: .why)
-  store.whyDraft = "I lost 600 francs in March. I want to save for the flat instead."
-  return NavigationStack { O5WhyView(store: store) }
-}
+  #Preview("O1-Page3") {
+    let store = OnboardingStore(app: PreviewData.model(.fresh))
+    store.page = 2
+    return NavigationStack { O1ExplainerView(store: store) }
+  }
 
-#Preview("O6-Applying") {
-  let store = OnboardingStore(app: PreviewData.model(.freshApproved), step: .applying)
-  store.setEnabled(.social, true)
-  store.setEnabled(.gaming, true)
-  store.applyStates = [.social: .applied, .gaming: .checking]
-  return O6ApplyingView(store: store)
-}
+  #Preview("O3-Denied") {
+    O3ScreenTimeOffView(store: OnboardingStore(app: PreviewData.model(.fresh), step: .denied))
+  }
 
-#Preview("O6-Protected") {
-  let store = OnboardingStore(app: PreviewData.model(.freshApproved), step: .result)
-  store.setEnabled(.social, true)
-  store.applyStates = [.social: .applied]
-  return O6ApplyingView(store: store)
-}
+  #Preview("O3-Resume") {
+    O3ScreenTimeOffView(
+      store: OnboardingStore(app: PreviewData.model(.freshApproved), step: .resume))
+  }
 
-#Preview("O6-Partial") {
-  let store = OnboardingStore(app: PreviewData.model(.freshApproved), step: .result)
-  store.setEnabled(.social, true)
-  store.setEnabled(.gaming, true)
-  store.applyStates = [.social: .applied, .gaming: .failed]
-  return O6ApplyingView(store: store)
-}
+  #Preview("O4-Default") {
+    let store = OnboardingStore(app: PreviewData.model(.freshApproved), step: .modules)
+    store.setEnabled(.social, true)
+    store.setEnabled(.gaming, true)
+    return NavigationStack { O4ModuleSetupView(store: store) }
+  }
+
+  #Preview("O4-NeedsLockPeriod") {
+    let store = OnboardingStore(app: PreviewData.model(.freshApproved), step: .modules)
+    store.setEnabled(.porn, true)
+    return NavigationStack { O4ModuleSetupView(store: store) }
+  }
+
+  #Preview("O4-NoAccess") {
+    NavigationStack {
+      O4ModuleSetupView(store: OnboardingStore(app: PreviewData.model(.fresh), step: .modules))
+    }
+  }
+
+  #Preview("O5-Empty") {
+    NavigationStack {
+      O5WhyView(store: OnboardingStore(app: PreviewData.model(.freshApproved), step: .why))
+    }
+  }
+
+  #Preview("O5-Filled") {
+    let store = OnboardingStore(app: PreviewData.model(.freshApproved), step: .why)
+    store.whyDraft = "I lost 600 francs in March. I want to save for the flat instead."
+    return NavigationStack { O5WhyView(store: store) }
+  }
+
+  #Preview("O6-Applying") {
+    let store = OnboardingStore(app: PreviewData.model(.freshApproved), step: .applying)
+    store.setEnabled(.social, true)
+    store.setEnabled(.gaming, true)
+    store.applyStates = [.social: .applied, .gaming: .checking]
+    return O6ApplyingView(store: store)
+  }
+
+  #Preview("O6-Protected") {
+    let store = OnboardingStore(app: PreviewData.model(.freshApproved), step: .result)
+    store.setEnabled(.social, true)
+    store.applyStates = [.social: .applied]
+    return O6ApplyingView(store: store)
+  }
+
+  #Preview("O6-Partial") {
+    let store = OnboardingStore(app: PreviewData.model(.freshApproved), step: .result)
+    store.setEnabled(.social, true)
+    store.setEnabled(.gaming, true)
+    store.applyStates = [.social: .applied, .gaming: .failed]
+    return O6ApplyingView(store: store)
+  }
+
+  #Preview("O6-Partial-NoTargets") {
+    let store = OnboardingStore(app: PreviewData.model(.freshApproved), step: .result)
+    store.setEnabled(.social, true)
+    store.setEnabled(.gaming, true)
+    store.applyStates = [.social: .applied, .gaming: .needsTargets]
+    return O6ApplyingView(store: store)
+  }
 #endif

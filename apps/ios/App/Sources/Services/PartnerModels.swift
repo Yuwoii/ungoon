@@ -39,7 +39,7 @@ nonisolated struct Account: Sendable, Codable, Hashable {
 }
 
 /// P3: 8-character code + universal link, single use, 24 h.
-nonisolated struct Invite: Sendable, Hashable {
+nonisolated struct Invite: Sendable, Codable, Hashable {
   var code: String
   var link: URL
   var expiresAt: Date
@@ -52,13 +52,13 @@ nonisolated struct Invite: Sendable, Hashable {
 }
 
 /// P1 "My partner".
-nonisolated struct PartnerLink: Sendable, Hashable {
+nonisolated struct PartnerLink: Sendable, Codable, Hashable {
   var displayName: String
   var since: Date
   var isMutual: Bool
 }
 
-nonisolated enum MyPartnerState: Sendable, Hashable {
+nonisolated enum MyPartnerState: Sendable, Codable, Hashable {
   case none
   case invitePending(Invite)
   case paired(PartnerLink)
@@ -70,7 +70,7 @@ nonisolated enum MyPartnerState: Sendable, Hashable {
 }
 
 /// P1 "I'm partner for": one friend.
-nonisolated struct FriendSummary: Sendable, Hashable, Identifiable {
+nonisolated struct FriendSummary: Sendable, Codable, Hashable, Identifiable {
   var id: UUID
   var displayName: String
   var isMutual: Bool

@@ -22,8 +22,9 @@ struct M3TargetPickerView: View {
       VStack(spacing: 0) {
         pickerContent
           .frame(maxHeight: .infinity)
-        footer
-          .padding()
+        // The footer scrolls when it is taller than its share of the sheet (largest type sizes), so the
+        // over-cap reason is never truncated.
+        FitOrScroll { footer.padding() }
           .background(.bar)
       }
       .navigationTitle(Text("Pick for \(store.moduleName)"))
@@ -54,9 +55,9 @@ struct M3TargetPickerView: View {
 
   private var footer: some View {
     VStack(alignment: .leading, spacing: 8) {
-      HStack {
+      ReflowRow {
         Text(store.countLine)
-        Spacer()
+      } trailing: {
         Text(store.capLine).monospacedDigit()
       }
       .font(.subheadline)
@@ -84,26 +85,27 @@ struct M3TargetPickerView: View {
 
 // Previews use PreviewData, which is DEBUG-only (it must not ship in Release).
 #if DEBUG
-#Preview("M3-Picking") {
-  M3TargetPickerView(
-    store: TargetPickerStore(
-      moduleName: "Gaming",
-      targets: ShieldTargetSet(opaque: Data(), counts: TargetCounts(applications: 6, categories: 1))
-    ),
-    onCancel: {}, onDone: { _ in })
-}
+  #Preview("M3-Picking") {
+    M3TargetPickerView(
+      store: TargetPickerStore(
+        moduleName: "Gaming",
+        targets: ShieldTargetSet(
+          opaque: Data(), counts: TargetCounts(applications: 6, categories: 1))
+      ),
+      onCancel: {}, onDone: { _ in })
+  }
 
-#Preview("M3-NearCap") {
-  M3TargetPickerView(
-    store: TargetPickerStore(
-      moduleName: "Social", targets: ShieldTargetSet(counts: TargetCounts(applications: 43))),
-    onCancel: {}, onDone: { _ in })
-}
+  #Preview("M3-NearCap") {
+    M3TargetPickerView(
+      store: TargetPickerStore(
+        moduleName: "Social", targets: ShieldTargetSet(counts: TargetCounts(applications: 43))),
+      onCancel: {}, onDone: { _ in })
+  }
 
-#Preview("M3-OverCap") {
-  M3TargetPickerView(
-    store: TargetPickerStore(
-      moduleName: "Social", targets: ShieldTargetSet(counts: TargetCounts(applications: 54))),
-    onCancel: {}, onDone: { _ in })
-}
+  #Preview("M3-OverCap") {
+    M3TargetPickerView(
+      store: TargetPickerStore(
+        moduleName: "Social", targets: ShieldTargetSet(counts: TargetCounts(applications: 54))),
+      onCancel: {}, onDone: { _ in })
+  }
 #endif

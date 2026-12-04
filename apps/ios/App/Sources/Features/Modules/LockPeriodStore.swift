@@ -92,7 +92,14 @@ final class LockPeriodStore {
   /// VoiceOver: "7 days, ends 10 December, 14:00".
   func presetAccessibilityLabel(_ days: Int) -> String {
     let end = app.calendar.date(byAdding: .day, value: days, to: app.now) ?? app.now
-    return String(localized: "\(String(days)) days, ends \(Fmt.dayTime(end, app.calendar))")
+    return String(localized: "\(days) days, ends \(Fmt.dayTime(end, app.calendar))")
+  }
+
+  /// VoiceOver on the M6-Active extend chips: counted from the current lock end, like `extendedPeriod`.
+  func extendAccessibilityLabel(_ days: Int) -> String {
+    let start = activeLock?.end ?? app.now
+    let end = app.calendar.date(byAdding: .day, value: days, to: start) ?? start
+    return String(localized: "Add \(days) days, ends \(Fmt.dayTime(end, app.calendar))")
   }
 
   /// The one-time confirmation (⚙ M6-Choose).

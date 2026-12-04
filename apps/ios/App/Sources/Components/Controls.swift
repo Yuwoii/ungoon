@@ -53,6 +53,8 @@ struct SOSButton: View {
         Image(systemName: "lifepreserver")
       }
       .font(.headline)
+      // Explicit: inside a List row the row tint would otherwise colour the icon (blue on pink).
+      .foregroundStyle(.white)
       .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: 44)
       .padding(.horizontal, 8)
     }
@@ -63,7 +65,9 @@ struct SOSButton: View {
   }
 }
 
-/// LevelBadge: text + shape + colour, never colour alone (NFR-8).
+/// LevelBadge: text + shape + colour, never colour alone (NFR-8). The level name stays on one line: it is never
+/// truncated or broken inside the word. The badge claims its width before its neighbours (rows reflow around it,
+/// see `ReflowStack`); only when even a full row is too narrow does the text scale down.
 struct LevelBadge: View {
   let level: Level
 
@@ -73,11 +77,18 @@ struct LevelBadge: View {
         .foregroundStyle(ModuleText.levelTint(level))
       Text(ModuleText.levelName(level))
         .textCase(.uppercase)
+        // Explicit: inside a Button row the text would otherwise take the accent colour.
+        .foregroundStyle(Color.primary)
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
     }
     .font(.caption.weight(.semibold))
     .padding(.horizontal, 8)
     .padding(.vertical, 4)
     .background(ModuleText.levelTint(level).opacity(0.15), in: Capsule())
+    // Never squeezed vertically either: a short height offer would otherwise trigger the scale-down.
+    .fixedSize(horizontal: false, vertical: true)
+    .layoutPriority(1)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text("Level \(ModuleText.levelName(level))"))
   }
@@ -148,9 +159,15 @@ struct StatusBanner: View {
   var message: String?
   var actionTitle: String?
   var action: (() -> Void)?
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
-    HStack(alignment: .top, spacing: 12) {
+    // At accessibility sizes the symbol sits above the text, so the text gets the full width.
+    let layout =
+      dynamicTypeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+      : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+    layout {
       Image(systemName: kind.symbol)
         .foregroundStyle(kind.tint)
         .font(.title3)
@@ -165,11 +182,11 @@ struct StatusBanner: View {
           .buttonStyle(.bordered)
         }
       }
-      Spacer(minLength: 0)
     }
     .padding()
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(kind.tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+    .fullWidthListSeparator()
     .accessibilityElement(children: .contain)
     .onAppear {
       AccessibilityNotification.Announcement(message.map { "\(title) \($0)" } ?? title).post()
