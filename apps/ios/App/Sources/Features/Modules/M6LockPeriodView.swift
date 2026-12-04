@@ -32,7 +32,7 @@ struct M6LockPeriodView: View {
       .navigationTitle(Text("Lock \(store.name)"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        TapTargetToolbarItem(.cancellation) {
           Button {
             dismiss()
           } label: {

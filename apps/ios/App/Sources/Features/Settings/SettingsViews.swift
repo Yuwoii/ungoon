@@ -128,7 +128,7 @@ struct T1SettingsView: View {
             Text(verbatim: "Simulate: shield Nudge pause")
           }
         }
-        Toggle(isOn: $store.isFakeOffline) { Text(verbatim: "Fake backend offline") }
+        SwitchRow(isOn: $store.isFakeOffline, title: Text(verbatim: "Fake backend offline"))
       } header: {
         Text(verbatim: "DEBUG · fakes")
       }
@@ -252,7 +252,7 @@ struct T2AccountView: View {
       .navigationTitle(Text("Delete account?"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        TapTargetToolbarItem(.cancellation) {
           Button(action: store.cancelDelete) { Text("Cancel") }
         }
       }
@@ -289,9 +289,8 @@ struct T3CheckInsView: View {
         }
         if CheckInsStore.offersOverallOption {
           Section {
-            Toggle(isOn: $store.overallOnly) {
-              Text("Show \(partner) only an overall state")
-            }
+            SwitchRow(
+              isOn: $store.overallOnly, title: Text("Show \(partner) only an overall state"))
           } footer: {
             Text("Hides the level per module.")
           }
@@ -348,7 +347,7 @@ struct T4NotificationsView: View {
         }
       }
       Section {
-        Toggle(isOn: $store.discreet) { Text("Discreet") }
+        SwitchRow(isOn: $store.discreet, title: Text("Discreet"))
       } footer: {
         Text(store.previewLine)
       }

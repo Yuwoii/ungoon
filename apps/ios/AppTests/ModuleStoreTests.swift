@@ -189,6 +189,35 @@ struct ModuleStoreTests {
     #expect(over.overCapExcess == 4)
   }
 
+  @Test("M3 copy: the cap is exactly 50 per kind, never \"~\" or \"about\" (MO-3, PF-07)")
+  func pickerCapCopy() {
+    func store(_ counts: TargetCounts) -> TargetPickerStore {
+      TargetPickerStore(moduleName: "Social", targets: ShieldTargetSet(counts: counts))
+    }
+    let picking = store(TargetCounts(applications: 6, categories: 1))
+    #expect(picking.capLine == "6 of 50 apps")
+    #expect(picking.mostOfOneKindLine == "Most of one kind: 6 of 50 apps")
+    #expect(store(.zero).capLine == "0 of 50 apps")
+    // The fullest kind is the one counted, never the sum.
+    #expect(store(TargetCounts(applications: 2, categories: 40)).capLine == "40 of 50 categories")
+    #expect(store(TargetCounts(applications: 2, webDomains: 7)).capLine == "7 of 50 sites")
+    let near = store(TargetCounts(applications: 43))
+    #expect(near.nearCapTitle == "43 of 50 apps. iOS stops shielding past the limit.")
+    let over = store(TargetCounts(applications: 54))
+    #expect(over.overCapTitle == "54 apps. Remove 4 to save.")
+    #expect(TargetText.capRule == "iOS can shield at most 50 of each kind per module.")
+    let both = store(TargetCounts(applications: 54, categories: 3, webDomains: 52))
+    #expect(both.overCapTitle == "54 apps · 52 sites. Remove 6 to save.")
+    #expect(picking.overCapTitle.isEmpty)
+    let gate = RuleErrorText.message(.tokenLimitExceeded([.applications: 4]), calendar: .current)
+    #expect(gate == TargetText.capRule)
+    var all = [picking.capLine, picking.mostOfOneKindLine, near.nearCapTitle, over.overCapTitle]
+    all += [both.overCapTitle, TargetText.capRule]
+    for line in all {
+      #expect(!line.contains("~") && !line.localizedCaseInsensitiveContains("about"))
+    }
+  }
+
   @Test("M2: removing picks routes to the gate, adding applies now")
   func picks() async {
     let model = PreviewData.model(.protected)

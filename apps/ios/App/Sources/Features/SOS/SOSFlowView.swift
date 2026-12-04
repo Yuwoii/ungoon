@@ -26,7 +26,7 @@ struct SOSFlowView: View {
       }
       .toolbar {
         if store.phase != .checkOut {
-          ToolbarItem(placement: .cancellationAction) {
+          TapTargetToolbarItem(.cancellation) {
             Button {
               if store.phase == .timer {
                 store.finishTimer()
@@ -34,7 +34,7 @@ struct SOSFlowView: View {
                 close()
               }
             } label: {
-              Image(systemName: "xmark").frame(minWidth: 44, minHeight: 44)
+              Image(systemName: "xmark")
             }
             .accessibilityLabel(store.phase == .timer ? Text("End timer") : Text("Close SOS"))
           }
@@ -77,7 +77,7 @@ struct SOSFlowView: View {
     }
     if store.showsHelplines {
       NavigationLink {
-        X6HelplinesView()
+        X6HelplinesView(store: HelplinesStore(links: store.app.env.links))
       } label: {
         Text("Talk to someone (helplines)").frame(maxWidth: .infinity, minHeight: 44)
       }
@@ -239,7 +239,7 @@ struct X4WhyView: View {
     .navigationTitle(Text("Your why"))
     .toolbar {
       if store.variant == .view, !store.app.whyNote.isEmpty {
-        ToolbarItem(placement: .primaryAction) {
+        TapTargetToolbarItem(.primary) {
           Button {
             store.begin(.general)
           } label: {
@@ -283,62 +283,15 @@ struct WhyEditor: View {
       .navigationTitle(Text(store.editTitle))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        TapTargetToolbarItem(.cancellation) {
           Button(action: store.cancel) { Text("Cancel") }
         }
-        ToolbarItem(placement: .confirmationAction) {
+        TapTargetToolbarItem(.confirmation) {
           Button(action: store.save) { Text("Save") }
             .disabled(store.isTooLong)
         }
       }
     }
-  }
-}
-
-/// X6 · Gambling helplines (placeholders until verified).
-struct X6HelplinesView: View {
-  @Environment(\.openURL) private var openURL
-
-  var body: some View {
-    List {
-      ForEach(Helpline.bundled) { line in
-        Section {
-          VStack(alignment: .leading, spacing: 8) {
-            Text(verbatim: line.name).font(.headline)
-            Text(line.note).foregroundStyle(.secondary)
-            HStack {
-              if let phone = line.phone, let url = URL(string: "tel:\(phone)") {
-                Button {
-                  openURL(url)
-                } label: {
-                  Text("Call").frame(minHeight: 44)
-                }
-                .buttonStyle(.bordered)
-                .accessibilityLabel(Text("Call \(line.name)"))
-              }
-              if let website = line.website {
-                Button {
-                  openURL(website)
-                } label: {
-                  Text("Website").frame(minHeight: 44)
-                }
-                .buttonStyle(.bordered)
-              }
-            }
-            if line.phone == nil && line.website == nil {
-              Text("Contact details are added once they are verified.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-            }
-          }
-        }
-      }
-      Section {
-        Text("Swiss casino self-exclusion (Spielsperre) guide: coming in a later version.")
-          .foregroundStyle(.secondary)
-      }
-    }
-    .navigationTitle(Text("Talk to someone"))
   }
 }
 
@@ -380,5 +333,4 @@ struct X6HelplinesView: View {
         app: PreviewData.model(.protected),
         phase: .ping(.throttled(retryAt: FixedClock.reference + 540))))
   }
-  #Preview("X6-Default") { NavigationStack { X6HelplinesView() } }
 #endif

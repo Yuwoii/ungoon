@@ -17,6 +17,8 @@ struct AppEnvironment {
   var handoffs: any ShieldHandoffInbox
   /// Non-nil while hand-offs are faked (no Screen Time build).
   var fakeHandoffs: FakeShieldHandoffInbox?
+  /// X6: opens `tel:` and `https:` helpline links on the device (SO-5).
+  var links: any ExternalLinkClient
 
   /// The real app. Phase 0: fake Screen Time unless the build flag is set; the backend is always the fake until
   /// the Supabase client lands (no network yet).
@@ -56,7 +58,8 @@ struct AppEnvironment {
       clock: SystemClock(),
       storage: FileLocalStateStorage(),
       handoffs: handoffs,
-      fakeHandoffs: fakeHandoffs)
+      fakeHandoffs: fakeHandoffs,
+      links: SystemExternalLinkClient())
   }
 
   /// Previews and tests: everything fake, nothing persisted.
@@ -65,7 +68,8 @@ struct AppEnvironment {
     partner: FakePartnerService = FakePartnerService(),
     notifications: FakeNotificationPermissionClient = FakeNotificationPermissionClient(),
     clock: FixedClock = FixedClock(),
-    handoffs: FakeShieldHandoffInbox = FakeShieldHandoffInbox()
+    handoffs: FakeShieldHandoffInbox = FakeShieldHandoffInbox(),
+    links: FakeExternalLinkClient = FakeExternalLinkClient()
   ) -> AppEnvironment {
     partner.clock = { [clock] in clock.now }
     return AppEnvironment(
@@ -77,6 +81,7 @@ struct AppEnvironment {
       clock: clock,
       storage: InMemoryLocalStateStorage(),
       handoffs: handoffs,
-      fakeHandoffs: handoffs)
+      fakeHandoffs: handoffs,
+      links: links)
   }
 }

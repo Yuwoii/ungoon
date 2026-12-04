@@ -251,6 +251,26 @@
         }
       }
     },
+    "%@ of %@ apps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ of %@ apps"
+          }
+        }
+      }
+    },
+    "%@ of %@ categories": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ of %@ categories"
+          }
+        }
+      }
+    },
     "%@ of %@ min left": {
       "localizations": {
         "en": {
@@ -271,12 +291,12 @@
         }
       }
     },
-    "%@ of ~%@ per kind": {
+    "%@ of %@ sites": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ of ~%@ per kind"
+            "value": "%@ of %@ sites"
           }
         }
       }
@@ -555,12 +575,22 @@
         }
       }
     },
-    "%@. iOS may stop shielding past the limit.": {
+    "%@. Remove %@ to save.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@. iOS may stop shielding past the limit."
+            "value": "%@. Remove %@ to save."
+          }
+        }
+      }
+    },
+    "%@. iOS stops shielding past the limit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. iOS stops shielding past the limit."
           }
         }
       }
@@ -1043,6 +1073,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "2. Re-pick %@'s apps"
+          }
+        }
+      }
+    },
+    "24 h": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24 h"
+          }
+        }
+      }
+    },
+    "24 hours a day": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24 hours a day"
           }
         }
       }
@@ -1733,22 +1783,22 @@
         }
       }
     },
-    "Call": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Call"
-          }
-        }
-      }
-    },
     "Call %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Call %@"
+          }
+        }
+      }
+    },
+    "Call %@, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Call %@, %@"
           }
         }
       }
@@ -1983,16 +2033,6 @@
         }
       }
     },
-    "Contact details are added once they are verified.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Contact details are added once they are verified."
-          }
-        }
-      }
-    },
     "Continue": {
       "localizations": {
         "en": {
@@ -2223,6 +2263,16 @@
         }
       }
     },
+    "Dial %@ from a phone. The call is free.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dial %@ from a phone. The call is free."
+          }
+        }
+      }
+    },
     "Discreet": {
       "localizations": {
         "en": {
@@ -2413,16 +2463,6 @@
         }
       }
     },
-    "Free, anonymous.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Free, anonymous."
-          }
-        }
-      }
-    },
     "Future you will read this in a weak moment. Stays on this phone.": {
       "localizations": {
         "en": {
@@ -2489,6 +2529,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Got a code from a friend?"
+          }
+        }
+      }
+    },
+    "Helpline details aren't available right now.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helpline details aren't available right now."
           }
         }
       }
@@ -2985,6 +3035,16 @@
         }
       }
     },
+    "Most of one kind: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Most of one kind: %@"
+          }
+        }
+      }
+    },
     "My partner": {
       "localizations": {
         "en": {
@@ -3411,6 +3471,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Only you see this."
+          }
+        }
+      }
+    },
+    "Open %@, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open %@, %@"
           }
         }
       }
@@ -3893,16 +3963,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reason"
-          }
-        }
-      }
-    },
-    "Remove %@ to save.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remove %@ to save."
           }
         }
       }
@@ -4701,6 +4761,16 @@
         }
       }
     },
+    "The website didn't open.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The website didn't open."
+          }
+        }
+      }
+    },
     "There's no way to shorten or end a lock period. That's the point.": {
       "localizations": {
         "en": {
@@ -4717,6 +4787,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "This build has no Family Controls. Pick what Apple “answers”:"
+          }
+        }
+      }
+    },
+    "This device can't place calls.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device can't place calls."
           }
         }
       }
@@ -4911,6 +4991,16 @@
         }
       }
     },
+    "Type %@ into your browser.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type %@ into your browser."
+          }
+        }
+      }
+    },
     "Unlock request": {
       "localizations": {
         "en": {
@@ -4997,6 +5087,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Until %@ · Extend"
+          }
+        }
+      }
+    },
+    "Updating the app usually fixes this.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updating the app usually fixes this."
           }
         }
       }
@@ -5107,16 +5207,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Web filter on · 0 apps"
-          }
-        }
-      }
-    },
-    "Website": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Website"
           }
         }
       }
@@ -5631,6 +5721,16 @@
         }
       }
     },
+    "anonymous": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "anonymous"
+          }
+        }
+      }
+    },
     "breathe in": {
       "localizations": {
         "en": {
@@ -5721,6 +5821,16 @@
         }
       }
     },
+    "free": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "free"
+          }
+        }
+      }
+    },
     "gone": {
       "localizations": {
         "en": {
@@ -5731,22 +5841,12 @@
         }
       }
     },
-    "iOS can only shield about 50 items of each kind per module.": {
+    "iOS can shield at most %@ of each kind per module.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS can only shield about 50 items of each kind per module."
-          }
-        }
-      }
-    },
-    "iOS can only shield about 50 items per module.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iOS can only shield about 50 items per module."
+            "value": "iOS can shield at most %@ of each kind per module."
           }
         }
       }

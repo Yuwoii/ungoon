@@ -67,18 +67,58 @@ final class TargetPickerStore {
     max(selection.counts.applications, selection.counts.categories, selection.counts.webDomains)
   }
 
-  /// "7 of ~50 per kind": the fullest type against the cap, not the sum of all picks.
+  /// The type with the most picks (apps first on a tie): the one the footer counts against the cap.
+  var fullestType: TokenType {
+    let counts = selection.counts
+    if counts.applications >= counts.categories, counts.applications >= counts.webDomains {
+      return .applications
+    }
+    return counts.categories >= counts.webDomains ? .categories : .webDomains
+  }
+
+  /// "6 of 50 apps": the fullest type against exactly 50, never the sum of all picks (MO-3).
   var capLine: String {
-    String(localized: "\(String(largestTypeCount)) of ~\(String(TokenLimit.perType)) per kind")
+    let count = String(largestTypeCount)
+    let cap = String(TokenLimit.perType)
+    switch fullestType {
+    case .applications: return String(localized: "\(count) of \(cap) apps")
+    case .categories: return String(localized: "\(count) of \(cap) categories")
+    case .webDomains: return String(localized: "\(count) of \(cap) sites")
+    }
+  }
+
+  /// M3-Picking: "Most of one kind: 6 of 50 apps".
+  var mostOfOneKindLine: String { String(localized: "Most of one kind: \(capLine)") }
+
+  /// M3-NearCap: "43 of 50 apps. iOS stops shielding past the limit."
+  var nearCapTitle: String {
+    String(localized: "\(capLine). iOS stops shielding past the limit.")
   }
 
   var overCapExcess: Int {
     if case .overLimit(let excess) = limitStatus { return excess.values.reduce(0, +) }
     return 0
   }
+
+  /// M3-OverCap: "54 apps. Remove 4 to save." Names every type that is over the cap.
+  var overCapTitle: String {
+    guard case .overLimit(let excess) = limitStatus else { return "" }
+    var over = TargetCounts.zero
+    if excess[.applications] != nil { over.applications = selection.counts.applications }
+    if excess[.categories] != nil { over.categories = selection.counts.categories }
+    if excess[.webDomains] != nil { over.webDomains = selection.counts.webDomains }
+    return String(
+      localized: "\(TargetText.counts(over)). Remove \(String(overCapExcess)) to save.")
+  }
 }
 
 enum TargetText {
+  /// "iOS can shield at most 50 of each kind per module." (M3-OverCap and the gate's rejection, MO-3).
+  static var capRule: String {
+    let cap = String(TokenLimit.perType)
+    return String(localized: "iOS can shield at most \(cap) of each kind per module.")
+  }
+
   static func counts(_ counts: TargetCounts) -> String {
     var parts: [String] = []
     if counts.applications > 0 {

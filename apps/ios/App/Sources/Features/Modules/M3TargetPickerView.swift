@@ -30,10 +30,10 @@ struct M3TargetPickerView: View {
       .navigationTitle(Text("Pick for \(store.moduleName)"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        TapTargetToolbarItem(.cancellation) {
           Button(action: onCancel) { Text("Cancel") }
         }
-        ToolbarItem(placement: .confirmationAction) {
+        TapTargetToolbarItem(.confirmation) {
           Button {
             onDone(store.selection)
           } label: {
@@ -55,28 +55,25 @@ struct M3TargetPickerView: View {
 
   private var footer: some View {
     VStack(alignment: .leading, spacing: 8) {
-      ReflowRow {
-        Text(store.countLine)
-      } trailing: {
-        Text(store.capLine).monospacedDigit()
-      }
-      .font(.subheadline)
-      .accessibilityElement(children: .combine)
       switch store.variant {
       case .picking:
+        VStack(alignment: .leading, spacing: 4) {
+          Text(store.countLine)
+          Text(store.mostOfOneKindLine).monospacedDigit()
+        }
+        .font(.subheadline)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
         Text("Tip: a category counts as one.")
           .font(.footnote)
           .foregroundStyle(.secondary)
       case .nearCap:
         StatusBanner(
           kind: .warning,
-          title: String(localized: "\(store.capLine). iOS may stop shielding past the limit."),
+          title: store.nearCapTitle,
           message: String(localized: "Pick a whole category instead of single apps."))
       case .overCap:
-        StatusBanner(
-          kind: .error,
-          title: String(localized: "Remove \(String(store.overCapExcess)) to save."),
-          message: String(localized: "iOS can only shield about 50 items of each kind per module."))
+        StatusBanner(kind: .error, title: store.overCapTitle, message: TargetText.capRule)
       }
     }
   }

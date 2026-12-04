@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "checked": "2026-12-03",
+  "helplines": [
+    {
+      "id": "sos-spielsucht",
+      "name": "SOS Spielsucht",
+      "phone": "0800040080",
+      "phoneDisplay": "0800 040 080",
+      "allDay": true,
+      "free": true,
+      "anonymous": true,
+      "websites": [
+        {
+          "host": "sos-spielsucht.ch",
+          "url": "https://www.sos-spielsucht.ch/de/",
+          "language": "de",
+          "languageName": "Deutsch"
+        },
+        {
+          "host": "sos-jeu.ch",
+          "url": "https://sos-jeu.ch/",
+          "language": "fr",
+          "languageName": "Français"
+        }
+      ]
+    }
+  ]
+}

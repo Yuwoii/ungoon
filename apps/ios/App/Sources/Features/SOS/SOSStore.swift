@@ -252,22 +252,3 @@ final class WhyStore {
     cancel()
   }
 }
-
-/// X6 helplines (SO-5). **Placeholders:** names only until the numbers and links are verified before release
-/// (wireframes X6: "No numbers are invented here"). Bundled data, no network.
-nonisolated struct Helpline: Identifiable, Hashable, Sendable {
-  var id: String { name }
-  var name: String
-  var note: String
-  /// Nil until verified: the Call / Website buttons stay hidden.
-  var phone: String?
-  var website: URL?
-
-  static var bundled: [Helpline] {
-    [
-      Helpline(
-        name: "SOS-Spielsucht", note: String(localized: "Free, anonymous."), phone: nil,
-        website: nil)
-    ]
-  }
-}

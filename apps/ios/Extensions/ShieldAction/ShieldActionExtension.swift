@@ -46,7 +46,9 @@
         ShieldSharedState.appendHandoff(.init(slot: slot, kind: kind, at: Date()))
         postHandoffNotification(kind: kind)
         return .close
-      @unknown default:
+      default:
+        // Our shields show two buttons only. The iOS 27 SDK adds secondary-submenu cases we never configure;
+        // a plain default covers them and anything later without an availability check per case.
         return .close
       }
     }

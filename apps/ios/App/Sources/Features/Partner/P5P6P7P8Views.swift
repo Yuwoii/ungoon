@@ -159,7 +159,7 @@ struct P6RequestDecisionView: View {
       .navigationTitle(title)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        TapTargetToolbarItem(.cancellation) {
           Button {
             dismiss()
           } label: {
@@ -308,7 +308,7 @@ struct P8UnpairView: View {
       .navigationTitle(Text("Unpair from \(store.partnerName)?"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        TapTargetToolbarItem(.cancellation) {
           Button {
             dismiss()
           } label: {

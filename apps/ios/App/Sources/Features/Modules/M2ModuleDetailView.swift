@@ -24,7 +24,7 @@ struct M2ModuleDetailView: View {
     .navigationTitle(Text(verbatim: store.name))
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
-      ToolbarItem(placement: .primaryAction) {
+      TapTargetToolbarItem(.primary) {
         Menu {
           Button(role: .destructive) {
             Task { await store.requestDelete() }
@@ -44,7 +44,6 @@ struct M2ModuleDetailView: View {
             Image(systemName: "ellipsis.circle")
           }
           .labelStyle(.iconOnly)
-          .frame(minWidth: 44, minHeight: 44)
         }
       }
     }

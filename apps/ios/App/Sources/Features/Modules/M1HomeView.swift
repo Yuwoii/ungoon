@@ -58,11 +58,11 @@ struct M1HomeView: View {
     .navigationTitle(Text(verbatim: AppBrand.name))
     .toolbar {
       if store.variant != .noAccess {
-        ToolbarItem(placement: .primaryAction) {
+        TapTargetToolbarItem(.primary) {
           Button {
             store.isAddPresented = true
           } label: {
-            Image(systemName: "plus").frame(minWidth: 44, minHeight: 44)
+            Image(systemName: "plus")
           }
           .accessibilityLabel(Text("Add module"))
         }
@@ -238,7 +238,7 @@ struct AddModuleSheet: View {
       .navigationTitle(Text("Add module"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        TapTargetToolbarItem(.cancellation) {
           Button {
             dismiss()
           } label: {

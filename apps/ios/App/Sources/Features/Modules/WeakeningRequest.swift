@@ -51,7 +51,7 @@ enum RuleErrorText {
     case .lockdownWithoutPartnerNeedsLockPeriod:
       String(localized: "You have no partner, so Lockdown needs a lock period (1 day to 1 year).")
     case .tokenLimitExceeded:
-      String(localized: "iOS can only shield about 50 items per module.")
+      TargetText.capRule
     default:
       String(localized: "That change isn't possible right now.")
     }

@@ -23,7 +23,7 @@ struct P2SignInView: View {
       .navigationTitle(Text("Sign in to pair"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        TapTargetToolbarItem(.cancellation) {
           Button {
             dismiss()
           } label: {
@@ -143,7 +143,7 @@ struct P3InviteView: View {
       .navigationTitle(Text("Invite a partner"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .confirmationAction) {
+        TapTargetToolbarItem(.confirmation) {
           Button {
             dismiss()
           } label: {
@@ -216,7 +216,7 @@ struct P4AcceptInviteView: View {
       .navigationTitle(title)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        TapTargetToolbarItem(.cancellation) {
           Button {
             dismiss()
           } label: {

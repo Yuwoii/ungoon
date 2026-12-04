@@ -271,3 +271,28 @@ extension ModuleText {
     }
   }
 }
+
+/// A system `Toggle` that assistive technology sees as exactly one switch with a label and a value.
+///
+/// A plain `Toggle` puts its `UISwitch` into the accessibility tree a second time, as an unlabelled switch
+/// inside the labelled one (measured on iOS 26.3). The representation replaces both with a single element.
+struct SwitchRow<Label: View>: View {
+  @Binding var isOn: Bool
+  /// What VoiceOver reads ("Social, Nudge"); the visible label can be richer.
+  let accessibilityLabel: Text
+  @ViewBuilder let label: Label
+
+  var body: some View {
+    Toggle(isOn: $isOn) { label }
+      .accessibilityRepresentation {
+        Toggle(isOn: $isOn) { accessibilityLabel }
+      }
+  }
+}
+
+extension SwitchRow where Label == Text {
+  /// A switch whose visible label is also what VoiceOver reads.
+  init(isOn: Binding<Bool>, title: Text) {
+    self.init(isOn: isOn, accessibilityLabel: title) { title }
+  }
+}

@@ -23,6 +23,9 @@ struct SystemNotificationPermissionClient: NotificationPermissionClient {
   func status() async -> NotificationPermission { .notDetermined }
   func request() async -> NotificationPermission { .notDetermined }
 }
+struct SystemExternalLinkClient: ExternalLinkClient {
+  func open(_ link: URL) async -> Bool { false }
+}
 extension String {
   nonisolated init(localized value: String) { self = value }
 }

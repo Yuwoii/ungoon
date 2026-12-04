@@ -100,7 +100,7 @@ struct O1ExplainerView: View {
     .padding()
     .toolbar {
       if store.page < OnboardingStore.pageCount - 1 {
-        ToolbarItem(placement: .primaryAction) {
+        TapTargetToolbarItem(.primary) {
           Button(action: store.skip) { Text("Skip") }
             .accessibilityLabel(Text("Skip to the last page"))
         }
@@ -262,7 +262,11 @@ struct O4ModuleSetupView: View {
     let slot = module.id
     VStack(alignment: .leading, spacing: 8) {
       // Explicit key-path member call: a Binding to a computed subscript, no hand-written Binding closures.
-      Toggle(isOn: $store[dynamicMember: \OnboardingStore.[enabled: slot]]) {
+      SwitchRow(
+        isOn: $store[dynamicMember: \OnboardingStore.[enabled: slot]],
+        accessibilityLabel: Text(
+          "\(ModuleText.name(module)), \(ModuleText.levelName(module.level))")
+      ) {
         ReflowStack {
           Text(ModuleText.name(module)).font(.headline)
           if store.hasAccess {
@@ -273,12 +277,11 @@ struct O4ModuleSetupView: View {
         }
       }
       .disabled(!store.hasAccess)
-      .accessibilityLabel(Text("\(ModuleText.name(module)), \(ModuleText.levelName(module.level))"))
       if module.isEnabled, store.hasAccess {
         Button {
           store.pickerItem = SlotItem(slot: slot)
         } label: {
-          Text(store.targetsLine(module)).frame(minHeight: 44)
+          Text(store.targetsLine(module)).tapTarget()
         }
         if store.needsLockPeriod(slot) {
           StatusBanner(
@@ -288,13 +291,13 @@ struct O4ModuleSetupView: View {
             Button {
               store.askLockPeriod(slot)
             } label: {
-              Text("Set lock period").frame(minHeight: 44)
+              Text("Set lock period").tapTarget()
             }
             .buttonStyle(.bordered)
             Button {
               store.lower(slot)
             } label: {
-              Text("Lower").frame(minHeight: 44)
+              Text("Lower").tapTarget()
             }
             .buttonStyle(.bordered)
           }
@@ -351,7 +354,7 @@ struct O5WhyView: View {
       .padding()
     }
     .toolbar {
-      ToolbarItem(placement: .primaryAction) {
+      TapTargetToolbarItem(.primary) {
         Button {
           Task { await store.skipWhy() }
         } label: {

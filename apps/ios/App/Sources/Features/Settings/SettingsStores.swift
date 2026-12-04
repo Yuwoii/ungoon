@@ -79,12 +79,6 @@ final class SettingsStore {
     inbox.queued.append(ShieldHandoff(slot: slot, kind: kind, at: app.now))
     await app.refresh()
   }
-
-  /// Toggles the fake backend's offline mode (X5-Queued, P3-Offline …).
-  var isFakeOffline: Bool {
-    get { app.env.fakePartner?.isOffline ?? false }
-    set { app.env.fakePartner?.isOffline = newValue }
-  }
 }
 
 /// T2 Account (ON-4, ON-5, PR-4). Export = what the server holds, as JSON for the share sheet; delete is never blocked.
