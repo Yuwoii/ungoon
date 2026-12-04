@@ -166,7 +166,8 @@ struct TimeTests {
     #expect(reference.trustedNow(deviceNow: yearAhead, uptime: 1_100) == TS.now + 100)
     // Back to the real time: trusted time keeps advancing with the monotonic clock.
     let t1 = reference.trustedNow(deviceNow: TS.now + 200, uptime: 1_200)
-    let t2 = reference.trustedNow(deviceNow: TS.now + 200 + TS.hours(5), uptime: 1_200 + TS.hours(5))
+    let t2 = reference.trustedNow(
+      deviceNow: TS.now + 200 + TS.hours(5), uptime: 1_200 + TS.hours(5))
     #expect(t1 == TS.now + 200)
     #expect(t2 == t1 + TS.hours(5))
 
@@ -179,7 +180,8 @@ struct TimeTests {
     #expect(
       UnlockEngine.decide(
         module: social, runtime: runtime,
-        context: DecisionContext(now: after48h, calendar: TS.cal, hasPartner: false)).isShielded)
+        context: DecisionContext(now: after48h, calendar: TS.cal, hasPartner: false)
+      ).isShielded)
 
     var grant = try UnlockGrant(slot: .porn, approvedAt: t1, minutes: 15)
     try grant.apply(at: t1)

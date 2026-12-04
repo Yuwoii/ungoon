@@ -210,7 +210,9 @@ module owner enabled discreet notifications **or** the overall partner view, or 
 `push.unlock_requested.<kind>` (name, minutes; category `UNLOCK_REQUEST`), `push.unlock_approved.<kind>` (name,
 minutes), `push.unlock_denied.<kind>` (name), `push.unlock_expired.<kind>`, `push.weakening_requested.<kind>.<change>`
 (category `WEAKENING_REQUEST`), `push.weakening_approved|denied|expired.<kind>`, `push.partner_paired` (name),
-`push.partner_unpaired` (name), `push.auth_revoked` (name), `push.heartbeat_missing` (name, hours),
+`push.partner_unpaired` (name; tamper-style like `push.auth_revoked`: thread `partner`, category `TAMPER_ALERT`, no
+module, change or event id; English copy "{name} unpaired from you. You no longer see their modules or alerts.",
+the same sentence as the app's P7-Unpaired row), `push.auth_revoked` (name), `push.heartbeat_missing` (name, hours),
 `push.module_weakened.<kind>.<change>`, `push.weakening_started.<kind>.<change>`,
 `push.weakening_cancelled.<kind>.<change>` (name), `push.threshold_raised` (name, from h, to h),
 `push.back_online` (name), `push.protection_restored` (name), `push.sos.<kind|none>` (name; category `SOS`).
@@ -234,17 +236,22 @@ threshold used is the *effective* one (a raise takes one new-threshold window to
 
 ## Tests
 
-- pgTAP (`supabase test db`): 4 files, **246 assertions** — privacy/grants scan incl. the pinned column allowlist
-  (14), constraints (38), RLS matrix positive + negative incl. other user, anon, ex-partner after unpairing, the
+- pgTAP (`supabase test db`): 4 files, **249 assertions** — privacy/grants scan incl. the pinned column allowlist
+  (14), constraints (39), RLS matrix positive + negative incl. other user, anon, ex-partner after unpairing, the
   overall partner view and a NEW partner who must not see the earlier pairing's history (90), state machines,
-  outbox, threshold guard, SOS, weakening requests, invite brakes, retention and watchdog (104).
-- Deno (`deno test`): **48 tests** — validation (unknown fields rejected, every weaken_change), error mapping, log
+  outbox, threshold guard, SOS, weakening requests, invite brakes, retention and watchdog (106).
+- Deno (`deno test`): **49 tests** — validation (unknown fields rejected, every weaken_change), error mapping, log
   sanitising (no module kinds), push payload allowlist + discreet / overall mode, outbox row mapping, APNs ES256
   token verified with a key generated at test time, sender status mapping, and every handler with fake deps
   (auth, limits, outbox drain/lease settlement/retry).
 
 ## Open items
 - PR-4 account deletion/export is not built yet.
-- LV-11 for unpairing at Lockdown (PA-5) is enforced on the device (only it knows levels); the server ends at once
-  and the device reports `weakening_started` / `module_weakened` with `unpair_with_lockdown`.
+- PA-5 (owner decision 2026-12-04): unpairing is always allowed and immediate for either side at every level, with
+  no LV-11 gate; `end_partnership` ends at once, cancels pending requests and queues the tamper-style
+  `partner_unpaired` push. `unpair_with_lockdown` is retired: migration `20261204000100` rejects it in every
+  `weaken_change` column (the enum value stays, Postgres cannot drop it cheaply), and the API, `validate.ts` and
+  UngoonCore no longer know it.
+- In-app persistent "unpaired" alert for the former partner (today only the push exists; RLS removes the
+  ex-partner's access to `tamper_events` at unpair): **owner deciding** the design, not built.
 - Port binding (above) — `lan-guard.sh` is ready; applying it is an owner decision.

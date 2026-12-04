@@ -2,7 +2,7 @@
 type: user-flows
 status: draft
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-04
 project: Ungoon
 app_name_token: "{{APP}}"
 working_name: Ungoon
@@ -82,7 +82,7 @@ tags: [ungoon, ux, user-flows, ios, v1]
 | ID | Screen | Purpose | States |
 |---|---|---|---|
 | M1 | Home | Module list with level, streak and protection state; SOS button always visible (SO-1); partner card | `M1-Empty` (no module on) · `M1-Protected` · `M1-Repaired` (banner "Protection repaired") · `M1-NotProtected` (module(s) failed re-apply) · `M1-NeedsRepick` (MO-7) · `M1-NoAccess` (Screen Time off; links to T6) |
-| M2 | Module detail | Targets summary (counts + Apple `Label(token)`), level, schedule, allowance / open cap, lock period, web filter, streak; Custom label edit (MO-4) | `M2-Empty` (no targets) · `M2-Loaded` · `M2-Error` (needs re-picking or not protected) · `M2-Locked` (active lock period; weakening controls disabled with end date) · `M2-PendingChange` (a 24 h weakening is waiting) · `M2-Off` (module disabled, streak frozen) |
+| M2 | Module detail | Targets summary (counts + Apple `Label(token)`), level, schedule, allowance / open cap, lock period, web filter, streak; Custom label edit (MO-4) | `M2-Empty` (no targets) · `M2-Loaded` · `M2-Error` (needs re-picking or not protected) · `M2-Locked` (active lock period; weakening controls disabled with end date) · `M2-PendingChange` (a 24 h weakening is waiting) · `M2-RequestSent` (an "Ask partner" request is open: View · Withdraw request; ✅ Decided 2026-12-04) · `M2-Off` (module disabled, streak frozen) |
 | M3 | Target picker | Hosts `FamilyActivityPicker` `[system]` for one module; shows counts and the cap (MO-2, MO-3) | `M3-Picking` · `M3-NearCap` (≥ 40 tokens; suggest categories) · `M3-OverCap` (> 50; save blocked, "remove N") · `M3-Saved` |
 | M4 | Level picker | Nudge / Commit / Lockdown, one sentence each (LV-1) | `M4-Default` · `M4-NeedsLockPeriod` (Lockdown, no partner, LV-12) · `M4-Weakening` (a lower level picked; continues to M7) |
 | M5 | Schedule and limits | Always / up to 4 windows (SC-1, SC-2); allowance for Commit (SC-3); open cap and pause for Nudge (LV-2, LV-3) | `M5-Always` · `M5-Windows` · `M5-Allowance` · `M5-OpenCap` · `M5-Invalid` (bad window, > 4 windows) |
@@ -117,8 +117,8 @@ tags: [ungoon, ux, user-flows, ios, v1]
 | P4 | Accept invite | Enter a code or open a link; confirm the inviter's display name (PA-2) | `P4-Entry` · `P4-Confirm` · `P4-Error` (one generic message for expired / used / unknown) · `P4-RateLimited` · `P4-Self` · `P4-AlreadyPaired` (inviter already has a partner) · `P4-PartnerCap` (already partner for 5) |
 | P5 | Friend overview | What a partner may see: per module kind on/off, level, lock end, streaks, last check-in, open requests, recent alerts; **no** app, site, label, reason or minutes (PA-4, ST-4, UR-6) | `P5-Loaded` · `P5-Stale` (last update older than the threshold) · `P5-OverallOnly` (**not in v1**: reserved for a later "overall state only" privacy option; brief D6) · `P5-Empty` (friend has no module on) |
 | P6 | Request decision | Partner answers an unlock request or a Lockdown weakening request in the app (push actions do the same) (UR-2, LV-11) | `P6-Unlock` (Approve · Approve for… · Deny) · `P6-Weakening` ("Gambling: Lockdown → Commit"; Approve · Deny) · `P6-Answered` · `P6-Expired` |
-| P7 | Alerts | Tamper / SOS / status feed with "Message them" (TA-6) | `P7-Revoked` · `P7-Silent` · `P7-BackOnline` · `P7-Restored` · `P7-Weakened` · `P7-WeakeningStarted` · `P7-SOS` · `P7-Empty` |
-| P8 | Unpair | Confirm ending a pairing (PA-5) | `P8-Immediate` (partner side, or user with no Lockdown module) · `P8-Gated` (user with a Lockdown module → M7) · `P8-Done` |
+| P7 | Alerts | Tamper / SOS / status feed with "Message them" (TA-6) | `P7-Revoked` · `P7-Silent` · `P7-BackOnline` · `P7-Restored` · `P7-Weakened` · `P7-WeakeningStarted` · `P7-SOS` · `P7-Unpaired` (who and when only; where the former partner reads it is open, owner deciding) · `P7-Empty` |
+| P8 | Unpair | Confirm ending a pairing, always immediate for either side at every level (PA-5, ✅ Decided 2026-12-04) | `P8-Immediate` (plain confirm) · `P8-Lockdown` (plain confirm plus an info banner naming the Lockdown modules that stay at Lockdown) · `P8-Done` · `P8-Error` (offline / server error, nothing changed) |
 
 ### X · SOS
 
@@ -171,10 +171,10 @@ flowchart LR
 | [[#5. FL-03 Nudge shield]] | LV-2, LV-3, MO-6, SC-4, SC-6, ST-2, SO-1, UR-1 |
 | [[#6. FL-04 Commit shield]] | LV-4, LV-5, LV-6, SC-3, SC-4, SC-5, ST-2, PR-2 |
 | [[#7. FL-05 Lockdown shield and unlock request]] | LV-7, LV-8, LV-12, UR-1…UR-6, ST-2, PR-1, PR-5, NFR-3 |
-| [[#8. FL-06 Weakening a module]] | LV-10, LV-11, MO-5, WB-5, PA-5, TA-4, SC-6 |
+| [[#8. FL-06 Weakening a module]] | LV-10, LV-11, MO-5, WB-5, TA-4, SC-6 |
 | [[#9. FL-07 Tamper alert]] | TA-1, TA-2, TA-3, TA-4, TA-6, TA-7, ST-5, PR-5, NFR-3 |
 | [[#10. FL-08 SOS]] | SO-1…SO-5, PR-2 |
-| [[#11. FL-09 Partner pairing and unpairing]] | ON-5, ON-7, PA-1…PA-6, LV-11, LV-12, PR-4 |
+| [[#11. FL-09 Partner pairing and unpairing]] | ON-5, ON-7, PA-1…PA-6, LV-12, PR-4 |
 | [[#12. FL-10 Shield self-check]] | TA-5, TA-1, TA-7, MO-7, NFR-7, UR-3, LV-8 |
 
 ---
@@ -447,12 +447,12 @@ flowchart TD
 
 ## 8. FL-06 Weakening a module
 
-**Goal:** making a module less strict is at least as hard as using it. Applies to: lower level; disable or delete; remove targets; raise allowance or open cap; shrink or remove a schedule window; shorter pause or cooldown; turn off a web filter or remove a domain; unpair while any module is at Lockdown.
-**Stories:** LV-10, LV-11, MO-5, WB-5, PA-5, TA-4, SC-6, LV-12.
+**Goal:** making a module less strict is at least as hard as using it. Applies to: lower level; disable or delete; remove targets; raise allowance or open cap; shrink or remove a schedule window; shorter pause or cooldown; turn off a web filter or remove a domain. Unpairing is **not** a weakening (PA-5, ✅ Decided 2026-12-04; see FL-09).
+**Stories:** LV-10, LV-11, MO-5, WB-5, TA-4, SC-6, LV-12.
 
 ```mermaid
 flowchart TD
-  C(["User edits M2 / M4 / M5 / M9 / P8"]) --> K{"Core: weakening?"}
+  C(["User edits M2 / M4 / M5 / M9"]) --> K{"Core: weakening?"}
   K -->|no| NOW["Apply now (LV-9)"]
   K -->|yes| L{"Module's current level"}
   L -->|Nudge| N["M7-Nudge<br/>same pause as LV-2, then Confirm"]
@@ -478,12 +478,12 @@ flowchart TD
 
 | # | Actor | Screen | Step | Stories | Errors and edge branches |
 |---|---|---|---|---|---|
-| 1 | Core | M2 / M4-Weakening / M5 / M9 / P8-Gated | Classifies the edit with the LV-10 list. Not a weakening → applied at once, no alert. | LV-9, LV-10 | Mixed edit (e.g. add 3 apps and remove 1) → the whole save is treated as a weakening (⚙). |
+| 1 | Core | M2 / M4-Weakening / M5 / M9 | Classifies the edit with the LV-10 list. Not a weakening → applied at once, no alert. | LV-9, LV-10 | Mixed edit (e.g. add 3 apps and remove 1) → the whole save is treated as a weakening (⚙). |
 | 2a | User | M7-Nudge | Nudge: the same pause as the shield (default 8 s, shown as a live countdown here because this is the app), then "Confirm". | LV-10 | Leaving the screen cancels. |
 | 2b | User | M7-Commit | Commit: waits the current cooldown step (counts as an open, step +1), then types a reason ≥ 15 chars (on device only). | LV-10, LV-4, LV-5 | — |
 | 2c | Core | M7-LockActive | Lockdown with an active lock period: no weakening by either path until it ends; screen shows the end date. | LV-11, LV-8 | Extending the lock period is allowed at once (strengthening). |
 | 3 | User | M7-LockdownChoice | Lockdown, no lock period: "Ask partner" (only if paired) or "Wait 24 h". | LV-11 | Solo → only "Wait 24 h". |
-| 4 | App → Backend → Partner | M7-Sent → P6-Weakening | Request carries only module kind/slot, level from/to (or change type enum, e.g. `targets_removed`, `filter_off`, `unpair`). Partner approves / denies. | LV-11, PR-1 | No reply within 24 h → `M7-Expired` (⚙, Q6). Offline → cannot send; "Wait 24 h" still offered. |
+| 4 | App → Backend → Partner | M7-Sent → P6-Weakening | Request carries only module kind/slot, level from/to (or the change kind enum `weaken_change`, e.g. `remove_targets`, `web_filter_off`). Partner approves / denies. Closing M7 keeps the request: M2 shows `M2-RequestSent` (View · Withdraw request), also after a relaunch. "Wait 24 hours instead" withdraws the request and starts step 5 (✅ Decided 2026-12-04). | LV-11, PR-1 | No reply within 24 h → `M7-Expired` (⚙, Q6). Offline → cannot send; "Wait 24 h" still offered. |
 | 5 | App | M8-Waiting | "Wait 24 h": pending change stored with apply time (monotonic, G9); partner (if any) told at start (`P7-WeakeningStarted`). User can cancel any time. | LV-11, TA-4, SC-6 | Second weakening on the same module → replaces the first, 24 h restarts (`M8-Replaced`). Moving the clock forward does not shorten it. |
 | 6 | App / Monitor ext | M8-Applied | After 24 h, applied when the app next opens or the Monitor ext next runs. | LV-11 | Lock period started meanwhile → pending change is blocked until the lock ends (⚙). |
 | 7 | App + Backend | M2-Loaded / P7-Weakened | Change applied, shields updated, FL-10 runs. If paired: TA-4 push with module kind and levels only. Disable / delete: shields removed, streak frozen (MO-5). | TA-4, MO-5, WB-5 | Porn and Gambling both on and one weakened → only that module's filter or domains removed (WB-5). |
@@ -529,7 +529,7 @@ flowchart TD
 | 9 | Backend → Partner | P7-Weakened / P7-WeakeningStarted | Weakening applied or a 24 h weakening started (FL-06). | TA-4 | — |
 | 10 | Partner | P7 | Each alert: display name, event type, module kind (if any), level change (if any), time; "Message them" opens the system share sheet with a short prefilled note. | TA-6, PR-5 | No in-app chat in v1. |
 
-**Not a tamper event:** unpairing ends the watchdog for that pair (no silence alert to a former partner); account deletion tells the partner "{name} left {{APP}}" and stops all alerts (PR-4); a user with no partner sends no heartbeats at all (ON-4).
+**Unpairing** (PA-5, ✅ Decided 2026-12-04) sends the other person a tamper-style alert, "{name} unpaired from you. You no longer see their modules or alerts." (name and time only, same push thread and category as TA-1), and ends the watchdog for that pair (no silence alert to a former partner). **Not a tamper event:** account deletion tells the partner "{name} left {{APP}}" and stops all alerts (PR-4); a user with no partner sends no heartbeats at all (ON-4).
 
 ---
 
@@ -567,8 +567,8 @@ flowchart TD
 
 ## 11. FL-09 Partner pairing and unpairing
 
-**Goal:** pair in about a minute with a code or link; create the account only now; one partner per user, up to 5 friends per partner; unpairing is instant for the partner and a weakening for a user with Lockdown modules.
-**Stories:** ON-5, ON-7, PA-1, PA-2, PA-3, PA-4, PA-5, PA-6, LV-11, LV-12, PR-4.
+**Goal:** pair in about a minute with a code or link; create the account only now; one partner per user, up to 5 friends per partner; unpairing is always instant for either side at every level, with a plain confirm (PA-5, ✅ Decided 2026-12-04).
+**Stories:** ON-5, ON-7, PA-1, PA-2, PA-3, PA-4, PA-5, PA-6, LV-12, PR-4.
 
 ```mermaid
 flowchart TD
@@ -589,12 +589,12 @@ flowchart TD
   O7 --> MUT{"Inviter also accepts<br/>friend's invite?"}
   MUT -->|yes| P1M["P1-Mutual"]
   MUT -->|no| P1P["P1-Paired"]
-  P1P -->|Unpair| WHO{"Who unpairs?"}
-  WHO -->|partner| IMM["P8-Immediate → ends now<br/>user pushed, requests cancelled"]
-  WHO -->|"user, no Lockdown module"| IMM
-  WHO -->|"user, any Lockdown module"| GATE[["P8-Gated → FL-06<br/>partner approval or 24 h"]]
-  IMM --> AFTER["Lockdown modules without lock period:<br/>need a lock period or lower level<br/>at next edit (LV-12)"]
-  GATE --> AFTER
+  P1P -->|"Unpair (either side)"| WHO{"Any Lockdown module?"}
+  WHO -->|no| IMM["P8-Immediate → confirm"]
+  WHO -->|yes| LCK["P8-Lockdown → confirm<br/>info: 'Porn stays at Lockdown.'"]
+  IMM --> END["Ends now: other side gets a tamper-style alert<br/>(name + time), requests cancelled, access removed"]
+  LCK --> END
+  END --> AFTER["Lockdown modules without lock period:<br/>need a lock period or lower level<br/>at next edit (LV-12)"]
 ```
 
 | # | Actor | Screen | Step | Stories | Errors and edge branches |
@@ -608,8 +608,8 @@ flowchart TD
 | 7 | App | O7-Pairing / O7-Partner | Both sides get the notification pre-prompt once. | ON-7 | Partner denies → `P1-NotificationsOff` persistent warning: requests and alerts will not reach them in time. |
 | 8 | Both | P1-Mutual | If the friend also invites back and the original user accepts, pairing is mutual; each direction has its own rules, alerts and unpairing. | PA-3 | — |
 | 9 | Partner | P5-Loaded | From now on the partner sees only states, per module (e.g. "Porn: Lockdown") (PA-4, brief D6). | PA-4, ST-4 | — |
-| 10 | Partner | P8-Immediate | **Partner unpairs:** ends at once; user pushed "{name} is no longer your partner"; pending unlock and weakening requests cancelled; RLS removes the partner's access at once. | PA-5, NFR-10 | The user's Lockdown modules without a lock period keep working; the next edit requires a lock period or a lower level (LV-12); M1 shows a banner (⚙). |
-| 11 | User | P8-Immediate / P8-Gated | **User unpairs:** no Lockdown module → immediate, partner notified. Any Lockdown module → it is a weakening (FL-06): partner approval or 24 h; during an active lock period it is still allowed (unpairing does not weaken a lock period, ⚙ Q8). | PA-5, LV-11 | Pending 24 h unpair shown in `M8-Waiting`; partner sees `P7-WeakeningStarted`. |
+| 10 | Partner | P8-Immediate | **Partner unpairs:** ends at once; user gets the tamper-style alert "{name} unpaired from you. You no longer see their modules or alerts."; pending unlock and weakening requests cancelled; RLS removes the partner's access at once. | PA-5, NFR-10 | The user's Lockdown modules without a lock period keep working; the next edit requires a lock period or a lower level (LV-12); M1 shows a banner (⚙). |
+| 11 | User | P8-Immediate / P8-Lockdown → P8-Done | **User unpairs:** always immediate after a plain confirm, at every level and also during an active lock period (the lock period keeps running unchanged). With a Lockdown module, `P8-Lockdown` names it as information ("Porn stays at Lockdown."). The partner gets the tamper-style alert (name and time only); open requests are cleared and pending 24 h changes that are invalid without a partner are dropped (P8 says so). No P8-Gated, no M8-Waiting, no P7-WeakeningStarted for unpairing (✅ Decided 2026-12-04). | PA-5, LV-12 | Offline / server error → `P8-Error`, nothing changed. Where the former partner can read the alert in the app afterwards is open (owner deciding). |
 | 12 | User | T2-DeleteConfirm | Account deletion is never blocked, even at Lockdown; the partner is told "{name} left {{APP}}" before data is removed. | PR-4 | — |
 
 ---
@@ -661,7 +661,7 @@ flowchart TD
 | Q5 | How long does a Commit open (after reason) last when the allowance is not used up? The PRD fixes 5 min only for extensions. | FL-04 step 7 | 10 min, same as the Nudge session |
 | Q6 | Expiry for a partner weakening request (PRD gives 30 min for unlock requests only). | FL-06 step 4 | 24 h; the user can start "Wait 24 h" at any time instead |
 | Q7 | Queued SOS ping sent hours later can alarm a partner needlessly. | FL-08 step 5 | Drop if older than 1 h; tell the user it was not sent |
-| Q8 | User unpairing during an active lock period. | FL-09 step 11 | Allowed via the LV-11 gate; the lock period itself keeps running unchanged |
+| Q8 | ~~User unpairing during an active lock period.~~ **Moot** (✅ Decided 2026-12-04: unpairing is always immediate, PA-5) | FL-09 step 11 | Allowed at once; the lock period itself keeps running unchanged |
 | Q9 | Does `ManagedSettingsStore` read-back reflect actual enforcement (brief §3 risk 2)? | FL-10 step 5 | Verify on device; add a test-target probe in the beta if not |
 | Q10 | DeviceActivity minimum interval (15 min?) for short re-shield timers. | G11 | Back-dated interval start; FL-10 as the safety net |
 | Q11 | Mixed edits (add and remove targets in one save). | FL-06 step 1 | Whole save treated as a weakening |

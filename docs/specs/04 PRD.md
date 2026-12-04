@@ -2,7 +2,7 @@
 type: prd
 status: draft
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-04
 project: Ungoon
 app_name_token: "{{APP}}"
 working_name: Ungoon
@@ -157,7 +157,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 
 #### MO-3 Token cap warning — v1 · UngoonCore · iOS
 *As a user, I want a warning before I hit Apple's limit, so that my shields do not fail silently.*
-- **Given** Apple's cap of **50 tokens per token type** (applications, categories, web domains; **verified**, PF-07; brief F2 still says "about 50") kept as one constant in UngoonCore, **when** any one type in a module's selection reaches **40** tokens, **then** a warning suggests using categories instead of single apps.
+- **Given** Apple's cap of **50 tokens per token type** (applications, categories, web domains; **verified**, PF-07; brief F2) kept as one constant in UngoonCore, **when** any one type in a module's selection reaches **40** tokens, **then** a warning suggests using categories instead of single apps. The count is shown **per type** against exactly 50 (the type with the most picks, e.g. "38 of 50 apps"), never as the sum of all types and never as "about 50".
 - **Given** any one type would exceed 50, **when** I tap "Done", **then** the selection is not saved and I see how many items of that type to remove. Whether the cap is shared across named stores is still **UNVERIFIED** (PF-07, field reports only); until a device test, assume it is.
 - **Given** the cap constant changes, **then** only UngoonCore changes and its tests cover 39/40/50/51 per type.
 
@@ -241,7 +241,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 
 #### LV-10 Weakening follows the current level — v1 · UngoonCore · iOS
 *As a user, I want weakening a module to be at least as hard as using it, so that I cannot undo my plan on impulse (brief D5).*
-- **Given** these changes, **then** UngoonCore classifies them as **weakening** (**Proposed — owner to confirm** the list): lower level; disable or delete module; remove targets; raise allowance or open cap; shrink or remove a schedule window; shorten the Nudge pause or the Commit cooldown; turn off a web filter (WB-5); unpair the partner while any module is at Lockdown (PA-5).
+- **Given** these changes, **then** UngoonCore classifies them as **weakening** (**Proposed — owner to confirm** the list): lower level; disable or delete module; remove targets; raise allowance or open cap; shrink or remove a schedule window; shorten the Nudge pause or the Commit cooldown; turn off a web filter (WB-5). Unpairing is **not** a weakening (PA-5, ✅ Decided 2026-12-04).
 - **Given** the module is at **Nudge**, **when** I weaken it, **then** I pass the same pause as LV-2 and confirm.
 - **Given** the module is at **Commit**, **when** I weaken it, **then** I pass the current cooldown (LV-4, counting as an open: the next cooldown step grows, but nothing is opened and no allowance is used) and type a reason (LV-5).
 - **Given** settings that belong to a level the module is **not** currently at (e.g. the Commit allowance while at Lockdown), **then** loosening them is still a weakening and follows the current level, so it cannot be hidden inside a later level change. *Proposed.*
@@ -254,13 +254,15 @@ Every story names the component that **owns the rule** (where the logic lives an
 - **Given** "Ask partner", **when** the partner approves, **then** the change applies at once; if denied, nothing changes.
 - **Given** "Wait 24 h", **then** a pending change is stored with its apply time (now + **24 h**), the partner (if any) is told when it starts, I can cancel it at any time, and it applies automatically when the time has passed and I next open the app or the monitor extension runs.
 - **Given** an **active lock period**, **then** no weakening is possible until it ends, by either path; the request screen says so.
+- **Given** I asked my partner and closed the request screen, **then** the open request survives closing and relaunching the app: M2 shows a banner "Asked {partner} at {time}." with **View** (re-opens M7-Sent, M7-Denied or M7-Expired) and, while it is pending, **Withdraw request** (M2-RequestSent). ✅ Decided 2026-12-04.
+- **Given** a request to my partner is pending or was denied, **when** I choose "Wait 24 hours instead", **then** the request is withdrawn first (only one weakening per module is in flight) and the 24 h wait starts. ✅ Decided 2026-12-04.
 - **Given** two pending weakenings for one module, **then** the newer one replaces the older and its 24 h restarts.
 - **Given** the module is edited or deleted while a weakening is pending, **then** the pending weakening is **dropped**, never applied over the newer settings (it stores the module it was computed against). When it matures it is re-validated, including LV-12, and dropped if it no longer passes (e.g. after unpairing). *Proposed — owner to confirm.*
 
 #### LV-12 Lockdown without a partner needs a lock period — v1 · UngoonCore · iOS
 *As a solo user, I want Lockdown to still mean something, so that I can use it without a partner (brief D6).*
 - **Given** no partner, **when** I set a module to Lockdown, **then** I must set a lock period (LV-8) before saving.
-- **Given** I unpair while a module is at Lockdown without a lock period, **then** unpairing is a weakening (LV-11) and, once done, the module requires a lock period or a lower level the next time I edit it.
+- **Given** I unpair while a module is at Lockdown without a lock period, **then** the module stays at Lockdown and requires a lock period or a lower level the next time I edit it (unpairing itself is not gated, PA-5).
 
 ---
 
@@ -362,9 +364,14 @@ Every story names the component that **owns the rule** (where the logic lives an
 
 #### PA-5 Unpair — v1 · backend · UngoonCore · iOS
 *As either side, I want to end a pairing, so that I can change partners.*
-- **Given** I am the **partner**, **when** I unpair, **then** it ends at once and the user gets a push "{name} is no longer your partner".
-- **Given** I am the **user** and any module is at Lockdown, **then** unpairing is a weakening under LV-11 (partner approval or 24 h delay); with no Lockdown module it ends at once and the partner is notified.
-- **Given** unpairing completes, **then** pending unlock requests are cancelled and the former partner loses access to all my data at once (RLS test).
+> [!important] ✅ Decided 2026-12-04 (owner)
+> Unpairing is always allowed and immediate for either side at every level, with a plain confirm. There is no LV-11 gate and unpairing is not a weakening. The other person gets a tamper-style alert (name and time only).
+
+- **Given** I am either side (user or partner) and my modules are at any level, **when** I unpair and confirm (P8), **then** the pairing ends at once. If a module is at Lockdown, P8 names it as information only ("Porn stays at Lockdown."); nothing waits for approval or 24 h.
+- **Given** unpairing completes, **then** the other person gets a tamper-style push (same thread and category as "protection turned off", TA-1): "{name} unpaired from you. You no longer see their modules or alerts." It carries the name and the time only, never a module, level or change.
+- **Given** unpairing completes, **then** pending unlock and weakening requests of that pairing are cancelled, pending 24 h changes that are no longer valid without a partner are dropped (LV-11, LV-12; P8 says so), and the former partner loses access to all my data at once (RLS test).
+- **Given** a module at Lockdown without a lock period, **then** it stays at Lockdown after unpairing (LV-12).
+- *Open, owner deciding:* whether the alert is also kept as a persistent in-app item (P7-Unpaired) that the former partner can still read after the pairing ended; today only the push exists.
 
 #### PA-6 One partner per user in v1 — v1 · backend · UngoonCore
 *As a user, I want one clear partner, so that it is obvious who approves.*
@@ -433,7 +440,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 
 #### TA-4 Module weakened alert — v1 · backend · iOS
 *As a partner, I want to know when my friend weakens a module, so that we can talk about it (brief D6).*
-- **Given** a weakening is applied (LV-10, LV-11, MO-5, WB-5, PA-5), **then** the partner is pushed "{name} changed Gambling from Lockdown to Commit" (module kind and levels only). Every LV-10 weakening kind is reported (lower level, disable or delete module, remove targets, raise allowance or open cap, narrow schedule, shorten pause or cooldown, web filter off, remove custom domain, unpair at Lockdown), as the change **kind** only, never its target. A started 24 h delay and its cancellation are reported too. Pushes are queued durably with the change, so they also go out if the client never calls the push endpoint.
+- **Given** a weakening is applied (LV-10, LV-11, MO-5, WB-5), **then** the partner is pushed "{name} changed Gambling from Lockdown to Commit" (module kind and levels only). Every LV-10 weakening kind is reported (lower level, disable or delete module, remove targets, raise allowance or open cap, narrow schedule, shorten pause or cooldown, web filter off, remove custom domain), as the change **kind** only, never its target. A started 24 h delay and its cancellation are reported too. Pushes are queued durably with the change, so they also go out if the client never calls the push endpoint.
 - **Given** a 24 h weakening starts (LV-11), **then** the partner is told at start and again when it applies.
 
 #### TA-5 Shield self-check on every launch — v1 · iOS · UngoonCore
@@ -479,9 +486,10 @@ Every story names the component that **owns the rule** (where the logic lives an
 - **Given** the ping, **then** its payload is only: sender, timestamp and optionally the module kind if I choose to add it (default off).
 - **Given** pings, **then** at most **1 per 10 min** to avoid accidental repeats (**Proposed**).
 
-#### SO-5 Gambling helplines — v1 · iOS (**Proposed — owner to confirm**; brief places the Spielsperre flow in v1.1)
+#### SO-5 Gambling helplines — v1 · iOS (✅ Decided 2026-12-04: helplines in v1; brief places the Spielsperre flow in v1.1)
 *As a user with the Gambling module, I want help numbers at hand, so that I can talk to someone (brief D9c).*
-- **Given** SOS opened from the Gambling module, **then** it shows SOS-Spielsucht helpline links (numbers and URLs verified before release and stored as bundled data).
+- **Given** SOS opened from the Gambling module, **then** it shows the SOS Spielsucht helpline (X6): **0800 040 080** (24 h, free, anonymous; German, French and Liechtenstein) with a "Call" button (`tel:`) and links to **sos-spielsucht.ch** (German) and **sos-jeu.ch** (French), from bundled data (`helplines.json`), opened from the device only with no backend event (brief D9c, PF-30 verified 2026-12-03). ✅ Decided 2026-12-04.
+- **Given** the helpline data, **then** it is re-checked before each release (PF-30); Ticino resources are not covered yet.
 - **Given** v1, **then** the guided Spielsperre flow (D9a) is **not** included (see §8).
 
 ---
@@ -669,7 +677,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 | Q11 | Unlock request limits | This PRD (UR-4) | 1 pending per module, 6 per rolling 24 h, 10 min apart, 30 min expiry |
 | Q12 | Is an account required before pairing, or at first launch? | This PRD (ON-4) | Only when pairing |
 | Q13 | Age policy: free option for under-18s (brief D10) vs minimum age | Brief D10 | Decide with pricing before store launch |
-| Q14 | Show SOS-Spielsucht helplines in v1 although D9 is v1.1? | This PRD (SO-5) | Yes, helplines only |
+| Q14 | ~~Show SOS-Spielsucht helplines in v1 although D9 is v1.1?~~ **Decided 2026-12-04** | This PRD (SO-5) | Yes, helplines only: 0800 040 080, sos-spielsucht.ch, sos-jeu.ch (PF-30) |
 
 ---
 

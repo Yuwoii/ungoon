@@ -2,7 +2,7 @@
 type: research
 status: fact-check
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-04
 project: Ungoon
 app_name_token: "{{APP}}"
 working_name: Ungoon
@@ -35,7 +35,7 @@ tags: [ungoon, research, platform, ios, screen-time, android, play-policy, spiel
 | PF-04 | `.individual` gives uninstall protection | **refuted** | Partner is the only deterrent; "protection ended" is a first-class event; never say "tamper-proof" | [requestAuthorization(for:)](https://developer.apple.com/documentation/familycontrols/authorizationcenter/requestauthorization(for:)) |
 | PF-05 | One Settings toggle revokes and shields drop at once | **partly-true** | Assume it; show "protection off since …" + heartbeat "stale" | [Forum 820796](https://developer.apple.com/forums/thread/820796) |
 | PF-06 | Revocation is reliably observable via `authorizationStatus` | **partly-true** (unreliable) | Re-check on every launch/foreground; heartbeat is primary; Fake must simulate silent revocation | [authorizationStatus](https://developer.apple.com/documentation/familycontrols/authorizationcenter/authorizationstatus) |
-| PF-07 | Shield sets capped at ~50 tokens per type | **verified** (50, documented) | Hard limit 50 in the domain model; validate before write; assume global across stores | [ShieldSettings.applications](https://developer.apple.com/documentation/managedsettings/shieldsettings/applications-swift.property) |
+| PF-07 | Shield sets capped at exactly 50 tokens per type | **verified** (50, documented) | Hard limit 50 in the domain model; validate before write; assume global across stores | [ShieldSettings.applications](https://developer.apple.com/documentation/managedsettings/shieldsettings/applications-swift.property) |
 | PF-08 | Max 50 named ManagedSettingsStores | **verified** (WWDC22) | One store per vice + one for partner lock; most restrictive wins | [WWDC22 110336](https://developer.apple.com/videos/play/wwdc2022/110336/) |
 | PF-09 | Tokens rotate / change | **verified** | Tokens are perishable: expiry handler (26.5+), unknown-token fallback, "re-pick apps" flow | [TokenExpiryMessage](https://developer.apple.com/tutorials/data/documentation/managedsettings/managedsettingsstore/tokenexpirymessage.json) |
 | PF-10 | ShieldAction cannot open the host app | **refuted** (since iOS 26.5) | `.openParentalControlsApp` on 26.5+; notification fallback below | [ShieldActionResponse](https://developer.apple.com/documentation/managedsettings/shieldactionresponse) |

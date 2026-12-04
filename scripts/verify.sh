@@ -70,7 +70,7 @@ if [ -f backend/supabase/config.jsonc ] || [ -f backend/supabase/config.toml ]; 
     # as is (stop it yourself, or apply backend/scripts/lan-guard.sh). backend/README.md "Ports".
     (cd backend
      started=0
-     if ! supabase status >/dev/null 2>&1; then supabase start >/dev/null; started=1; fi
+     if ! supabase status >/dev/null 2>&1; then supabase start -x postgrest >/dev/null; started=1; fi  # postgrest skipped: pgTAP needs only Postgres, and the linked project pins a postgrest tag that has no image
      [ "$started" = 1 ] && trap 'supabase stop >/dev/null 2>&1 && echo "   supabase stack stopped (LAN exposure)"' EXIT
      supabase db reset && supabase test db)
   else skip "supabase CLI or docker unavailable"; fi

@@ -90,8 +90,11 @@ Deno.test("TA-4: every weakening kind can be reported, never with a target", () 
     weaken_change: "disable_module", level_from: "lockdown" })), "level_from");
   assertEquals(fieldOf(() => parseTamperReport({ kind: "module_weakened", detected_at: at, module_kind: "porn",
     weaken_change: "remove_targets", target: "x" })), "target");
-  const unpair = parseTamperReport({ kind: "module_weakened", detected_at: at, weaken_change: "unpair_with_lockdown" });
-  assertEquals(unpair.module_kind, null);
+  // Weakening kinds always carry the module; unpairing is not a weakening (PA-5, owner decision 2026-12-04).
+  assertEquals(fieldOf(() => parseTamperReport({ kind: "module_weakened", detected_at: at,
+    weaken_change: "remove_targets" })), "module_kind");
+  assertEquals(fieldOf(() => parseTamperReport({ kind: "module_weakened", detected_at: at, module_kind: "porn",
+    weaken_change: "unpair_with_lockdown" })), "weaken_change");
   const started = parseTamperReport({ kind: "weakening_started", detected_at: at, module_kind: "social",
     weaken_change: "disable_module", effective_at: "2026-12-04T10:00:00Z" });
   assertEquals(started.effective_at, "2026-12-04T10:00:00.000Z");
@@ -156,7 +159,7 @@ const ALL: Message[] = [
   { type: "module_weakened", eventId: "e1", moduleKind: "gambling", change: "lower_level", from: "lockdown", to: "commit" },
   { type: "module_weakened", eventId: "e1", moduleKind: "porn", change: "web_filter_off", from: null, to: null },
   { type: "weakening_started", eventId: "e1", moduleKind: "social", change: "disable_module", from: null, to: null },
-  { type: "weakening_cancelled", eventId: "e1", moduleKind: null, change: "unpair_with_lockdown", from: null, to: null },
+  { type: "weakening_cancelled", eventId: "e1", moduleKind: "porn", change: "disable_module", from: null, to: null },
   { type: "weakening_requested", requestId: "r1", moduleKind: "gaming", change: "lower_level", from: "lockdown", to: "commit" },
   { type: "weakening_approved", requestId: "r1", moduleKind: "gaming" },
   { type: "weakening_denied", requestId: "r1", moduleKind: "gaming" },
@@ -228,4 +231,16 @@ Deno.test("notify: no recipients → no lookups, no sends", async () => {
   const s = await notify(f.deps, [], { type: "partner_paired" }, ALICE);
   assertEquals(s.targets, 0);
   assertEquals(f.push.sent.length, 0);
+});
+
+Deno.test("PA-5: partner_unpaired is tamper-style like auth_revoked (name + time only)", () => {
+  const subject = { displayName: "Alice", discreet: false };
+  const unpaired = buildPayload({ type: "partner_unpaired" }, subject) as { aps: Record<string, unknown>; ungoon: Record<string, string> };
+  const revoked = buildPayload({ type: "auth_revoked", eventId: "e1" }, subject) as { aps: Record<string, unknown>; ungoon: Record<string, string> };
+  assertEquals(unpaired.aps["thread-id"], revoked.aps["thread-id"]);
+  assertEquals(unpaired.aps.category, revoked.aps.category); // privacy-ok: APNs notification category (action set)
+  assertEquals(unpaired.aps.sound, revoked.aps.sound);
+  assertEquals(unpaired.aps["interruption-level"], revoked.aps["interruption-level"]);
+  assertEquals(unpaired.aps.alert, { "loc-key": "push.partner_unpaired", "loc-args": ["Alice"] });
+  assertEquals(unpaired.ungoon, { type: "partner_unpaired" });
 });

@@ -65,11 +65,6 @@ struct PayloadPrivacyTests {
           effectiveAt: TS.now + TS.hours(24), at: TS.now)
       ),
       (
-        "tamper-unpair",
-        try TamperEventPayload.weakening(
-          .weakeningCancelled, change: .unpairWithLockdown, slot: nil, at: TS.now)
-      ),
-      (
         "weakening-request",
         try WeakeningRequestPayload(
           slot: .custom2, level: .lockdown, change: .lowerLevel, levelTo: .commit, reason: .work)
@@ -256,22 +251,18 @@ struct PayloadPrivacyTests {
     }
     #expect(throws: RuleError.notAWeakening) {
       try TamperEventPayload.weakening(
-        .moduleWeakened, change: .unpairWithLockdown, slot: .porn, at: TS.now)  // no module
-    }
-    #expect(throws: RuleError.notAWeakening) {
-      try TamperEventPayload.weakening(
         .moduleWeakened, change: .removeTargets, slot: .porn, levels: (.lockdown, .commit),
         at: TS.now)  // levels only for lower_level
     }
     #expect(throws: RuleError.notAWeakening) {
-      try TamperEventPayload.weakening(.authRevoked, change: .removeTargets, slot: .porn, at: TS.now)
+      try TamperEventPayload.weakening(
+        .authRevoked, change: .removeTargets, slot: .porn, at: TS.now)
     }
     #expect(throws: RuleError.levelNotLowered) {
       try WeakeningRequestPayload(slot: .porn, level: .lockdown, change: .lowerLevel)
     }
-    #expect(throws: RuleError.notAWeakening) {
-      try WeakeningRequestPayload(slot: .porn, level: .lockdown, change: .unpairWithLockdown)
-    }
+    // Unpairing is not a weakening (owner decision 2026-12-04): the retired code no longer decodes.
+    #expect(WeakeningReason(wireCode: "unpair_with_lockdown") == nil)
   }
 
   @Test func payloadsRoundTrip() throws {
@@ -352,9 +343,11 @@ struct PayloadContractTests {
 
   static func checkKeys(_ payload: some Encodable, against schema: Schema, _ name: String) throws {
     let data = try OutboundPayloadKeys.encoder().encode(payload)
-    let keys = Set(try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any]).keys)
+    let keys = Set(
+      try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any]).keys)
     #expect(keys.isSubset(of: schema.properties), "\(name): \(keys.subtracting(schema.properties))")
-    #expect(schema.required.isSubset(of: keys), "\(name): missing \(schema.required.subtracting(keys))")
+    #expect(
+      schema.required.isSubset(of: keys), "\(name): missing \(schema.required.subtracting(keys))")
     #expect(keys.isSubset(of: OutboundPayloadKeys.allowlist), "\(name): not on the allowlist")
   }
 
@@ -413,18 +406,23 @@ struct PayloadContractTests {
 
   @Test func enumValuesMatchTheSpec() throws {
     let tamper = try Self.schema("TamperReport").text
-    #expect(tamper.contains("enum: [\(TamperEventKind.allCases.map(\.rawValue).joined(separator: ", "))]"))
+    #expect(
+      tamper.contains("enum: [\(TamperEventKind.allCases.map(\.rawValue).joined(separator: ", "))]")
+    )
     let unlock = try Self.schema("UnlockRequestCreate").text
     #expect(
       unlock.contains(
         "enum: [\(UnlockPresetReason.allCases.map(\.rawValue).joined(separator: ", ")), null]"))
     let changes = try Self.schema("WeakenChange").text
     #expect(
-      changes.contains("enum: [\(WeakeningReason.allCases.map(\.wireCode).joined(separator: ", "))]"))
+      changes.contains(
+        "enum: [\(WeakeningReason.allCases.map(\.wireCode).joined(separator: ", "))]"))
     let auth = try Self.schema("AuthStatus").text
-    #expect(auth.contains("enum: [\(WireAuthStatus.allCases.map(\.rawValue).joined(separator: ", "))]"))
+    #expect(
+      auth.contains("enum: [\(WireAuthStatus.allCases.map(\.rawValue).joined(separator: ", "))]"))
     let kinds = try Self.schema("ModuleKind").text
-    #expect(kinds.contains("enum: [\(ModuleKind.allCases.map(\.rawValue).joined(separator: ", "))]"))
+    #expect(
+      kinds.contains("enum: [\(ModuleKind.allCases.map(\.rawValue).joined(separator: ", "))]"))
     let levels = try Self.schema("Level").text
     #expect(levels.contains("enum: [\(Level.allCases.map(\.rawValue).joined(separator: ", "))]"))
   }
@@ -435,7 +433,8 @@ struct PayloadContractTests {
       #"{"kind":"module_weakened","detected_at":"2026-12-03T09:00:00Z","module_kind":"porn","weaken_change":"lower_level","level_from":"commit","level_to":"lockdown"}"#,
       #"{"kind":"module_weakened","detected_at":"2026-12-03T09:00:00Z","module_kind":"porn","weaken_change":"remove_targets","level_from":"lockdown","level_to":"commit"}"#,
       #"{"kind":"weakening_started","detected_at":"2026-12-03T09:00:00Z","module_kind":"porn","weaken_change":"remove_targets"}"#,
-      #"{"kind":"weakening_cancelled","detected_at":"2026-12-03T09:00:00Z","module_kind":"porn","weaken_change":"unpair_with_lockdown"}"#,
+      #"{"kind":"weakening_cancelled","detected_at":"2026-12-03T09:00:00Z","weaken_change":"remove_targets"}"#,
+      #"{"kind":"weakening_cancelled","detected_at":"2026-12-03T09:00:00Z","module_slot":1,"weaken_change":"remove_targets"}"#,
       #"{"kind":"level_weakened","detected_at":"2026-12-03T09:00:00Z"}"#,
       #"{"kind":"auth_revoked","detected_at":"2026-12-03T09:00:00Z","module_kind":"porn"}"#,
       #"{"kind":"selfcheck_mismatch","detected_at":"2026-12-03T09:00:00Z"}"#,
@@ -449,7 +448,8 @@ struct PayloadContractTests {
       try decoder.decode(
         UnlockRequestPayload.self,
         from: Data(
-          #"{"module_kind":"porn","module_slot":2,"level":"lockdown","requested_minutes":15}"#.utf8))
+          #"{"module_kind":"porn","module_slot":2,"level":"lockdown","requested_minutes":15}"#.utf8)
+      )
     }
   }
 }

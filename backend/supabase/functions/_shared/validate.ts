@@ -16,8 +16,7 @@ export const WEAKEN_CHANGES = [
   "lower_level", "disable_module", "delete_module", "remove_targets", "raise_allowance", "raise_open_cap",
   "narrow_schedule", "shorten_pause", "shorten_cooldown", "web_filter_off",
   "remove_custom_domain", // privacy-ok: a change KIND; the domain itself never leaves the device
-  "unpair_with_lockdown",
-] as const;
+] as const; // unpairing is not a weakening (PA-5, owner decision 2026-12-04)
 export const REQUEST_KINDS = ["unlock", "weakening"] as const;
 
 export type ModuleKind = typeof MODULE_KINDS[number];
@@ -131,7 +130,6 @@ export function parseUnlockRequest(body: Record<string, unknown>): UnlockRequest
   }
   onlyKeys(body, ["request_kind", "module_kind", "module_slot", "level", "weaken_change", "level_to", "reason_code"]);
   const weaken_change = oneOf(body, "weaken_change", WEAKEN_CHANGES);
-  if (weaken_change === "unpair_with_lockdown") bad("weaken_change"); // reported as a tamper event, not asked
   let level_to: Level | null = null;
   if (weaken_change === "lower_level") {
     level_to = oneOf(body, "level_to", LEVELS);
@@ -208,8 +206,8 @@ export interface TamperReportInput {
   mismatch_count: number | null;
 }
 /**
- * TA-1 / TA-4 / TA-5 / LV-11. Weakening kinds carry the change KIND (every WeakeningReason), plus the module
- * (except unpair_with_lockdown), levels only for lower_level, and effective_at only for weakening_started.
+ * TA-1 / TA-4 / TA-5 / LV-11. Weakening kinds carry the change KIND (every WeakeningReason), plus the module,
+ * levels only for lower_level, and effective_at only for weakening_started.
  */
 export function parseTamperReport(body: Record<string, unknown>): TamperReportInput {
   onlyKeys(body, ["kind", "detected_at", "module_kind", "module_slot", "weaken_change", "level_from", "level_to",
@@ -222,12 +220,8 @@ export function parseTamperReport(body: Record<string, unknown>): TamperReportIn
     if (body.mismatch_count !== undefined) bad("mismatch_count");
     const weaken_change = oneOf(body, "weaken_change", WEAKEN_CHANGES);
     const out: TamperReportInput = { ...none, weaken_change };
-    if (weaken_change === "unpair_with_lockdown") {
-      for (const k of ["module_kind", "module_slot"]) if (body[k] !== undefined) bad(k);
-    } else {
-      out.module_kind = oneOf(body, "module_kind", MODULE_KINDS);
-      out.module_slot = slot(body, out.module_kind);
-    }
+    out.module_kind = oneOf(body, "module_kind", MODULE_KINDS);
+    out.module_slot = slot(body, out.module_kind);
     if (weaken_change === "lower_level") {
       out.level_from = oneOf(body, "level_from", LEVELS);
       out.level_to = oneOf(body, "level_to", LEVELS);

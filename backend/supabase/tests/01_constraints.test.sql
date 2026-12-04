@@ -1,7 +1,7 @@
 -- Check / unique constraints (run as postgres, so RLS does not interfere). 23514 = check, 23505 = unique.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(38);
+select plan(39);
 
 -- profiles (PR-2, TA-3)
 select throws_ok($$update public.profiles set display_name = '   ' where display_name = 'Cleo'$$, '23514', null, 'display name not blank');
@@ -80,9 +80,12 @@ select throws_ok($$insert into public.tamper_events (user_id, kind, detected_at,
 select throws_ok($$insert into public.tamper_events (user_id, kind, detected_at, module_kind, module_slot, weaken_change)
   values ('11111111-1111-4111-8111-111111111111', 'weakening_started', now(), 'porn', 0, 'disable_module')$$,
   '23514', null, 'weakening_started needs effective_at');
-select lives_ok($$insert into public.tamper_events (user_id, kind, detected_at, weaken_change, effective_at)
-  values ('11111111-1111-4111-8111-111111111111', 'weakening_started', now(), 'unpair_with_lockdown', now() + interval '24 hours')$$,
-  'unpair_with_lockdown carries no module');
+select throws_ok($$insert into public.tamper_events (user_id, kind, detected_at, weaken_change, effective_at)
+  values ('11111111-1111-4111-8111-111111111111', 'weakening_started', now(), 'remove_targets', now() + interval '24 hours')$$,
+  '23514', null, 'weakening kinds always carry a module');
+select throws_ok($$insert into public.tamper_events (user_id, kind, detected_at, module_kind, module_slot, weaken_change, effective_at)
+  values ('11111111-1111-4111-8111-111111111111', 'weakening_started', now(), 'porn', 0, 'unpair_with_lockdown', now() + interval '24 hours')$$,
+  '23514', null, 'PA-5: the retired unpair_with_lockdown is rejected (unpairing is not a weakening)');
 select throws_ok($$insert into public.tamper_events (user_id, kind, detected_at, hours_from, hours_to)
   values ('11111111-1111-4111-8111-111111111111', 'threshold_raised', now(), 72, 24)$$, '23514', null, 'threshold_raised must raise');
 select throws_ok($$insert into public.tamper_events (user_id, kind, detected_at, module_kind)

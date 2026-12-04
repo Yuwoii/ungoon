@@ -22,7 +22,7 @@ export type Message =
   | ({ type: "weakening_denied" } & Req) // LV-11 → user
   | ({ type: "weakening_expired" } & Req) // LV-11 → user
   | { type: "partner_paired" } // PA-2 → inviter
-  | { type: "partner_unpaired" } // PA-5 → the other side
+  | { type: "partner_unpaired" } // PA-5 → the other side; tamper-style like auth_revoked (name + time only)
   | { type: "auth_revoked"; eventId: string } // TA-1 → partner
   | { type: "heartbeat_missing"; eventId: string; thresholdHours: number } // TA-3 → partner
   | { type: "back_online"; eventId: string } // TA-3 → partner
@@ -45,6 +45,7 @@ const CATEGORY: Partial<Record<Message["type"], string>> = { // privacy-ok: APNs
   unlock_requested: "UNLOCK_REQUEST", // actions Approve / Deny / Approve for… (UR-2), defined in the app
   weakening_requested: "WEAKENING_REQUEST", // actions Approve / Deny (LV-11)
   auth_revoked: "TAMPER_ALERT",
+  partner_unpaired: "TAMPER_ALERT", // PA-5 (owner decision 2026-12-04): unpairing alerts like a tamper event
   heartbeat_missing: "TAMPER_ALERT",
   module_weakened: "TAMPER_ALERT",
   weakening_started: "TAMPER_ALERT",
@@ -110,12 +111,14 @@ export function buildPayload(msg: Message, subject: Subject): Record<string, unk
       locKey = `push.${msg.type}`;
       data.event_id = msg.eventId;
       break;
+    case "partner_unpaired": // PA-5: tamper-style, same key family / thread / category as auth_revoked, no event id
+      locKey = "push.partner_unpaired";
+      break;
     case "sos":
       locKey = `push.sos.${msg.moduleKind ? kindKey(msg.moduleKind, subject) : "none"}`;
       break;
     case "partner_paired":
-    case "partner_unpaired":
-      locKey = `push.${msg.type}`;
+      locKey = "push.partner_paired";
       break;
   }
   const aps: Record<string, unknown> = {

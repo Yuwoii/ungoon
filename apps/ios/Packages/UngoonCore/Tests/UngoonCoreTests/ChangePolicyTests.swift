@@ -265,16 +265,6 @@ struct ChangePolicyTests {
     #expect(gate(current, withLock, partner: false) == .applyNow)
   }
 
-  /// The retired `unpairWithLockdown` reason is never produced by classifying an edit.
-  @Test func noEditIsClassifiedAsUnpairing() {
-    for (name, edit, _) in Self.weakeningEdits {
-      var proposed = Self.base()
-      edit(&proposed)
-      let result = ModuleEditClassifier.classify(from: Self.base(), to: proposed)
-      #expect(!result.weakenings.contains(.unpairWithLockdown), "\(name)")
-    }
-  }
-
   // MARK: Pending weakening (LV-11)
 
   func weakened(_ module: Module) -> Module {

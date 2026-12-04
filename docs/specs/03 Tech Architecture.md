@@ -2,7 +2,7 @@
 type: tech-architecture
 status: draft
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-04
 project: Ungoon
 app_name_token: "{{APP}}"
 working_name: Ungoon
@@ -428,7 +428,9 @@ enums (built)
   request_kind       = unlock | weakening
   weaken_change      = lower_level | disable_module | delete_module | remove_targets | raise_allowance | raise_open_cap
                        | narrow_schedule | shorten_pause | shorten_cooldown | web_filter_off | remove_custom_domain
-                       | unpair_with_lockdown
+                       -- unpairing is not a weakening (PA-5, decided 2026-12-04); a retired 12th value is still in
+                       -- the Postgres type (enum values cannot be dropped) but CHECK constraints reject it
+                       -- (migration 20261204000100); API, validate.ts and UngoonCore no longer list it
   partner_view       = per_module | overall      -- v1 = per_module (brief D6); overall = dormant, later privacy option
   tamper_kind        = auth_revoked | heartbeat_missing | module_weakened | weakening_started | weakening_cancelled
                        | threshold_raised | selfcheck_mismatch
@@ -648,7 +650,7 @@ Helpers (security definer, `search_path = ''`): `ungoon_private.is_active_partne
 | `device_tokens` | read, insert, update, delete | — | direct |
 | `squads`, `squad_members` | read if member | — | none yet |
 
-Ending a pairing removes access at once because every partner check requires `status = 'active'` (PA-5 RLS test). `anon` has no grants on any table. Partners therefore have no Realtime feed of tamper events; they get a push and refetch.
+Ending a pairing removes access at once because every partner check requires `status = 'active'` (PA-5 RLS test). Either side may end it at any time and at every level (✅ Decided 2026-12-04, no LV-11 gate); the other side gets the tamper-style `partner_unpaired` push (thread `partner`, category `TAMPER_ALERT`, name only). `anon` has no grants on any table. Partners therefore have no Realtime feed of tamper events; they get a push and refetch.
 
 ### 8.3 Push token handling
 

@@ -94,7 +94,7 @@ cd backend && supabase start && supabase db reset && supabase test db
 - Never modify `~/rootframe` (it is the reference project, not a dependency).
 - Commits: `git -c user.name=phish -c user.email=lachs.beschte@gmail.com commit …`, trailer
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. **Subagents never commit**; the orchestrator does.
-- Every session ends with a dated entry in the vault `05_Projects/Ungoon/weekly-log.md` (NUC, via `spec-keeper`) or
+- Every session ends with a dated entry in the vault `05_Projects/Ungoon/research/weekly-log.md` (NUC, via `spec-keeper`) or
   a `docs/log/YYYY-MM-DD-<host>.md` note that the NUC folds in (Mac): what finished, open owner questions, next 3 tasks.
 
 ## Agents, skills, workflows (`.claude/`)

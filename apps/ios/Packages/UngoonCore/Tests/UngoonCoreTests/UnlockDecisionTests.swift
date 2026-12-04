@@ -53,7 +53,8 @@ struct UnlockDecisionTests {
     var runtime = ModuleRuntime(module: module, now: late, calendar: TS.cal)
     try runtime.recordNudgeOpen(module: module, now: late)
     #expect(
-      runtime.rollOver(module: module, now: TS.date(2026, 12, 3, 23, 59, 59), calendar: TS.cal).isEmpty)
+      runtime.rollOver(module: module, now: TS.date(2026, 12, 3, 23, 59, 59), calendar: TS.cal)
+        .isEmpty)
     let closed = runtime.rollOver(
       module: module, now: TS.date(2026, 12, 4, 0, 0, 0), calendar: TS.cal)
     #expect(closed.count == 1)
@@ -91,7 +92,8 @@ struct UnlockDecisionTests {
     #expect(runtime.usage.nudgeOpens == 1)
     // Next real midnight in New York (Dec 5 00:00 NY) closes Dec 4 exactly once.
     let nyMidnight = TS.date(2026, 12, 5, 0, 0, tz: "America/New_York")
-    #expect(runtime.rollOver(module: module, now: nyMidnight, calendar: newYork).first?.nudgeOpens == 1)
+    #expect(
+      runtime.rollOver(module: module, now: nyMidnight, calendar: newYork).first?.nudgeOpens == 1)
     #expect(runtime.rollOver(module: module, now: nyMidnight + 1, calendar: newYork).isEmpty)
   }
 
@@ -142,7 +144,8 @@ struct UnlockDecisionTests {
     // Kiritimati is 23.5 h ahead: its local day would end 30 min later. The 20 h minimum holds it.
     #expect(runtime.rollOver(module: module, now: end + TS.hours(1), calendar: kiritimati).isEmpty)
     #expect(runtime.rollOver(module: module, now: end + TS.hours(19), calendar: kiritimati).isEmpty)
-    #expect(!runtime.rollOver(module: module, now: end + TS.hours(20), calendar: kiritimati).isEmpty)
+    #expect(
+      !runtime.rollOver(module: module, now: end + TS.hours(20), calendar: kiritimati).isEmpty)
   }
 
   @Test func midnightOnDSTDays() {

@@ -13,10 +13,8 @@ public enum WeakeningReason: String, Sendable, Codable, Hashable, CaseIterable, 
   case shortenCooldown
   case webFilterOff
   case removeCustomDomain
-  /// Retired (owner decision 2026-12-04): unpairing is no longer a weakening (`ChangePolicy`, PA-5), so nothing in
-  /// the app produces this reason. It stays only because `api/openapi.yaml` still lists `unpair_with_lockdown`
-  /// and the enum is checked against that file; remove both together.
-  case unpairWithLockdown
+  // Unpairing is not a weakening (owner decision 2026-12-04, PA-5): the former `unpairWithLockdown` reason was
+  // retired together with `unpair_with_lockdown` in `api/openapi.yaml`.
 
   public static func < (lhs: Self, rhs: Self) -> Bool {
     (allCases.firstIndex(of: lhs) ?? 0) < (allCases.firstIndex(of: rhs) ?? 0)

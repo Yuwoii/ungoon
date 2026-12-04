@@ -345,8 +345,7 @@ extension WeakeningReason {
     case .shortenPause: "shorten_pause"
     case .shortenCooldown: "shorten_cooldown"
     case .webFilterOff: "web_filter_off"
-    case .removeCustomDomain: "remove_custom_domain"  // privacy-ok: a change KIND; the domain never leaves
-    case .unpairWithLockdown: "unpair_with_lockdown"
+    case .removeCustomDomain: "remove_custom_domain"  // privacy-ok: a change KIND, not the domain
     }
   }
 
@@ -377,7 +376,7 @@ public enum TamperEventKind: String, Sendable, Codable, Hashable, CaseIterable {
 
 /// TA-1 / TA-4 / TA-5 / LV-11 (`POST /functions/v1/tamper-report`, schema `TamperReport`). Build with the static
 /// factories, which enforce the API's per-kind field rules:
-/// - weakening kinds carry `weaken_change`, the module (except `unpair_with_lockdown`), `level_from`/`level_to`
+/// - weakening kinds carry `weaken_change`, the module, `level_from`/`level_to`
 ///   only for `lower_level` (strictly weaker), and `effective_at` only for `weakening_started`;
 /// - `selfcheck_mismatch` carries only `mismatch_count`; `auth_revoked` carries nothing else.
 public struct TamperEventPayload: Sendable, Codable, Hashable {
@@ -433,15 +432,13 @@ public struct TamperEventPayload: Sendable, Codable, Hashable {
     return TamperEventPayload(kind: .selfcheckMismatch, detectedAt: date, mismatchCount: count)
   }
 
-  /// TA-4 / LV-11. `slot` is required except for `unpairWithLockdown` (where it must be nil); `levels` is required
-  /// for (and only for) `lowerLevel`, with `to` strictly weaker; `effectiveAt` for (and only for)
-  /// `weakeningStarted`.
+  /// TA-4 / LV-11. `levels` is required for (and only for) `lowerLevel`, with `to` strictly weaker; `effectiveAt`
+  /// for (and only for) `weakeningStarted`.
   public static func weakening(
-    _ kind: TamperEventKind, change: WeakeningReason, slot: ModuleSlot?,
+    _ kind: TamperEventKind, change: WeakeningReason, slot: ModuleSlot,
     levels: (from: Level, to: Level)? = nil, effectiveAt: Date? = nil, at date: Date
   ) throws(RuleError) -> TamperEventPayload {
     guard kind.isWeakening else { throw .notAWeakening }
-    guard (change == .unpairWithLockdown) == (slot == nil) else { throw .notAWeakening }
     if change == .lowerLevel {
       guard let levels, levels.to < levels.from else { throw .levelNotLowered }
     } else if levels != nil {
@@ -449,7 +446,7 @@ public struct TamperEventPayload: Sendable, Codable, Hashable {
     }
     guard (kind == .weakeningStarted) == (effectiveAt != nil) else { throw .notAWeakening }
     return TamperEventPayload(
-      kind: kind, detectedAt: date, module: slot.map(WireModule.init), weakenChange: change,
+      kind: kind, detectedAt: date, module: WireModule(slot), weakenChange: change,
       levelFrom: levels?.from, levelTo: levels?.to, effectiveAt: effectiveAt)
   }
 
@@ -469,7 +466,7 @@ public struct TamperEventPayload: Sendable, Codable, Hashable {
     guard let change = classification.weakenings.first else { return nil }
     let levels = change == .lowerLevel ? (from: old.level, to: new.level) : nil
     return try? weakening(
-      kind, change: change, slot: change == .unpairWithLockdown ? nil : old.id, levels: levels,
+      kind, change: change, slot: old.id, levels: levels,
       effectiveAt: effectiveAt, at: date)
   }
 
@@ -495,17 +492,14 @@ public struct TamperEventPayload: Sendable, Codable, Hashable {
         }
       case .moduleWeakened, .weakeningStarted, .weakeningCancelled:
         if c.contains(.mismatchCount) { throw corrupt(.mismatchCount) }
-        guard let change = WeakeningReason(wireCode: try c.decode(String.self, forKey: .weakenChange))
+        guard
+          let change = WeakeningReason(wireCode: try c.decode(String.self, forKey: .weakenChange))
         else { throw corrupt(.weakenChange) }
-        var slot: ModuleSlot?
-        if c.contains(.moduleKind) {
-          let number = try c.decodeIfPresent(Int.self, forKey: .moduleSlot) ?? 0
-          slot = WireModule.slot(
+        let number = try c.decodeIfPresent(Int.self, forKey: .moduleSlot) ?? 0
+        guard
+          let slot = WireModule.slot(
             kind: try c.decode(ModuleKind.self, forKey: .moduleKind), number: number)
-          if slot == nil { throw corrupt(.moduleSlot) }
-        } else if c.contains(.moduleSlot) {
-          throw corrupt(.moduleSlot)
-        }
+        else { throw corrupt(.moduleSlot) }
         var levels: (from: Level, to: Level)?
         if c.contains(.levelFrom) || c.contains(.levelTo) {
           levels = (
@@ -562,7 +556,6 @@ public struct WeakeningRequestPayload: Sendable, Codable, Hashable {
     slot: ModuleSlot, level: Level, change: WeakeningReason, levelTo: Level? = nil,
     reason: UnlockPresetReason? = nil
   ) throws(RuleError) {
-    guard change != .unpairWithLockdown else { throw .notAWeakening }
     if change == .lowerLevel {
       guard let levelTo, levelTo < level else { throw .levelNotLowered }
     } else if levelTo != nil {

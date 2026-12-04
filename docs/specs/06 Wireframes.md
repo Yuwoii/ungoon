@@ -2,7 +2,7 @@
 type: design-spec
 status: draft
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-04
 project: Ungoon
 app_name_token: "{{APP}}"
 working_name: Ungoon
@@ -788,6 +788,22 @@ The toggles are disabled and announced as "dimmed" (ON-3). Continue goes to O5, 
 ```
 The streak column shows days. Tapping a streak opens M10.
 
+#### M1-InvitePending
+```text
+┌── M1-InvitePending ──────────────────┐
+│ {{APP}}                         (+)  │
+│ [ SOS ]                              │
+├──────────────────────────────────────┤
+│ Porn      LOCKDOWN ●  12 d    ✓  ›   │
+│           locked until 3 Mar         │
+├──────────────────────────────────────┤
+│ Partner: invite sent           ›     │
+├──────────────────────────────────────┤
+│ ▣ Home    ○ Partner    ○ Settings    │
+└──────────────────────────────────────┘
+```
+While an invite is out (P1-InvitePending), the PartnerCard says "Partner: invite sent" and drops the "Add in the Partner tab" hint. Tapping it opens P1.
+
 #### M1-Repaired
 ```text
 ┌── M1-Repaired ───────────────────────┐
@@ -968,6 +984,23 @@ Strengthening controls stay enabled (LV-9). Weakening controls are disabled and 
 ```
 "View" opens M8-Waiting.
 
+#### M2-RequestSent
+```text
+┌── M2-RequestSent ────────────────────┐
+│ ‹ Home        Porn              (…)  │
+│   LOCKDOWN ●                         │
+├──────────────────────────────────────┤
+│ ⓘ Asked Sam at 14:02.                │
+│   Porn stays at Lockdown until       │
+│   they answer.                       │
+│   [ View ›  ]   [ Withdraw request ] │
+├──────────────────────────────────────┤
+│ Level   Lockdown ●              ›    │
+│ ...                                  │
+└──────────────────────────────────────┘
+```
+✅ Decided 2026-12-04 (LV-11). An open "Ask partner" request survives closing M7 and relaunching the app. "View" re-opens M7-Sent, or M7-Denied / M7-Expired once answered ("Sam said no. Porn stays at Lockdown." / "No answer from Sam within 24 h. Nothing changed.", without Withdraw). The banner goes away once the answer was seen or the request was withdrawn.
+
 #### M2-Off
 ```text
 ┌── M2-Off ────────────────────────────┐
@@ -991,10 +1024,10 @@ Turning a module on is strengthening (immediate). Deleting is a weakening if the
 - **Purpose:** wrap SYS-Picker for one module and enforce the token cap.
 - **Stories:** MO-2, MO-3, MO-6, MO-7.
 - **Components:** a sheet header ("Pick for Gaming"), the system picker, and a footer with the count, the cap and Done.
-- **VoiceOver:** the footer count reads "38 of about 50 items".
+- **VoiceOver:** the footer count reads "38 of 50 apps".
 - **Error:** M3-OverCap.
 - **Loading:** none.
-- **The cap** (about 50, **UNVERIFIED**) is one constant in UngoonCore. The copy says "about".
+- **The cap** is exactly **50 per type** (apps, categories, web domains; brief F2, MO-3, PF-07 verified), one constant in UngoonCore. The footer counts **per type**: it shows the type with the most picks against 50, never the sum of all types. The copy never says "about" or "~".
 - **⚙ Removing targets** on save is a weakening (Q11): Done becomes "Continue" and routes to M7.
 
 #### M3-Picking
@@ -1008,7 +1041,8 @@ Turning a module on is strengthening (immediate). Deleting is a weakening if the
 │ │                              │     │
 │ └──────────────────────────────┘     │
 ├──────────────────────────────────────┤
-│ 6 apps · 1 category   7 of ~50       │
+│ 6 apps · 1 category                  │
+│ Most of one kind: 6 of 50 apps       │
 │ Tip: a category counts as one.       │
 └──────────────────────────────────────┘
 ```
@@ -1020,7 +1054,7 @@ Turning a module on is strengthening (immediate). Deleting is a weakening if the
 ├──────────────────────────────────────┤
 │ │  [SYSTEM] picker …           │     │
 ├──────────────────────────────────────┤
-│ ▲ 43 of about 50. iOS may stop ▲     │
+│ ▲ 43 of 50 apps. iOS stops     ▲     │
 │ ▲ shielding past the limit.    ▲     │
 │ ▲ Pick "Social" as a category  ▲     │
 │ ▲ instead of single apps.      ▲     │
@@ -1034,9 +1068,9 @@ Turning a module on is strengthening (immediate). Deleting is a weakening if the
 ├──────────────────────────────────────┤
 │ │  [SYSTEM] picker …           │     │
 ├──────────────────────────────────────┤
-│ ✕ 54 items. Remove 4 to save.  ✕     │
-│ ✕ iOS can only shield about 50 ✕     │
-│ ✕ per module.                  ✕     │
+│ ✕ 54 apps. Remove 4 to save.   ✕     │
+│ ✕ iOS can shield at most 50    ✕     │
+│ ✕ of each kind per module.     ✕     │
 └──────────────────────────────────────┘
 ```
 Done is disabled, and the selection is not saved (MO-3).
@@ -1265,7 +1299,7 @@ The module does not weaken by itself (LV-8).
 
 ### M7 · Weakening gate
 - **Purpose:** the price of making a module less strict. The price depends on the **current** level.
-- **Stories:** LV-10, LV-11, WB-5, PA-5, TA-4.
+- **Stories:** LV-10, LV-11, WB-5, TA-4.
 - **Components:**
   - a sheet with a summary line ("Gaming: Commit → Nudge");
   - per level: a pause or wait text, a reason field, or a choice between Ask partner and Wait 24 h.
@@ -1287,7 +1321,7 @@ The module does not weaken by itself (LV-8).
 │ [       Keep it as it is        ]    │
 └──────────────────────────────────────┘
 ```
-The in-app gate **can** count down, unlike a shield. The button activates after the pause.
+The in-app gate **can** count down, unlike a shield. The button activates after the pause, and the wait line then reads "Ready now." (same for M7-Commit).
 
 #### M7-Commit
 ```text
@@ -1306,7 +1340,11 @@ The in-app gate **can** count down, unlike a shield. The button activates after 
 │ [[  Confirm (disabled until then)]]  │
 └──────────────────────────────────────┘
 ```
-The reason is stored on the device only (PR-2).
+The reason is stored on the device only (PR-2). Once the cooldown is over, the wait line reads "Ready now." instead of a time that has passed:
+```text
+│   Gaming: Commit → Nudge             │
+│   Ready now.                         │
+```
 
 #### M7-LockdownChoice
 ```text
@@ -1348,12 +1386,14 @@ With no partner, the "Ask" button is hidden and only "Wait 24 hours" remains (LV
 │   Asked Sam at 14:02.                │
 │   Porn stays at Lockdown until       │
 │   they answer.                       │
+│   Checked 14:20.                     │
 ├──────────────────────────────────────┤
+│ [[    Check for an answer       ]]   │
 │ [        Withdraw request       ]    │
 │ [ Wait 24 hours instead         ]    │
 └──────────────────────────────────────┘
 ```
-The request carries only `{kind: porn, from: lockdown, to: commit}` (PR-1).
+The request carries only `{kind: porn, from: lockdown, to: commit}` (PR-1). ✅ Decided 2026-12-04: "Wait 24 hours instead" **withdraws the request** first (one weakening per module is in flight) and then starts M8-Waiting; closing this sheet keeps the request open (M2-RequestSent). "Checked 14:20." appears after "Check for an answer".
 
 #### M7-Denied
 ```text
@@ -2680,7 +2720,7 @@ The same text covers an expired, used or unknown code, so codes cannot be enumer
 
 ### P7 · Alerts feed
 - **Purpose:** the tamper, SOS and status feed, each item with "Message them".
-- **Stories:** TA-1, TA-3, TA-4, TA-6, TA-7, SO-4, PR-5.
+- **Stories:** TA-1, TA-3, TA-4, TA-6, TA-7, SO-4, PA-5, PR-5.
 - **Components:** feed items (an icon, the event sentence and the time) and a "Message them" button on alert-type items. The button opens SYS-Share with "Hey, saw the alert. All ok?" (⚙).
 - **VoiceOver:**
   - Each item is one element.
@@ -2755,6 +2795,16 @@ The same text covers an expired, used or unknown code, so codes cannot be enumer
 └──────────────────────────────────────┘
 ```
 
+#### P7-Unpaired
+```text
+┌── P7-Unpaired ───────────────────────┐
+│ ! Sam unpaired from you. You no      │
+│   longer see their modules or        │
+│   alerts.          Sat 10:15         │
+└──────────────────────────────────────┘
+```
+PA-5 (✅ Decided 2026-12-04): a tamper-style item with the name and the time only; the same sentence is the push. **Open, owner deciding:** where the former partner reads it in the app after the pairing ended (the friend row leaves P1, and today only the push exists), and whether it offers "Message {name}".
+
 #### P7-Empty
 ```text
 ┌── P7-Empty ──────────────────────────┐
@@ -2765,9 +2815,9 @@ The same text covers an expired, used or unknown code, so codes cannot be enumer
 ```
 
 ### P8 · Unpair
-- **Purpose:** end a pairing.
-- **Stories:** PA-5, LV-11, LV-12, TA-4.
-- **Components:** a confirm sheet, a destructive button, and an explanation.
+- **Purpose:** end a pairing. ✅ Decided 2026-12-04: always allowed and immediate for either side at every level, with a plain confirm; no LV-11 gate. The other person gets a tamper-style alert (P7-Unpaired, name and time only).
+- **Stories:** PA-5, LV-12.
+- **Components:** a confirm sheet, a destructive button, an explanation, and info banners (never a gate).
 - **VoiceOver:** the destructive button reads "Unpair from Sam, button".
 - **Loading:** ⟳.
 - **Error:** ✕ "Couldn't unpair. Try again."
@@ -2777,30 +2827,48 @@ The same text covers an expired, used or unknown code, so codes cannot be enumer
 ┌── P8-Immediate ──────────────────────┐
 │ Cancel   Unpair from Sam?            │
 ├──────────────────────────────────────┤
-│   Sam won't get your requests or     │
-│   alerts any more. You can pair      │
-│   again later.                       │
+│   Sam will be told that you          │
+│   unpaired. They won't get your      │
+│   requests or alerts any more. You   │
+│   can pair again later.              │
 ├──────────────────────────────────────┤
 │ [[       Unpair (red)           ]]   │
 └──────────────────────────────────────┘
 ```
-This applies on the partner's side, or for a user with no Lockdown module.
+Either side, no module at Lockdown without a lock period.
 
-#### P8-Gated
+#### P8-Lockdown
 ```text
-┌── P8-Gated ──────────────────────────┐
+┌── P8-Lockdown ───────────────────────┐
 │ Cancel   Unpair from Sam?            │
 ├──────────────────────────────────────┤
-│ ▲ Porn is at Lockdown. Unpairing▲    │
-│ ▲ counts as making it less      ▲    │
-│ ▲ strict.                       ▲    │
+│   Sam will be told that you          │
+│   unpaired. They won't get your      │
+│   requests or alerts any more. You   │
+│   can pair again later.              │
+│ ⓘ Porn stays at Lockdown.            │
+│   Without a partner nobody can       │
+│   approve an unlock, and the next    │
+│   change needs a lock period or a    │
+│   lower level.                       │
 ├──────────────────────────────────────┤
-│ [[  Continue (Sam or 24 h)      ]]   │
-│   Then: Porn will need a lock        │
-│   period or a lower level.           │
+│ [[       Unpair (red)           ]]   │
 └──────────────────────────────────────┘
 ```
-"Continue" opens M7-LockdownChoice (LV-11, LV-12).
+Information only, never a gate (LV-12). When a pending 24 h change can no longer apply without a partner, a second info line says so: "Unpairing cancels the pending change to Porn." Open requests to Sam are cleared.
+
+#### P8-Error
+```text
+┌── P8-Error ──────────────────────────┐
+│ Cancel   Unpair from Sam?            │
+├──────────────────────────────────────┤
+│   Sam will be told that you …        │
+│ ✕ Couldn't unpair. Try again.   ✕    │
+├──────────────────────────────────────┤
+│ [[       Unpair (red)           ]]   │
+└──────────────────────────────────────┘
+```
+Offline or server error: nothing changed, the pairing is still active.
 
 #### P8-Done
 ```text
@@ -3041,23 +3109,24 @@ Only the session **count** may be shared (ST-3).
 ```
 
 ### X6 · Gambling helplines
-- **Purpose:** SOS-Spielsucht numbers and links, from bundled data.
-- **Stories:** SO-5.
-- **Components:** helpline rows (name, hours, "Call" and "Website" buttons).
-- **VoiceOver:** "Call SOS-Spielsucht".
-- **The numbers are placeholders** until they are verified before release. No numbers are invented here.
+- **Purpose:** the SOS Spielsucht helpline, from bundled data (`helplines.json`). ✅ Decided 2026-12-04.
+- **Stories:** SO-5 (brief D9c, PF-30 verified 2026-12-03).
+- **Components:** one helpline row: name, number, "24 h · free · anonymous", a "Call" button (`tel:0800040080`) and two website buttons, sos-spielsucht.ch (German) and sos-jeu.ch (French).
+- **VoiceOver:** "Call SOS Spielsucht, 0800 040 080"; "Open sos-spielsucht.ch, German"; "Open sos-jeu.ch, French".
+- **Privacy:** calls and links open from the device only; no backend event, nothing is logged (PF-30, PR-1).
+- **Re-check** the number and links before each release (PF-30). Ticino resources are not covered yet.
 
 #### X6-Default
 ```text
 ┌── X6-Default ────────────────────────┐
 │ ‹ SOS      Talk to someone           │
 ├──────────────────────────────────────┤
-│ SOS-Spielsucht                       │
-│   Free, anonymous.                   │
-│   [ Call ]   [ Website ]             │
-├──────────────────────────────────────┤
-│ (more rows from helplines.json;      │
-│  verified before release)            │
+│ SOS Spielsucht                       │
+│   0800 040 080                       │
+│   24 h · free · anonymous            │
+│ [[   Call 0800 040 080          ]]   │
+│ [ sos-spielsucht.ch (Deutsch) ]      │
+│ [ sos-jeu.ch (Français)       ]      │
 ├──────────────────────────────────────┤
 │   Swiss casino self-exclusion        │
 │   (Spielsperre) guide: coming in     │
@@ -3252,10 +3321,12 @@ The bundle ID line is shown only in debug builds (⚙).
 │ Social       ✓ shield on             │
 │ Gaming       ✓ shield on             │
 │ Porn         ✓ filter + shield       │
+│   Repairs this month: 1              │
 ├──────────────────────────────────────┤
 │ [      Check now                ]    │
 └──────────────────────────────────────┘
 ```
+"Repairs this month: N" (TA-5 diagnostic count) stays after a later clean check and is hidden while N is 0.
 
 #### T5-Repaired
 ```text
@@ -3417,11 +3488,11 @@ These are wireframe-level questions. They come on top of flows Q1–Q12 in [[05 
 
 O1-Page1 · O1-Page2 · O1-Page3 · O2-Requesting · O2-Error · O2-Fake · O3-Denied · O3-Resume · O4-Default · O4-NeedsLockPeriod · O4-NoAccess · O5-Empty · O5-Filled · O6-Applying · O6-Protected · O6-Partial · O7-Pairing · O7-Partner · O7-Allowance · O7-ShieldHandoff
 
-M1-Empty · M1-Protected · M1-Repaired · M1-NotProtected · M1-NeedsRepick · M1-NoAccess · M2-Empty · M2-Loaded · M2-Error · M2-Locked · M2-PendingChange · M2-Off · M3-Picking · M3-NearCap · M3-OverCap · M3-Saved · M4-Default · M4-NeedsLockPeriod · M4-Weakening · M5-Always · M5-Windows · M5-Allowance · M5-OpenCap · M5-Invalid · M6-Choose · M6-Active · M6-Ended · M7-Nudge · M7-Commit · M7-LockdownChoice · M7-LockActive · M7-Sent · M7-Denied · M7-Expired · M8-Waiting · M8-Applied · M8-Cancelled · M8-Replaced · M9-Default · M9-ListCapped · M9-InvalidDomain · M9-NoAccess · M10-Empty · M10-Loaded
+M1-Empty · M1-Protected · M1-InvitePending · M1-Repaired · M1-NotProtected · M1-NeedsRepick · M1-NoAccess · M2-Empty · M2-Loaded · M2-Error · M2-Locked · M2-PendingChange · M2-RequestSent · M2-Off · M3-Picking · M3-NearCap · M3-OverCap · M3-Saved · M4-Default · M4-NeedsLockPeriod · M4-Weakening · M5-Always · M5-Windows · M5-Allowance · M5-OpenCap · M5-Invalid · M6-Choose · M6-Active · M6-Ended · M7-Nudge · M7-Commit · M7-LockdownChoice · M7-LockActive · M7-Sent · M7-Denied · M7-Expired · M8-Waiting · M8-Applied · M8-Cancelled · M8-Replaced · M9-Default · M9-ListCapped · M9-InvalidDomain · M9-NoAccess · M10-Empty · M10-Loaded
 
 S1-Pause · S1-Waiting · S1-Ready · S1-CapReached · S2-Start · S2-Cooling · S2-Ready · S2-AllowanceUsed · S3-Locked · S3-LockedUntil · S3-RequestPending · S3-NoNotifications · S4-Filter · S4-Domain · S5-Reason · S5-Help · S5-Stale · S6-Entry · S6-TooShort · S6-Expired · S6-Done · S7-Paired · S7-Solo · S7-LockActive · S8-Compose · S8-Sending · S8-LimitReached · S8-Offline · S8-Error · S9-Waiting · S9-Approved · S9-Active · S9-Ended · S9-Denied · S9-NoAnswer · S9-ApprovalStale
 
-P1-NoPartner · P1-InvitePending · P1-Paired · P1-Mutual · P1-NotificationsOff · P2-Choose · P2-EmailSent · P2-LinkExpired · P2-DisplayName · P2-Error · P3-Creating · P3-Ready · P3-Expired · P3-Offline · P4-Entry · P4-Confirm · P4-Error · P4-RateLimited · P4-Self · P4-AlreadyPaired · P4-PartnerCap · P5-Loaded · P5-Stale · P5-OverallOnly · P5-Empty · P6-Unlock · P6-Weakening · P6-Answered · P6-Expired · P7-Revoked · P7-Silent · P7-BackOnline · P7-Restored · P7-Weakened · P7-WeakeningStarted · P7-SOS · P7-Empty · P8-Immediate · P8-Gated · P8-Done
+P1-NoPartner · P1-InvitePending · P1-Paired · P1-Mutual · P1-NotificationsOff · P2-Choose · P2-EmailSent · P2-LinkExpired · P2-DisplayName · P2-Error · P3-Creating · P3-Ready · P3-Expired · P3-Offline · P4-Entry · P4-Confirm · P4-Error · P4-RateLimited · P4-Self · P4-AlreadyPaired · P4-PartnerCap · P5-Loaded · P5-Stale · P5-OverallOnly · P5-Empty · P6-Unlock · P6-Weakening · P6-Answered · P6-Expired · P7-Revoked · P7-Silent · P7-BackOnline · P7-Restored · P7-Weakened · P7-WeakeningStarted · P7-SOS · P7-Unpaired · P7-Empty · P8-Immediate · P8-Lockdown · P8-Error · P8-Done
 
 X1-Paired · X1-Solo · X1-Gambling · X2-Running · X2-Resumed · X2-Done · X3-Ask · X3-Saved · X4-Empty · X4-View · X4-Edit · X5-Sent · X5-Queued · X5-Throttled · X6-Default
 

@@ -151,7 +151,7 @@ delete from public.unlock_requests where requester_id = '11111111-1111-4111-8111
   and id <> '0000000c-0000-4000-8000-00000000000c';
 reset role; set local role authenticated; set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
 select throws_ok($$select public.create_weakening_request('gaming', 0::smallint, 'lockdown', 'lower_level')$$, 'P0001', 'UG_INVALID_LEVEL', 'LV-11: lower_level needs a weaker level_to');
-select throws_ok($$select public.create_weakening_request('gaming', 0::smallint, 'lockdown', 'unpair_with_lockdown')$$, 'P0001', 'UG_INVALID_CHANGE', 'LV-11: unpairing is not a request');
+select throws_ok($$select public.create_weakening_request('gaming', 0::smallint, 'lockdown', 'unpair_with_lockdown')$$, 'P0001', 'UG_INVALID_CHANGE', 'PA-5: the retired unpair_with_lockdown is never a request');
 select results_eq($$select (r.request_kind::text, r.weaken_change::text, r.level_to::text, r.requested_minutes) from public.create_weakening_request('gaming', 0::smallint, 'lockdown', 'lower_level', 'commit') r$$,
   $$values (('weakening'::text, 'lower_level'::text, 'commit'::text, null::smallint))$$, 'LV-11: "Ask partner" weakening request created');
 reset role;
@@ -261,6 +261,8 @@ reset role; set local role authenticated; set local request.jwt.claims = '{"sub"
 select lives_ok($$select public.end_partnership((select id from public.partnerships where requester_id = '11111111-1111-4111-8111-111111111111' and status = 'active'))$$, 'PA-5: alice unpairs via /rest/v1/rpc (no Edge Function)');
 reset role;
 select results_eq($$select count(*)::int from public.notification_outbox where type = 'partner_unpaired' and recipient_id = '22222222-2222-4222-8222-222222222222' and sent_at is null$$, array[1], 'PA-5: partner_unpaired queued anyway (watchdog delivers it)');
+select results_eq($$select count(*)::int from public.notification_outbox where type = 'partner_unpaired' and recipient_id = '22222222-2222-4222-8222-222222222222' and (module_kind is not null or weaken_change is not null or level_from is not null or level_to is not null)$$, array[0], 'PA-5: the unpaired alert carries who and when only (no module, no change kind)');
+select results_eq($$select count(*)::int from public.unlock_requests where requester_id = '11111111-1111-4111-8111-111111111111' and status = 'pending'$$, array[0], 'PA-5: unpairing cancels every pending unlock and weakening request at once');
 update public.tamper_events set received_at = now() - interval '91 days', detected_at = now() - interval '91 days' where kind = 'module_weakened' and user_id = '11111111-1111-4111-8111-111111111111';
 update public.invite_attempts set attempted_at = now() - interval '2 hours';
 reset role; set local role service_role; set local request.jwt.claims = '{"role":"service_role"}';

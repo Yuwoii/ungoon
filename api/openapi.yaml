@@ -66,8 +66,10 @@ paths:
           Only verified accounts (confirmed email or Sign in with Apple, not anonymous) may try codes
           (`403 unverified_account`). A partner may support at most 5 users
           (*Proposed*). Accepting the reverse direction makes both pairings mutual (PA-3). Pushes the inviter.
-        - `end`: either side ends an active pairing (or the inviter withdraws a pending invite). Pending unlock
-          requests are cancelled and the ex-partner loses all access at once. Pushes the other side.
+        - `end`: either side ends an active pairing (or the inviter withdraws a pending invite), always and at once,
+          at every level (PA-5, owner decision 2026-12-04: no LV-11 gate, not a weakening). Pending unlock and
+          weakening requests are cancelled and the ex-partner loses all access at once. The other side gets a
+          tamper-style `partner_unpaired` push (name and time only).
       requestBody:
         required: true
         content:
@@ -778,7 +780,7 @@ components:
       enum: [approved, denied, not_determined]
     WeakenChange:
       type: string
-      enum: [lower_level, disable_module, delete_module, remove_targets, raise_allowance, raise_open_cap, narrow_schedule, shorten_pause, shorten_cooldown, web_filter_off, remove_custom_domain, unpair_with_lockdown]
+      enum: [lower_level, disable_module, delete_module, remove_targets, raise_allowance, raise_open_cap, narrow_schedule, shorten_pause, shorten_cooldown, web_filter_off, remove_custom_domain]
       description: The KIND of a weakening (LV-10, mirrors UngoonCore `WeakeningReason`), never its target. # privacy-ok: kinds only
     Timestamp:
       type: string
@@ -854,7 +856,7 @@ components:
       description: |
         `request_kind` `unlock` (default, UR-1) requires `requested_minutes` and takes no `weaken_change`/`level_to`.
         `weakening` (LV-11 "Ask partner") requires `weaken_change` (the KIND of change, never its target) and takes
-        `level_to` only for `lower_level` (strictly weaker than `level`); `unpair_with_lockdown` is not asked here.
+        `level_to` only for `lower_level` (strictly weaker than `level`). Unpairing is never a weakening (PA-5).
         iOS wire types: UngoonCore `UnlockRequestPayload` / `WeakeningRequestPayload`.
       properties:
         request_kind: { type: string, enum: [unlock, weakening], default: unlock }
@@ -950,12 +952,13 @@ components:
         - {"kind": "auth_revoked", "detected_at": "2026-12-03T09:00:00Z"}
         - {"kind": "module_weakened", "detected_at": "2026-12-03T09:00:00Z", "module_kind": "gambling", "module_slot": 0, "weaken_change": "lower_level", "level_from": "lockdown", "level_to": "commit"}
         - {"kind": "weakening_started", "detected_at": "2026-12-03T09:00:00Z", "module_kind": "custom", "module_slot": 1, "weaken_change": "remove_targets", "effective_at": "2026-12-04T09:00:00Z"}
-        - {"kind": "weakening_cancelled", "detected_at": "2026-12-03T10:00:00Z", "weaken_change": "unpair_with_lockdown"}
+        - {"kind": "weakening_cancelled", "detected_at": "2026-12-03T10:00:00Z", "module_kind": "porn", "module_slot": 0, "weaken_change": "disable_module"}
         - {"kind": "selfcheck_mismatch", "detected_at": "2026-12-03T09:00:00Z", "mismatch_count": 2}
       description: |
-        Weakening kinds (`module_weakened`, `weakening_started`, `weakening_cancelled`) require `weaken_change`, the
-        module (`module_kind`, `module_slot`) except for `unpair_with_lockdown` (then no module), `level_from` and a
-        weaker `level_to` only for `lower_level`, and `effective_at` only for `weakening_started`.
+        Weakening kinds (`module_weakened`, `weakening_started`, `weakening_cancelled`) require `weaken_change` and the
+        module (`module_kind`, `module_slot`), `level_from` and a weaker `level_to` only for `lower_level`, and
+        `effective_at` only for `weakening_started`. Unpairing is not a weakening and is never reported here (PA-5:
+        `end_partnership` tells the other person with a `partner_unpaired` push).
         `selfcheck_mismatch` requires `mismatch_count`; `auth_revoked` takes nothing else.
         iOS wire type: UngoonCore `TamperEventPayload`.
       properties:
