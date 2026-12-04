@@ -9,24 +9,27 @@ import UngoonCore
 @MainActor
 @Suite("Unpair (P8, P7-Unpaired, PA-5)")
 struct UnpairTests {
-  @Test("P7: an unpaired alert is a tamper-style row with the name and the time only")
+  @Test("P7-Unpaired: tamper-style sentence (the push), name and time, no feed row, no Message")
   func unpairedAlert() async throws {
     let model = PreviewData.model(.partnerFor)
     let fake = try #require(model.env.partner as? FakePartnerService)
     fake.simulateFriendUnpaired(PreviewData.friendJo.id)
 
+    // Owner decision 2026-12-04: the in-app content is the Home card (M1-UnpairedCard), not a P7 row.
     let store = AlertsStore(app: model, friend: PreviewData.friendJo)
     await store.load()
-    let alert = try #require(store.alerts.first)
-    #expect(store.alerts.count == 1)
-    #expect(alert.kind == .unpaired)
-    #expect(alert.at == model.now)
+    #expect(store.alerts.isEmpty)
+    #expect(try await fake.listPartnerNotices().map(\.counterpartName) == ["Jo"])
+
+    let alert = PartnerAlert(id: UUID(), friendName: "Jo", kind: .unpaired, at: model.now)
     #expect(
       store.sentence(alert) == "Jo unpaired from you. You no longer see their modules or alerts.")
     // Same family as the other tamper alerts (revoked, silent).
     let revoked = PartnerAlert(id: UUID(), friendName: "Jo", kind: .revoked, at: model.now)
     #expect(store.symbol(alert) == store.symbol(revoked))
-    #expect(store.offersMessage(alert))
+    // The pairing has ended: nobody to message.
+    #expect(!store.offersMessage(alert))
+    #expect(store.offersMessage(revoked))
 
     // PA-5: the pairing is gone at once on the partner's side as well.
     await model.refreshPartner()

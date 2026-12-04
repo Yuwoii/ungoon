@@ -32,6 +32,12 @@ protocol PartnerService: AnyObject {
   /// PA-5: ends the pairing with my partner at once, at any level; never gated and never a weakening. The server
   /// tells the other person with a tamper-style alert (who and when only) and cancels the pairing's open requests.
   func unpair() async throws(PartnerError)
+  /// PA-5 · M1-UnpairedCard (`list_partner_notices`): my undismissed notices, newest first; usually none or one.
+  /// Only the person who did not unpair has one.
+  func listPartnerNotices() async throws(PartnerError) -> [PartnerNotice]
+  /// "Got it" (`dismiss_partner_notice`, `p_id`): idempotent for my own notice; `.notFound` for any other id,
+  /// including one the server already deleted (30 days after it was created).
+  func dismissPartnerNotice(_ id: UUID) async throws(PartnerError)
 
   // Partner side (P5, P6, P7)
   func overview(friend: UUID) async throws(PartnerError) -> FriendOverview

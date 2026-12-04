@@ -13,4 +13,18 @@ extension SettingsStore {
       withMutation(keyPath: \.isFakeOffline) { app.env.fakePartner?.isOffline = newValue }
     }
   }
+
+  /// PA-5: the other person ended the pairing: my partner if I have one, else the first person I am partner for.
+  /// The next refresh (like a foreground) loads the notice for the Home card (M1-UnpairedCard).
+  var canSimulatePartnerUnpaired: Bool { app.hasPartner || !app.friends.isEmpty }
+
+  func simulatePartnerUnpaired() async {
+    guard let fake = app.env.fakePartner else { return }
+    if app.hasPartner {
+      fake.simulatePartnerUnpaired()
+    } else if let friend = app.friends.first {
+      fake.simulateFriendUnpaired(friend.id)
+    }
+    await app.refresh()
+  }
 }

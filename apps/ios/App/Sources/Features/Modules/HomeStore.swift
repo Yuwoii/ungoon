@@ -20,6 +20,13 @@ struct ModuleRowModel: Identifiable, Equatable {
   let detail: String?
 }
 
+/// M1-UnpairedCard (PA-5): the sentence and, after a "Got it" that did not reach the server, the reason.
+struct UnpairedCardModel: Identifiable, Equatable {
+  let id: UUID
+  let sentence: String
+  var errorText: String?
+}
+
 /// M1 Home.
 @Observable
 final class HomeStore {
@@ -96,6 +103,34 @@ final class HomeStore {
       let cap = String(module.nudge.openCap)
       return String(localized: "\(used) of \(cap) opens used")
     }
+  }
+
+  // MARK: Unpaired card (PA-5, M1-UnpairedCard)
+
+  /// One card at a time, the newest first; nil when signed out or when there is nothing to tell.
+  var unpairedCard: UnpairedCardModel? {
+    guard let notice = app.unpairedNotice else { return nil }
+    let when = Fmt.dayTime(notice.occurredAt, app.calendar)
+    return UnpairedCardModel(
+      id: notice.id,
+      sentence: String(
+        localized:
+          """
+          \(notice.counterpartName) unpaired from you on \(when). You no longer see their modules or \
+          alerts.
+          """
+      ),
+      errorText: app.noticeDismissError.map { PartnerErrorText.message($0, calendar: app.calendar) }
+    )
+  }
+
+  /// Home loaded (FL-09 step 11a "the next time Home loads").
+  func load() async { await app.loadPartnerNotices() }
+
+  /// "Got it".
+  func dismissUnpairedCard() async {
+    guard let id = unpairedCard?.id else { return }
+    await app.dismissPartnerNotice(id)
   }
 
   // MARK: Partner card

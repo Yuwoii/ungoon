@@ -30,10 +30,10 @@ struct M3TargetPickerView: View {
       .navigationTitle(Text("Pick for \(store.moduleName)"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        TapTargetToolbarItem(.cancellation) {
+        ToolbarItem(placement: .cancellationAction) {
           Button(action: onCancel) { Text("Cancel") }
         }
-        TapTargetToolbarItem(.confirmation) {
+        ToolbarItem(placement: .confirmationAction) {
           Button {
             onDone(store.selection)
           } label: {

@@ -393,6 +393,16 @@
         }
       }
     },
+    "%@ unpaired from you on %@. You no longer see their modules or alerts.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ unpaired from you on %2$@. You no longer see their modules or alerts."
+          }
+        }
+      }
+    },
     "%@ unpaired from you. You no longer see their modules or alerts.": {
       "localizations": {
         "en": {
@@ -2529,6 +2539,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Got a code from a friend?"
+          }
+        }
+      }
+    },
+    "Got it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Got it"
           }
         }
       }

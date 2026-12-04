@@ -35,7 +35,9 @@ struct O7PrePromptView: View {
       Button {
         dismiss()
       } label: {
-        Text("Not now").frame(maxWidth: .infinity, minHeight: 44)
+        // 48, not 44: iOS draws a half sheet at about 0.96 scale (measured 2026-12-05: a 44 pt label is 42.2 pt
+        // on screen), so the label needs the margin to stay at least 44 pt tall where it is touched.
+        Text("Not now").frame(maxWidth: .infinity, minHeight: 48).tapTarget()
       }
     }
   }

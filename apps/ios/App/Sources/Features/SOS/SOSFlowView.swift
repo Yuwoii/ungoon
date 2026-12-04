@@ -26,7 +26,7 @@ struct SOSFlowView: View {
       }
       .toolbar {
         if store.phase != .checkOut {
-          TapTargetToolbarItem(.cancellation) {
+          ToolbarItem(placement: .cancellationAction) {
             Button {
               if store.phase == .timer {
                 store.finishTimer()
@@ -239,7 +239,7 @@ struct X4WhyView: View {
     .navigationTitle(Text("Your why"))
     .toolbar {
       if store.variant == .view, !store.app.whyNote.isEmpty {
-        TapTargetToolbarItem(.primary) {
+        ToolbarItem(placement: .primaryAction) {
           Button {
             store.begin(.general)
           } label: {
@@ -283,10 +283,10 @@ struct WhyEditor: View {
       .navigationTitle(Text(store.editTitle))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        TapTargetToolbarItem(.cancellation) {
+        ToolbarItem(placement: .cancellationAction) {
           Button(action: store.cancel) { Text("Cancel") }
         }
-        TapTargetToolbarItem(.confirmation) {
+        ToolbarItem(placement: .confirmationAction) {
           Button(action: store.save) { Text("Save") }
             .disabled(store.isTooLong)
         }

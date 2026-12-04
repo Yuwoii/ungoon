@@ -100,7 +100,7 @@ struct O1ExplainerView: View {
     .padding()
     .toolbar {
       if store.page < OnboardingStore.pageCount - 1 {
-        TapTargetToolbarItem(.primary) {
+        ToolbarItem(placement: .primaryAction) {
           Button(action: store.skip) { Text("Skip") }
             .accessibilityLabel(Text("Skip to the last page"))
         }
@@ -354,7 +354,7 @@ struct O5WhyView: View {
       .padding()
     }
     .toolbar {
-      TapTargetToolbarItem(.primary) {
+      ToolbarItem(placement: .primaryAction) {
         Button {
           Task { await store.skipWhy() }
         } label: {

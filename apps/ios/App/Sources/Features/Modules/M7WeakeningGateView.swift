@@ -27,7 +27,7 @@ struct M7WeakeningGateView: View {
       .navigationTitle(Text("Make \(store.name) less strict"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        TapTargetToolbarItem(.cancellation) {
+        ToolbarItem(placement: .cancellationAction) {
           Button {
             dismiss()
           } label: {

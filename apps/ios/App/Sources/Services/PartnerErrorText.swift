@@ -22,7 +22,7 @@ enum PartnerErrorText {
       String(localized: "This was already answered, withdrawn or expired.")
     case .notSignedIn:
       String(localized: "Sign in to pair first.")
-    case .server:
+    case .server, .notFound:
       String(localized: "That didn't work. Try again in a moment.")
     }
   }

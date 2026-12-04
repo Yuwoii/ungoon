@@ -15,6 +15,7 @@ import UngoonCore
     var partner: MyPartnerState = .none
     var account: Account?
     var friends: [FriendSummary] = []
+    var notices: [PartnerNotice] = []
     var notifications: NotificationPermission = .allowed
     var modules: [Module] = []
     var applied: ShieldMap = PreviewSeed.fullyApplied
@@ -41,7 +42,7 @@ import UngoonCore
 
     mutating func apply(_ scenario: PreviewData.Scenario) {
       switch scenario {
-      case .fresh, .freshApproved, .empty, .soloSocial, .invitePending:
+      case .fresh, .freshApproved, .empty, .soloSocial, .invitePending, .unpairedCard:
         applyWithoutPartner(scenario)
       case .protected, .repaired, .notProtected, .needsRepick, .noAccess, .checking, .takeover:
         standard()
@@ -80,6 +81,10 @@ import UngoonCore
         modules = socialOnly()
         account = PreviewData.alex
         partner = .invitePending(PreviewData.invite)
+      case .unpairedCard:
+        modules = PreviewData.standardModules(now: now, calendar: calendar)
+        account = PreviewData.alex
+        notices = [PreviewData.samUnpairedNotice]
       default:
         break
       }

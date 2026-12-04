@@ -64,6 +64,8 @@ final class AppModel {
   private(set) var myPartner: MyPartnerState = .none
   private(set) var friends: [FriendSummary] = []
   private(set) var partnerSyncError: PartnerError?
+  /// PA-5 · M1-UnpairedCard (see `PartnerNoticeState`).
+  let notices = PartnerNoticeState()
   private(set) var notificationPermission: NotificationPermission = .notDetermined
   private(set) var sosTimerStart: Date?
   private(set) var sosTimerResumed = false
@@ -788,6 +790,7 @@ extension AppModel {
     guard account != nil else {
       myPartner = .none
       friends = []
+      notices.forget()
       return
     }
     do {
@@ -797,6 +800,7 @@ extension AppModel {
     } catch {
       partnerSyncError = error
     }
+    await loadPartnerNotices()
   }
 
   func setAccount(_ value: Account?) { account = value }
@@ -858,6 +862,7 @@ extension AppModel {
     account = nil
     myPartner = .none
     friends = []
+    notices.forget()
     notificationPrivacySynced = false
     if !weakeningRequests.isEmpty {
       weakeningRequests = [:]
@@ -991,7 +996,8 @@ extension AppModel {
       sosTimerResumed: Bool = false,
       takeoverPhase: TakeoverPhase? = nil,
       isChecking: Bool = false,
-      weakeningRequest: OpenWeakeningRequest? = nil
+      weakeningRequest: OpenWeakeningRequest? = nil,
+      partnerNotices: [PartnerNotice]? = nil
     ) {
       if let authorization { self.authorization = authorization }
       if let lastCheck { self.lastCheck = lastCheck }
@@ -1002,6 +1008,7 @@ extension AppModel {
       if let takeoverPhase { self.takeoverPhase = takeoverPhase }
       self.isChecking = isChecking
       if let weakeningRequest { weakeningRequests[weakeningRequest.slot] = weakeningRequest }
+      if let partnerNotices { notices.seed(partnerNotices) }
     }
   }
 #endif

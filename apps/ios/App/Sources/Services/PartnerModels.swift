@@ -23,6 +23,8 @@ nonisolated enum PartnerError: Error, Sendable, Equatable {
   /// The request was already answered, expired or withdrawn (P6-Answered / P6-Expired).
   case requestClosed
   case notSignedIn
+  /// `UG_NOT_FOUND`: the row is not the caller's, or no longer exists (the server never says which).
+  case notFound
   case server
 }
 
@@ -135,7 +137,8 @@ nonisolated enum PartnerAlertKind: Sendable, Hashable {
   case weakeningStarted(slot: ModuleSlot, from: Level, to: Level, appliesAt: Date)
   case sos
   /// PA-5 (owner decision 2026-12-04): the friend ended the pairing. A tamper-style alert like `revoked`: the name
-  /// and the time, no module, no level, nothing else.
+  /// and the time, no module, no level, nothing else. This is the push; in the app it is delivered as the Home
+  /// card (`PartnerNotice`, M1-UnpairedCard), never as a P7 feed row, and it offers no "Message".
   case unpaired
 }
 
@@ -144,6 +147,93 @@ nonisolated struct PartnerAlert: Sendable, Hashable, Identifiable {
   var friendName: String
   var kind: PartnerAlertKind
   var at: Date
+}
+
+/// PA-5 · M1-UnpairedCard: the one-time Home card for the person who did **not** unpair (contract schema
+/// `PartnerNotice`, `list_partner_notices`). Who, what and when only (brief D7): a display-name snapshot, a closed
+/// kind and a time; never a module, level, app or site.
+nonisolated struct PartnerNotice: Sendable, Codable, Hashable, Identifiable {
+  /// The contract's closed value set (one value today).
+  nonisolated enum Kind: String, Sendable, Codable, Hashable {
+    case partnerUnpaired = "partner_unpaired"
+  }
+
+  var id: UUID
+  var kind: Kind
+  /// The unpairing person's display name at that moment (1–30 characters, PR-2).
+  var counterpartName: String
+  var occurredAt: Date
+
+  private enum CodingKeys: String, CodingKey {
+    case id, kind
+    case counterpartName = "counterpart_name"
+    case occurredAt = "occurred_at"
+  }
+
+  init(id: UUID, kind: Kind = .partnerUnpaired, counterpartName: String, occurredAt: Date) {
+    self.id = id
+    self.kind = kind
+    self.counterpartName = counterpartName
+    self.occurredAt = occurredAt
+  }
+
+  init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    id = try container.decode(UUID.self, forKey: .id)
+    kind = try container.decode(Kind.self, forKey: .kind)
+    let name = try container.decode(String.self, forKey: .counterpartName)
+    guard Account.displayNameLength.contains(name.count), !name.contains(where: \.isNewline) else {
+      throw DecodingError.dataCorruptedError(
+        forKey: .counterpartName, in: container, debugDescription: "not a display name")
+    }
+    counterpartName = name
+    let text = try container.decode(String.self, forKey: .occurredAt)
+    guard let date = Self.timestamp(text) else {
+      throw DecodingError.dataCorruptedError(
+        forKey: .occurredAt, in: container, debugDescription: "not an RFC 3339 date-time")
+    }
+    occurredAt = date
+  }
+
+  func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(id, forKey: .id)
+    try container.encode(kind, forKey: .kind)
+    try container.encode(counterpartName, forKey: .counterpartName)
+    try container.encode(
+      occurredAt.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true)),
+      forKey: .occurredAt)
+  }
+
+  /// The contract's `Timestamp` (`date-time`); Postgres sends fractional seconds, other writers may not.
+  private static func timestamp(_ text: String) -> Date? {
+    (try? Date.ISO8601FormatStyle(includingFractionalSeconds: true).parse(text))
+      ?? (try? Date.ISO8601FormatStyle().parse(text))
+  }
+
+  /// Decodes the body of `list_partner_notices`. A notice of a kind this build does not know is left out, so a
+  /// newer server never makes the app show the wrong sentence or lose the notices it does understand. Anything
+  /// else that breaks the contract fails the whole list.
+  static func decodeList(from data: Data) throws -> [PartnerNotice] {
+    try JSONDecoder().decode([Lenient].self, from: data).compactMap(\.notice)
+  }
+
+  private struct Lenient: Decodable {
+    let notice: PartnerNotice?
+
+    init(from decoder: any Decoder) throws {
+      let raw = try decoder.container(keyedBy: CodingKeys.self).decode(String.self, forKey: .kind)
+      notice = Kind(rawValue: raw) == nil ? nil : try PartnerNotice(from: decoder)
+    }
+  }
+
+  /// What Home shows: one card at a time, the newest first (FL-09 step 11a).
+  static func newestFirst(_ notices: [PartnerNotice]) -> [PartnerNotice] {
+    notices.sorted {
+      $0.occurredAt == $1.occurredAt
+        ? $0.id.uuidString < $1.id.uuidString : $0.occurredAt > $1.occurredAt
+    }
+  }
 }
 
 /// M7: lifecycle of the user's own "Ask partner" weakening request.

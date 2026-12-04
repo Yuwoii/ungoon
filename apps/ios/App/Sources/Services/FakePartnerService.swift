@@ -9,6 +9,14 @@ nonisolated struct FakePartnerSession: Codable, Sendable, Equatable {
   var friendList: [FriendSummary] = []
   /// The user's own "Ask partner" requests (the server keeps them across launches). Nil in older files.
   var outgoing: [UUID: OutgoingRequestStatus]?
+  /// PA-5: the `partner_notices` rows addressed to this user. Nil in older files.
+  var notices: [FakePartnerNoticeRow]?
+}
+
+/// One `partner_notices` row as the fake backend keeps it (the server's `dismissed_at` and `created_at`).
+nonisolated struct FakePartnerNoticeRow: Codable, Sendable, Equatable {
+  var notice: PartnerNotice
+  var dismissedAt: Date?
 }
 
 /// In-memory backend for the Simulator, previews and tests (Phase 0: no network, no Supabase project).
@@ -42,6 +50,8 @@ final class FakePartnerService: PartnerService {
   /// PR-5: the server-side discreet flag (nil = never written; the server then treats the owner as discreet).
   private(set) var discreetNotifications: Bool?
   private var outgoing: [UUID: OutgoingRequestStatus] = [:] { didSet { saveSession() } }
+  /// PA-5: `partner_notices` rows for this user. Only the "other person unpaired" paths below add one.
+  var noticeRows: [FakePartnerNoticeRow] = [] { didSet { saveSession() } }
 
   nonisolated struct WeakeningRequestRecord: Sendable, Hashable {
     var slot: ModuleSlot
@@ -52,6 +62,8 @@ final class FakePartnerService: PartnerService {
   /// Backend rule mirrored here only for the fake: one SOS ping per 10 min (X5-Throttled, **Proposed**).
   static let pingGapSeconds: TimeInterval = 10 * 60
   static let maxFriends = 5
+  /// Mirrors the retention cron: a notice is deleted 30 days after it was created, dismissed or not.
+  static let noticeRetentionSeconds: TimeInterval = 30 * 24 * 3600
 
   /// Set only by the Simulator app (`AppEnvironment.live()`); previews and tests keep nothing.
   private let sessionFile: FakeStateFile<FakePartnerSession>?
@@ -63,6 +75,7 @@ final class FakePartnerService: PartnerService {
       partnerState = session.partnerState
       friendList = session.friendList
       outgoing = session.outgoing ?? [:]
+      noticeRows = session.notices ?? []
     }
   }
 
@@ -70,7 +83,8 @@ final class FakePartnerService: PartnerService {
     sessionFile?.save(
       FakePartnerSession(
         account: account, partnerState: partnerState, friendList: friendList,
-        outgoing: outgoing.isEmpty ? nil : outgoing))
+        outgoing: outgoing.isEmpty ? nil : outgoing,
+        notices: noticeRows.isEmpty ? nil : noticeRows))
   }
 
   private func gate() throws(PartnerError) {
@@ -132,6 +146,8 @@ final class FakePartnerService: PartnerService {
     partnerState = .none
     friendList = []
     discreetNotifications = nil
+    // `partner_notices.recipient_id` cascades from the deleted user.
+    noticeRows = []
   }
 
   // MARK: Pairing
@@ -188,7 +204,7 @@ final class FakePartnerService: PartnerService {
 
   /// PA-5: ends at once, whatever the module levels are. Mirrors `end_partnership`: open requests of the pairing
   /// are cancelled, a mutual pairing stops being mutual in the other direction, and the other person is told
-  /// (name and time only).
+  /// (name and time only). The notice (`partner_notices`) goes to the other person, never to the caller.
   func unpair() async throws(PartnerError) {
     try gate()
     guard let link = partnerState.partner else { return }
@@ -284,15 +300,14 @@ final class FakePartnerService: PartnerService {
   // MARK: Simulator scripting (T1 debug section)
 
   /// PA-5, partner side: a friend ended the pairing. Access to their data ends at once: no row on P1, no P5
-  /// overview, and none of their earlier alerts (module kinds, level changes). The only thing the former partner
-  /// can still read is the tamper-style alert itself (P7): who and when.
+  /// overview, and none of their alerts (module kinds, level changes); there is no P7 row for unpairing. The only
+  /// thing the former partner can still read is the notice for the Home card (M1-UnpairedCard): who and when.
   func simulateFriendUnpaired(_ friend: UUID) {
     guard let summary = friendList.first(where: { $0.id == friend }) else { return }
     friendList.removeAll { $0.id == friend }
     overviews[friend] = nil
-    alertFeed[friend] = [
-      PartnerAlert(id: UUID(), friendName: summary.displayName, kind: .unpaired, at: clock())
-    ]
+    alertFeed[friend] = nil
+    addUnpairedNotice(from: summary.displayName)
     // Mirrors `end_partnership`: the reverse pairing, if there is one, is no longer mutual.
     guard summary.isMutual, case .paired(var link) = partnerState,
       link.isMutual, link.displayName == summary.displayName
@@ -304,6 +319,55 @@ final class FakePartnerService: PartnerService {
   /// Someone accepted the user's pending invite.
   func simulateInviteAccepted(by name: String) {
     partnerState = .paired(PartnerLink(displayName: name, since: clock(), isMutual: false))
+  }
+}
+
+// MARK: - Partner notices (PA-5, M1-UnpairedCard)
+
+extension FakePartnerService {
+  func listPartnerNotices() async throws(PartnerError) -> [PartnerNotice] {
+    try gate()
+    try requireAccount()
+    pruneNotices()
+    return PartnerNotice.newestFirst(noticeRows.filter { $0.dismissedAt == nil }.map(\.notice))
+  }
+
+  func dismissPartnerNotice(_ id: UUID) async throws(PartnerError) {
+    try gate()
+    try requireAccount()
+    pruneNotices()
+    guard let index = noticeRows.firstIndex(where: { $0.notice.id == id }) else { throw .notFound }
+    // Idempotent: the first `dismissed_at` is kept.
+    if noticeRows[index].dismissedAt == nil { noticeRows[index].dismissedAt = clock() }
+  }
+
+  private func pruneNotices() {
+    let cutoff = clock().addingTimeInterval(-Self.noticeRetentionSeconds)
+    if noticeRows.contains(where: { $0.notice.occurredAt < cutoff }) {
+      noticeRows.removeAll { $0.notice.occurredAt < cutoff }
+    }
+  }
+
+  /// What `end_partnership` writes for the person who did not unpair: who, what and when.
+  fileprivate func addUnpairedNotice(from name: String) {
+    noticeRows.append(
+      FakePartnerNoticeRow(
+        notice: PartnerNotice(id: UUID(), counterpartName: name, occurredAt: clock())))
+  }
+
+  /// PA-5, user side: my partner ended the pairing. Mirrors `end_partnership` from the other side: my open
+  /// requests are cancelled, a mutual pairing stops being mutual, and I get the notice for the Home card.
+  func simulatePartnerUnpaired() {
+    guard let link = partnerState.partner else { return }
+    partnerState = .none
+    if link.isMutual {
+      for index in friendList.indices
+      where friendList[index].isMutual && friendList[index].displayName == link.displayName {
+        friendList[index].isMutual = false
+      }
+    }
+    for (id, status) in outgoing where status == .pending { outgoing[id] = .withdrawn }
+    addUnpairedNotice(from: link.displayName)
   }
 }
 

@@ -105,6 +105,12 @@ struct T1SettingsView: View {
         } label: {
           Text(verbatim: "Simulate: invite accepted")
         }
+        Button {
+          Task { await store.simulatePartnerUnpaired() }
+        } label: {
+          Text(verbatim: "Simulate: partner unpaired")
+        }
+        .disabled(!store.canSimulatePartnerUnpaired)
         if store.canSimulateShieldHandoff {
           Button {
             Task { await store.simulateShieldHandoff(kind: .help) }
@@ -252,7 +258,7 @@ struct T2AccountView: View {
       .navigationTitle(Text("Delete account?"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        TapTargetToolbarItem(.cancellation) {
+        ToolbarItem(placement: .cancellationAction) {
           Button(action: store.cancelDelete) { Text("Cancel") }
         }
       }

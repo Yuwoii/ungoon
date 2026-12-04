@@ -24,7 +24,7 @@ struct M2ModuleDetailView: View {
     .navigationTitle(Text(verbatim: store.name))
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
-      TapTargetToolbarItem(.primary) {
+      ToolbarItem(placement: .primaryAction) {
         Menu {
           Button(role: .destructive) {
             Task { await store.requestDelete() }

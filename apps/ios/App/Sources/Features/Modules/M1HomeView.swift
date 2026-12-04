@@ -17,6 +17,13 @@ struct M1HomeView: View {
           .listRowSeparator(.hidden)
         banner
       }
+      if let card = store.unpairedCard {
+        Section {
+          UnpairedCard(card: card) {
+            Task { await store.dismissUnpairedCard() }
+          }
+        }
+      }
       if store.variant == .empty {
         Section {
           EmptyStateView(
@@ -58,7 +65,7 @@ struct M1HomeView: View {
     .navigationTitle(Text(verbatim: AppBrand.name))
     .toolbar {
       if store.variant != .noAccess {
-        TapTargetToolbarItem(.primary) {
+        ToolbarItem(placement: .primaryAction) {
           Button {
             store.isAddPresented = true
           } label: {
@@ -68,6 +75,7 @@ struct M1HomeView: View {
         }
       }
     }
+    .task { await store.load() }
     .navigationDestination(item: $store.handoffDetail) { item in
       M2ModuleDetailView(store: ModuleDetailStore(app: store.app, slot: item.slot))
     }
@@ -126,6 +134,36 @@ struct M1HomeView: View {
     case .empty, .protected:
       EmptyView()
     }
+  }
+}
+
+/// M1-UnpairedCard (PA-5): the sentence is one VoiceOver element, then "Got it, button".
+struct UnpairedCard: View {
+  let card: UnpairedCardModel
+  let onDismiss: () -> Void
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 12) {
+      // At accessibility sizes the symbol sits above the sentence, so the sentence gets the full width.
+      let layout =
+        dynamicTypeSize.isAccessibilitySize
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+        : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+      layout {
+        Image(systemName: "exclamationmark.triangle.fill")
+          .foregroundStyle(.orange)
+          .font(.title3)
+          .accessibilityHidden(true)
+        Text(card.sentence)
+          .frame(maxWidth: .infinity, alignment: .leading)
+      }
+      if let errorText = card.errorText {
+        Text(errorText).font(.subheadline).foregroundStyle(.secondary)
+      }
+      PrimaryButton(title: String(localized: "Got it"), action: onDismiss)
+    }
+    .padding(.vertical, 4)
   }
 }
 
@@ -238,7 +276,7 @@ struct AddModuleSheet: View {
       .navigationTitle(Text("Add module"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        TapTargetToolbarItem(.cancellation) {
+        ToolbarItem(placement: .cancellationAction) {
           Button {
             dismiss()
           } label: {
@@ -270,6 +308,10 @@ struct AddModuleSheet: View {
 
   #Preview("M1-NeedsRepick") {
     NavigationStack { M1HomeView(store: HomeStore(app: PreviewData.model(.needsRepick))) }
+  }
+
+  #Preview("M1-UnpairedCard") {
+    NavigationStack { M1HomeView(store: HomeStore(app: PreviewData.model(.unpairedCard))) }
   }
 
   #Preview("M1-NoAccess") {

@@ -584,10 +584,10 @@ final class AlertsStore {
     }
   }
 
-  /// "Message them" is offered on alert-type items.
+  /// "Message them" is offered on alert-type items. Not for `unpaired`: the pairing has ended (PA-5).
   func offersMessage(_ alert: PartnerAlert) -> Bool {
     switch alert.kind {
-    case .backOnline, .restored: false
+    case .backOnline, .restored, .unpaired: false
     default: true
     }
   }

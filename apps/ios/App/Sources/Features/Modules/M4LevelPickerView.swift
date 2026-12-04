@@ -31,7 +31,7 @@ struct M4LevelPickerView: View {
       .navigationTitle(Text("\(ModuleText.name(store.current)) level"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        TapTargetToolbarItem(.cancellation) {
+        ToolbarItem(placement: .cancellationAction) {
           Button {
             dismiss()
           } label: {

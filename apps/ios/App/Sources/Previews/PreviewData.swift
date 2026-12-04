@@ -29,6 +29,8 @@ import UngoonCore
       /// Protected + "I'm partner for" Jo and Kim.
       case partnerFor
       case invitePending
+      /// M1-UnpairedCard: the four presets, account Alex, no partner any more; Sam unpaired this morning.
+      case unpairedCard
       case mutual
       case notificationsOff
       case pairedNoLockdown
@@ -56,6 +58,12 @@ import UngoonCore
     static let kim = FriendSummary(
       id: kimID, displayName: "Kim", isMutual: false, modulesOn: 3, openAlerts: 1)
 
+    static let samUnpairedNoticeID =
+      UUID(uuidString: "6F1C2B9E-2D41-4D2A-9C8B-1A2B3C4D5E04") ?? UUID()
+    /// Today 10:15 (the clock reads 14:02).
+    static let samUnpairedNotice = PartnerNotice(
+      id: samUnpairedNoticeID, counterpartName: "Sam", occurredAt: clockNow - (3 * 3600 + 47 * 60))
+
     static var invite: Invite {
       Invite(
         code: "Q4ZK8M2T",
@@ -79,6 +87,7 @@ import UngoonCore
       service.account = seed.account
       service.partnerState = seed.partner
       service.friendList = seed.friends
+      service.noticeRows = seed.notices.map { FakePartnerNoticeRow(notice: $0) }
       let env = AppEnvironment.fake(
         screenTime: screenTime, partner: service,
         notifications: FakeNotificationPermissionClient(current: seed.notifications), clock: clock)
@@ -91,7 +100,7 @@ import UngoonCore
         authorization: seed.authorization, lastCheck: seed.lastCheck(),
         notificationPermission: seed.notifications, appliedChange: seed.appliedChange,
         sosTimerStart: seed.sosStart, sosTimerResumed: seed.sosResumed,
-        takeoverPhase: seed.takeover, isChecking: seed.isChecking)
+        takeoverPhase: seed.takeover, isChecking: seed.isChecking, partnerNotices: seed.notices)
       return model
     }
 

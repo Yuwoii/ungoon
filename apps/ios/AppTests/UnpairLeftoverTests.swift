@@ -106,8 +106,8 @@ struct UnpairLeftoverTests {
     #expect(model.hasPartner)
   }
 
-  @Test("P7 after a friend unpaired: only the unpaired alert, none of their earlier alerts")
-  func formerPartnerSeesOnlyTheUnpairedAlert() async throws {
+  @Test("After a friend unpaired: none of their alerts stay readable, only the Home card notice")
+  func formerPartnerSeesOnlyTheUnpairedNotice() async throws {
     let model = PreviewData.model(.partnerFor)
     let fake = try #require(model.env.partner as? FakePartnerService)
     let friend = PreviewData.friendJo
@@ -121,11 +121,12 @@ struct UnpairLeftoverTests {
     fake.alertFeed[friend.id] = [weakened, started]
     fake.simulateFriendUnpaired(friend.id)
 
-    #expect(try await fake.alerts(friend: friend.id).map(\.kind) == [.unpaired])
+    #expect(try await fake.alerts(friend: friend.id).isEmpty)
     let store = AlertsStore(app: model, friend: friend)
     await store.load()
-    #expect(store.alerts.map(\.kind) == [.unpaired])
-    #expect(store.alerts.first?.friendName == "Jo" && store.alerts.first?.at == model.now)
+    #expect(store.alerts.isEmpty)
+    let notices = try await fake.listPartnerNotices()
+    #expect(notices.map(\.counterpartName) == ["Jo"] && notices.first?.occurredAt == model.now)
   }
 
   @Test("Unpairing a mutual pairing clears the mutual flag on the reverse pairing")
