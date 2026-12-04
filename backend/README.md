@@ -4,8 +4,8 @@ Postgres + row-level security, Auth, Realtime and Deno Edge Functions for {{APP}
 **Hosted project (since 2026-12-04):** `ungoon`, ref `hwgtpnseprzbciujfzaw`, eu-west-1, linked from this folder.
 Deployed: migrations 0100–0400 (`db push --remote`), all 7 functions, Vault `ungoon_functions_url` set, cron
 `ungoon-tamper-watchdog` active (manual invoke returned 200). Anonymous REST access to every table → 401; RLS forced on
-13/13 public tables at that time. **Not deployed yet:** `20261204000100` (retire `unpair_with_lockdown`), `20261204000200`
-(`partner_notices`, 14th table) and `20261204000300` (`end_partnership` writes the notice). Develop on the local stack; deploy only on the owner's request. The pgTAP suite depends on
+13/13 public tables at that time. **2026-12-04 deploy:** `20261204000100` (retire `unpair_with_lockdown`), `20261204000200`
+(`partner_notices`, 14th table) and `20261204000300` (`end_partnership` writes the notice) applied, functions redeployed. Develop on the local stack; deploy only on the owner's request. The pgTAP suite depends on
 `seed.sql` users and must run locally, never against the hosted DB.
 
 Contract: [`../api/openapi.yaml`](../api/openapi.yaml). PRD story IDs (PA-*, UR-*, TA-*, ST-*, PR-*) are in the
