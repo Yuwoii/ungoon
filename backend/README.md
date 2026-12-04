@@ -198,8 +198,10 @@ failed codes/h across all accounts, and only verified accounts (confirmed email 
 
 ### Push (APNs)
 `_shared/apns.ts` reads `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_TOPIC` (bundle id — **final**
-`ch.phish.ungoon`, brief D1, NFR-13) and `APNS_PRIVATE_KEY` (.p8 PEM). Until the owner creates the APNs key (Apple
-account active since 2026-12-03), they are unset and every push is logged as `push.skipped` and dropped. Never commit a key; in production set them as function secrets
+`ch.phish.ungoon`, brief D1, NFR-13) and `APNS_PRIVATE_KEY` (.p8 PEM). **Hosted (since 2026-12-04):** all four are set as function secrets (Key ID `2M6C6FQQCG`, team `MSFJ67US5P`, topic
+`ch.phish.ungoon`); the key was probed against sandbox + production APNs (`400 BadDeviceToken` for a fake token =
+key and team accepted). The .p8 lives only at `/mnt/data/ungoon/secrets/` (NUC, 600) and in the owner's password
+manager. Locally they stay unset, so every push is logged as `push.skipped` and dropped. Never commit a key; in production set them as function secrets
 (owner). Each device token carries its own `apns_env` (sandbox/production). 410/BadDeviceToken → token deleted.
 
 **Push catalogue** (the app's String Catalog must define these keys; `<kind>` is a module kind, `discreet` when the
