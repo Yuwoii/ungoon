@@ -69,7 +69,8 @@ paths:
         - `end`: either side ends an active pairing (or the inviter withdraws a pending invite), always and at once,
           at every level (PA-5, owner decision 2026-12-04: no LV-11 gate, not a weakening). Pending unlock and
           weakening requests are cancelled and the ex-partner loses all access at once. The other side gets a
-          tamper-style `partner_unpaired` push (name and time only).
+          tamper-style `partner_unpaired` push (name and time only) and one `PartnerNotice` for the Home card
+          (`list_partner_notices`).
       requestBody:
         required: true
         content:
@@ -695,6 +696,71 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
+  /rest/v1/rpc/list_partner_notices:
+    post:
+      tags: [pairing]
+      operationId: listPartnerNotices
+      summary: My undismissed partner notices, newest first (PA-5, M1-UnpairedCard)
+      description: |
+        Owner decision 2026-12-04: when one person unpairs, the OTHER person (requester or partner role) gets one
+        notice, written by `end_partnership` in the same transaction as the `partner_unpaired` push. Home shows it
+        as M1-UnpairedCard ("{counterpart_name} unpaired from you on {occurred_at}. You no longer see their modules
+        or alerts." + "Got it"). Only the recipient can read it; dismissed notices are not returned; every notice
+        is deleted 30 days after it was created. Who, what and when only (brief D7): no module, level, app or site.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        '200':
+          description: Undismissed notices of the caller (usually zero or one), newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PartnerNotice' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/rpc/dismiss_partner_notice:
+    post:
+      tags: [pairing]
+      operationId: dismissPartnerNotice
+      summary: '"Got it" on M1-UnpairedCard: dismiss one of my partner notices (PA-5)'
+      description: |
+        Sets `dismissed_at` on the caller's own notice. Idempotent: dismissing an already dismissed notice of the
+        caller succeeds and keeps the first `dismissed_at`. Any id that is not the caller's own (someone else's
+        notice, an unknown or an already deleted id) fails with database error `UG_NOT_FOUND` (PostgREST 400,
+        SQLSTATE P0001), so existence is never revealed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [p_id]
+              properties:
+                p_id: { type: string, format: uuid, description: '`id` from list_partner_notices.' }
+      responses:
+        '200':
+          description: Dismissed.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, id, dismissed_at]
+                properties:
+                  ok: { type: boolean, const: true }
+                  id: { type: string, format: uuid }
+                  dismissed_at: { $ref: '#/components/schemas/Timestamp' }
+        '400':
+          description: '`UG_NOT_FOUND` (PostgREST error object with `message: UG_NOT_FOUND`): not the caller''s notice.'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
 components:
   securitySchemes:
     userJwt:
@@ -1193,3 +1259,19 @@ components:
         streak_as_of: { type: [string, 'null'], format: date }
         updated_at: { type: [string, 'null'], format: date-time }
         modules_on: { type: integer, minimum: 0 }
+    PartnerNotice:
+      type: object
+      additionalProperties: false
+      required: [id, kind, counterpart_name, occurred_at]
+      description: |
+        PA-5 one-time Home card (M1-UnpairedCard) for the person who did NOT unpair. Who, what, when only (brief D7);
+        readable only by the recipient; deleted 30 days after creation.
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [partner_unpaired] }
+        counterpart_name:
+          type: string
+          minLength: 1
+          maxLength: 30
+          description: Snapshot of the unpairing person's display name at that moment (PR-2 rules).
+        occurred_at: { $ref: '#/components/schemas/Timestamp' }

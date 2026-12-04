@@ -457,10 +457,11 @@ Module identity everywhere is `module_kind` + `module_slot`: slot **0** for the 
 | `tamper_events` | `id`, `user_id`, `kind tamper_kind`, `module_kind NULL`, `module_slot NULL`, `weaken_change NULL`, `level_from NULL`, `level_to NULL`, `effective_at NULL` (24 h weakening apply time), `hours_from`, `hours_to NULL` (threshold raised), `mismatch_count smallint NULL` (self-check, count only), `detected_at` (device time for client events, server time otherwise), `received_at`, `resolved_at NULL` (episode end) | TA-1, TA-3, TA-4, TA-5, TA-7, LV-11. CHECKs tie every optional column to its kind; one **open** episode per user for `auth_revoked` / `heartbeat_missing`. Partner reads through `partner_tamper_events()` |
 | `sos_pings` | `id`, `user_id`, `module_kind NULL` (opt-in, default null), `created_at` | SO-4; ≤ 1 per 10 min (*Proposed*) |
 | `notification_outbox` | `id bigint`, `type notification_type`, `recipient_id`, `subject_id`, `module_owner_id`, `module_kind NULL`, `weaken_change NULL`, `level_from`, `level_to NULL`, `minutes smallint NULL`, `hours_from`, `hours_to NULL`, `request_id uuid NULL`, `event_id uuid NULL`, `created_at`, `claimed_at NULL`, `attempts smallint`, `sent_at NULL` | server-internal, no client grant. Written in the same transaction as the state change; drained by the Edge Functions and by the watchdog (retries). Push text is built from loc-keys + display name + these enums/numbers (PR-5) |
+| `partner_notices` | `id uuid`, `recipient_id uuid → auth.users ON DELETE CASCADE`, `kind text CHECK IN ('partner_unpaired')`, `counterpart_name text CHECK (1–30 chars after trim, single line)`, `occurred_at`, `dismissed_at NULL`, `created_at` | PA-5 (✅ Decided 2026-12-04): one-time Home card M1-UnpairedCard for the person who did **not** unpair. Written only by `end_partnership` in the same transaction as the `partner_unpaired` push (one row, for the counterpart, never the caller; none for a withdrawn invite). `counterpart_name` is a snapshot of the unpairing person's display name, because the recipient loses read access to that profile at unpair. Recipient-only SELECT, no client DML; read via `list_partner_notices()`, dismissed via `dismiss_partner_notice(id)`. Migrations `20261204000200`, `20261204000300` |
 | `squads` (stub) | `id`, `created_by`, `created_at` | v1.1. No names or free text by design; no API |
 | `squad_members` (stub) | `squad_id`, `user_id`, `role squad_role`, `share_struggling_signal bool DEFAULT false`, `joined_at` | v1.1; the "struggling" signal is opt-in (brief D6) |
 
-Retention (*Proposed*): the watchdog's pass deletes `tamper_events` (closed episodes and one-off kinds), non-pending `unlock_requests` and `sos_pings` older than **90 days**; UR-6 counts for 7/30 days fit inside that. Account deletion (PR-4) cascades every row from `profiles.id`.
+Retention (*Proposed*): the watchdog's pass deletes `tamper_events` (closed episodes and one-off kinds), non-pending `unlock_requests` and `sos_pings` older than **90 days**; UR-6 counts for 7/30 days fit inside that. `partner_notices` (✅ Decided 2026-12-04, owner) are deleted **30 days** after `created_at`, dismissed or not, by their own daily `pg_cron` job `ungoon-partner-notices-retention` (03:17 UTC, `ungoon_private.prune_partner_notices()`). Account deletion (PR-4) cascades every row from `profiles.id` (`partner_notices` from `auth.users`).
 
 > [!todo] Planned (designed, not built yet)
 > - **PR-4 `delete_account` / `export_my_data`** RPCs (today: `auth.users` delete cascades; no export endpoint).
@@ -478,6 +479,8 @@ Retention (*Proposed*): the watchdog's pass deletes `tamper_events` (closed epis
 | `*.id`, `*.user_id`, `requester_id`, `partner_id`, `partnership_id`, `ended_by`, `created_by`, `squad_id`, `recipient_id`, `subject_id`, `module_owner_id`, `request_id`, `event_id` | uuid / bigint | identities of **people** who signed up or paired, or of rows; no app data |
 | `*_at`, `created_at`, `updated_at`, `as_of_date`, `invite_expires_at`, `lock_until`, `effective_at` | timestamptz / date | time only (see metadata note below) |
 | `profiles.display_name` | text, 1–30 chars, single line | **Exception 1.** User-chosen name, needed for pushes. A user could type an app name; that is their own disclosure, not app telemetry. Never filled by code |
+| `partner_notices.counterpart_name` | text, 1–30 chars, single line | **Exception 1a.** A copy of Exception 1 (the unpairing person's own display name at that moment), copied by `end_partnership`, never by a client; readable only by the recipient, deleted after 30 days |
+| `partner_notices.kind` | text, CHECK IN (`partner_unpaired`) | closed value set (one value); no module, level, app or site |
 | `profiles.heartbeat_threshold_hours`, `threshold_prev_hours`, `discreet_notifications`, `partner_view` | smallint in {24,36,48,72} / bool / enum | closed value sets |
 | `device_tokens.device_id`, `heartbeats.device_id` | uuid | random per-install UUID made by {{APP}}; not a hardware ID, says nothing about other apps |
 | `device_tokens.apns_token` | text, hex 64–200 | **Exception 2.** APNs routing token issued by Apple for {{APP}} itself; reveals nothing about other apps |
@@ -642,6 +645,7 @@ Helpers (security definer, `search_path = ''`): `ungoon_private.is_active_partne
 | `profiles` | read, insert, update (`display_name`, `heartbeat_threshold_hours`, `discreet_notifications`, `partner_view`) | read active counterpart | direct; threshold raise → trigger; guard columns have no grant |
 | `partnerships` | rows where you are requester | active rows where you are partner | `pairing` function only |
 | `invite_attempts`, `notification_outbox` | none | none | definer functions; service role drains the outbox |
+| `partner_notices` | read own (recipient; also after the pairing ended) | none | `end_partnership` inserts; `dismiss_partner_notice` sets `dismissed_at`; cron deletes after 30 days |
 | `module_states`, `streak_counts` | read, insert, update, delete | — (via `partner_modules()`) | direct |
 | `unlock_requests` | all own | **pending** requests addressed to you, current pairing | `unlock-request` / `unlock-respond` only |
 | `heartbeats` | own | — (last check-in via `partner_overview()`) | `heartbeat` only |
@@ -694,6 +698,7 @@ Built (local Supabase stack, Phase 0). Edge Functions validate the body, call on
 | `POST /functions/v1/tamper-report` | app | TA-1 revocation, TA-4 / LV-11 weakening events, TA-5 self-check mismatch count | `report_tamper_event` |
 | `POST /functions/v1/sos` | app | SO-4 one-tap ping (optional module kind) | `send_sos` |
 | `POST /functions/v1/tamper-watchdog` | `pg_cron` via `pg_net`, every 15 min (cron secret) | TA-3 silence alerts, UR-4 expiry, outbox retries, 90-day retention | `watchdog_scan`, `claim_notifications`, `finish_notifications` (service role only) |
+| `POST /rest/v1/rpc/list_partner_notices`, `/rpc/dismiss_partner_notice` | app (whoever did not unpair) | PA-5 M1-UnpairedCard: undismissed notices newest first (`id`, `kind`, `counterpart_name`, `occurred_at`); "Got it" (own rows only, idempotent, else `UG_NOT_FOUND`) | `list_partner_notices`, `dismiss_partner_notice` |
 | `GET/POST/PATCH /rest/v1/profiles` | app | own profile: display name, threshold, discreet notifications, partner view | RLS |
 | `GET/POST/DELETE /rest/v1/device_tokens` | app | own APNs tokens | RLS |
 | `GET /rest/v1/partnerships`, `/unlock_requests`, `/tamper_events` | both apps | read own / counterpart rows (RLS; no direct writes) | RLS |

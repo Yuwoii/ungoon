@@ -744,6 +744,7 @@ The toggles are disabled and announced as "dimmed" (ON-3). Continue goes to O5, 
 - **Empty state:** M1-Empty.
 - **Loading:** none. The data is on the device. Only the PartnerCard can show `⟳` while it refreshes.
 - **Error:** the banners in M1-NotProtected, M1-NeedsRepick and M1-NoAccess.
+- **Unpaired card:** M1-UnpairedCard (PA-5), shown once to whoever did not unpair.
 - **Order rule (⚙):** a failing module sorts to the top. Then Lockdown, Commit, Nudge, Off.
 
 #### M1-Empty
@@ -803,6 +804,27 @@ The streak column shows days. Tapping a streak opens M10.
 └──────────────────────────────────────┘
 ```
 While an invite is out (P1-InvitePending), the PartnerCard says "Partner: invite sent" and drops the "Add in the Partner tab" hint. Tapping it opens P1.
+
+#### M1-UnpairedCard
+```text
+┌── M1-UnpairedCard ───────────────────┐
+│ {{APP}}                         (+)  │
+│ [ SOS ]                              │
+├──────────────────────────────────────┤
+│ ! Sam unpaired from you on 6 Dec,    │
+│   10:15. You no longer see their     │
+│   modules or alerts.                 │
+│ [[           Got it             ]]   │
+├──────────────────────────────────────┤
+│ Porn      LOCKDOWN ●  12 d    ✓  ›   │
+│           locked until 3 Mar         │
+├──────────────────────────────────────┤
+│ Partner: none yet      Add ›         │
+├──────────────────────────────────────┤
+│ ▣ Home    ○ Partner    ○ Settings    │
+└──────────────────────────────────────┘
+```
+PA-5 (✅ Decided 2026-12-04, owner): a one-time card for the person who did **not** unpair, user or partner role (the partner sees it on their Home too). It sits after SOS and before the module rows; the person who unpaired never sees it. Copy: "{name} unpaired from you on {date, time}. You no longer see their modules or alerts." with "Got it", which dismisses it for good (`dismiss_partner_notice`). Data comes from `list_partner_notices` (name snapshot, kind, time only; no module, level, app or site). Several notices → the newest first, one card at a time. The server deletes a notice 30 days after it was created, so an old one simply stops showing. Offline "Got it" → the card stays until the dismissal reaches the server. VoiceOver reads the sentence as one element, then "Got it, button". This card delivers the former P7-Unpaired content.
 
 #### M1-Repaired
 ```text
@@ -2803,7 +2825,7 @@ The same text covers an expired, used or unknown code, so codes cannot be enumer
 │   alerts.          Sat 10:15         │
 └──────────────────────────────────────┘
 ```
-PA-5 (✅ Decided 2026-12-04): a tamper-style item with the name and the time only; the same sentence is the push. **Open, owner deciding:** where the former partner reads it in the app after the pairing ended (the friend row leaves P1, and today only the push exists), and whether it offers "Message {name}".
+PA-5 (✅ Decided 2026-12-04): a tamper-style item with the name and the time only; the same sentence is the push. **✅ Decided 2026-12-04 (owner):** the in-app content of P7-Unpaired moves to the Home card **M1-UnpairedCard** (shown once to whoever did not unpair, "Got it" dismisses it); there is no P7 feed row for unpairing, and no "Message {name}" (the pairing has ended).
 
 #### P7-Empty
 ```text
@@ -2815,7 +2837,7 @@ PA-5 (✅ Decided 2026-12-04): a tamper-style item with the name and the time on
 ```
 
 ### P8 · Unpair
-- **Purpose:** end a pairing. ✅ Decided 2026-12-04: always allowed and immediate for either side at every level, with a plain confirm; no LV-11 gate. The other person gets a tamper-style alert (P7-Unpaired, name and time only).
+- **Purpose:** end a pairing. ✅ Decided 2026-12-04: always allowed and immediate for either side at every level, with a plain confirm; no LV-11 gate. The other person gets a tamper-style alert (name and time only) and a one-time Home card (M1-UnpairedCard).
 - **Stories:** PA-5, LV-12.
 - **Components:** a confirm sheet, a destructive button, an explanation, and info banners (never a gate).
 - **VoiceOver:** the destructive button reads "Unpair from Sam, button".
@@ -3488,11 +3510,11 @@ These are wireframe-level questions. They come on top of flows Q1–Q12 in [[05 
 
 O1-Page1 · O1-Page2 · O1-Page3 · O2-Requesting · O2-Error · O2-Fake · O3-Denied · O3-Resume · O4-Default · O4-NeedsLockPeriod · O4-NoAccess · O5-Empty · O5-Filled · O6-Applying · O6-Protected · O6-Partial · O7-Pairing · O7-Partner · O7-Allowance · O7-ShieldHandoff
 
-M1-Empty · M1-Protected · M1-InvitePending · M1-Repaired · M1-NotProtected · M1-NeedsRepick · M1-NoAccess · M2-Empty · M2-Loaded · M2-Error · M2-Locked · M2-PendingChange · M2-RequestSent · M2-Off · M3-Picking · M3-NearCap · M3-OverCap · M3-Saved · M4-Default · M4-NeedsLockPeriod · M4-Weakening · M5-Always · M5-Windows · M5-Allowance · M5-OpenCap · M5-Invalid · M6-Choose · M6-Active · M6-Ended · M7-Nudge · M7-Commit · M7-LockdownChoice · M7-LockActive · M7-Sent · M7-Denied · M7-Expired · M8-Waiting · M8-Applied · M8-Cancelled · M8-Replaced · M9-Default · M9-ListCapped · M9-InvalidDomain · M9-NoAccess · M10-Empty · M10-Loaded
+M1-Empty · M1-Protected · M1-InvitePending · M1-Repaired · M1-NotProtected · M1-NeedsRepick · M1-NoAccess · M1-UnpairedCard · M2-Empty · M2-Loaded · M2-Error · M2-Locked · M2-PendingChange · M2-RequestSent · M2-Off · M3-Picking · M3-NearCap · M3-OverCap · M3-Saved · M4-Default · M4-NeedsLockPeriod · M4-Weakening · M5-Always · M5-Windows · M5-Allowance · M5-OpenCap · M5-Invalid · M6-Choose · M6-Active · M6-Ended · M7-Nudge · M7-Commit · M7-LockdownChoice · M7-LockActive · M7-Sent · M7-Denied · M7-Expired · M8-Waiting · M8-Applied · M8-Cancelled · M8-Replaced · M9-Default · M9-ListCapped · M9-InvalidDomain · M9-NoAccess · M10-Empty · M10-Loaded
 
 S1-Pause · S1-Waiting · S1-Ready · S1-CapReached · S2-Start · S2-Cooling · S2-Ready · S2-AllowanceUsed · S3-Locked · S3-LockedUntil · S3-RequestPending · S3-NoNotifications · S4-Filter · S4-Domain · S5-Reason · S5-Help · S5-Stale · S6-Entry · S6-TooShort · S6-Expired · S6-Done · S7-Paired · S7-Solo · S7-LockActive · S8-Compose · S8-Sending · S8-LimitReached · S8-Offline · S8-Error · S9-Waiting · S9-Approved · S9-Active · S9-Ended · S9-Denied · S9-NoAnswer · S9-ApprovalStale
 
-P1-NoPartner · P1-InvitePending · P1-Paired · P1-Mutual · P1-NotificationsOff · P2-Choose · P2-EmailSent · P2-LinkExpired · P2-DisplayName · P2-Error · P3-Creating · P3-Ready · P3-Expired · P3-Offline · P4-Entry · P4-Confirm · P4-Error · P4-RateLimited · P4-Self · P4-AlreadyPaired · P4-PartnerCap · P5-Loaded · P5-Stale · P5-OverallOnly · P5-Empty · P6-Unlock · P6-Weakening · P6-Answered · P6-Expired · P7-Revoked · P7-Silent · P7-BackOnline · P7-Restored · P7-Weakened · P7-WeakeningStarted · P7-SOS · P7-Unpaired · P7-Empty · P8-Immediate · P8-Lockdown · P8-Error · P8-Done
+P1-NoPartner · P1-InvitePending · P1-Paired · P1-Mutual · P1-NotificationsOff · P2-Choose · P2-EmailSent · P2-LinkExpired · P2-DisplayName · P2-Error · P3-Creating · P3-Ready · P3-Expired · P3-Offline · P4-Entry · P4-Confirm · P4-Error · P4-RateLimited · P4-Self · P4-AlreadyPaired · P4-PartnerCap · P5-Loaded · P5-Stale · P5-OverallOnly · P5-Empty · P6-Unlock · P6-Weakening · P6-Answered · P6-Expired · P7-Revoked · P7-Silent · P7-BackOnline · P7-Restored · P7-Weakened · P7-WeakeningStarted · P7-SOS · P7-Unpaired (→ M1-UnpairedCard) · P7-Empty · P8-Immediate · P8-Lockdown · P8-Error · P8-Done
 
 X1-Paired · X1-Solo · X1-Gambling · X2-Running · X2-Resumed · X2-Done · X3-Ask · X3-Saved · X4-Empty · X4-View · X4-Edit · X5-Sent · X5-Queued · X5-Throttled · X6-Default
 

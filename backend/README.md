@@ -4,7 +4,8 @@ Postgres + row-level security, Auth, Realtime and Deno Edge Functions for {{APP}
 **Hosted project (since 2026-12-04):** `ungoon`, ref `hwgtpnseprzbciujfzaw`, eu-west-1, linked from this folder.
 Deployed: migrations 0100–0400 (`db push --remote`), all 7 functions, Vault `ungoon_functions_url` set, cron
 `ungoon-tamper-watchdog` active (manual invoke returned 200). Anonymous REST access to every table → 401; RLS forced on
-13/13 public tables. Develop on the local stack; deploy only on the owner's request. The pgTAP suite depends on
+13/13 public tables at that time. **Not deployed yet:** `20261204000100` (retire `unpair_with_lockdown`), `20261204000200`
+(`partner_notices`, 14th table) and `20261204000300` (`end_partnership` writes the notice). Develop on the local stack; deploy only on the owner's request. The pgTAP suite depends on
 `seed.sql` users and must run locally, never against the hosted DB.
 
 Contract: [`../api/openapi.yaml`](../api/openapi.yaml). PRD story IDs (PA-*, UR-*, TA-*, ST-*, PR-*) are in the
@@ -105,7 +106,13 @@ Enforcement:
    (`detected_at >= accepted_at`, `partnership_id`), and pushes are addressed when the event happens, so a new
    partner never sees or receives an earlier pairing's history. Self-check diagnostics are never shown to partners.
 8. **Retention (Proposed)**: tamper events, requests and SOS pings are deleted after 90 days, invite attempts after
-   1 h, delivered outbox rows after 30 days (by `watchdog_scan`).
+   1 h, delivered outbox rows after 30 days (by `watchdog_scan`). Partner notices (PA-5 Home card) are deleted 30
+   days after creation by their own daily pg_cron job `ungoon-partner-notices-retention` (owner decision 2026-12-04).
+9. **Partner notices (PA-5, owner decision 2026-12-04)**: when one person unpairs, the person who did not unpair
+   gets one `partner_notices` row: `kind` (`partner_unpaired` only), `counterpart_name` (display-name snapshot,
+   PR-2 shape rules), `occurred_at`, `dismissed_at`. Who, what, when only: no module, level, app or site data.
+   Readable only by the recipient; the snapshot exists because the recipient can no longer read the unpairing
+   person's profile after unpairing.
 
 ## Schema (migrations)
 
@@ -115,10 +122,14 @@ Enforcement:
 | `20261203000200_rls.sql` | RLS enabled + **forced** everywhere, grants, policies, `ungoon_private` helpers |
 | `20261203000300_functions.sql` | SECURITY DEFINER state machines: pairing, requests, heartbeat, tamper, SOS, partner reads, outbox, watchdog |
 | `20261203000400_watchdog_cron.sql` | pg_cron + pg_net schedule, Vault cron secret, `verify_cron_secret` |
+| `20261204000100_retire_unpair_with_lockdown.sql` | PA-5: `unpair_with_lockdown` rejected in every `weaken_change` column |
+| `20261204000200_partner_notices.sql` | PA-5 Home card: `partner_notices` table (RLS forced, recipient SELECT only), `list_partner_notices()`, `dismiss_partner_notice(p_id)`, `ungoon_private.prune_partner_notices()` + daily cron `ungoon-partner-notices-retention` (03:17 UTC, deletes `created_at` < now() − 30 days) |
+| `20261204000300_end_partnership_notice.sql` | `end_partnership` also inserts one `partner_notices` row for the counterpart (never the caller) in the same transaction; otherwise unchanged |
 
 Tables: `profiles`, `device_tokens`, `partnerships`, `invite_attempts` (server-internal), `squads` +
 `squad_members` (v1.1 stub), `unlock_requests` (unlock + LV-11 weakening requests), `heartbeats`, `module_states`,
-`streak_counts`, `tamper_events`, `sos_pings`, `notification_outbox` (server-internal).
+`streak_counts`, `tamper_events`, `sos_pings`, `notification_outbox` (server-internal), `partner_notices` (PA-5 Home
+card for the person who did not unpair).
 `partnerships.requester_id` = the protected user who invited; `partner_id` = the accountability partner.
 Mutual pairing (PA-3) = two rows in opposite directions, both `mutual = true`.
 
@@ -162,13 +173,16 @@ the alert. Lowering is free. There is **no** UPDATE grant on
 | tamper_events | read | — (via `partner_tamper_events()`) | — | — | `tamper-report` / heartbeat / watchdog / trigger |
 | sos_pings | read | — (`partner_overview().last_sos_at` + push) | — | — | `sos` fn only |
 | notification_outbox | — | — | — | — | definer fns; service role drains |
+| partner_notices | read own (recipient; also after unpairing) | — | — | — | `end_partnership` inserts; `dismiss_partner_notice` sets `dismissed_at`; cron deletes after 30 days |
 
 Read RPCs (partner = active partner only, else `UG_NOT_FOUND`): `partner_overview()` (PA-4; effective threshold,
 `partner_view`, `last_sos_at`), `partner_modules(p_user)` (PA-4/ST-4), `partner_tamper_events(p_user, p_limit)`
 (TA-6), `unlock_request_counts(p_user)` (UR-6; self = all history; partner = current pairing only). All honour
-`partner_view` and the current pairing's `accepted_at`. Partners therefore get no Realtime feed of tamper events
+`partner_view` and the current pairing's `accepted_at`. Own notices: `list_partner_notices()` (undismissed, newest
+first: `id`, `kind`, `counterpart_name`, `occurred_at`) and `dismiss_partner_notice(p_id)` (own rows only,
+idempotent; anything else → `UG_NOT_FOUND`). Partners therefore get no Realtime feed of tamper events
 (push + refetch instead). Service-role only: `watchdog_scan()`, `claim_notifications()`, `finish_notifications()`,
-`verify_cron_secret()`.
+`verify_cron_secret()`, `ungoon_private.prune_partner_notices()`.
 
 ## Edge Functions (`supabase/functions/`)
 
@@ -236,10 +250,13 @@ threshold used is the *effective* one (a raise takes one new-threshold window to
 
 ## Tests
 
-- pgTAP (`supabase test db`): 4 files, **249 assertions** — privacy/grants scan incl. the pinned column allowlist
+- pgTAP (`supabase test db`): 5 files, **294 assertions** — privacy/grants scan incl. the pinned column allowlist
   (14), constraints (39), RLS matrix positive + negative incl. other user, anon, ex-partner after unpairing, the
   overall partner view and a NEW partner who must not see the earlier pairing's history (90), state machines,
-  outbox, threshold guard, SOS, weakening requests, invite brakes, retention and watchdog (106).
+  outbox, threshold guard, SOS, weakening requests, invite brakes, retention and watchdog (106), partner notices
+  (PA-5 Home card: recipient-only RLS incl. ex-partner after unpairing, one notice for the counterpart and none for
+  the caller in both roles, none for a withdrawn invite, list/dismiss, name snapshot, shape checks, 30-day retention
+  + cron job, cascade on account deletion) (45).
 - Deno (`deno test`): **49 tests** — validation (unknown fields rejected, every weaken_change), error mapping, log
   sanitising (no module kinds), push payload allowlist + discreet / overall mode, outbox row mapping, APNs ES256
   token verified with a key generated at test time, sender status mapping, and every handler with fake deps
@@ -249,9 +266,8 @@ threshold used is the *effective* one (a raise takes one new-threshold window to
 - PR-4 account deletion/export is not built yet.
 - PA-5 (owner decision 2026-12-04): unpairing is always allowed and immediate for either side at every level, with
   no LV-11 gate; `end_partnership` ends at once, cancels pending requests and queues the tamper-style
-  `partner_unpaired` push. `unpair_with_lockdown` is retired: migration `20261204000100` rejects it in every
+  `partner_unpaired` push plus one `partner_notices` row for the other person (M1-UnpairedCard on Home).
+  `unpair_with_lockdown` is retired: migration `20261204000100` rejects it in every
   `weaken_change` column (the enum value stays, Postgres cannot drop it cheaply), and the API, `validate.ts` and
   UngoonCore no longer know it.
-- In-app persistent "unpaired" alert for the former partner (today only the push exists; RLS removes the
-  ex-partner's access to `tamper_events` at unpair): **owner deciding** the design, not built.
 - Port binding (above) — `lan-guard.sh` is ready; applying it is an owner decision.

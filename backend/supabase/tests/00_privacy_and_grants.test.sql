@@ -25,13 +25,15 @@ $$, 'D7: no json/jsonb/bytea/xml/hstore/array columns');
 select set_eq($$
   select table_name || '.' || column_name from information_schema.columns
    where table_schema = 'public' and data_type in ('text', 'character varying', 'character')
-$$, array['profiles.display_name', 'device_tokens.apns_token', 'partnerships.invite_code_sha256', 'heartbeats.app_version'],
+$$, array['profiles.display_name', 'device_tokens.apns_token', 'partnerships.invite_code_sha256', 'heartbeats.app_version',
+         'partner_notices.counterpart_name', 'partner_notices.kind'],
  'PR-2: text columns are exactly the allowlist');
 
 -- 4. Each allowlisted text column is shape-constrained by a CHECK.
 select is_empty($$
   select c from unnest(array['profiles.display_name', 'device_tokens.apns_token',
-                             'partnerships.invite_code_sha256', 'heartbeats.app_version']) c
+                             'partnerships.invite_code_sha256', 'heartbeats.app_version',
+                             'partner_notices.counterpart_name', 'partner_notices.kind']) c
    where not exists (
      select 1 from information_schema.constraint_column_usage u
        join information_schema.table_constraints t using (constraint_schema, constraint_name)
@@ -72,7 +74,7 @@ $$, 'anon cannot execute any Ungoon function');
 select is_empty($$
   select t || ':' || priv from unnest(array['partnerships', 'invite_attempts', 'unlock_requests', 'heartbeats',
                                             'tamper_events', 'sos_pings', 'notification_outbox', 'squads',
-                                            'squad_members']) t,
+                                            'squad_members', 'partner_notices']) t,
                                unnest(array['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE']) priv
    where has_table_privilege('authenticated', 'public.' || t, priv)
 $$, 'authenticated has no direct DML on state-machine tables');
@@ -87,6 +89,7 @@ select is_empty($$
   select f from unnest(array['public.watchdog_scan()', 'public.claim_notifications(uuid,integer)',
                              'public.finish_notifications(bigint[],bigint[])',
                              'public.verify_cron_secret(text)', 'ungoon_private.invoke_watchdog()',
+                             'ungoon_private.prune_partner_notices()',
                              'ungoon_private.create_request(uuid,request_kind,module_kind,smallint,protection_level,smallint,weaken_change,protection_level,unlock_reason_code)',
                              'ungoon_private.enqueue(notification_type,uuid,uuid,uuid,module_kind,weaken_change,protection_level,protection_level,smallint,uuid,uuid)',
                              'ungoon_private.alert_partners(tamper_events,notification_type,smallint)']) f
@@ -121,6 +124,9 @@ $$, array[
   'notification_outbox.recipient_id:uuid', 'notification_outbox.request_id:uuid',
   'notification_outbox.sent_at:timestamp with time zone', 'notification_outbox.subject_id:uuid',
   'notification_outbox.type:notification_type', 'notification_outbox.weaken_change:weaken_change',
+  'partner_notices.counterpart_name:text', 'partner_notices.created_at:timestamp with time zone',
+  'partner_notices.dismissed_at:timestamp with time zone', 'partner_notices.id:uuid', 'partner_notices.kind:text',
+  'partner_notices.occurred_at:timestamp with time zone', 'partner_notices.recipient_id:uuid',
   'partnerships.accepted_at:timestamp with time zone', 'partnerships.created_at:timestamp with time zone',
   'partnerships.ended_at:timestamp with time zone', 'partnerships.ended_by:uuid', 'partnerships.id:uuid',
   'partnerships.invite_code_sha256:text', 'partnerships.invite_expires_at:timestamp with time zone',

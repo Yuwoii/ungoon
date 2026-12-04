@@ -371,7 +371,11 @@ Every story names the component that **owns the rule** (where the logic lives an
 - **Given** unpairing completes, **then** the other person gets a tamper-style push (same thread and category as "protection turned off", TA-1): "{name} unpaired from you. You no longer see their modules or alerts." It carries the name and the time only, never a module, level or change.
 - **Given** unpairing completes, **then** pending unlock and weakening requests of that pairing are cancelled, pending 24 h changes that are no longer valid without a partner are dropped (LV-11, LV-12; P8 says so), and the former partner loses access to all my data at once (RLS test).
 - **Given** a module at Lockdown without a lock period, **then** it stays at Lockdown after unpairing (LV-12).
-- *Open, owner deciding:* whether the alert is also kept as a persistent in-app item (P7-Unpaired) that the former partner can still read after the pairing ended; today only the push exists.
+- **Given** unpairing completes, **then** the person who did **not** unpair (user or partner role) also gets a one-time in-app card on Home (`M1-UnpairedCard`): "{name} unpaired from you on {date, time}. You no longer see their modules or alerts." with a "Got it" button. "Got it" dismisses it for good. The person who unpaired gets no card.
+- **Given** the card exists, **then** the server keeps only who (the display name at that moment), what (`partner_unpaired`) and when; no module, level, app or site data. Only the recipient can read it (also after the pairing ended), and it is deleted 30 days after it was created, dismissed or not (RLS + retention tests).
+
+> [!important] ✅ Decided 2026-12-04 (owner): in-app unpaired card
+> The former alert-feed question (persistent `P7-Unpaired`) is closed: the alert is delivered as the one-time Home card `M1-UnpairedCard` for whoever did not unpair, in addition to the tamper-style push. Backend: table `partner_notices` (recipient-only, 30-day retention), RPCs `list_partner_notices` / `dismiss_partner_notice`, written by `end_partnership` in the same transaction ([[03 Tech Architecture]]).
 
 #### PA-6 One partner per user in v1 — v1 · backend · UngoonCore
 *As a user, I want one clear partner, so that it is obvious who approves.*
