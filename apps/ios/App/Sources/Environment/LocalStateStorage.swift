@@ -36,6 +36,11 @@ nonisolated struct DeviceSnapshot: Codable, Sendable, Equatable {
   /// LV-5 / PR-4: the Commit reasons typed in S6, part of the private on-device journal (never uploaded, PR-2; nil
   /// when there are none, and in snapshots written before it existed).
   var commitReasons: [CommitReasonRecord]?
+  /// SO-3 / PR-4 (Round 1 Step 6): the why photos and videos, as **references only** (`WhyMediaRef`: id, kind, scope,
+  /// date, duration, caption). The bytes stay in `WhyMediaStore` (`Application Support/WhyMedia/`) and never go into
+  /// this snapshot: every save rewrites the whole file, and set-aside copies would multiply them. Private journal,
+  /// never sent (PR-2). nil when there are none, and in snapshots written before it existed.
+  var whyMedia: [WhyMediaRef]?
   /// TA-2: the latest self-check's counts (two numbers, no target), so a heartbeat from a cold background launch
   /// reports them instead of 0 / 0 (nil before the first self-check, and in snapshots written before it existed).
   var lastShieldCounts: StoredShieldCounts?

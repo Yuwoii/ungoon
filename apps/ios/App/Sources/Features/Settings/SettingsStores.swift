@@ -95,6 +95,9 @@ final class AccountStore {
     case deleteConfirm
     case deleting
     case deleted
+    /// The account is deleted and signed out, but the journal on this phone could not be erased (the stored state
+    /// could not be written). T2 says so and offers "Try again" (`retryErase()`).
+    case eraseFailed
     case error(String)
   }
 
@@ -113,6 +116,7 @@ final class AccountStore {
     case .exporting: "T2-Exporting"
     case .deleteConfirm, .deleting: "T2-DeleteConfirm"
     case .deleted: "T2-Deleted"
+    case .eraseFailed: "T2-EraseFailed"
     default: app.isSignedIn ? "T2-SignedIn" : "T2-SignedOut"
     }
   }
@@ -125,14 +129,16 @@ final class AccountStore {
     }
   }
 
-  /// Two complete sentences (with / without a partner) so translators can reorder freely.
+  /// Two complete sentences (with / without a partner) so translators can reorder freely. T2-DeleteConfirm also
+  /// names what is erased on this phone (PR-4, decision 6.2: the private on-device journal).
   var deleteMessage: String {
     if let partner = app.partnerName {
       return String(
         localized:
           """
           Your account, pairing, requests and streak counts are deleted from our server within 24 \
-          h. \(partner) is told you left. Shields on this phone stay until you remove \
+          h. \(partner) is told you left. Your why, its photos and videos, reasons and urge answers \
+          are erased from this phone now. Shields on this phone stay until you remove \
           \(AppBrand.name).
           """
       )
@@ -141,7 +147,8 @@ final class AccountStore {
       localized:
         """
         Your account, pairing, requests and streak counts are deleted from our server within 24 \
-        h. Shields on this phone stay until you remove \(AppBrand.name).
+        h. Your why, its photos and videos, reasons and urge answers are erased from this phone \
+        now. Shields on this phone stay until you remove \(AppBrand.name).
         """
     )
   }
@@ -170,11 +177,16 @@ final class AccountStore {
     phase = .deleting
     do {
       try await app.env.partner.deleteAccount()
-      await app.forgetAccountAndRecoveryCopies()
-      phase = .deleted
+      phase = await app.forgetAccountAndRecoveryCopies() ? .deleted : .eraseFailed
     } catch {
       phase = .error(PartnerErrorText.message(error, calendar: app.calendar))
     }
+  }
+
+  /// T2-EraseFailed "Try again": only the erase on this phone (the account is already deleted and signed out).
+  func retryErase() {
+    guard phase == .eraseFailed else { return }
+    if app.erasePrivateJournal() { phase = .deleted }
   }
 
   func acknowledge() { phase = .idle }
@@ -361,6 +373,57 @@ final class NotificationsStore {
 
   func refresh() async { await app.refreshNotifications() }
   func turnOn() async { await app.requestNotifications() }
+}
+
+/// T7 "Erase notes and photos on this phone" (PR-4, decision 6.2): erases the private on-device journal with the
+/// one erase function (`AppModel.erasePrivateJournal`). Works signed in or not and touches nothing on the server.
+@Observable
+final class EraseNotesStore {
+  enum Phase: Equatable {
+    /// T7-Default.
+    case idle
+    /// T7-EraseNotes: the destructive confirmation.
+    case confirming
+    /// T7-Erased.
+    case erased
+    /// T7-EraseFailed: the stored state could not be written (e.g. read while the phone was locked), so nothing was
+    /// erased; the erase row stays to try again.
+    case failed
+  }
+
+  let app: AppModel
+  var phase: Phase
+
+  init(app: AppModel, phase: Phase = .idle) {
+    self.app = app
+    self.phase = phase
+  }
+
+  var variantID: String {
+    switch phase {
+    case .idle: "T7-Default"
+    case .confirming: "T7-EraseNotes"
+    case .erased: "T7-Erased"
+    case .failed: "T7-EraseFailed"
+    }
+  }
+
+  func askErase() { phase = .confirming }
+
+  /// "Cancel" (or the sheet swiped away): nothing is erased.
+  func cancel() {
+    guard phase == .confirming else { return }
+    phase = .idle
+  }
+
+  /// "Erase": only from the confirmation, so a stray call can never erase without it.
+  func erase() {
+    guard phase == .confirming else { return }
+    phase = app.erasePrivateJournal() ? .erased : .failed
+  }
+
+  /// T7-Erased "OK".
+  func acknowledge() { phase = .idle }
 }
 
 /// T7: what may leave the phone, generated from UngoonCore's PR-1 allowlist so it cannot drift.

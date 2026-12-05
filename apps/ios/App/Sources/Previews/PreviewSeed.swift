@@ -26,6 +26,8 @@ import UngoonCore
     var sosResumed = false
     var takeover: TakeoverPhase?
     var isChecking = false
+    /// SO-3: the why-media files (in memory) for `snapshot.whyMedia`.
+    var media: [UUID: InMemoryWhyMediaStore.Item] = [:]
 
     init(now: Date, calendar: Calendar) {
       self.now = now
@@ -54,7 +56,7 @@ import UngoonCore
         standard()
         applyModuleEdit(scenario)
       case .partnerFor, .mutual, .notificationsOff, .sosRunning, .sosResumed, .sosDone, .urgesSaved,
-        .whyFilled:
+        .whyFilled, .whyMedia:
         standard()
         applyPartnerOrSOS(scenario)
       }
@@ -202,6 +204,12 @@ import UngoonCore
       case .whyFilled:
         snapshot.whyNote = "I lost 600 francs in March. I want to save for the flat instead."
         snapshot.moduleWhy = [.gambling: "Every bet is a week of rent."]
+      case .whyMedia:
+        snapshot.whyNote = "I lost 600 francs in March. I want to save for the flat instead."
+        snapshot.moduleWhy = [.gambling: "Every bet is a week of rent."]
+        let seeded = PreviewData.whyMediaSeed(now: now)
+        snapshot.whyMedia = seeded.refs
+        media = seeded.items
       default:
         break
       }

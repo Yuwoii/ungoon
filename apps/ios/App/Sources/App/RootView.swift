@@ -38,6 +38,8 @@ struct RootView: View {
         OnboardingFlowView(store: screens.onboarding)
       }
     }
+    // §10: private content is hidden in the app switcher. Covers and sheets apply it again inside their own root.
+    .privateContentShield()
     .fullScreenCover(isPresented: $model.isTakeoverPresented) {
       T6TakeoverView(store: screens.takeover)
     }

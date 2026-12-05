@@ -407,6 +407,22 @@
         }
       }
     },
+    "%@ never uploads your notes, photos or videos.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ never uploads your notes, photos or videos."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ lädt deine Notizen, Fotos und Videos nie hoch."
+          }
+        }
+      }
+    },
     "%@ of %@ apps": {
       "localizations": {
         "en": {
@@ -515,6 +531,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ auf WhatsApp, %2$@"
+          }
+        }
+      }
+    },
+    "%@ photos and videos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ photos and videos"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Fotos und Videos"
           }
         }
       }
@@ -1953,6 +1985,22 @@
         }
       }
     },
+    "Add photo or video": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add photo or video"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto oder Video hinzufügen"
+          }
+        }
+      }
+    },
     "Add sites": {
       "localizations": {
         "en": {
@@ -2223,18 +2271,18 @@
         }
       }
     },
-    "Apps, sites, your why, reasons, Custom names, urge answers.": {
+    "Apps, sites, your why and its photos and videos, reasons, Custom names, urge answers.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apps, sites, your why, reasons, Custom names, urge answers."
+            "value": "Apps, sites, your why and its photos and videos, reasons, Custom names, urge answers."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apps, Websites, dein Warum, Gründe, eigene Namen, Antworten zum Drang."
+            "value": "Apps, Websites, dein Warum mit seinen Fotos und Videos, Gründe, eigene Namen, Antworten zum Drang."
           }
         }
       }
@@ -2605,6 +2653,38 @@
         }
       }
     },
+    "Can't be undone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't be undone."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lässt sich nicht rückgängig machen."
+          }
+        }
+      }
+    },
+    "Can't show this right now.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't show this right now."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das kann gerade nicht angezeigt werden."
+          }
+        }
+      }
+    },
     "Cancel": {
       "localizations": {
         "en": {
@@ -2627,6 +2707,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cancel change"
+          }
+        }
+      }
+    },
+    "Caption": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caption"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildtext"
           }
         }
       }
@@ -2951,6 +3047,22 @@
         }
       }
     },
+    "Couldn't save it. Try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't save it. Try again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speichern hat nicht geklappt. Versuch es nochmals."
+          }
+        }
+      }
+    },
     "Couldn't send your answer. Try again.": {
       "localizations": {
         "en": {
@@ -3063,6 +3175,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eigenes 3"
+          }
+        }
+      }
+    },
+    "Delete": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löschen"
           }
         }
       }
@@ -3359,12 +3487,82 @@
         }
       }
     },
+    "Erase": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erase"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löschen"
+          }
+        }
+      }
+    },
+    "Erase from this phone?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erase from this phone?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von diesem iPhone löschen?"
+          }
+        }
+      }
+    },
+    "Erase notes and photos on this phone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erase notes and photos on this phone"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notizen und Fotos auf diesem iPhone löschen"
+          }
+        }
+      }
+    },
+    "Erased from this phone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erased from this phone."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von diesem iPhone gelöscht."
+          }
+        }
+      }
+    },
     "Exact fields": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Exact fields"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Genaue Felder"
           }
         }
       }
@@ -3821,6 +4019,22 @@
         }
       }
     },
+    "Look at my why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Look at my why"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mein Warum ansehen"
+          }
+        }
+      }
+    },
     "Lowering %@ takes a 24 h wait.": {
       "localizations": {
         "en": {
@@ -3865,6 +4079,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Um %@ zu senken, wartest du und schreibst einen Satz."
+          }
+        }
+      }
+    },
+    "More for photo %lld of %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More for photo %1$lld of %2$lld"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr für Foto %1$lld von %2$lld"
+          }
+        }
+      }
+    },
+    "More for video %lld of %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More for video %1$lld of %2$lld"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr für Video %1$lld von %2$lld"
+          }
+        }
+      }
+    },
+    "Mute": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mute"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stumm"
           }
         }
       }
@@ -3917,6 +4179,22 @@
         }
       }
     },
+    "Opens it full screen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens it full screen."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet es im Vollbild."
+          }
+        }
+      }
+    },
     "Opens web blocking": {
       "localizations": {
         "en": {
@@ -3933,18 +4211,98 @@
         }
       }
     },
-    "Opens your why. Stays on this phone.": {
+    "Opens your why. Never uploaded.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opens your why. Stays on this phone."
+            "value": "Opens your why. Never uploaded."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffnet dein Warum. Bleibt auf diesem iPhone."
+            "value": "Öffnet dein Warum. Wird nie hochgeladen."
+          }
+        }
+      }
+    },
+    "Photo %lld of %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photo %1$lld of %2$lld"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto %1$lld von %2$lld"
+          }
+        }
+      }
+    },
+    "Play": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abspielen"
+          }
+        }
+      }
+    },
+    "Preparing photo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing photo"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto wird vorbereitet"
+          }
+        }
+      }
+    },
+    "Preparing video": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing video"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video wird vorbereitet"
+          }
+        }
+      }
+    },
+    "Previous": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück"
           }
         }
       }
@@ -3961,6 +4319,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jemanden erreichen"
+          }
+        }
+      }
+    },
+    "Read aloud by VoiceOver. Never uploaded.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read aloud by VoiceOver. Never uploaded."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird von VoiceOver vorgelesen. Wird nie hochgeladen."
           }
         }
       }
@@ -4065,6 +4439,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Websites bleiben auf diesem iPhone."
+          }
+        }
+      }
+    },
+    "Sound": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sound"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton"
+          }
+        }
+      }
+    },
+    "Stays: modules, levels, streaks, your account.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stays: modules, levels, streaks, your account."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bleibt: Module, Stufen, Serien, dein Konto."
           }
         }
       }
@@ -4181,6 +4587,22 @@
         }
       }
     },
+    "That's over 120 characters.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That's over 120 characters."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das sind mehr als 120 Zeichen."
+          }
+        }
+      }
+    },
     "The message didn't go out. Try again in a moment.": {
       "localizations": {
         "en": {
@@ -4241,6 +4663,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Liste «Websites» kommt von diesem iPhone, nicht von %@. Du kannst sie ignorieren."
+          }
+        }
+      }
+    },
+    "This can't be undone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This can't be undone."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das lässt sich nicht rückgängig machen."
+          }
+        }
+      }
+    },
+    "This erases from this phone: your why notes, why photos and videos, Commit reasons and urge answers.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This erases from this phone: your why notes, why photos and videos, Commit reasons and urge answers."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das wird von diesem iPhone gelöscht: deine Notizen zu deinem Warum, die Fotos und Videos dazu, deine Commit-Gründe und deine Antworten zum Drang."
+          }
+        }
+      }
+    },
+    "This file type can't be used.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file type can't be used."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Datei kann nicht verwendet werden."
+          }
+        }
+      }
+    },
+    "This photo is still in iCloud. Try again with internet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This photo is still in iCloud. Try again with internet."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Foto ist noch in iCloud. Versuch es nochmals mit Internet."
+          }
+        }
+      }
+    },
+    "This video is still in iCloud. Try again with internet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This video is still in iCloud. Try again with internet."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Video ist noch in iCloud. Versuch es nochmals mit Internet."
           }
         }
       }
@@ -4373,6 +4875,98 @@
         }
       }
     },
+    "Video %lld of %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video %1$lld of %2$lld"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video %1$lld von %2$lld"
+          }
+        }
+      }
+    },
+    "Video %lld of %lld, %lld seconds": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video %1$lld of %2$lld, %#@arg3@"
+          },
+          "substitutions": {
+            "arg3": {
+              "argNum": 3,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg second"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg seconds"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video %1$lld von %2$lld, %#@arg3@"
+          },
+          "substitutions": {
+            "arg3": {
+              "argNum": 3,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Sekunde"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Sekunden"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Videos can be up to 60 seconds.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Videos can be up to 60 seconds."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Videos dürfen bis zu 60 Sekunden lang sein."
+          }
+        }
+      }
+    },
     "Website": {
       "localizations": {
         "en": {
@@ -4485,6 +5079,22 @@
         }
       }
     },
+    "You can add %lld here. Remove one first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can add %lld here. Remove one first."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst hier %lld hinzufügen. Entferne zuerst eines."
+          }
+        }
+      }
+    },
     "You can add %lld sites. Remove one first.": {
       "localizations": {
         "en": {
@@ -4497,6 +5107,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Du kannst %lld Websites hinzufügen. Entferne zuerst eine."
+          }
+        }
+      }
+    },
+    "You can keep using %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can keep using %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst %@ weiter benutzen."
           }
         }
       }
@@ -4720,6 +5346,12 @@
             "state": "translated",
             "value": "Leaves this phone (if paired)"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlässt dieses iPhone (wenn verbunden)"
+          }
         }
       }
     },
@@ -4771,6 +5403,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Licences"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lizenzen"
           }
         }
       }
@@ -5180,6 +5818,12 @@
             "state": "translated",
             "value": "Name · module kinds · levels · states · streak counts · times"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name · Modularten · Stufen · Zustände · Serien · Zeiten"
+          }
         }
       }
     },
@@ -5203,12 +5847,18 @@
         }
       }
     },
-    "Never leaves": {
+    "Never sent to %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Never leaves"
+            "value": "Never sent to %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie an %@ gesendet"
           }
         }
       }
@@ -5309,6 +5959,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "No ads, no analytics SDKs."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Werbung, keine Analyse-SDKs."
           }
         }
       }
@@ -5634,6 +6290,12 @@
             "state": "translated",
             "value": "OK"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
         }
       }
     },
@@ -5675,6 +6337,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "On"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An"
           }
         }
       }
@@ -6248,6 +6916,12 @@
             "state": "translated",
             "value": "Privacy"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datenschutz"
+          }
         }
       }
     },
@@ -6258,6 +6932,12 @@
             "state": "translated",
             "value": "Privacy and about"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datenschutz und Info"
+          }
         }
       }
     },
@@ -6267,6 +6947,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Privacy policy"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datenschutzerklärung"
           }
         }
       }
@@ -8562,25 +9248,43 @@
             "state": "translated",
             "value": "Your account is being deleted."
           }
-        }
-      }
-    },
-    "Your account, pairing, requests and streak counts are deleted from our server within 24 h. %@ is told you left. Shields on this phone stay until you remove %@.": {
-      "localizations": {
-        "en": {
+        },
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your account, pairing, requests and streak counts are deleted from our server within 24 h. %1$@ is told you left. Shields on this phone stay until you remove %2$@."
+            "value": "Dein Konto wird gelöscht."
           }
         }
       }
     },
-    "Your account, pairing, requests and streak counts are deleted from our server within 24 h. Shields on this phone stay until you remove %@.": {
+    "Your account, pairing, requests and streak counts are deleted from our server within 24 h. %@ is told you left. Your why, its photos and videos, reasons and urge answers are erased from this phone now. Shields on this phone stay until you remove %@.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your account, pairing, requests and streak counts are deleted from our server within 24 h. Shields on this phone stay until you remove %@."
+            "value": "Your account, pairing, requests and streak counts are deleted from our server within 24 h. %1$@ is told you left. Your why, its photos and videos, reasons and urge answers are erased from this phone now. Shields on this phone stay until you remove %2$@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Konto, deine Verbindung, Anfragen und Serien werden innert 24 h von unserem Server gelöscht. %1$@ erfährt, dass du gegangen bist. Dein Warum, seine Fotos und Videos, Gründe und Antworten zum Drang werden jetzt von diesem iPhone gelöscht. Die Sperren auf diesem iPhone bleiben, bis du %2$@ entfernst."
+          }
+        }
+      }
+    },
+    "Your account, pairing, requests and streak counts are deleted from our server within 24 h. Your why, its photos and videos, reasons and urge answers are erased from this phone now. Shields on this phone stay until you remove %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your account, pairing, requests and streak counts are deleted from our server within 24 h. Your why, its photos and videos, reasons and urge answers are erased from this phone now. Shields on this phone stay until you remove %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Konto, deine Verbindung, Anfragen und Serien werden innert 24 h von unserem Server gelöscht. Dein Warum, seine Fotos und Videos, Gründe und Antworten zum Drang werden jetzt von diesem iPhone gelöscht. Die Sperren auf diesem iPhone bleiben, bis du %@ entfernst."
           }
         }
       }
@@ -8701,6 +9405,22 @@
         }
       }
     },
+    "Your why is empty now.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your why is empty now."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Warum ist jetzt leer."
+          }
+        }
+      }
+    },
     "Your why note": {
       "localizations": {
         "en": {
@@ -8781,6 +9501,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "coming before release"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "folgt vor dem Start"
           }
         }
       }
@@ -8909,6 +9635,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "none (no third-party code)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "keine (kein Code von Dritten)"
           }
         }
       }
@@ -9487,6 +10219,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wähle hier Apps aus. Die Liste von %@ sperrt bereits die wichtigsten Schweizer und ausländischen Glücksspiel-Websites; weitere kannst du unter «Websites sperren» hinzufügen."
+          }
+        }
+      }
+    },
+    "Couldn't erase it. Try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't erase it. Try again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löschen hat nicht geklappt. Versuch es nochmals."
+          }
+        }
+      }
+    },
+    "Your notes and photos on this phone couldn't be erased. Try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your notes and photos on this phone couldn't be erased. Try again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Notizen und Fotos auf diesem iPhone konnten nicht gelöscht werden. Versuch es nochmals."
           }
         }
       }

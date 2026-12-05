@@ -224,6 +224,43 @@ struct PayloadPrivacyTests {
     }
   }
 
+  /// SO-3 / PR-2 (Round 1 Step 6): why media and anything derived from it (count, size, "has media" flag) never
+  /// leave the device. No key or allowlist entry may even name it.
+  static let mediaKeyWords = [
+    "media", "photo", "video", "why", "caption", "thumb", "image", "picture", "attachment",
+    "file", "size", "bytes", "duration",
+  ]
+
+  @Test func noOutboundKeyNamesWhyMedia() throws {
+    let sent = try Self.samplePayloads().flatMap { name, payload in
+      Self.keys(in: try Self.json(payload).0).map { (name, $0) }
+    }
+    let all = sent + OutboundPayloadKeys.allowlist.map { ("allowlist", $0) }
+    for (name, key) in all {
+      for word in Self.mediaKeyWords {
+        #expect(!key.lowercased().contains(word), "\(name): key \(key) names why media (\(word))")
+      }
+    }
+  }
+
+  /// No stored property of an outbound payload, at any depth, is raw bytes or a URL (Step 6: the media bytes and the
+  /// media folder can never ride along).
+  @Test func noOutboundPayloadHasDataOrURLField() throws {
+    func walk(_ value: Any, path: String, depth: Int, name: String) {
+      guard depth < 6 else { return }
+      for child in Mirror(reflecting: value).children {
+        let type = String(describing: Swift.type(of: child.value))
+        let here = "\(path).\(child.label ?? "?")"
+        #expect(!type.contains("Data"), "\(name): \(here) is \(type)")
+        #expect(!type.contains("URL"), "\(name): \(here) is \(type)")
+        walk(child.value, path: here, depth: depth + 1, name: name)
+      }
+    }
+    for (name, payload) in try Self.samplePayloads() {
+      walk(payload, path: name, depth: 0, name: name)
+    }
+  }
+
   @Test func customLabelAndDomainsNeverLeave() throws {
     for (name, payload) in try Self.samplePayloads() {
       let (_, text) = try Self.json(payload)

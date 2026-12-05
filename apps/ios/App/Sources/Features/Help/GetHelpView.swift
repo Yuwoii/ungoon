@@ -32,6 +32,8 @@ struct GetHelpView: View {
   /// Each phase's header (X1 purpose line, X2 countdown, X3 question / saved line, X5 result) takes VoiceOver focus
   /// when it appears: the phases swap in place, so the button just tapped is gone and focus would be lost.
   @AccessibilityFocusState private var phaseHeaderFocused: Bool
+  /// Block 2's thumbnail (72 pt at the default size), follows Dynamic Type.
+  @ScaledMetric(relativeTo: .body) private var whyThumbnailSize: CGFloat = 72
   @Environment(\.dismiss) private var dismiss
 
   /// `helplines` nil = the bundled catalog, ordered for this entry (previews pass a missing file to show the
@@ -85,10 +87,18 @@ struct GetHelpView: View {
           CommitReasonView(store: CommitReasonStore(app: store.app, handoff: handoff))
         case .module(let slot):
           M2ModuleDetailView(store: ModuleDetailStore(app: store.app, slot: slot))
+        case .why:
+          X4WhyView(store: store.makePushedWhyStore())
         }
       }
     }
+    // Block 2's thumbnail → X4-Viewer (Step 6); the viewer carries its own privacy blur. Its video waits for ▶.
+    .fullScreenCover(item: Bindable(store.why).viewer, onDismiss: store.why.closeViewer) { _ in
+      WhyMediaViewer(store: store.why)
+    }
     .environment(\.isInsideGetHelp, true)
+    // §10: a full-screen cover is outside RootView's shield; X1 shows the why, Commit reasons and urge answers.
+    .privateContentShield()
   }
 
   private func close() {
@@ -169,7 +179,7 @@ struct GetHelpView: View {
     VStack(alignment: .leading, spacing: 8) {
       BlockHeader(title: String(localized: "Remember why"))
       NavigationLink {
-        X4WhyView(store: WhyStore(app: store.app))
+        X4WhyView(store: store.makePushedWhyStore())
       } label: {
         HStack(spacing: 8) {
           if let why = store.whyPreview {
@@ -191,8 +201,34 @@ struct GetHelpView: View {
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
-      .accessibilityHint(Text("Opens your why. Stays on this phone."))
+      .accessibilityHint(Text("Opens your why. Never uploaded."))
+      if let ref = store.whyThumbnail {
+        whyThumbnail(ref)
+      }
     }
+  }
+
+  /// The **one** thumbnail (the module's own media first, else the general why's; Step 6): a still, never playing
+  /// here; tap → X4-Viewer on that item.
+  private func whyThumbnail(_ ref: WhyMediaRef) -> some View {
+    Button(action: store.openWhyThumbnail) {
+      HStack(spacing: 8) {
+        WhyMediaThumbnail(store: store.why, ref: ref)
+          .frame(width: whyThumbnailSize, height: whyThumbnailSize)
+        Spacer(minLength: 0)
+        Image(systemName: "chevron.right")
+          .font(.footnote.weight(.semibold))
+          .foregroundStyle(.secondary)
+          .accessibilityHidden(true)
+      }
+      .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(Text(verbatim: store.whyThumbnailLabel ?? ""))
+    .accessibilityHint(Text("Opens it full screen."))
+    .accessibilityAddTraits(.isButton)
   }
 
   // MARK: Block 3
@@ -286,6 +322,25 @@ private struct BlockHeader: View {
   }
   #Preview("X1-Home · why filled") {
     GetHelpView(store: PreviewData.helpStore(.whyFilled))
+  }
+  #Preview("X1-Home-Paired · why thumbnail") {
+    GetHelpView(store: PreviewData.helpStore(.whyMedia))
+  }
+  #Preview("X1-Home-Paired · why thumbnail, AX5") {
+    GetHelpView(store: PreviewData.helpStore(.whyMedia))
+      .dynamicTypeSize(.accessibility5)
+  }
+  #Preview("X1-Home-Paired · why thumbnail, dark") {
+    GetHelpView(store: PreviewData.helpStore(.whyMedia))
+      .preferredColorScheme(.dark)
+  }
+  #Preview("X1-Shield-LockActive · Gambling, own why photo") {
+    GetHelpView(store: PreviewData.getHelpStore(.whyMedia, slot: .gambling))
+  }
+  #Preview("X1 · why viewer from the thumbnail") {
+    let store = PreviewData.helpStore(.whyMedia)
+    let _ = store.openWhyThumbnail()
+    WhyMediaViewer(store: store.why)
   }
   #Preview("X1-Home-Paired · AX5") {
     GetHelpView(store: PreviewData.helpStore(.protected))

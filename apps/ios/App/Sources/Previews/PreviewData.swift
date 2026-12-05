@@ -45,6 +45,9 @@ import UngoonCore
       /// X3-Saved: four urge sessions this month, three answered: "You got through 2 of 3 urges this month."
       case urgesSaved
       case whyFilled
+      /// X4-Media: `whyFilled` plus two photos and a 24-s video on the general why (one with a caption) and one
+      /// photo on Gambling's why (in-memory files, see `PreviewData+WhyMedia.swift`).
+      case whyMedia
       case checking
       case takeover(TakeoverPhase)
     }
@@ -115,7 +118,8 @@ import UngoonCore
       service.overviews = seed.overviews
       let env = AppEnvironment.fake(
         screenTime: screenTime, partner: service,
-        notifications: FakeNotificationPermissionClient(current: seed.notifications), clock: clock)
+        notifications: FakeNotificationPermissionClient(current: seed.notifications), clock: clock,
+        media: InMemoryWhyMediaStore(items: seed.media))
       let model = AppModel(environment: env, snapshot: seed.snapshot)
       model.setAccount(seed.account)
       model.setMyPartner(seed.partner)

@@ -25,6 +25,40 @@ extension GetHelpStore {
     return nil
   }
 
+  /// Block 2's **one** thumbnail (SO-3, Round 1 Step 6): the module's own first item when X1 is about a module that
+  /// has media (its block screen, M2 or M7), else the general why's first; nil without media (no thumbnail). Shown
+  /// as a still: nothing autoplays in X1.
+  var whyThumbnail: WhyMediaRef? { app.rememberWhyMedia(preferring: origin.slot).first }
+
+  /// VoiceOver for the thumbnail: "Photo 1 of 4, {caption}" / "Video 1 of 2, 24 seconds" (wireframes X4).
+  var whyThumbnailLabel: String? {
+    guard let ref = whyThumbnail else { return nil }
+    return why.accessibilityLabel(for: ref, in: app.media(for: ref.scope))
+  }
+
+  /// The thumbnail → X4-Viewer on that item (wireframes X4-Viewer: "opens on the thumbnail that was shown"),
+  /// paging through the rest of the same why. A video waits for ▶ (no autoplay from Get help, SO-3).
+  func openWhyThumbnail() {
+    guard let ref = whyThumbnail else { return }
+    why.openViewer(ref, autoplay: false)
+  }
+
+  /// X2's quiet "Look at my why" link: only when there is a why text or media (wireframes X2).
+  var showsLookAtWhy: Bool {
+    !app.whyNote.isEmpty || !app.moduleWhy.isEmpty || !app.whyMedia.isEmpty
+  }
+
+  /// X2 "Look at my why" → X4, pushed over the guide; the timer keeps running (it lives in the model). Nothing
+  /// plays by itself there either.
+  func lookAtWhy() {
+    guard showsLookAtWhy else { return }
+    destination = .why
+  }
+
+  /// The X4 pushed inside Get help (block 2's link, X2's "Look at my why"): its own store (its viewer must not share
+  /// X1's cover), on the app's one importer, and its videos wait for ▶ too (SO-3: nothing autoplays in Get help).
+  func makePushedWhyStore() -> WhyStore { WhyStore(app: app, autoplaysVideos: false) }
+
   /// Block 3 "Reach someone": the message to the partner, or "Add a partner" without one (X1-Home-Solo).
   var canPing: Bool { app.hasPartner }
 

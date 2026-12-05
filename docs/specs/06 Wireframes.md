@@ -25,7 +25,7 @@ tags: [ungoon, design, wireframes, ios, v1]
 > The check-in is **fixed at 36 h** with no setting (**✅ Decided 2026-12-05**, owner; replaces the 24 / 36 / 48 / 72 h choice of 2026-12-03); per-module partner visibility is **✅ Decided 2026-12-03** (brief D6).
 
 > [!danger] Privacy rule for every screen (brief D7, PR-1)
-> Some text may only appear **on the user's own phone**. That covers the app and site names Apple renders from tokens (`Label(token)`), Custom labels, typed reasons, the "why" note, custom domains and urge ratings.
+> Some text may only appear **on the user's own phone**. That covers the app and site names Apple renders from tokens (`Label(token)`), Custom labels, typed reasons, the "why" note and its photos and videos (Step 6), custom domains and urge ratings.
 > Anything **partner-facing** (P5, P6, P7, pushes) shows only these: display name, module **kind** (Social, Gaming, Gambling, Porn, Custom 1–3), level, state, counts and times.
 > A wireframe that put an app name, a site or a Custom label on a partner screen would be a defect.
 
@@ -40,6 +40,9 @@ tags: [ungoon, design, wireframes, ios, v1]
 
 > [!important] Improvement Round 1, Step 4 (2026-12-05): website blocking, the parts that do not depend on the VPN question
 > Redrawn from [[07 Improvement Round 1#Step 4 — Website blocking]]. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: Swiss legal gambling sites first in the list (decision 2 = A) · 40 list + 10 own sites · the picker header for Porn and Gambling · "Catches most adult sites, not all." **Open (owner question 4.1):** a local VPN in v1; nothing drawn here depends on it. Redrawn: SYS-Picker header, M3-Picking (Porn variant), M9 (all states; new `M9-OwnSitesFull`), the M2 "Web blocking" row labels, T7 list line; S4-Filter states that Apple's page has no "Get help".
+
+> [!important] Improvement Round 1, Step 6 (2026-12-05): photos and videos in your why
+> Redrawn from [[07 Improvement Round 1#Step 6 — Photos and videos in your why]] and [[research/round1/why-media]]. **✅ Decided 2026-12-05 (owner):** why media stays on the device. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: media stays **only on this phone** (left out of the backup, decision 1 = a) · "Delete account" also erases the private on-device journal, plus a separate "Erase notes and photos on this phone" (decision 2) · 6 items for the general why, 3 per module, videos ≤ 60 s, videos start muted, library only. New or changed: X4 (`X4-Empty`, new `X4-Media`, `X4-Importing`, `X4-ImportFailed`, `X4-Viewer`), X1 "Remember why" thumbnail, X2 "Look at my why", T2-DeleteConfirm, T7 (new `T7-EraseNotes`, `T7-Erased`), §10 (privacy blur in the app switcher). Block screens are unchanged: no note, no photo.
 
 **Related:** [[00 Product Brief]] · [[02 Competitor Analysis]] · [[03 Tech Architecture]] · [[04 PRD]] · [[05 User Flows]] · [[07 Improvement Round 1]]
 
@@ -2849,7 +2852,7 @@ X1–X3 are full-screen covers. They work offline, and only X5 needs the network
   - title "Get help" and the purpose line "A strong urge feels urgent, but it rises and falls. Pick one thing below. You can close this any time.";
   - **block 0** — the context card (shield or "Lower the level"); only from a block screen or M7;
   - **block 1** — "Get through the urge · 10 min" → X2, with the sub-line "Breathe along while the urge rises and falls. You don't have to fight it, just don't act on it yet.";
-  - **block 2** — "Remember why": the first line of the why note, tappable → X4 (Step 6 adds photos and videos);
+  - **block 2** — "Remember why": the first line of the why note plus **one thumbnail** (from a block screen, that module's own media first, else the general why's; none if there is no media), tappable → X4; the thumbnail → `X4-Viewer` (Step 6, 2026-12-05). Nothing autoplays;
   - **block 3** — "Reach someone": "Message {partner}" with the disclosure "{partner} gets: '{name} is having a hard moment.' Nothing else." (or "Add a partner"), then HelplineRows ordered by context (Gambling block or Gambling M2 / M7 → SOS Spielsucht first; otherwise 143 first), then the footer "{{APP}} isn't a crisis service. In danger right now? Call 144 or 112.";
   - a close button.
 - **Helpline rows** (from bundled `helplines.json` v2 with a `checked` date; **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**, all listed lines): SOS Spielsucht 0800 040 080 "Gambling. 24 h, free, anonymous." · Die Dargebotene Hand 143 "Talk to someone about anything, day and night. Anonymous." (Call · Chat · Write; English line 0800 143 000, 18–23 h) · Pro Juventute 147 "For young people. Free and confidential, around the clock." (Call · WhatsApp · Write) · SafeZone.ch "Prefer to write? Free, anonymous addiction counselling online. Reply within 3 working days." (Write). No Spielsperre line until that flow exists.
@@ -3024,6 +3027,7 @@ Reached from M1 (every variant), M2 and T1; from M7 the same states carry a bloc
 │   it yet.                            │
 │ REMEMBER WHY                         │
 │ "Every bet is a week of rent." ›     │
+│ [▣ photo] ›                          │
 ├──────────────────────────────────────┤
 │ REACH SOMEONE                        │
 │ [   Message Sam                 ]    │
@@ -3095,7 +3099,8 @@ Shows the gate's path for that module (LV-11): "Wait 24 h", the disabled "Ask {p
   - a big countdown;
   - a breathing guide (a circle that grows and shrinks; with Reduce Motion it becomes "In… Out…" text);
   - a prompt line that changes every 2 min;
-  - a visible "Stop" button at any time (was "End early"; no shaming).
+  - a visible "Stop" button at any time (was "End early"; no shaming);
+  - a quiet "Look at my why" link → X4 (Step 6, 2026-12-05; shown only when a why text or media exists; nothing plays by itself).
 - **VoiceOver:**
   - The countdown is announced once a minute, not every second.
   - "Stop" reads "Stop the guide".
@@ -3188,11 +3193,22 @@ Shows the gate's path for that module (LV-11): "Wait 24 h", the disabled "Ask {p
 No shame copy after "Not this time" (owner reviews the wording). "Urge still strong? Get help" → X1 (DE "Drang noch stark? Hilfe holen"). No urge-guide data is shared: no sessions, outcomes or feelings (the partner's P5 shows only "hard moments", the SO-4 message count).
 
 ### X4 · My why
-- **Purpose:** view and edit the general note and the per-module notes.
-- **Stories:** SO-3, PR-2.
-- **Components:** the general note, a per-module notes list, and an editor (1,000 characters maximum).
-- **VoiceOver:** "Edit" reads "Edit your why".
-- **Empty state:** X4-Empty.
+- **Purpose:** view and edit the general note and the per-module notes, and the photos and videos that belong to each (media added 2026-12-05, Step 6, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**).
+- **Stories:** SO-3, PR-2, PR-4, MO-5.
+- **Components:**
+  - the general note, a per-module notes list, and an editor (1,000 characters maximum);
+  - a **media strip** under each note: square thumbnails (videos show ▶ and the length) plus an "Add photo or video" tile while under the limit (6 for the general why, 3 per module) and a count "3 of 6"; the tile opens Apple's photo picker `[system]` with no permission question;
+  - each item's menu (long press, or the visible "…" in the thumbnail's corner, at least 44 pt): **Caption** (≤ 120 characters) · **Delete** (destructive, no confirmation; ⚙ Wireframe proposal);
+  - the **viewer** (`X4-Viewer`): full screen, paged, photos without zoom, videos start muted and loop, a sound toggle, the caption, Close;
+  - the footer "{{APP}} never uploads your notes, photos or videos." (never "never leaves the phone").
+- **VoiceOver:** "Edit" reads "Edit your why"; a thumbnail reads "Photo 2 of 4, {caption}" or "Video 3 of 4, 24 seconds, {caption}" (no caption → just the position; "1 second" singular; an unknown length is left out); its "…" reads "More for photo 2 of 4"; the tile reads "Add photo or video"; in the viewer the sound toggle is named "Sound" with the value "Off" / "On" (no gesture hint in the name, so Voice Control can say "Sound"; Step 6 review 2026-12-05).
+- **Dynamic Type:** at AX sizes the strip wraps into rows of 2 thumbnails; the "Add photo or video" and "Preparing" tiles leave the square grid and span the row (icon, then the text wrapping); the count and the footer wrap.
+- **Get help:** an X4 opened inside Get help (block 2's link, X2's "Look at my why") opens videos waiting for ▶, like X1's thumbnail: nothing autoplays in Get help.
+- **Audio:** a muted video mixes with the user's music (nothing stops when the viewer opens); "Sound on" plays even with the Ring/Silent switch on silent; closing hands the audio back.
+- **Reduce Motion:** the viewer pages without a slide animation and a video does not start by itself (tap ▶).
+- **Loading:** X4-Importing. **Error:** X4-ImportFailed.
+- **Empty state:** X4-Empty (no text **and** no media).
+- **Privacy:** X4 and the viewer are covered by the privacy blur in the app switcher (§10). Media never appears on a block screen.
 
 #### X4-Empty
 ```text
@@ -3202,6 +3218,7 @@ No shame copy after "Not this time" (owner reviews the wording). "Urge still str
 │   No why note yet. A few words       │
 │   now help a lot later.              │
 │ [[          Write one           ]]   │
+│ [    + Add photo or video       ]    │
 └──────────────────────────────────────┘
 ```
 
@@ -3218,6 +3235,74 @@ No shame copy after "Not this time" (owner reviews the wording). "Urge still str
 │   "Every bet is a week of rent."     │
 └──────────────────────────────────────┘
 ```
+
+#### X4-Media
+```text
+┌── X4-Media ──────────────────────────┐
+│ ‹ Get help Your why        Edit      │
+├──────────────────────────────────────┤
+│   "I lost 600 francs in March.       │
+│    I want to save for the flat       │
+│    instead."                         │
+│ [▣] [▣] [▶ 0:24] [ + Add photo       │
+│                    or video ]        │
+│ 3 of 6                               │
+├──────────────────────────────────────┤
+│ GAMBLING                             │
+│   "Every bet is a week of rent."     │
+│ [▣] [ + Add photo or video ]         │
+│ 1 of 3                               │
+├──────────────────────────────────────┤
+│ {{APP}} never uploads your notes,    │
+│ photos or videos.                    │
+└──────────────────────────────────────┘
+```
+Item menu: Caption · Delete. Caption sheet: one line field, "42/120", Save. Deleting the last item of a note leaves the text; deleting a module (MO-5) removes its media too.
+
+#### X4-Importing
+```text
+┌── X4-Importing ──────────────────────┐
+│ ‹ Get help Your why                  │
+├──────────────────────────────────────┤
+│   "I lost 600 francs in March. …"    │
+│ [▣] [▣] [ ⟳ Preparing video ]        │
+│ ▓▓▓▓▓▓▓▓▓░░░░░░  60 %                │
+│   You can keep using {{APP}}.        │
+└──────────────────────────────────────┘
+```
+Shown while a picked item is copied and prepared (videos take a few seconds; sizes and times **UNVERIFIED**, PF-34). The picked count is reserved, so the tile hides at the limit (⚙ Wireframe proposal).
+
+#### X4-ImportFailed
+```text
+┌── X4-ImportFailed ───────────────────┐
+│ ‹ Get help Your why                  │
+├──────────────────────────────────────┤
+│   "I lost 600 francs in March. …"    │
+│ [▣] [▣] [ + Add photo or video ]     │
+├──────────────────────────────────────┤
+│ ✕ This photo is still in iCloud.     │
+│   Try again with internet.           │
+│ [             OK               ]     │
+└──────────────────────────────────────┘
+```
+One message per reason, nothing added: "This photo is still in iCloud. Try again with internet." (for a video: "This video is still in iCloud. Try again with internet.") · "Videos can be up to 60 seconds." · "This file type can't be used." · "You can add 6 here. Remove one first." (3 for a module) · "Couldn't save it. Try again."
+
+#### X4-Viewer
+```text
+┌── X4-Viewer ─────────────────────────┐
+│ (x)                2 of 4   (sound)  │
+├──────────────────────────────────────┤
+│                                      │
+│                                      │
+│        [ video, plays muted,  ]      │
+│        [ loops                ]      │
+│                                      │
+│                                      │
+│ "Our first flat, March"              │
+│             ○ ● ○ ○                  │
+└──────────────────────────────────────┘
+```
+Swipe to page. "(sound)" toggles sound (starts off). Photos have no zoom. From X1 "Remember why" the viewer opens on the thumbnail that was shown.
 
 #### X4-Edit
 ```text
@@ -3364,13 +3449,16 @@ The bundle ID line is shown only in debug builds (⚙).
 │   requests and streak counts are     │
 │   deleted from our server within     │
 │   24 h. Sam is told you left.        │
+│   Your why, its photos and videos,   │
+│   reasons and urge answers are       │
+│   erased from this phone now.        │
 │   Shields on this phone stay         │
 │   until you remove {{APP}}.          │
 ├──────────────────────────────────────┤
 │ [[   Delete everything (red)    ]]   │
 └──────────────────────────────────────┘
 ```
-⚙ This is an open point: whether the local shields stay. PR-4 says deletion is never blocked.
+⚙ This is an open point: whether the local shields stay. PR-4 says deletion is never blocked. The private on-device journal **is** erased from this phone (decision 2, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**); the wording names it so nobody is surprised.
 
 #### T2-Deleted
 ```text
@@ -3379,6 +3467,18 @@ The bundle ID line is shown only in debug builds (⚙).
 │   You're signed out. {{APP}}         │
 │   keeps working on this phone.       │
 │ [[             OK               ]]   │
+└──────────────────────────────────────┘
+```
+
+#### T2-EraseFailed
+Step 6 review 2026-12-05: the account was deleted, but the private on-device journal could not be erased (stored state not writable, see `T7-EraseFailed`). "Try again" repeats only the erase on this phone.
+```text
+┌── T2-EraseFailed ────────────────────┐
+│ ✕ Your account is being deleted.     │
+│   Your notes and photos on this      │
+│   phone couldn't be erased. Try      │
+│   again.                             │
+│ [[          Try again           ]]   │
 └──────────────────────────────────────┘
 ```
 
@@ -3525,14 +3625,16 @@ Retired 2026-12-05 (Step 2, ✅ owner): the check-in is fixed at 36 h with no se
 ```
 
 ### T7 · Privacy and about
-- **Purpose:** the privacy policy, the shared-data list and the blocklist version.
-- **Stories:** PR-1, PR-3, PR-6, WB-3.
+- **Purpose:** the privacy policy, the shared-data list, the blocklist version, and erasing the private on-device journal.
+- **Stories:** PR-1, PR-3, PR-4, PR-6, WB-3.
 - **Components:**
   - a "What leaves this phone" list, generated from the PR-1 allowlist so it cannot drift;
-  - a "Never leaves" list;
+  - a "Never sent to {{APP}}" list (DE "Nie an {{APP}} gesendet"; not "Never leaves": the why **text** is still in the normal iPhone backup, PRD Step 6 callout; Step 6 review 2026-12-05);
   - a policy link;
   - blocklist and app versions;
-  - open-source licences.
+  - open-source licences;
+  - the destructive row **"Erase notes and photos on this phone"** → `T7-EraseNotes` (Step 6, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**); works signed in or not and changes nothing on the server.
+- **VoiceOver:** the erase row reads "Erase notes and photos on this phone. Can't be undone."
 
 #### T7-Default
 ```text
@@ -3543,14 +3645,56 @@ Retired 2026-12-05 (Step 2, ✅ owner): the check-in is fixed at 36 h with no se
 │   Name · module kinds · levels ·     │
 │   states · streak counts · times     │
 ├──────────────────────────────────────┤
-│ NEVER LEAVES                         │
-│   Apps, sites, your why, reasons,    │
+│ NEVER SENT TO {{APP}}                │
+│   Apps, sites, your why and its      │
+│   photos and videos, reasons,        │
 │   Custom names, urge ratings.        │
 │   No ads, no analytics SDKs.         │
 ├──────────────────────────────────────┤
 │ Privacy policy                ›      │
 │ Gambling list v1 · checked 5 Dec 2026│
 │ Licences                      ›      │
+├──────────────────────────────────────┤
+│ Erase notes and photos on this       │
+│ phone (red)                          │
+└──────────────────────────────────────┘
+```
+
+#### T7-EraseNotes
+```text
+┌── T7-EraseNotes ─────────────────────┐
+│ Cancel   Erase from this phone?      │
+├──────────────────────────────────────┤
+│   This erases from this phone:       │
+│   your why notes, why photos and     │
+│   videos, Commit reasons and urge    │
+│   answers.                           │
+│   Stays: modules, levels, streaks,   │
+│   your account.                      │
+│   This can't be undone.              │
+├──────────────────────────────────────┤
+│ [[        Erase (red)           ]]   │
+└──────────────────────────────────────┘
+```
+A confirmation sheet; "Erase" runs the one erase function for the private on-device journal (PR-4). The first line is future tense ("This erases …"; DE "Das wird von diesem iPhone gelöscht: …"): nothing is gone yet; "Erased from this phone." is only the T7-Erased banner (Step 6 review 2026-12-05).
+
+#### T7-Erased
+Shown in the erase row's own section (where the user is when the sheet closes), not at the top of the list; it announces itself to VoiceOver.
+```text
+┌── T7-Erased ─────────────────────────┐
+│ ✓ Erased from this phone.            │
+│   Your why is empty now.             │
+│ [[             OK               ]]   │
+└──────────────────────────────────────┘
+```
+
+#### T7-EraseFailed
+Step 6 review 2026-12-05: the stored state could not be written (read while the phone was locked, or damaged with no copy kept), so **nothing** was erased; reporting "Your why is empty now." then would be false (the file would bring the text back). An error banner sits above the erase row, which stays to try again.
+```text
+┌── T7-EraseFailed ────────────────────┐
+│ ✕ Couldn't erase it. Try again.      │
+│ Erase notes and photos on this       │
+│ phone (red)                          │
 └──────────────────────────────────────┘
 ```
 
@@ -3567,7 +3711,9 @@ Retired 2026-12-05 (Step 2, ✅ owner): the check-in is fixed at 36 h with no se
 | In-app waits | S6-Cooling, S10-Breathing | Countdown announced at most once a minute; preview at AX5 |
 | Contrast 4.5:1 or more | all | Tints checked in light and dark mode |
 | Countdowns don't spam VoiceOver | X2, M8, S9, M6 | At most one announcement a minute |
-| Reduce Motion | X2, O6 | Breathing circle becomes text |
+| Reduce Motion | X2, O6, X4-Viewer | Breathing circle becomes text; the viewer pages without sliding and videos wait for ▶ |
+| Why media read out | X4-Media, X4-Viewer, X1 block 2 | "Photo 2 of 4, {caption}" / "Video 3 of 4, 24 seconds, {caption}"; sound toggle named "Sound", value "Off" / "On"; "…" reads "More for photo 2 of 4"; X4 previews at AX5 and dark (Step 6) |
+| Private content is hidden in the app switcher | X1, X4, X4-Viewer, plus the root view | Blur + brand mark whenever the app is not active; applied inside every full-screen cover and sheet that can show private content, not only on the root view (Step 6, 2026-12-05) |
 | Get help labelled the same everywhere | M1, M2, M7, T1, S8, S9, T6, X1 | VoiceOver "Get help. Tools for a strong urge, your partner and helplines."; helpline rows read name, purpose and channel |
 | X1 at AX5, dark and Increase Contrast | X1 | Previews for every X1-Home-* state (Step 3) |
 | Icon buttons labelled | every `(…)`, `(x)`, `(+)`, `(−)`, `(copy)`, `(i)` | Labels listed per screen |
@@ -3595,7 +3741,7 @@ These are wireframe-level questions. They come on top of flows Q1–Q12 in [[05 
 | W-Q2 | Should the shield title name the module (Custom label) or stay generic? | S1–S4 | Module kind or Custom label (on-device only) |
 | W-Q3 | Should Discreet mode also cover the allowance warning (and S5 if slice F is ever built)? | T4 | Yes |
 | W-Q4 | Is the tab bar Home / Partner / Settings, with Get help as a pill on Home rather than a tab? | §1 | Yes; Get help also on every block screen, M2, M7, T1, S8-Offline and S9-NoAnswer |
-| W-Q5 | After deleting the account, do the local shields stay? | T2-DeleteConfirm | Yes, they are local; the user removes them by turning modules off under the usual gates, or by deleting the app |
+| W-Q5 | After deleting the account, do the local shields stay? | T2-DeleteConfirm | Yes, they are local; the user removes them by turning modules off under the usual gates, or by deleting the app. The private on-device journal does **not** stay: it is erased (Step 6, decision 2) |
 | W-Q6 | Title and subtitle length limits on shields | §6 | 32 and 90 characters until measured on a device |
 | W-Q7 | The invite link domain (`ungoon.app` is a placeholder) | P3-Ready | Decide with the final name (brief §4); no purchase yet |
 | W-Q8 | Should the Bundle ID line show in T1? | T1 | Debug builds only |
@@ -3614,9 +3760,9 @@ Not drawn (2026-12-05): S1-Waiting, S1-Ready, S2-Cooling, S2-Ready (parked, Step
 
 P1-NoPartner · P1-InvitePending · P1-Paired · P1-Mutual · P1-NotificationsOff · P2-Choose · P2-EmailSent · P2-LinkExpired · P2-DisplayName · P2-Error · P3-Creating · P3-Ready · P3-Expired · P3-Offline · P4-Entry · P4-Confirm · P4-Error · P4-RateLimited · P4-Self · P4-AlreadyPaired · P4-PartnerCap · P5-Loaded · P5-Stale · P5-OverallOnly · P5-Empty · P6-Unlock · P6-Weakening · P6-Answered · P6-Expired · P7-Revoked · P7-Silent · P7-BackOnline · P7-Restored · P7-Weakened · P7-WeakeningStarted · P7-SOS · P7-Unpaired (→ M1-UnpairedCard) · P7-Empty · P8-Immediate · P8-Lockdown · P8-Error · P8-Done
 
-X1-Shield-Nudge · X1-Shield-CapReached · X1-Shield-Commit · X1-Shield-Lockdown-Paired · X1-Shield-Lockdown-Solo · X1-Shield-LockActive · X1-Shield-Open · X1-Shield-OpenToo · X1-Shield-Generic · X1-Home-Paired · X1-Home-Solo · ~~X1-Paired · X1-Solo · X1-Gambling~~ (retired 2026-12-05) · X2-Running · X2-Resumed · X2-Done · X3-Ask · X3-Saved · X4-Empty · X4-View · X4-Edit · X5-Sent · X5-Queued · X5-Throttled · ~~X6-Default~~ (retired 2026-12-05, → X1 block 3)
+X1-Shield-Nudge · X1-Shield-CapReached · X1-Shield-Commit · X1-Shield-Lockdown-Paired · X1-Shield-Lockdown-Solo · X1-Shield-LockActive · X1-Shield-Open · X1-Shield-OpenToo · X1-Shield-Generic · X1-Home-Paired · X1-Home-Solo · ~~X1-Paired · X1-Solo · X1-Gambling~~ (retired 2026-12-05) · X2-Running · X2-Resumed · X2-Done · X3-Ask · X3-Saved · X4-Empty · X4-View · X4-Edit · X4-Media · X4-Importing · X4-ImportFailed · X4-Viewer · X5-Sent · X5-Queued · X5-Throttled · ~~X6-Default~~ (retired 2026-12-05, → X1 block 3)
 
-T1-Default · T2-SignedOut · T2-SignedIn · T2-Exporting · T2-DeleteConfirm · T2-Deleted · ~~T3-*~~ (retired) · T4-Allowed · T4-Denied · T5-OK · T5-Repaired · T5-Failed · T5-Checking · T6-Revoked · T6-Restoring · T6-Restored · T7-Default
+T1-Default · T2-SignedOut · T2-SignedIn · T2-Exporting · T2-DeleteConfirm · T2-Deleted · T2-EraseFailed · ~~T3-*~~ (retired) · T4-Allowed · T4-Denied · T5-OK · T5-Repaired · T5-Failed · T5-Checking · T6-Revoked · T6-Restoring · T6-Restored · T7-Default · T7-EraseNotes · T7-Erased · T7-EraseFailed
 
 System (no ID): SYS-Auth · SYS-Picker · SYS-Notif · SYS-SIWA · SYS-Share
 

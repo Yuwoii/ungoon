@@ -64,6 +64,16 @@ extension Color {
 }
 
 extension Color {
+  /// Error **text** at small sizes (counters, footnotes): system red on white is only about 3.6:1. Light: #B3261E
+  /// (about 6.5:1 on white; #8C1D18 under Increase Contrast). Dark: system red, which is above 4.5:1 on black.
+  static let errorText = Color(
+    UIColor { traits in
+      if traits.userInterfaceStyle == .dark { return .systemRed }
+      return traits.accessibilityContrast == .high
+        ? UIColor(red: 140 / 255, green: 29 / 255, blue: 24 / 255, alpha: 1)
+        : UIColor(red: 179 / 255, green: 38 / 255, blue: 30 / 255, alpha: 1)
+    })
+
   /// Emergency call fill (X1 footer "Call 144" / "Call 112"): a dark red (#B3261E) under **white** text, about 6.5:1
   /// in light and dark mode (system red text on a pale red `.bordered` fill was only about 3.2:1). Increase Contrast
   /// darkens it to #8C1D18 (about 9:1).

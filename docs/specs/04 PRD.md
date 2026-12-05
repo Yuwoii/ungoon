@@ -39,6 +39,9 @@ tags: [ungoon, prd, requirements, ios, v1]
 > [!important] Improvement Round 1, Step 4 (2026-12-05): website blocking, the parts that do not depend on the VPN question
 > Applied from [[07 Improvement Round 1#Step 4 — Website blocking]] and [[research/round1/web-blocking]]. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: decision 2 = **(A)** Swiss legal gambling sites first in the list · 40 list + 10 own sites · the picker header (MO-2) and the honest adult-filter line (WB-1). **Open (owner question 4.1, not decided):** a local VPN in v1; the owner asked for one, the plan recommends against it ([[research/platform-facts]] PF-32). No story below depends on that answer. Changed stories: MO-2, MO-3, MO-7 (Backlog B1 token refresh), WB-1, WB-2, WB-3, WB-4, LV-10. New: **WB-6** (later, Proposed). Today's TestFlight build blocks **no** gambling sites: the bundled list is empty (verified in code, `FamilyControlsScreenTimeAdapter.swift`); WB-2 fixes that.
 
+> [!important] Improvement Round 1, Step 6 (2026-12-05): photos and videos in your why
+> Applied from [[07 Improvement Round 1#Step 6 — Photos and videos in your why]] and [[research/round1/why-media]]. **✅ Decided 2026-12-05 (owner):** why media stays on the device. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: decision 1 = **(a)** why photos and videos stay **only on this phone** (left out of the iPhone / iCloud backup; on a new phone the user adds them again) · decision 2 = **yes to both**: "Delete account" also erases the private on-device journal, and Settings gets "Erase notes and photos on this phone" · the step's defaults: 6 items for the general why, 3 per module, videos ≤ 60 s (longer ones refused), videos start muted, library only (no in-app camera). Changed stories: SO-3, MO-5, PR-2, PR-4. App copy promises only "{{APP}} never uploads your notes, photos or videos" (never "never leaves the phone": the why **text** is still in the normal iPhone backup).
+
 ---
 
 ## 1. Summary
@@ -201,6 +204,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 *As a user, I want to switch a module off, so that I can change my plan, but not on impulse.*
 - **Given** a module, **when** I switch it off or delete it, **then** this is a weakening and follows the module's current level (LV-10, LV-11).
 - **Given** the change completes, **then** its shields are removed, its streak is frozen (not deleted) and, if paired, the partner gets a "module weakened" alert (TA-4).
+- **Given** a module is **deleted** (not just switched off), **then** its why note and its why photos and videos are deleted from the phone too (SO-3; added 2026-12-05, Step 6).
 
 #### MO-6 Overlapping targets — v1 · UngoonCore · extension
 *As a user who picked the same app in two modules, I want the stricter rule to win, so that overlap is never a loophole.*
@@ -556,6 +560,14 @@ Every story names the component that **owns the rule** (where the logic lives an
 *As a user, I want to read my own reasons in the moment, so that I remember why I started.*
 - **Given** Home, Get help or settings (no longer part of first launch since 2026-12-05), **then** I can write a "why" note (up to 1,000 characters) and optionally one per module.
 - **Given** Get help, **then** the note is one tap away ("Remember why"); the block screen itself shows **no** note (FL-03's why excerpt was closed 2026-12-05). It is stored on device only and is **never** uploaded (PR-2).
+- **Given** the general why or a module's why (X4), **then** I can add **photos and short videos** to it: at most **6** items for the general why and **3** per module; a video may be at most **60 seconds** (a longer one is refused with "Videos can be up to 60 seconds", no trimming screen). Added 2026-12-05 (Step 6); limits and defaults **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**.
+- **Given** "Add photo or video", **then** Apple's system photo picker opens with **no** photo-library permission prompt and {{APP}} declares no photo-library, camera or microphone usage key; there is **no in-app camera** in v1 (take a photo with the Camera app first) (PF-34).
+- **Given** a picked item, **then** {{APP}} keeps its own copy (stills downscaled and re-encoded **without location or other metadata**; videos re-encoded to a bounded size), shows progress while it is prepared, and on failure shows one plain reason and adds nothing (not downloaded from iCloud: "This photo is still in iCloud. Try again with internet." / "This video is still in iCloud. Try again with internet."; too long; unsupported; limit reached; could not be saved) (`X4-Importing`, `X4-ImportFailed`).
+- **Given** media, **then** it is stored **on this phone only**, in the app's own protected storage: never in the App Group, never readable by any extension, never in the backend, push, logs or any outbound payload (PR-2), and **left out of the iPhone / iCloud backup** (decision 1 = (a), **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**; Apple treats this as a hint only, so the copy promises only "{{APP}} never uploads your notes, photos or videos").
+- **Given** an item, **then** I can delete it, and I can give it an optional caption of at most **120 characters**, which VoiceOver reads ("Photo 2 of 4, {caption}"); deleting a module deletes its media (MO-5).
+- **Given** Get help, **then** "Remember why" shows the first line of the text and **one** thumbnail (opened from a block screen: that module's own media first, else the general why's); tapping it opens the full-screen viewer; videos start **muted** (one tap for sound) and never autoplay in the urge guide (which only offers "Look at my why").
+- **Given** any block screen, **then** it shows **no** photo, video or note (Step 1). O5 stays text only.
+- **Given** a screen that can show private content (X1, X4, the media viewer), **then** {{APP}} hides it behind a blur with the brand mark whenever the app is not active (app switcher), inside every full-screen cover and sheet, not only on the root view.
 
 #### SO-4 One-tap partner message — v1 · iOS · backend
 *As a user, I want to tell my partner I'm struggling with one tap, so that I don't have to explain.*
@@ -626,7 +638,8 @@ Every story names the component that **owns the rule** (where the logic lives an
 
 #### PR-2 No free text leaves the device except the display name — v1 · UngoonCore · iOS
 *As a user, I want my reasons and notes to stay private, so that I can be honest with myself.*
-- **Given** typed reasons (LV-5), "why" notes (SO-3), Custom labels (MO-4), urge outcomes and feelings (SO-2), where Get help was opened from and helpline taps (SO-1, SO-5; added 2026-12-05) and custom domains (WB-4), **then** none of them is ever sent to the backend, push or logs.
+- **Given** typed reasons (LV-5), "why" notes **and their photos, videos, thumbnails, captions and metadata** (SO-3; media added 2026-12-05, Step 6), Custom labels (MO-4), urge outcomes and feelings (SO-2), where Get help was opened from and helpline taps (SO-1, SO-5; added 2026-12-05) and custom domains (WB-4), **then** none of them is ever sent to the backend, push or logs.
+- **Given** why media, **then** no **derived** data leaves the device either: no count, size, duration or "has media" flag in any payload, heartbeat or log (added 2026-12-05, Step 6). Because nothing is transmitted, the App Store privacy label needs **no** "Photos or Videos" entry: "Data that is processed only on device is not 'collected' and does not need to be disclosed" ([App privacy details](https://developer.apple.com/app-store/app-privacy-details/), verified (accessed 2026-12-05)).
 - **Given** the display name, **then** it is the only user-typed text the backend stores.
 
 #### PR-3 No third-party analytics or ad SDKs — v1 · iOS · backend
@@ -639,7 +652,9 @@ Every story names the component that **owns the rule** (where the logic lives an
 - **Given** Settings, **when** I tap "Delete account" and confirm, **then** all my rows (account, pairings, requests, events, heartbeats, streak snapshots, device tokens) are deleted within **24 h**, my partner(s) are told "{name} left {{APP}}", and Sign in with Apple tokens are revoked.
 - **Given** "Export my data", **then** I get a JSON file of everything the backend holds about me.
 - **Given** normal use, **then** unlock and weakening requests, tamper events and "hard moment" messages (internally `sos`) are deleted after **90 days** and failed invite attempts after 1 h (**Proposed**); UR-6 (7/30-day counts) and TA-6 fit inside that.
-- **Given** the **private on-device journal**, **then** it is one defined set that stays on the device and never reaches the backend (brief D7, PR-2): the "why" text (SO-3), Commit reasons (LV-5; from Step 1), urge outcomes and feelings (SO-2; Step 3, 2026-12-05), and later why photos and videos (Step 6). Help origin and helpline taps are not stored at all; if any later feature keeps them, they belong to this set. One erase function covers all of it (built in Step 6). *Defined 2026-12-05 ([[07 Improvement Round 1]] shared conventions).*
+- **Given** the **private on-device journal**, **then** it is one defined set that stays on the device and never reaches the backend (brief D7, PR-2): the "why" text (general and per module, SO-3), why photos and videos with their thumbnails and captions (SO-3; Step 6, 2026-12-05), Commit reasons (LV-5; from Step 1), urge outcomes and feelings (SO-2; Step 3, 2026-12-05). Help origin and helpline taps are not stored at all; if any later feature keeps them, they belong to this set. **One erase function** covers all of it. *Defined 2026-12-05 ([[07 Improvement Round 1]] shared conventions).*
+- **Given** "Delete account" is confirmed, **then** besides the server deletion above, the private on-device journal is **erased from this phone** (text, media files, Commit reasons, urge answers), together with the set-aside recovery copies; modules, levels, shields and streaks stay (W-Q5). Decision 2, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**. T2-DeleteConfirm says so.
+- **Given** Settings → Privacy (T7), **then** a separate destructive row **"Erase notes and photos on this phone"** with a confirmation (`T7-EraseNotes`) erases the same set at any time, signed in or not, and touches nothing on the server (decision 2, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**). Afterwards "Your why" is empty and has no photos.
 - **Given** deletion of a Lockdown user, **then** it is **not** blocked (a user can always leave), but the partner is told before the data is removed. *Proposed — owner to confirm.*
 
 #### PR-5 Push payloads carry no identity — v1 · backend
@@ -746,6 +761,8 @@ Every story names the component that **owns the rule** (where the logic lives an
 | Large-list URL filter (`NEURLFilterManager` + private server) | Later | WB-6, PF-16; needs a hosting decision (D8) |
 | Local VPN filter (`NEPacketTunnelProvider` DNS / SNI filter) | **Open** (owner question 4.1) | The owner asked for it; the plan recommends against it (Apple's TN3120 says not to filter with a packet tunnel; Guideline 5.4 limits VPN apps to organization accounts; any other VPN switches it off; PF-32). Not built in Step 4 |
 | Widgets, Control Center control | Later | SO-1 |
+| Why photos or videos on the block screen; in-app camera; media in onboarding (O5) | Not in v1 | SO-3 (Step 6, 2026-12-05): the block screen shows no note or photo; library picker only; O5 stays text only |
+| Why media coming along to a new phone | Not in v1 | SO-3 decision 1 = (a): left out of the backup; re-add on the new phone |
 | In-app chat between partner and user | Later | TA-6 uses the system share sheet |
 | More than 1 partner per user | Later | PA-6 |
 | Network-level filtering (`NEFilterDataProvider`) | Not planned | Needs `.child` authorisation or a supervised device; production builds with `.individual` fail (**verified**, PF-14). No DNS proxy either (PF-15) |

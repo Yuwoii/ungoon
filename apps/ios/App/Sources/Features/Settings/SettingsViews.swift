@@ -62,7 +62,7 @@ struct T1SettingsView: View {
       }
       Section {
         NavigationLink {
-          T7PrivacyView()
+          T7PrivacyView(store: EraseNotesStore(app: store.app))
         } label: {
           Text("Privacy and about")
         }
@@ -202,6 +202,14 @@ struct T2AccountView: View {
               localized: "You're signed out. \(AppBrand.name) keeps working on this phone."))
           PrimaryButton(title: String(localized: "OK"), action: store.acknowledge)
         }
+      case .eraseFailed:
+        Section {
+          StatusBanner(
+            kind: .error, title: String(localized: "Your account is being deleted."),
+            message: String(
+              localized: "Your notes and photos on this phone couldn't be erased. Try again."))
+          PrimaryButton(title: String(localized: "Try again"), action: store.retryErase)
+        }
       default:
         if case .error(let message) = store.phase {
           Section { StatusBanner(kind: .error, title: message) }
@@ -290,7 +298,7 @@ struct T2AccountView: View {
           ) {
             Task { await store.delete() }
           }
-          .tint(.red)
+          .tint(Color.emergencyFill)
         }
         .padding()
       }
@@ -497,8 +505,15 @@ struct T6TakeoverView: View {
   }
 }
 
-/// T7 · Privacy and about (PR-1, PR-3, PR-6, WB-3). Static content: the field list comes from `PrivacyFacts`.
+/// T7 · Privacy and about (PR-1, PR-3, PR-4, PR-6, WB-3). The field list comes from `PrivacyFacts`; the erase row
+/// runs the one private-journal erase (`EraseNotesStore`, T7-EraseNotes / T7-Erased).
 struct T7PrivacyView: View {
+  @State private var store: EraseNotesStore
+
+  init(store: EraseNotesStore) {
+    _store = State(initialValue: store)
+  }
+
   var body: some View {
     List {
       Section {
@@ -514,10 +529,12 @@ struct T7PrivacyView: View {
         Text("Leaves this phone (if paired)")
       }
       Section {
-        Text("Apps, sites, your why, reasons, Custom names, urge answers.")
+        Text(
+          "Apps, sites, your why and its photos and videos, reasons, Custom names, urge answers."
+        )
         Text("No ads, no analytics SDKs.")
       } header: {
-        Text("Never leaves")
+        Text("Never sent to \(AppBrand.name)")
       }
       Section {
         LabeledContent {
@@ -536,9 +553,62 @@ struct T7PrivacyView: View {
           Text("Licences")
         }
       }
+      // T7-Erased sits right at the erase row, where the user is when the sheet closes (the row is the last section,
+      // so a banner at the top was off screen, at AX sizes always). The banner announces itself when it appears.
+      Section {
+        if store.phase == .erased {
+          StatusBanner(
+            kind: .success, title: String(localized: "Erased from this phone."),
+            message: String(localized: "Your why is empty now."))
+          PrimaryButton(title: String(localized: "OK"), action: store.acknowledge)
+        }
+        if store.phase == .failed {
+          StatusBanner(kind: .error, title: String(localized: "Couldn't erase it. Try again."))
+        }
+        Button(role: .destructive, action: store.askErase) {
+          Text("Erase notes and photos on this phone").frame(minHeight: 44)
+        }
+        .accessibilityHint(Text("Can't be undone."))
+      }
     }
     .navigationTitle(Text("Privacy"))
     .navigationBarTitleDisplayMode(.inline)
+    .sheet(isPresented: isEraseConfirming) {
+      eraseConfirm
+    }
+  }
+
+  private var isEraseConfirming: Binding<Bool> {
+    Binding(
+      get: { store.phase == .confirming },
+      set: { if !$0 { store.cancel() } })
+  }
+
+  /// T7-EraseNotes: names what goes and what stays (wireframes T7-EraseNotes).
+  private var eraseConfirm: some View {
+    NavigationStack {
+      ScrollView {
+        VStack(alignment: .leading, spacing: 16) {
+          Text(
+            "This erases from this phone: your why notes, why photos and videos, Commit reasons and urge answers."
+          )
+          Text("Stays: modules, levels, streaks, your account.")
+          Text("This can't be undone.").bold()
+          // emergencyFill, not system red: white on #FF3B30 is about 3.5:1 (Controls.swift).
+          PrimaryButton(title: String(localized: "Erase"), role: .destructive, action: store.erase)
+            .tint(Color.emergencyFill)
+        }
+        .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
+      }
+      .navigationTitle(Text("Erase from this phone?"))
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button(action: store.cancel) { Text("Cancel") }
+        }
+      }
+    }
   }
 }
 
@@ -572,6 +642,11 @@ struct T7PrivacyView: View {
   #Preview("T2-Deleted") {
     NavigationStack {
       T2AccountView(store: AccountStore(app: PreviewData.model(.soloSocial), phase: .deleted))
+    }
+  }
+  #Preview("T2-EraseFailed") {
+    NavigationStack {
+      T2AccountView(store: AccountStore(app: PreviewData.model(.soloSocial), phase: .eraseFailed))
     }
   }
   #Preview("T4-Allowed") {
@@ -613,5 +688,23 @@ struct T7PrivacyView: View {
   #Preview("T6-Restored") {
     T6TakeoverView(store: TakeoverStore(app: PreviewData.model(.takeover(.restored))))
   }
-  #Preview("T7-Default") { NavigationStack { T7PrivacyView() } }
+  #Preview("T7-Default") {
+    NavigationStack { T7PrivacyView(store: EraseNotesStore(app: PreviewData.model(.protected))) }
+  }
+  #Preview("T7-EraseNotes") {
+    NavigationStack {
+      T7PrivacyView(
+        store: EraseNotesStore(app: PreviewData.model(.protected), phase: .confirming))
+    }
+  }
+  #Preview("T7-Erased") {
+    NavigationStack {
+      T7PrivacyView(store: EraseNotesStore(app: PreviewData.model(.protected), phase: .erased))
+    }
+  }
+  #Preview("T7-EraseFailed") {
+    NavigationStack {
+      T7PrivacyView(store: EraseNotesStore(app: PreviewData.model(.protected), phase: .failed))
+    }
+  }
 #endif

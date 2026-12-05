@@ -40,6 +40,15 @@ struct UrgeGuideView: View {
           SecondaryButton(title: String(localized: "Stop"), action: store.stop)
             .accessibilityLabel(Text("Stop the guide"))
         }
+        if store.showsLookAtWhy {
+          // A quiet link (Step 6, wireframes X2): pushes X4; nothing plays by itself.
+          Button(action: store.lookAtWhy) {
+            Text("Look at my why")
+              .font(.subheadline)
+              .frame(minHeight: 44)
+          }
+          .accessibilityHint(Text("Opens your why. Never uploaded."))
+        }
       }
       .frame(maxWidth: .infinity)
       // X2-Done: told once, so someone breathing with their eyes closed hears it (VoiceOver).
@@ -61,6 +70,9 @@ struct UrgeGuideView: View {
   #Preview("X2-Running") { GetHelpView(store: PreviewData.helpStore(.sosRunning)) }
   #Preview("X2-Resumed") { GetHelpView(store: PreviewData.helpStore(.sosResumed)) }
   #Preview("X2-Done") { GetHelpView(store: PreviewData.helpStore(.sosDone)) }
+  #Preview("X2-Running · why filled") {
+    GetHelpView(store: PreviewData.helpStore(.whyMedia, phase: .guide))
+  }
   #Preview("X2-Running · AX5") {
     GetHelpView(store: PreviewData.helpStore(.sosRunning)).dynamicTypeSize(.accessibility5)
   }

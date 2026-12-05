@@ -2,7 +2,9 @@
 # Run every check this host can run.
 #   Both hosts: UngoonCore swift test, config sanity, PHASE marker, privacy scan (brief D7) of backend/, api/ and the
 #   client payload/service code, backend column allowlist (JSON == pgTAP list), helplines.json `checked` ≤ 90 days,
-#   no user-visible "SOS" in the app or extensions (scripts/check-no-sos.sh).
+#   no user-visible "SOS" in the app or extensions (scripts/check-no-sos.sh), why-media guards (no media in
+#   Services/ or Extensions/, no required-reason APIs, no photoLibrary:, no photo/camera/mic keys, pinned privacy
+#   manifests; scripts/check-why-media-guards.sh).
 #   If available: Supabase local stack (db reset + test db), Edge Function deno tests, OpenAPI lint.
 #   macOS: also xcodegen + xcodebuild test of the Simulator spec (project.yml); missing xcodegen is a skip.
 # Exits non-zero on the first failing check. Missing tools are reported as "skipped", never as failures.
@@ -50,6 +52,9 @@ scripts/check-helplines-fresh.sh
 
 echo "== no user-visible \"SOS\" (SO-1)"
 scripts/check-no-sos.sh
+
+echo "== why media stays on this phone (SO-3, PR-2)"
+scripts/check-why-media-guards.sh
 
 echo "== spec mirror (docs/specs)"
 [ -f "docs/specs/00 Product Brief.md" ] || { echo "   FAIL: docs/specs/00 Product Brief.md missing — run scripts/sync-specs.sh (NUC)" >&2; exit 1; }

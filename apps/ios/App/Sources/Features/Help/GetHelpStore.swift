@@ -57,6 +57,9 @@ final class GetHelpStore {
     /// M2 · the module page, pushed inside X1 (X1-Shield-Lockdown-Solo "Lower the level: 24 h wait", FL-06, and the
     /// M7 "Lower the level" card).
     case module(ModuleSlot)
+    /// X4 · Your why, pushed inside X1 from X2's "Look at my why" (Round 1 Step 6). Block 2 pushes X4 by its own
+    /// link.
+    case why
   }
 
   /// What the top card's button does. nil on cards without a button.
@@ -77,6 +80,9 @@ final class GetHelpStore {
 
   let app: AppModel
   let context: HelpContext
+  /// Block 2's thumbnail → X4-Viewer, presented by X1 itself (Round 1 Step 6). Its own `WhyStore`: a pushed X4 gets a
+  /// fresh one, so the two viewers never share one presentation.
+  let why: WhyStore
   var phase: Phase
   var destination: Destination?
   /// X5: the message to the partner is being sent.
@@ -99,6 +105,7 @@ final class GetHelpStore {
   init(app: AppModel, context: HelpContext, phase: Phase? = nil) {
     self.app = app
     self.context = context
+    self.why = WhyStore(app: app, autoplaysVideos: false)
     let fromHome = context.handoff == nil
     let asks = fromHome && app.hasFreshUrgeOutcomePending
     let resumes = fromHome && app.hasFreshUrgeTimer

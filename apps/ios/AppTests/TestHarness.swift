@@ -13,13 +13,16 @@ struct Harness {
   let handoffs: FakeShieldHandoffInbox
   let reminders: FakeLocalNotificationScheduler
   let backgroundRefresh: FakeBackgroundRefreshScheduler
+  /// SO-3: the why-media files (in memory).
+  let media: InMemoryWhyMediaStore
   let model: AppModel
 
   init(
     screenTime: FakeScreenTimeAdapter = FakeScreenTimeAdapter(),
     notifications: FakeNotificationPermissionClient = FakeNotificationPermissionClient(
       current: .allowed),
-    snapshot: DeviceSnapshot? = nil
+    snapshot: DeviceSnapshot? = nil,
+    media: InMemoryWhyMediaStore = InMemoryWhyMediaStore()
   ) {
     let clock = FixedClock()
     let partner = FakePartnerService()
@@ -33,9 +36,11 @@ struct Harness {
     self.screenTime = screenTime
     self.partner = partner
     self.notifications = notifications
+    self.media = media
     let env = AppEnvironment.fake(
       screenTime: screenTime, partner: partner, notifications: notifications,
-      reminders: reminders, backgroundRefresh: backgroundRefresh, clock: clock, handoffs: handoffs)
+      reminders: reminders, backgroundRefresh: backgroundRefresh, clock: clock, handoffs: handoffs,
+      media: media)
     model = AppModel(environment: env, snapshot: snapshot ?? DeviceSnapshot())
   }
 

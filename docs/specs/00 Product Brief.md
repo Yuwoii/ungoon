@@ -85,6 +85,7 @@ Changing a module to a *weaker* level is itself subject to that module's current
 ### D7. Privacy position — ✅ Decided 2026-12-03
 - All blocking and usage data stays **on the device**. The backend stores only accounts, pairings, squads, unlock requests, check-in heartbeats, module levels and states, and streak counts.
 - No ad SDKs and no third-party analytics in v1.
+- The **private on-device journal** (why notes and their photos and videos, Commit reasons, urge answers) never reaches {{APP}}'s backend. Why photos and videos stay **only on this phone** and are left out of the iPhone / iCloud backup; "Delete account" also erases the journal on the phone, and Settings has a separate erase. App copy promises only "{{APP}} never uploads your notes, photos or videos". (✅ Decided 2026-12-05 by the owner: why media stays on the device; backup and erase details **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**, [[07 Improvement Round 1#Step 6 — Photos and videos in your why]].)
 - This is the main difference from Covenant Eyes and Ever Accountable, which take screenshots, and should be a headline of the marketing.
 
 ### D8. Backend — ✅ Decided 2026-12-03
@@ -126,7 +127,7 @@ Friends beta: free. Store: honest pricing as the counter-position to QUITTR's ha
 | F6 | Partner pairing (invite link/code) | Supabase |
 | F7 | Unlock requests | Push → approve → app removes the shield for a set time |
 | F8 | Tamper alerts | Detect authorisation revocation on launch and foreground via `requestAuthorization(for: .individual)` + a status read (the change publisher is unreliable; detection inside the monitor is unverified). The **server heartbeat is the primary tamper signal**: an Edge Function cron alerts the partner when a device is silent past the threshold (D6, **fixed 36 h**, not user-changeable) (PF-05, PF-06) |
-| F9 | Get help / urge mode (was "SOS"; renamed 2026-12-05) | One "Get help" screen from every entry: 10-minute urge guide with a yes/no outcome (on device only), the user's own "why" note, one-tap message to the partner, Swiss helplines for every module |
+| F9 | Get help / urge mode (was "SOS"; renamed 2026-12-05) | One "Get help" screen from every entry: 10-minute urge guide with a yes/no outcome (on device only), the user's own "why" note with optional photos and short videos (on this phone only; Step 6, 2026-12-05), one-tap message to the partner, Swiss helplines for every module |
 | F10 | Streaks | Kept per module; only counts are shared |
 
 **Later:** Squads (v1.1), Spielsperre flow (v1.1), Android (v2), an AI coach on Claude Haiku that can never see browsing data (v2), pricing/StoreKit (pre-launch), and a possible "overall state only" partner privacy option (D6).
@@ -147,6 +148,8 @@ Resolved on 2026-12-03: the heartbeat threshold (36 h default, D6) and whether t
 ---
 
 ## Changelog
+
+- **2026-12-05 (Improvement Round 1, Step 6):** F9 and D7: the why note can hold photos and short videos (6 for the general why, 3 per module, videos ≤ 60 s), picked with Apple's photo picker, stored only on this phone, never on a block screen; they are left out of the backup (decision 1 = a); "Delete account" also erases the private on-device journal and Settings gets "Erase notes and photos on this phone" (decision 2 = yes to both). **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**.
 
 - **2026-12-05 (Improvement Round 1, Step 4, VPN-independent parts):** D9(b) and F4: the curated list is **40 domains** (not "top-50"), ordered licensed Swiss online casinos → Swisslos / Loterie Romande (each checked on the operator's site) → largest ESBK / Gespa foreign brands, plus **10 own sites**; the official lists are ≈ 5,100 domains (was "~4,800"; counted 2026-12-05); large lists → post-v1 URL filter (PF-16, PRD WB-6). **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: decision 2 = (A) and the 40 + 10 split. **Not decided:** the local VPN (owner question 4.1, PF-32) and the developer account's entity type. Source: [[07 Improvement Round 1#Step 4 — Website blocking]].
 

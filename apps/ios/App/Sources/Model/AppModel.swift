@@ -51,6 +51,17 @@ final class AppModel {
   private(set) var unlockHistory: [UnlockRequestRecord] = []
   /// LV-5 / PR-4: Commit reasons typed in S6 (private on-device journal; never uploaded, PR-2).
   private(set) var commitReasons: [CommitReasonRecord] = []
+  /// SO-3 / PR-4 (Round 1 Step 6): the why photos and videos, as references only (the bytes are in `env.media`).
+  /// Private on-device journal: never sent, and nothing derived from them (count, size, "has media") leaves the
+  /// device (PR-2).
+  private(set) var whyMedia: [WhyMediaRef] = []
+  /// PR-4: raised by every `erasePrivateJournal()`. An import that started under an older value throws its item away
+  /// instead of adding it after the erase (`WhyMediaImportStore`). In memory only.
+  @ObservationIgnored private(set) var privateJournalGeneration = 0
+  /// SO-3: the **one** why-media importer for the whole app (every X4 uses it), so "one import at a time", its
+  /// progress and its failure are global and two imports never share the scratch folder. Holds this model strongly;
+  /// both live as long as the process.
+  @ObservationIgnored private(set) lazy var whyMediaImporter = WhyMediaImportStore(app: self)
   private(set) var shownPrePrompts: Set<PrePromptTrigger> = []
   private(set) var settings = UserSettings()
   private(set) var repairNotice: RepairNotice?
@@ -881,6 +892,8 @@ extension AppModel {
     moduleWhy.removeValue(forKey: slot)
     // PR-4: the module's Commit reasons (private journal) go with it; nothing else shows or keeps them.
     commitReasons.removeAll { $0.slot == slot }
+    // MO-5 / SO-3: the module's why photos and videos go with it (references and files).
+    removeWhyMediaItems { $0.scope == .module(slot) }
     pending.moduleEdited(slot)
     try? await env.screenTime.clearShield(for: slot)
     env.shieldSubtitles.write(.plain, for: slot)
@@ -917,6 +930,105 @@ extension AppModel {
       moduleWhy[slot] = trimmed
     }
     persist()
+  }
+
+  // MARK: Why media (SO-3, Round 1 Step 6; PR-2: never uploaded)
+
+  /// The items of one why (the general why or one module's), oldest first.
+  func media(for scope: WhyMediaScope) -> [WhyMediaRef] {
+    whyMedia.filter { $0.scope == scope }
+  }
+
+  /// X1 "Remember why": the module's own items when it has any (opened from its block screen or gate), else the
+  /// general why's. The view shows the first one as the thumbnail.
+  func rememberWhyMedia(preferring slot: ModuleSlot?) -> [WhyMediaRef] {
+    if let slot {
+      let own = media(for: .module(slot))
+      if !own.isEmpty { return own }
+    }
+    return media(for: .general)
+  }
+
+  /// Adds a reference to an item the importer has already stored in `env.media` under `ref.id`. Refused with
+  /// `.limitReached` when the scope is full (6 general, 3 per module, `WhyMediaRules`); the stored files of a refused
+  /// item are removed again, so nothing is left without a reference. Adding an id that is already there changes
+  /// nothing.
+  func addWhyMedia(ref: WhyMediaRef) throws(WhyMediaRejection) {
+    guard !whyMedia.contains(where: { $0.id == ref.id }) else { return }
+    guard WhyMediaRules.canAdd(scope: ref.scope, existing: whyMedia) else {
+      try? env.media.remove(id: ref.id)
+      throw WhyMediaRejection.limitReached
+    }
+    whyMedia.append(ref)
+    persist()
+  }
+
+  /// X4 "Delete": the reference and its files. A file that cannot be removed now is an orphan, and the next
+  /// launch sweep removes it.
+  func removeWhyMedia(_ id: UUID) {
+    removeWhyMediaItems { $0.id == id }
+    persist()
+  }
+
+  /// X4 "Caption": clamped to 120 characters (`WhyMediaRules.clampCaption`); an empty text removes the caption.
+  func setWhyMediaCaption(_ id: UUID, _ text: String) {
+    guard let index = whyMedia.firstIndex(where: { $0.id == id }) else { return }
+    whyMedia[index].caption = text
+    persist()
+  }
+
+  /// Drops the matching references and removes their files (the caller persists).
+  private func removeWhyMediaItems(where matches: (WhyMediaRef) -> Bool) {
+    let removed = whyMedia.filter(matches)
+    guard !removed.isEmpty else { return }
+    whyMedia.removeAll(where: matches)
+    for ref in removed { try? env.media.remove(id: ref.id) }
+  }
+
+  /// Launch sweep (Tech Architecture §6.1): drops references whose file is gone and removes files no reference
+  /// points to. Called **only** right after the stored state was read (`.loaded`): with an unreadable, damaged or
+  /// missing state the reference list in memory is not the stored one, and every file would look like an orphan.
+  private func sweepWhyMedia() {
+    let result = WhyMediaRules.sweep(refs: whyMedia, fileIDs: env.media.storedIDs())
+    for id in result.orphanFileIDs { try? env.media.remove(id: id) }
+    guard result.changedReferences else { return }
+    whyMedia = result.kept
+    persist()
+  }
+
+  // MARK: Private on-device journal (PR-4)
+
+  /// PR-4: the **one** erase function for the private on-device journal: why text (general and per module), why
+  /// photos and videos (references and every file in `env.media`), Commit reasons and urge answers (including a
+  /// still unanswered X3-Ask time). Also the set-aside recovery copies of earlier unreadable state files, which may
+  /// hold old why notes. Modules, levels, shields, streaks and the account stay; nothing is sent to the server.
+  /// T7 "Erase notes and photos on this phone" and "Delete account" both call it.
+  ///
+  /// Returns false, and changes nothing, when the stored state cannot be written (unreadable while the phone is
+  /// locked, or damaged with no copy kept): clearing memory then would only look erased, while the file on disk still
+  /// held the why text, reasons and answers and brought them back on the next launch. The caller shows an error and
+  /// lets the user try again.
+  @discardableResult
+  func erasePrivateJournal() -> Bool {
+    // The stored state is read first if it was not (it may hold the journal), so the erase is really saved.
+    if isStoredStateUnreadable || isStoredStateDamaged { loadStoredState() }
+    guard !isStoredStateUnreadable, !isStoredStateDamaged else { return false }
+    // First: an import still preparing an item sees it and throws the item away instead of adding it afterwards.
+    privateJournalGeneration += 1
+    // A failure banner from before ("You can add 6 here…", "still in iCloud") would sit on the now empty X4. A
+    // running import is not touched (it already sees the new generation).
+    whyMediaImporter.dismissFailure()
+    whyNote = ""
+    moduleWhy = [:]
+    whyMedia = []
+    // A failure leaves orphan files only (no reference points to them); the next launch sweep removes them.
+    try? env.media.removeAll()
+    commitReasons = []
+    urgeRecords = []
+    urgeOutcomePendingSince = nil
+    env.storage.removeSetAsideCopies()
+    persist()
+    return true
   }
 
   // MARK: Notifications (ON-7)
@@ -1188,11 +1300,19 @@ extension AppModel {
     }
   }
 
-  /// "Delete account" (PR-4), device side: the session is forgotten and the recovery copies of earlier,
-  /// undecodable state files (why-notes, custom labels, selections) are removed.
-  func forgetAccountAndRecoveryCopies() async {
+  /// "Delete account" (PR-4), device side: the session is forgotten, the private on-device journal is erased from
+  /// this phone (decision 6.2: why text, why photos and videos, Commit reasons, urge answers) and the recovery copies
+  /// of earlier, undecodable state files (why-notes, custom labels, selections) are removed. Modules, levels and
+  /// shields stay (W-Q5).
+  ///
+  /// Returns false when the journal could not be erased (see `erasePrivateJournal()`); the session is forgotten
+  /// anyway and T2 offers to try the erase again.
+  @discardableResult
+  func forgetAccountAndRecoveryCopies() async -> Bool {
     await signOutAndForget()
+    let erased = erasePrivateJournal()
     env.storage.removeSetAsideCopies()
+    return erased
   }
 
   // MARK: Shield hand-offs (G2, flows FL-03 / FL-04 / FL-05)
@@ -1486,6 +1606,7 @@ extension AppModel {
     urgeOutcomePendingSince = snapshot.urgeOutcomePendingSince
     unlockHistory = snapshot.unlockHistory
     commitReasons = snapshot.commitReasons ?? []
+    whyMedia = snapshot.whyMedia ?? []
     shownPrePrompts = Set(snapshot.shownPrePrompts.compactMap(PrePromptTrigger.init(rawValue:)))
     settings = snapshot.settings
     repairNotice = snapshot.repairNotice
@@ -1525,6 +1646,7 @@ extension AppModel {
       revokedAt: revokedAt,
       weakeningRequests: weakeningRequests.isEmpty ? nil : weakeningRequests,
       commitReasons: commitReasons.isEmpty ? nil : commitReasons,
+      whyMedia: whyMedia.isEmpty ? nil : whyMedia,
       lastShieldCounts: storedShieldCounts,
       awaitingAccessSlots: awaitingAccess.isEmpty ? nil : awaitingAccess,
       urgeOutcomePendingSince: urgeOutcomePendingSince,
@@ -1542,6 +1664,9 @@ extension AppModel {
     case .loaded(let snapshot):
       restore(snapshot)
       isStoredStateUnreadable = false
+      // Only here: the references in memory are the stored ones (never after `.unreadable`, `.damaged` or
+      // `.missing`, where a stored file may still hold references to the media files).
+      sweepWhyMedia()
     case .missing:
       isStoredStateUnreadable = false
       // The damaged file has been set aside since the last try: what was done in memory meanwhile is saved.

@@ -13,6 +13,8 @@ struct OutboundPayloadPrivacyTests {
   /// Words that would mean an outbound key carries Get help's journal or context.
   static let journalWords = [
     "outcome", "feeling", "urge", "rating", "helpline", "origin", "help", "sos", "journal", "why",
+    // Round 1 Step 6: why media (PR-2: no media, caption, thumbnail or derived count / flag leaves the device).
+    "media", "photo", "video", "caption", "thumb",
   ]
 
   @Test(

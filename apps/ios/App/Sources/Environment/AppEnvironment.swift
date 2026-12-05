@@ -27,6 +27,14 @@ struct AppEnvironment {
   var shieldSubtitles: any ShieldSubtitleWriter
   /// Non-nil while the subtitle state is faked (no Screen Time build, previews, tests).
   var fakeShieldSubtitles: FakeShieldSubtitleWriter?
+  /// SO-3 (Round 1 Step 6): the why photos and videos on this phone (`Application Support/WhyMedia/`, app only).
+  var media: any WhyMediaStore
+  /// SO-3 (Round 1 Step 6): downscales stills and exports videos for the why (ImageIO / AVFoundation, on the phone only).
+  var transcoder: any MediaTranscoder
+  /// SO-3: extra time for a why-media import when the app leaves the screen (`beginBackgroundTask`).
+  var backgroundTime: any BackgroundTimeClient
+  /// SO-3: the why viewer's audio session (muted = mixes with other audio; "Sound on" plays on silent).
+  var audio: any WhyMediaAudioSession
 
   /// The real app. Phase 0: fake Screen Time unless the build flag is set; the backend is always the fake until
   /// the Supabase client lands (no network yet).
@@ -75,7 +83,11 @@ struct AppEnvironment {
       fakeHandoffs: fakeHandoffs,
       links: SystemExternalLinkClient(),
       shieldSubtitles: subtitles,
-      fakeShieldSubtitles: fakeSubtitles)
+      fakeShieldSubtitles: fakeSubtitles,
+      media: FileWhyMediaStore(),
+      transcoder: SystemMediaTranscoder(),
+      backgroundTime: SystemBackgroundTimeClient(),
+      audio: SystemWhyMediaAudioSession())
   }
 
   /// Previews and tests: everything fake, nothing persisted.
@@ -88,7 +100,11 @@ struct AppEnvironment {
     clock: FixedClock = FixedClock(),
     handoffs: FakeShieldHandoffInbox = FakeShieldHandoffInbox(),
     links: FakeExternalLinkClient = FakeExternalLinkClient(),
-    shieldSubtitles: FakeShieldSubtitleWriter = FakeShieldSubtitleWriter()
+    shieldSubtitles: FakeShieldSubtitleWriter = FakeShieldSubtitleWriter(),
+    media: InMemoryWhyMediaStore = InMemoryWhyMediaStore(),
+    transcoder: FakeMediaTranscoder = FakeMediaTranscoder(),
+    backgroundTime: FakeBackgroundTimeClient = FakeBackgroundTimeClient(),
+    audio: FakeWhyMediaAudioSession = FakeWhyMediaAudioSession()
   ) -> AppEnvironment {
     partner.clock = { [clock] in clock.now }
     return AppEnvironment(
@@ -105,6 +121,10 @@ struct AppEnvironment {
       fakeHandoffs: handoffs,
       links: links,
       shieldSubtitles: shieldSubtitles,
-      fakeShieldSubtitles: shieldSubtitles)
+      fakeShieldSubtitles: shieldSubtitles,
+      media: media,
+      transcoder: transcoder,
+      backgroundTime: backgroundTime,
+      audio: audio)
   }
 }
