@@ -141,6 +141,11 @@ final class AppModel {
   /// True from the moment a sheet that can trigger a pre-prompt (P1's sheets) is asked for until it has
   /// finished closing. Only then are triggers queued; with no such sheet up they are offered at once.
   private(set) var isSheetHoldingPrePrompts = false
+  #if DEBUG || DEBUG_TESTFLIGHT
+    /// TestFlight debug row "Block-screen style": bumped on every write so views reading `debugShieldStyleVariant`
+    /// (which lives in the App Group, not here) update. Not persisted.
+    private(set) var debugShieldStyleRevision = 0
+  #endif
 
   /// X4 / O5: why-note length (PRD SO-3).
   static let whyLimit = 1000
@@ -1702,7 +1707,8 @@ extension AppModel {
   }
 }
 
-// TestFlight debug row "Opens left today = 0" (Improvement Round 1, shared conventions). Compiled only into DEBUG
+// TestFlight debug rows "Opens left today = 0", "Check-in reminder after 2 min" and "Block-screen style"
+// (Improvement Round 1, shared conventions). Compiled only into DEBUG
 // builds and the TestFlight configuration (`DEBUG_TESTFLIGHT`), never into an App Store build.
 #if DEBUG || DEBUG_TESTFLIGHT
   extension AppModel {
@@ -1722,6 +1728,21 @@ extension AppModel {
     /// under the same rules (paired, notifications allowed). The next successful heartbeat moves it back to 30 h.
     func debugScheduleCheckInReminderSoon() async {
       await scheduleCheckInReminder(delay: CheckInReminder.debugDelay)
+    }
+
+    /// "Block-screen style" Off · A · B · C (Round 1 Step 5 prep; 06 Wireframes §2.2 "Debug switch"): the App Group
+    /// key `debug.shieldStyleVariant` that the ShieldConfiguration extension reads. Changes only the block screens
+    /// and `ShieldPreview`, never the app's own screens; nothing is persisted in the device snapshot and nothing is
+    /// sent to the backend (D7).
+    var debugShieldStyleVariant: ShieldStyleVariant {
+      get {
+        _ = debugShieldStyleRevision
+        return env.shieldSubtitles.debugShieldStyleVariant()
+      }
+      set {
+        env.shieldSubtitles.writeDebugShieldStyleVariant(newValue)
+        debugShieldStyleRevision += 1
+      }
     }
   }
 #endif

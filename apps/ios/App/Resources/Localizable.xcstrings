@@ -5563,38 +5563,6 @@
         }
       }
     },
-    "Locked": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Locked"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gesperrt"
-          }
-        }
-      }
-    },
-    "Locked until": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Locked until"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gesperrt bis"
-          }
-        }
-      }
-    },
     "Locked until %@": {
       "localizations": {
         "en": {
@@ -5617,6 +5585,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Locked until %@. Making it stricter still works."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesperrt bis %@. Strenger machen geht weiterhin."
           }
         }
       }

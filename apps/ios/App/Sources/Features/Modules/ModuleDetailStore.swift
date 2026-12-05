@@ -92,6 +92,39 @@ final class ModuleDetailStore {
     return module.lockPeriod?.end
   }
 
+  /// M2 header: the page's one LevelBadge (with glyph) and the calendar line of an active lock period.
+  var headerBadge: ModuleBadgeContent? {
+    module.map {
+      ModuleBadgeContent.make(
+        level: $0.level, isEnabled: $0.isEnabled, activeLockEnd: lockEnd, place: .detailHeader)
+    }
+  }
+
+  /// Where the page draws the lock period's calendar line (06 Wireframes M2-Locked: one `▦ Locked until …` line).
+  /// M2-Locked shows it once, in the locked banner with the time; every other variant with an active lock period
+  /// (M2-PendingChange, say) shows it under the header badge instead.
+  var headerLockLineEnd: Date? {
+    variant == .locked ? nil : headerBadge?.lockedUntil
+  }
+
+  /// The locked banner's calendar line (with the time); only on M2-Locked.
+  var lockedBannerLineEnd: Date? {
+    variant == .locked ? lockEnd : nil
+  }
+
+  /// How many lock-date lines the page renders: at most one (on-device check 7).
+  var lockLineCount: Int {
+    (headerLockLineEnd == nil ? 0 : 1) + (lockedBannerLineEnd == nil ? 0 : 1)
+  }
+
+  /// M2 Settings "Level" row: the level word only, no glyph and no lock marker.
+  var levelRowBadge: ModuleBadgeContent? {
+    module.map {
+      ModuleBadgeContent.make(
+        level: $0.level, isEnabled: $0.isEnabled, activeLockEnd: lockEnd, place: .detailLevelRow)
+    }
+  }
+
   // MARK: Display lines
 
   /// M3-Saved banner: only while it is still true. After a later change to the picks (an M7 removal, say)

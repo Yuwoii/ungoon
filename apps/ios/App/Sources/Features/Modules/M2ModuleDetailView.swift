@@ -92,8 +92,9 @@ struct M2ModuleDetailView: View {
     Section {
       ReflowRow(spacing: 12) {
         ReflowStack(spacing: 12) {
-          if let module = store.module {
-            LevelBadge(level: module.level)
+          // The page's one level glyph (feedback #9); the Settings "Level" row shows the word only.
+          if let level = store.headerBadge?.level {
+            LevelBadge(level: level)
           }
           if store.variant == .off {
             Text("Streak paused at \(String(store.streak.current)) d").font(.subheadline)
@@ -106,6 +107,12 @@ struct M2ModuleDetailView: View {
       }
       .fullWidthListSeparator()
       .accessibilityElement(children: .combine)
+      // A lock period is a calendar line, never a lock glyph next to the badge. On M2-Locked the locked banner
+      // carries it instead, so the page shows the date once.
+      if let end = store.headerLockLineEnd {
+        LockPeriodLine(until: end, calendar: store.app.calendar)
+          .font(.subheadline)
+      }
     }
   }
 
@@ -167,12 +174,17 @@ struct M2ModuleDetailView: View {
         }
       }
     case .locked:
-      if let end = store.lockEnd {
+      // 06 Wireframes M2-Locked: the page's one calendar line, with the time, and the LV-9 sentence.
+      if let end = store.lockedBannerLineEnd {
         Section {
-          StatusBanner(
-            kind: .info,
-            title: String(localized: "Locked until \(Fmt.dayTime(end, store.app.calendar))"),
-            message: String(localized: "You can make it stronger, not weaker, until then."))
+          VStack(alignment: .leading, spacing: 4) {
+            LockPeriodLine(until: end, calendar: store.app.calendar, showsTime: true)
+              .font(.headline)
+            Text("You can make it stronger, not weaker, until then.")
+              .font(.subheadline)
+              .foregroundStyle(.secondary)
+          }
+          .accessibilityElement(children: .combine)
         }
       }
     case .pendingChange:
@@ -226,12 +238,9 @@ struct M2ModuleDetailView: View {
         ReflowRow {
           Text("Level")
         } trailing: {
-          HStack {
-            LevelBadge(level: module.level)
-            if store.lockEnd != nil {
-              Image(systemName: "lock.fill").accessibilityLabel(Text("Locked"))
-            }
-          }
+          // The word only: the header carries the glyph and the lock line.
+          Text(ModuleText.levelName(store.levelRowBadge?.level ?? module.level))
+            .foregroundStyle(.secondary)
         }
         .frame(minHeight: 44)
       }
@@ -240,7 +249,7 @@ struct M2ModuleDetailView: View {
       .accessibilityLabel(Text("Level"))
       .accessibilityValue(Text(ModuleText.levelName(module.level)))
       .accessibilityHint(
-        store.lockEnd.map { Text("Locked until \(Fmt.day($0, store.app.calendar))") }
+        store.lockEnd.map { Text(verbatim: ModuleBadgeContent.lockedUntilSpoken($0, store.app.calendar)) }
           ?? Text("Opens the level picker"))
       LabeledContent {
         Text(store.scheduleLine)
@@ -413,6 +422,16 @@ struct M2ModuleDetailView: View {
         store: ModuleDetailStore(
           app: model, slot: .porn, gamblingList: PreviewData.gamblingList()))
     }
+  }
+
+  #Preview("M2-Locked · dark") {
+    let model = PreviewData.model(.protected)
+    return NavigationStack {
+      M2ModuleDetailView(
+        store: ModuleDetailStore(
+          app: model, slot: .gambling, gamblingList: PreviewData.gamblingList()))
+    }
+    .preferredColorScheme(.dark)
   }
 
   #Preview("M2-Locked · AX5") {

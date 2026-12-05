@@ -61,12 +61,5 @@ enum ModuleText {
       return String(localized: "No way in except your partner or the end of a lock period.")
     }
   }
-
-  static func levelSymbol(_ level: Level) -> String {
-    switch level {
-    case .nudge: "hand.raised"
-    case .commit: "hourglass"
-    case .lockdown: "lock.fill"
-    }
-  }
+  // No level symbol API: levels are drawn with `LevelGlyph` (the ring family, feedback #9), never an SF Symbol.
 }

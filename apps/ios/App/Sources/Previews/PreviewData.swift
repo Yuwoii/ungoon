@@ -148,6 +148,13 @@ import UngoonCore
       return model
     }
 
+    /// T1 Debug "Block-screen style" set to `variant` (Step 5 prep; written to the fake App Group key).
+    static func shieldStyleModel(_ variant: ShieldStyleVariant) -> AppModel {
+      let model = model(.protected)
+      model.debugShieldStyleVariant = variant
+      return model
+    }
+
     /// The four presets with Phase 0 fake picks (FakeSelection), at the brief's default levels (D5).
     static func standardModules(now: Date, calendar: Calendar) -> [Module] {
       func targets(

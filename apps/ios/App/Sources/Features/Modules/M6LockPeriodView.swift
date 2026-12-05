@@ -86,14 +86,12 @@ struct M6LockPeriodView: View {
   private var activeContent: some View {
     VStack(alignment: .leading, spacing: 16) {
       if let lock = store.activeLock {
-        Label {
-          VStack(alignment: .leading) {
-            Text("Locked until")
-            Text(Fmt.dayTime(lock.end, store.app.calendar)).font(.headline)
-            Text(store.timeLeftText).foregroundStyle(.secondary)
-          }
-        } icon: {
-          Image(systemName: "lock.fill")
+        // A calendar line, never a lock glyph (feedback #9). VoiceOver: "Locked until 3 March 2027 at 14:00, 2 d
+        // 3 h left".
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
+          LockPeriodLine(until: lock.end, calendar: store.app.calendar, showsTime: true)
+            .font(.headline)
+          Text(store.timeLeftText).foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
       }
@@ -179,6 +177,18 @@ struct M6LockPeriodView: View {
   #Preview("M6-Active") {
     let model = PreviewData.model(.protected)
     M6LockPeriodView(store: LockPeriodStore(app: model, slot: .gambling))
+  }
+
+  #Preview("M6-Active · dark") {
+    let model = PreviewData.model(.protected)
+    M6LockPeriodView(store: LockPeriodStore(app: model, slot: .gambling))
+      .preferredColorScheme(.dark)
+  }
+
+  #Preview("M6-Active · AX5") {
+    let model = PreviewData.model(.protected)
+    M6LockPeriodView(store: LockPeriodStore(app: model, slot: .gambling))
+      .dynamicTypeSize(.accessibility5)
   }
 
   #Preview("M6-Ended") {

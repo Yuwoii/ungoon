@@ -145,16 +145,16 @@ private struct GetHelpAccessibility: ViewModifier {
   }
 }
 
-/// LevelBadge: text + shape + colour, never colour alone (NFR-8). The level name stays on one line: it is never
+/// LevelBadge: the level word + its ring glyph (`LevelGlyph`) in the interim `level.*` colour; text + shape + colour,
+/// never colour alone (NFR-8), and never red (red is for faults only). The level name stays on one line: it is never
 /// truncated or broken inside the word. The badge claims its width before its neighbours (rows reflow around it,
 /// see `ReflowStack`); only when even a full row is too narrow does the text scale down.
 struct LevelBadge: View {
   let level: Level
 
   var body: some View {
-    HStack(spacing: 4) {
-      Image(systemName: ModuleText.levelSymbol(level))
-        .foregroundStyle(ModuleText.levelTint(level))
+    HStack(spacing: Spacing.xxs) {
+      LevelGlyph(level: level)
       Text(ModuleText.levelName(level))
         .textCase(.uppercase)
         // Explicit: inside a Button row the text would otherwise take the accent colour.
@@ -163,9 +163,9 @@ struct LevelBadge: View {
         .minimumScaleFactor(0.5)
     }
     .font(.caption.weight(.semibold))
-    .padding(.horizontal, 8)
-    .padding(.vertical, 4)
-    .background(ModuleText.levelTint(level).opacity(0.15), in: Capsule())
+    .padding(.horizontal, Spacing.xs)
+    .padding(.vertical, Spacing.xxs)
+    .background(Color.brand(BrandToken.level(level)).opacity(0.12), in: Capsule())
     // Never squeezed vertically either: a short height offer would otherwise trigger the scale-down.
     .fixedSize(horizontal: false, vertical: true)
     .layoutPriority(1)
@@ -174,7 +174,35 @@ struct LevelBadge: View {
   }
 }
 
-/// The protection dot on module rows.
+/// The lock-period line (06 Wireframes §2, feedback #9): a calendar glyph + "Locked until 3 Mar 2027" in secondary
+/// style. A lock period is never a lock glyph, so it can't read as a second level marker next to the LevelBadge.
+/// VoiceOver: "Locked until 3 March 2027".
+struct LockPeriodLine: View {
+  let until: Date
+  let calendar: Calendar
+  /// With the time ("…, 14:00"): M6 and M7, where the exact end matters.
+  var showsTime = false
+
+  var body: some View {
+    Label {
+      Text(
+        verbatim: showsTime
+          ? ModuleBadgeContent.lockedUntilTimeText(until, calendar)
+          : ModuleBadgeContent.lockedUntilText(until, calendar))
+    } icon: {
+      Image(systemName: ModuleBadgeContent.lockLineSymbol)
+    }
+    .foregroundStyle(.secondary)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(
+      Text(
+        verbatim: showsTime
+          ? ModuleBadgeContent.lockedUntilTimeSpoken(until, calendar)
+          : ModuleBadgeContent.lockedUntilSpoken(until, calendar)))
+  }
+}
+
+/// The protection dot on module rows. System status colours; red only for "Not protected" (a fault).
 struct ProtectionDot: View {
   let status: ProtectionStatus
 
@@ -200,39 +228,13 @@ struct ProtectionDot: View {
     }
   }
 
-  static func tint(_ status: ProtectionStatus) -> Color {
-    switch status {
-    case .protected: .green
-    case .notProtected: .red
-    case .needsRepick, .changePending: .orange
-    case .noTargets, .off, .needsAccess: .secondary
-    }
-  }
+  static func tint(_ status: ProtectionStatus) -> Color { StatusTone(status).color }
 }
 
 /// StatusBanner: info, success, warning or error, with an optional action; announced to VoiceOver on appear.
+/// System status colours: info is neutral (it no longer borrows a level colour), red only for `.error`.
 struct StatusBanner: View {
-  enum Kind {
-    case info, success, warning, error
-
-    var symbol: String {
-      switch self {
-      case .info: "info.circle.fill"
-      case .success: "checkmark.circle.fill"
-      case .warning: "exclamationmark.triangle.fill"
-      case .error: "xmark.octagon.fill"
-      }
-    }
-
-    var tint: Color {
-      switch self {
-      case .info: .blue
-      case .success: .green
-      case .warning: .orange
-      case .error: .red
-      }
-    }
-  }
+  typealias Kind = StatusBannerKind
 
   let kind: Kind
   let title: String
@@ -252,7 +254,7 @@ struct StatusBanner: View {
       : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
     layout {
       Image(systemName: kind.symbol)
-        .foregroundStyle(kind.tint)
+        .foregroundStyle(kind.tone.color)
         .font(.title3)
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 6) {
@@ -268,7 +270,7 @@ struct StatusBanner: View {
     }
     .padding()
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(kind.tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+    .background(kind.tone.color.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.m))
     .fullWidthListSeparator()
     .accessibilityElement(children: .contain)
     .onAppear {
@@ -294,18 +296,19 @@ private struct OptionalAccessibilityFocus: ViewModifier {
   }
 }
 
-/// EmptyState: symbol, title, one sentence, one button.
+/// EmptyState: symbol, title, one sentence, one button. The symbol scales with the text (48 pt at the default size).
 struct EmptyStateView: View {
   let symbol: String
   let title: String
   let message: String
   var actionTitle: String?
   var action: (() -> Void)?
+  @ScaledMetric(relativeTo: .largeTitle) private var symbolSize: CGFloat = 48
 
   var body: some View {
-    VStack(spacing: 12) {
+    VStack(spacing: Spacing.s) {
       Image(systemName: symbol)
-        .font(.system(size: 48))
+        .font(.system(size: symbolSize))
         .foregroundStyle(.secondary)
         .accessibilityHidden(true)
       Text(title).font(.title3.bold())
@@ -334,16 +337,17 @@ struct LoadingRow: View {
   }
 }
 
-/// Decorative illustration (hidden from VoiceOver).
+/// Decorative illustration (hidden from VoiceOver). Scales with the text (64 pt at the default size).
 struct HeroSymbol: View {
   let name: String
+  @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 64
 
   var body: some View {
     Image(systemName: name)
-      .font(.system(size: 64))
+      .font(.system(size: size))
       .foregroundStyle(.tint)
       .frame(maxWidth: .infinity)
-      .padding(.vertical, 8)
+      .padding(.vertical, Spacing.xs)
       .accessibilityHidden(true)
   }
 }
@@ -357,17 +361,6 @@ struct CountdownText: View {
     TimelineView(.periodic(from: .now, by: 60)) { _ in
       let seconds = Int(until.timeIntervalSince(now()).rounded(.up))
       Text(String(localized: "\(Fmt.duration(seconds: seconds)) left"))
-    }
-  }
-}
-
-/// Level colours live with the views (ModuleText stays Foundation-only).
-extension ModuleText {
-  static func levelTint(_ level: Level) -> Color {
-    switch level {
-    case .nudge: .blue
-    case .commit: .orange
-    case .lockdown: .red
     }
   }
 }

@@ -34,7 +34,7 @@ iOS-first anti-addiction app for four vices (social, gaming, gambling, porn, plu
 
 | # | Document | What it is | Status |
 |---|---|---|---|
-| 00 | [[00 Product Brief]] | Decisions D1–D10, v1 scope F1–F10, risks, open questions | D1–D9 ✅ decided 2026-12-03; D10 pricing Proposed; platform-facts §9 applied |
+| 00 | [[00 Product Brief]] | Decisions D1–D11, v1 scope F1–F10, risks, open questions | D1–D9 ✅ decided 2026-12-03; D10 pricing Proposed; D11 visual identity: direction open, red-only-for-faults / ring family / no mascot decided overnight 2026-12-05; platform-facts §9 applied |
 | 02 | [[02 Competitor Analysis]] | Social, porn, gambling, gaming blockers; Swiss apps; Spielsperre summary | Research |
 | 03 | [[03 Tech Architecture]] | AR-* decisions, `ScreenTimeAdapter` seam, stores, rules engine, data model + privacy proof, flows, security, backend surface, risks, owner questions A1–A9 | Draft |
 | 04 | [[04 PRD]] | Epics ON/MO/LV/WB/SC/PA/UR/TA/SO/ST + PR (privacy) + NFR, stories with Given/When/Then, traceability, open questions Q1–Q14 | Draft |

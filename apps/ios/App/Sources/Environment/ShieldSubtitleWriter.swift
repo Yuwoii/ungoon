@@ -7,6 +7,13 @@ import UngoonCore
 /// Device-only (App Group), never uploaded (D7).
 protocol ShieldSubtitleWriter {
   func write(_ state: ShieldSubtitleState, for slot: ModuleSlot)
+
+  /// TestFlight Settings › Debug "Block-screen style" (Round 1 Step 5 prep; 06 Wireframes §2.2 "Debug switch"):
+  /// writes `debug.shieldStyleVariant` (`"A"`, `"B"`, `"C"`; Off removes the key). The ShieldConfiguration
+  /// extension only reads it. App Group only, never sent to the backend (D7). Removed when brief D11 is closed.
+  func writeDebugShieldStyleVariant(_ variant: ShieldStyleVariant)
+  /// Reads the key back; missing or unknown = Off.
+  func debugShieldStyleVariant() -> ShieldStyleVariant
 }
 
 /// Simulator, previews and tests: remembers the last state per slot (`.plain` removes the entry, like the key).
@@ -27,6 +34,18 @@ final class FakeShieldSubtitleWriter: ShieldSubtitleWriter {
   }
 
   func state(for slot: ModuleSlot) -> ShieldSubtitleState { states[slot] ?? .plain }
+
+  /// The raw `debug.shieldStyleVariant` string as the App Group would hold it (`nil` = key removed). Tests may set
+  /// an unknown value to check that it reads back as Off.
+  var storedDebugShieldStyleValue: String?
+
+  func writeDebugShieldStyleVariant(_ variant: ShieldStyleVariant) {
+    storedDebugShieldStyleValue = variant.appGroupValue
+  }
+
+  func debugShieldStyleVariant() -> ShieldStyleVariant {
+    ShieldStyleVariant(appGroupValue: storedDebugShieldStyleValue)
+  }
 }
 
 #if UNGOON_FAMILY_CONTROLS
@@ -34,6 +53,14 @@ final class FakeShieldSubtitleWriter: ShieldSubtitleWriter {
   struct AppGroupShieldSubtitleWriter: ShieldSubtitleWriter {
     func write(_ state: ShieldSubtitleState, for slot: ModuleSlot) {
       ShieldSharedState.writeSubtitleState(state, for: slot)
+    }
+
+    func writeDebugShieldStyleVariant(_ variant: ShieldStyleVariant) {
+      ShieldSharedState.writeDebugShieldStyleVariant(variant)
+    }
+
+    func debugShieldStyleVariant() -> ShieldStyleVariant {
+      ShieldSharedState.debugShieldStyleVariant()
     }
   }
 #endif

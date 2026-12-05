@@ -33,6 +33,9 @@ tags: [ungoon, architecture, ios, supabase, screen-time, privacy]
 > [!important] Improvement Round 1, Step 6 (2026-12-05): photos and videos in your why
 > Applied from [[07 Improvement Round 1#Step 6 — Photos and videos in your why]] and [[research/round1/why-media]]. **✅ Decided 2026-12-05 (owner):** why media stays on the device. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: decision 1 = **(a)** `WhyMedia/` is **excluded from backup** · decision 2 = "Delete account" also runs the private-journal erase, plus a separate Settings erase (T7). **No backend, schema, API or contract change**; no new Info.plist key, entitlement or privacy-manifest reason; extensions untouched. Changed here: §6.1 (History row **corrected**: the app keeps one JSON snapshot, not SwiftData; new `WhyMedia/` row), §6.4 "Never sent" (media and anything derived from it), §13 (PF-34).
 
+> [!important] Improvement Round 1, Step 5 prep (2026-12-05): new look, preparation only
+> Applied from [[07 Improvement Round 1#Step 5 — New look]] and [[research/round1/visual]]. **Open (owner question 5.1, not decided):** the visual direction (brief D11); nothing app-wide changes look. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: Lockdown not red, red only for faults, one ring-mark family (decision 2) · no mascot (decision 3). **No backend, schema, API or contract change**; the debug variant lives only in the App Group. Changed here: new AR-13 (design tokens), §3 (token files and the shared UIKit adapter), §11 (contrast and style tests), §13 (PF-33), §14 A11.
+
 **Related:** [[00 Product Brief]] · [[02 Competitor Analysis]] · [[04 PRD]] · [[05 User Flows]] · [[06 Wireframes]] · [[research/platform-facts]] · repo `~/ungoon` (`CLAUDE.md`, `apps/ios/README.md`, skill `screen-time-adapter`)
 
 ---
@@ -53,6 +56,7 @@ tags: [ungoon, architecture, ios, supabase, screen-time, privacy]
 | AR-10 | Typed reasons, waits, unlock requests and Get help (was "SOS") happen **in the app**. Every block screen's secondary button "Get help" writes a hand-off record (with a unique id) and answers `.openParentalControlsApp`; the app routes by id to **X1 · Get help**. Minimum iOS **26.5**, so there is no notification path | **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** (Step 1) | ⚑ PF-10, PF-12 |
 | AR-11 | No content-filter or DNS-proxy extension in iOS v1 (not available with `.individual`, PF-14, PF-15). Web blocking = Apple adult filter + a curated list of 40 gambling domains (bundled `gambling-domains.json`) + up to 10 own sites + picker tokens. Whether v1 adds a **local VPN** (packet tunnel) is owner question 4.1, **open** (A10, PF-32); the Step 4 build adds no Network Extension | Proposed; 40 + 10 **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**; VPN open | ⚑ PF-13, PF-14, PF-15, PF-16, brief D9(b) |
 | AR-12 | Time-based rules use a **trusted clock** (monotonic uptime within a boot, server time when online) so clock changes neither shorten a lock nor reset a day | Proposed | LV-8, SC-6 |
+| AR-13 | **One design-token set in UngoonCore** as plain sRGB values (Foundation only), with three candidate directions A/B/C under the same token names; a thin SwiftUI adapter in the app and a thin UIKit adapter + code-drawn brand mark in `Extensions/Shared`, compiled into the app **and** the ShieldConfiguration extension. No asset-catalog appearance variants or large images in the shield; block-screen colours are fixed (§3 box) | Proposed; direction open (brief D11); red-only-for-faults and the ring family **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** | NFR-8, NFR-14, ⚑ PF-33 |
 
 ---
 
@@ -167,6 +171,7 @@ The Report extension renders usage charts inside the app only (Apple runs it san
 │   ├── Extensions/
 │   │   ├── ShieldConfiguration/  ShieldConfigurationDataSource subclass (thin)
 │   │   ├── ShieldAction/         ShieldActionDelegate subclass (thin)
+│   │   ├── Shared/               ShieldApplier, ShieldCopy, ShieldSharedState; BrandUIKit (UIColor from tokens + BrandMarkRenderer; Step 5 prep), in the app and the extensions
 │   │   └── DeviceActivityMonitor/ DeviceActivityMonitor subclass (thin)
 │   └── Packages/UngoonCore/      Swift package, Foundation only, builds and tests on Linux
 │       ├── Sources/UngoonCore/
@@ -175,6 +180,7 @@ The Report extension renders usage charts inside the app only (Apple runs it san
 │       │   ├── Plan/             ExpectedShieldPlan, SelfCheck
 │       │   ├── Time/             TrustedClock, LocalDay
 │       │   ├── Persistence/      Snapshot, Journal, AppGroupStore (file I/O, single writer per file)
+│       │   ├── Design/           BrandTokens (BrandRGB, BrandAppearance, BrandDirection, BrandToken), ContrastMath, LevelGlyphSpec, ShieldStyle (Step 5 prep)
 │       │   ├── ScreenTime/       ScreenTimeAdapter protocol, FakeScreenTimeAdapter
 │       │   └── Outbound/         allowlisted payload types (PR-1), Outbox queue
 │       └── Tests/UngoonCoreTests/ Swift Testing
@@ -196,6 +202,13 @@ The Report extension renders usage charts inside the app only (Apple runs it san
 ```
 
 **Dependency rule:** `Extensions → UngoonCore`, `App → UngoonCore`, never the other way. UngoonCore imports Foundation only, has no package dependencies and is `Sendable`/nonisolated, so `swift test` runs on the NUC (Swift 6.4.2). The app target may use one backend client library; whether that is the official `supabase-swift` (MIT, no analytics) or a thin `URLSession` client generated from `api/openapi.yaml` is **Proposed — owner to confirm** (recommendation: `supabase-swift` for Auth and Realtime only, in the app target only, never in an extension).
+
+> [!info] Design tokens and the block-screen style (Step 5 prep, 2026-12-05; ⚑ PF-33)
+> - **UngoonCore `Design/`** (Linux-tested, no UI imports): `BrandRGB` (sRGB, 0–1), `BrandAppearance` (`.light`, `.dark`, `.lightHighContrast`, `.darkHighContrast`), `BrandDirection` (`.a`, `.b`, `.c`), `BrandToken` (names in [[06 Wireframes]] §2.2), `ContrastMath.ratio` (WCAG 2 relative luminance), `LevelGlyphSpec` (Nudge ⅓ arc, Commit ⅔ arc, Lockdown closed ring + filled centre; same stroke and centre), `ShieldStyle.resolve(level:variant:)` (returns token IDs only; the same surface for every level) and `ShieldStyleVariant` (parses the App Group string; unknown → Off). An interim level ramp (today's icon teal) is used until D11 is closed.
+> - **App:** `Components/Theme.swift` (`Color.brand(_:)` resolving by `colorScheme` and `colorSchemeContrast`; `Spacing`, `Radius`, `Motion.spring(reduceMotion:)`) and `Components/LevelGlyph.swift` (a `Shape`, `@ScaledMetric`, hidden from VoiceOver). The AccentColor colour set is generated from the tokens by a NUC script (`scripts/gen-colorsets`) after D11, so code and assets never drift.
+> - **Extensions/Shared `BrandUIKit.swift`:** fixed `UIColor`s from the tokens and `BrandMarkRenderer.image(level:size:)`, drawn with `UIGraphicsImageRenderer` (90 pt at @3x = 270 px, cached per level and style in an `NSCache`; colours via `UIColor.shield(_:)`, which returns the named system colour itself for Off), returned `.alwaysOriginal`, no appearance variant. It replaces Step 1's interim icon at the same call site. Compiled into the app (for `ShieldPreview`) and the ShieldConfiguration target.
+> - **Why no assets in the shield:** an image the extension cannot load makes iOS show the default shield (forums 734995, 762306, **UNVERIFIED**), and the shield icon reportedly keeps the appearance it had when monitoring started (forum 720771, **UNVERIFIED** on iOS 27). Fixed colours and a code-drawn mark avoid both.
+> - **Debug variant:** the app writes `debug.shieldStyleVariant` (`"A"`/`"B"`/`"C"`) to the App Group from the TestFlight Settings › Debug row; the ShieldConfiguration extension only reads it, and only in builds compiled with `DEBUG_TESTFLIGHT` (or `DEBUG`); App Store builds ignore it. Nothing is sent to the backend.
 
 > [!info] ⚑ PF-17: extension size
 > The monitor extension has a reported ~6 MB memory limit. If linking all of UngoonCore threatens it, split a tiny `UngoonRules` target (Model, Rules, Time, Persistence read side) out of the package for the extensions. The split is a package change only; call sites stay the same.
@@ -772,6 +785,7 @@ The self-check (§5.3) is the general safety net for R-1 to R-5. Release gate NF
 
 | Layer | Host | Tool | What |
 |---|---|---|---|
+| Design tokens | NUC (Linux) + Mac | `swift test` | contrast of every declared pair in every direction × 4 appearances (NFR-8, NFR-14); contrast maths against known values (white on #0088FF ≈ 3.52, white on #007AFF ≈ 4.02, black on white = 21); no `level.*` in the red hue band, `status.fault` in it; neighbouring levels differ in greyscale; the three glyph specs differ; `ShieldStyle` gives the same surface for every level; unknown debug value → Off (Step 5 prep) |
 | UngoonCore rules | NUC (Linux) + Mac | `swift test` (Swift Testing) | every PRD rule marked UngoonCore (NFR-5): cooldown indices 0–8, lock period bounds and no-shorten, weakening classification, ST-2 per level, midnight crossing windows, UTC−10…UTC+14 day closing, trusted-clock jumps, token cap 50/40, plan + self-check against Fake fault modes |
 | Privacy | NUC + Mac | `swift test` | encode every `Outbound*` payload, assert key set = allowlist, no token data (PR-1) |
 | Schema + RLS | NUC | `supabase test db` (pgTAP) | each policy in §8.2 for owner / partner / stranger / ex-partner / anon; unique indexes (one pending, one partner); retention; deletion cascade |
@@ -812,6 +826,7 @@ Nothing in this document creates a hosted account, links a project or deploys a 
 | PF-10 open app from shield on 26.5+ | `.openParentalControlsApp` only; minimum iOS 26.5, no notification fallback (§4.5, §5.5; 2026-12-05) |
 | PF-11 unshieldable system apps | UI explanation, web filter covers Safari pages (R-10) |
 | PF-12 fixed shield template (submenus since iOS 26.4) | "Close" + "Get help" on every block screen, no submenu; reason, waits and unlock UI in the app (AR-10) |
+| PF-33 shield rendering undocumented | code-drawn `.alwaysOriginal` ring mark, fixed (non-dynamic) colours, an opaque dark surface the same for every level; every choice is checked on a device; TestFlight debug switch A/B/C (AR-13; Step 5 prep, 2026-12-05) |
 | PF-13 string domains only in `webContent` | single web store, 40 gambling + 10 own sites, bundled `gambling-domains.json` (§4.4); device coverage of the adult filter recorded by Step 4 check 2 |
 | PF-14/15/16 no network filter | no content-filter or DNS-proxy extension in v1; `NEURLFilter` is a post-v1 spike (AR-11, R-14, PRD WB-6) |
 | PF-32 local VPN (packet tunnel) | facts recorded 2026-12-05 (TN3120, Guideline 5.4, one-VPN-at-a-time); **whether v1 uses one is open** (owner question 4.1, A10); the Step 4 build adds no Network Extension |
@@ -838,6 +853,7 @@ Nothing in this document creates a hosted account, links a project or deploys a 
 | A8 | Hosted region and plan when the beta starts | EU, paid plan if idle pausing applies (R-13) |
 | A9 | ~~Raising the heartbeat threshold counts as weakening?~~ | **Moot** (2026-12-05): the threshold cannot be changed; `threshold_raised` is dormant |
 | A10 | Local VPN (`NEPacketTunnelProvider` DNS / SNI filter) in v1? The owner asked for it. **Open** — owner question 4.1 in [[07 Improvement Round 1]]; the developer account's entity type is checked first | Plan recommendation (not decided): no, see PF-32 (TN3120, Guideline 5.4 organization-only, switched off by any other VPN). If the owner says yes, it is a new step with its own target, entitlement and App Review plan |
+| A11 | Visual direction A "Harbour" / B "Night Watch" / C "Buddy" / mix (brief D11)? **Open** — owner question 5.1 | Plan recommendation (not decided): A, with B's solid dark surface on the block screen only; the owner decides after the picture board and the debug block-screen switch |
 
 ---
 

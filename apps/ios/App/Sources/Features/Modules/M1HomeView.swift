@@ -49,7 +49,7 @@ struct M1HomeView: View {
             NavigationLink {
               M2ModuleDetailView(store: ModuleDetailStore(app: store.app, slot: row.id))
             } label: {
-              ModuleRow(row: row)
+              ModuleRow(row: row, calendar: store.app.calendar)
             }
           }
         }
@@ -193,6 +193,8 @@ struct UnpairedCard: View {
 /// ModuleRow (wireframes §2.1): one VoiceOver element, "Gaming, Commit, streak 12 days, protected".
 struct ModuleRow: View {
   let row: ModuleRowModel
+  /// For the lock line's date; the model's injected calendar.
+  let calendar: Calendar
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
@@ -209,10 +211,13 @@ struct ModuleRow: View {
         // Name and badge share a line only while both fit; the badge drops under the name otherwise.
         ReflowStack(stackedSpacing: 4) {
           Text(row.name).font(.headline)
-          if row.isEnabled { LevelBadge(level: row.level) }
+          if let level = row.badge.level { LevelBadge(level: level) }
         }
         if let detail = row.detail {
           Text(detail).font(.subheadline).foregroundStyle(.secondary)
+        }
+        if let end = row.badge.lockedUntil {
+          LockPeriodLine(until: end, calendar: calendar).font(.subheadline)
         }
       }
       if !isLarge { Spacer(minLength: 0) }
@@ -233,6 +238,9 @@ struct ModuleRow: View {
         \(ProtectionDot.text(row.status))
         """
       ))
+    // The lock line is read as the value: "… protected, Locked until 3 March 2027".
+    .accessibilityValue(
+      Text(verbatim: row.badge.lockedUntil.map { ModuleBadgeContent.lockedUntilSpoken($0, calendar) } ?? ""))
   }
 }
 

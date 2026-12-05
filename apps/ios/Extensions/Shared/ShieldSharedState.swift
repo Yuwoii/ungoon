@@ -114,6 +114,19 @@
       return (try? JSONDecoder().decode(ShieldSubtitleState.self, from: data)) ?? .plain
     }
 
+    // MARK: Debug block-screen style `debug.shieldStyleVariant` (TestFlight only, Round 1 Step 5 prep): the app
+    // writes, ShieldConfiguration reads only (and only in DEBUG / DEBUG_TESTFLIGHT builds). Removed with D11.
+
+    static func writeDebugShieldStyleVariant(_ variant: ShieldStyleVariant) {
+      guard let defaults else { return }
+      variant.store(in: defaults)
+    }
+
+    static func debugShieldStyleVariant() -> ShieldStyleVariant {
+      guard let defaults else { return .off }
+      return ShieldStyleVariant.stored(in: defaults)
+    }
+
     // MARK: Heartbeat (TA-2): the monitor writes, the app relays.
 
     static func recordHeartbeat(_ date: Date) {

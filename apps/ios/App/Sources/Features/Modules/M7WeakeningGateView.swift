@@ -110,12 +110,9 @@ struct M7WeakeningGateView: View {
       .foregroundStyle(.secondary)
 
     case .lockActive(let until):
-      Label {
-        Text("Locked until \(Fmt.dayTime(until, store.app.calendar))")
-      } icon: {
-        Image(systemName: "lock.fill")
-      }
-      .font(.headline)
+      // A calendar line, never a lock glyph (feedback #9).
+      LockPeriodLine(until: until, calendar: store.app.calendar, showsTime: true)
+        .font(.headline)
       Text("No level changes until then. Making it stricter still works.")
       Text("Struggling right now?").font(.headline)
 
@@ -218,6 +215,18 @@ struct M7WeakeningGateView: View {
   #Preview("M7-LockActive") {
     let model = PreviewData.model(.protected)
     M7WeakeningGateView(store: PreviewData.gateStore(model, slot: .gambling, to: .commit))
+  }
+
+  #Preview("M7-LockActive · dark") {
+    let model = PreviewData.model(.protected)
+    M7WeakeningGateView(store: PreviewData.gateStore(model, slot: .gambling, to: .commit))
+      .preferredColorScheme(.dark)
+  }
+
+  #Preview("M7-LockActive · AX5") {
+    let model = PreviewData.model(.protected)
+    M7WeakeningGateView(store: PreviewData.gateStore(model, slot: .gambling, to: .commit))
+      .dynamicTypeSize(.accessibility5)
   }
 
   #Preview("M7-Sent") {

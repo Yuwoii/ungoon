@@ -111,6 +111,26 @@ struct T1SettingsView: View {
           }
         }
         .accessibilityElement(children: .combine)
+        // A segmented row (06 Wireframes T1). Inside a Form a segmented Picker hides its label, so the label is
+        // drawn above it; VoiceOver still reads the Picker's own (hidden) label, so the visible copy is hidden.
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+          Text(verbatim: "Block-screen style")
+            .accessibilityHidden(true)
+          Picker(selection: $store.shieldStyleVariant) {
+            ForEach(SettingsStore.shieldStyleOptions, id: \.self) { variant in
+              Text(verbatim: SettingsStore.shieldStyleLabel(variant)).tag(variant)
+            }
+          } label: {
+            Text(verbatim: "Block-screen style")
+          }
+          .pickerStyle(.segmented)
+          .labelsHidden()
+        }
+        NavigationLink {
+          ShieldPreviewBoard(variant: store.shieldStyleVariant)
+        } label: {
+          Text(verbatim: "Preview block screen")
+        }
       } header: {
         Text(verbatim: "Debug")
       } footer: {
@@ -119,7 +139,11 @@ struct T1SettingsView: View {
             "TestFlight only. \"Opens left today = 0\" uses up today's opens of every Nudge module. "
             + "\"Check-in reminder after 2 min\" needs a partner and notifications; leave Ungoon closed until it "
             + "arrives (opening it checks in and moves the reminder back to 30 h). \"Token expiries\" counts "
-            + "iOS token-expiry messages and how many modules refreshed or need re-picking (no app or site data)."
+            + "iOS token-expiry messages and how many modules refreshed or need re-picking (no app or site data). "
+            + "\"Block-screen style\" changes only the block screens and the block-screen preview, never the app. "
+            + "\"Preview block screen\" shows S1–S3 in any style without changing the switch. "
+            + "iOS may keep a block screen it has already built until it asks again: reopen the blocked app to see "
+            + "the new style."
         )
       }
     }
@@ -619,6 +643,11 @@ struct T7PrivacyView: View {
   }
   #Preview("T1-Debug-TokenExpiries") {
     NavigationStack { T1SettingsView(store: SettingsStore(app: PreviewData.tokenExpiredModel())) }
+  }
+  #Preview("T1-Debug-BlockScreenStyleB") {
+    NavigationStack {
+      T1SettingsView(store: SettingsStore(app: PreviewData.shieldStyleModel(.b)))
+    }
   }
   #Preview("T1-NoPartner") {
     NavigationStack { T1SettingsView(store: SettingsStore(app: PreviewData.model(.soloSocial))) }

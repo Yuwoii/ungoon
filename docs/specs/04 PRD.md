@@ -13,7 +13,7 @@ tags: [ungoon, prd, requirements, ios, v1]
 # 04 PRD: {{APP}} v1 (iPhone)
 
 > [!important] Follows the brief
-> This PRD turns [[00 Product Brief]] into buildable, testable requirements. Where the two disagree, **the brief wins** until it is changed there first. Decisions copied from the brief keep their brief ID (D1–D10, F1–F10). Anything this PRD adds beyond the brief is marked **Proposed — owner to confirm**; most concrete numbers below (pause lengths, cooldown steps, caps, timers) fall in that group.
+> This PRD turns [[00 Product Brief]] into buildable, testable requirements. Where the two disagree, **the brief wins** until it is changed there first. Decisions copied from the brief keep their brief ID (D1–D11, F1–F10). Anything this PRD adds beyond the brief is marked **Proposed — owner to confirm**; most concrete numbers below (pause lengths, cooldown steps, caps, timers) fall in that group.
 > `{{APP}}` is the product-name token (working value **Ungoon**, brief D1). User-facing copy always uses the token.
 
 > [!warning] Apple Developer account active since 2026-12-03 (brief D4)
@@ -41,6 +41,9 @@ tags: [ungoon, prd, requirements, ios, v1]
 
 > [!important] Improvement Round 1, Step 6 (2026-12-05): photos and videos in your why
 > Applied from [[07 Improvement Round 1#Step 6 — Photos and videos in your why]] and [[research/round1/why-media]]. **✅ Decided 2026-12-05 (owner):** why media stays on the device. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: decision 1 = **(a)** why photos and videos stay **only on this phone** (left out of the iPhone / iCloud backup; on a new phone the user adds them again) · decision 2 = **yes to both**: "Delete account" also erases the private on-device journal, and Settings gets "Erase notes and photos on this phone" · the step's defaults: 6 items for the general why, 3 per module, videos ≤ 60 s (longer ones refused), videos start muted, library only (no in-app camera). Changed stories: SO-3, MO-5, PR-2, PR-4. App copy promises only "{{APP}} never uploads your notes, photos or videos" (never "never leaves the phone": the why **text** is still in the normal iPhone backup).
+
+> [!important] Improvement Round 1, Step 5 prep (2026-12-05): new look, preparation only
+> Applied from [[07 Improvement Round 1#Step 5 — New look]] and [[research/round1/visual]]. **Open (owner question 5.1, not decided):** the visual direction (A "Harbour", B "Night Watch", C "Buddy" or a mix; brief D11); no direction is applied to the app. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: decision 2 = **yes** (Lockdown not red, red only for faults, one ring-mark family for the level symbols) · decision 3 = **no mascot anywhere**. Changed: NFR-8 (contrast by text size, all appearances incl. Increase Contrast, colour never alone, red only for faults). New: **NFR-14** design tokens (one token set shared by the app and the block-screen extension, three candidate sets A/B/C, the TestFlight debug switch). New open question **Q16** (direction).
 
 ---
 
@@ -699,7 +702,10 @@ Every story names the component that **owns the rule** (where the logic lives an
 - **Given** every launch, **then** TA-5 runs; a release is not shipped if beta devices report "Protection repaired" on more than **5 %** of launches without a known cause (**Proposed**).
 
 #### NFR-8 Accessibility — v1 · iOS
-- **Given** all screens including shields, **then** they support Dynamic Type up to AX5 (shields within the template's limits), VoiceOver labels, and contrast ≥ 4.5:1; the "Get help" button is reachable in one VoiceOver swipe from the top of home (VoiceOver label "Get help. Tools for a strong urge, your partner and helplines.").
+- **Given** all screens including shields, **then** they support Dynamic Type up to AX5 (shields within the template's limits), Bold Text, VoiceOver labels, and text contrast of **≥ 4.5:1 for text up to 17 pt and ≥ 3:1 for text of 18 pt or larger or bold**, in light, dark **and** Increase Contrast (HIG Accessibility and HIG Color, verified, accessed 2026-12-05: https://developer.apple.com/design/human-interface-guidelines/accessibility , https://developer.apple.com/design/human-interface-guidelines/color); level glyphs and other meaningful graphics ≥ 3:1 (**Proposed — owner to confirm**; changed 2026-12-05, Step 5 prep). The "Get help" button is reachable in one VoiceOver swipe from the top of home (VoiceOver label "Get help. Tools for a strong urge, your partner and helplines.").
+- **Given** a level, a protection status or an error, **then** colour never carries the meaning alone: a word and a shape go with it (level = ring glyph + word; status = symbol + word).
+- **Given** the app or a block screen, **then** red is used **only** for faults ("Not protected", Screen Time off, errors) and Apple's own destructive buttons; a level is never red, Lockdown included (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**, Step 5 decision 2).
+- **Given** the three level glyphs (Nudge ⅓ arc, Commit ⅔ arc, Lockdown closed ring with a filled centre), **then** they are told apart by shape in greyscale, and neighbouring level colours differ in lightness (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**).
 
 #### NFR-9 Localisation — v1 · iOS
 - **Given** v1 (from the friends beta on), **then** English and German strings ship in the String Catalog; every new screen needs German text that the owner reads once; the product name is always `{{APP}}` in source copy (brief D1). **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: **English + German**.
@@ -718,6 +724,15 @@ Every story names the component that **owns the rule** (where the logic lives an
 #### NFR-13 Bundle IDs — v1 · iOS
 - **Given** any place a bundle ID or App Group appears (`project.yml`, `project.screentime.yml`, entitlements, docs), **then** it uses the final prefix `ch.phish.ungoon` (brief D1, ✅ 2026-12-03) and exactly the 5 IDs plus the App Group listed there, so that every ID matches a registered App ID with the Family Controls (Distribution) capability enabled.
 
+#### NFR-14 Design tokens — v1 · iOS · UngoonCore · extension (added 2026-12-05, Step 5 prep; **Proposed — owner to confirm**; the values follow brief D11)
+- **Given** any brand colour, spacing, radius or motion value, **then** it comes from **one** token set in UngoonCore (`Design/BrandTokens.swift`, plain sRGB values, Foundation only) that the app **and** the ShieldConfiguration extension both use; views contain no hard-coded `.pink`, `.blue`, `.orange`, `.red` or inline corner radii once a direction is applied.
+- **Given** a colour token, **then** it has four values: light, dark, light with Increase Contrast and dark with Increase Contrast (HIG Color: "supply light and dark variants, and an increased contrast option for each variant", verified, accessed 2026-12-05). Block-screen tokens are fixed (one dark surface, no light/dark switch).
+- **Given** the three candidate directions A, B and C (brief D11), **then** each is a complete token set with the **same token names** ([[06 Wireframes]] §2.2). Until the owner picks, the app uses none of them: only the interim level ramp (today's icon teal) and the system colours.
+- **Given** every declared text/background pair in every direction and appearance, **then** a UngoonCore test recomputes WCAG 2 contrast and fails below the NFR-8 limits; it also fails if a level token lies in the red hue band, if `status.fault` does not, or if neighbouring level tokens are too close in greyscale.
+- **Given** a TestFlight build (`DEBUG_TESTFLIGHT`), **then** the hidden Settings › Debug row "Block-screen style" (Off · A · B · C) switches the block screens and `ShieldPreview` between the three directions (App Group key `debug.shieldStyleVariant`); an unknown value counts as Off. An App Store build has no such row and uses the D11 choice.
+- **Given** semantic system colours (label, secondary label, system backgrounds) and system controls, pickers and sheets, **then** they are not redefined or restyled (HIG Color, HIG Branding, verified, accessed 2026-12-05). No third-party UI library and no custom font (system SF with `.rounded` / `.serif` designs only).
+- **Given** the backend, **then** nothing about the look is sent or stored there (no backend or API change).
+
 ---
 
 ## 7. Traceability
@@ -735,7 +750,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 | F9 Get help / urge mode (was "SOS") | SO-1, SO-2, SO-3, SO-4, SO-5 |
 | F10 Streaks | ST-1, ST-2, ST-3, ST-4, ST-5, ST-6 |
 | D7 Privacy (cross-cutting) | PR-1, PR-2, PR-3, PR-4, PR-5, PR-6, plus UR-1, TA-2, ST-3, MO-4 |
-| Non-functional | NFR-1 … NFR-13 |
+| Non-functional | NFR-1 … NFR-14 |
 
 | Brief decision | Where it lands |
 |---|---|
@@ -747,6 +762,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 | D8 Backend | ON-5, NFR-2, NFR-10 |
 | D9 Swiss gambling | WB-2 (D9b), SO-5 (D9c); D9a is v1.1 (§8) |
 | D10 Pricing | §8 (pre-launch) |
+| D11 Visual identity (direction open) | NFR-8, NFR-14 |
 
 ## 8. Out of scope v1
 
@@ -787,6 +803,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 | Q13 | Age policy: free option for under-18s (brief D10) vs minimum age | Brief D10 | Decide with pricing before store launch |
 | Q14 | ~~Show SOS-Spielsucht helplines in v1 although D9 is v1.1?~~ **Decided 2026-12-04** | This PRD (SO-5) | Yes, helplines only: 0800 040 080, sos-spielsucht.ch, sos-jeu.ch (PF-30) |
 | Q15 | Local VPN in v1? **Open** — owner question 4.1 ([[07 Improvement Round 1#Step 4 — Website blocking]]); first check the developer account's entity type (Individual / Organization) | Owner feedback #5; PF-32 | Plan recommendation (not decided): no local VPN in v1; adult filter + 40 list sites + 10 own sites now, URL filter later (WB-6) |
+| Q16 | Visual direction: A "Harbour", B "Night Watch", C "Buddy" or a mix? **Open** — owner question 5.1 ([[07 Improvement Round 1#Step 5 — New look]]); the owner looks at the [picture board](https://claude.ai/artifact/CaTtxMygRm4bmSoESehnFJ) (bottom row "Block screens · §2.2") and switches the real block screen in Settings › Debug | Owner feedback #11; brief D11 | Plan recommendation (not decided): A, with B's solid dark surface on the block screen only |
 
 ---
 

@@ -23,7 +23,8 @@ struct AppEnvironment {
   var fakeHandoffs: FakeShieldHandoffInbox?
   /// X6: opens `tel:` and `https:` helpline links on the device (SO-5).
   var links: any ExternalLinkClient
-  /// S1 / S3: the block-screen subtitle state `shield.subtitleState.<slot>` (App Group in the Screen Time build).
+  /// S1 / S3: the block-screen subtitle state `shield.subtitleState.<slot>` (App Group in the Screen Time build),
+  /// plus the TestFlight debug key `debug.shieldStyleVariant` (Step 5 prep).
   var shieldSubtitles: any ShieldSubtitleWriter
   /// Non-nil while the subtitle state is faked (no Screen Time build, previews, tests).
   var fakeShieldSubtitles: FakeShieldSubtitleWriter?

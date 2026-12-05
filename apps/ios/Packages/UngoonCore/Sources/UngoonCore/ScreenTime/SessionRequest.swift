@@ -119,4 +119,8 @@ public enum ShieldAppGroupKeys {
   public static func subtitleState(_ slot: ModuleSlot) -> String {
     "shield.subtitleState.\(slot.rawValue)"
   }
+
+  /// Block-screen style A/B/C from the TestFlight debug row (`ShieldStyleVariant`; `"A"`, `"B"`, `"C"`, removed =
+  /// Off). Written by the app only; the ShieldConfiguration extension only reads it. Step 5 prep; removed with D11.
+  public static let debugShieldStyleVariant = "debug.shieldStyleVariant"
 }

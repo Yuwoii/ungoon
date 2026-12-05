@@ -2,7 +2,7 @@
 
 Look things up here first, then read only the named section. Files are in `docs/specs/` (read-only mirror of the
 vault folder `05_Projects/Ungoon`, synced by `scripts/sync-specs.sh`). Line numbers drift; search for the heading or
-the ID. Maintained by the `spec-keeper` agent (last full update 2026-12-03: platform-fact pass, then the ID → heading → code map at the end, generated after the Phase 0 build; Improvement Round 1 Step 1 IDs added 2026-12-05; Step 2 IDs added 2026-12-05; Step 3 IDs and headings added 2026-12-05; Step 4 (VPN-independent parts) IDs added 2026-12-05; Step 6 (why media) IDs added 2026-12-05).
+the ID. Maintained by the `spec-keeper` agent (last full update 2026-12-03: platform-fact pass, then the ID → heading → code map at the end, generated after the Phase 0 build; Improvement Round 1 Step 1 IDs added 2026-12-05; Step 2 IDs added 2026-12-05; Step 3 IDs and headings added 2026-12-05; Step 4 (VPN-independent parts) IDs added 2026-12-05; Step 6 (why media) IDs added 2026-12-05; Step 5 prep (new look, direction open) IDs added 2026-12-05).
 
 ## Precedence
 `00 Product Brief.md` > `04 PRD.md` > `03 Tech Architecture.md` > `05 User Flows.md` > `06 Wireframes.md` >
@@ -14,7 +14,7 @@ the owner; proposed brief edits sit in platform-facts §9).
 ## Files
 | File | What | Size | How to read |
 |---|---|---|---|
-| `00 Product Brief.md` | Decisions D1–D10, v1 scope F1–F10, risks, open questions | ~10 KB | whole |
+| `00 Product Brief.md` | Decisions D1–D11, v1 scope F1–F10, risks, open questions | ~10 KB | whole |
 | `02 Competitor Analysis.md` | Market research, Spielsperre summary | ~5 KB | whole |
 | `03 Tech Architecture.md` | AR-* decisions, ScreenTimeAdapter seam, stores, rules engine, data model, privacy proof, flows, security, backend surface, risks R-*, open questions A1–A10 | ~60 KB | by `##` section |
 | `04 PRD.md` | Epics + user stories with Given/When/Then | ~60 KB | by story heading |
@@ -37,6 +37,7 @@ the owner; proposed brief edits sit in platform-facts §9).
 | D8 | Backend: Supabase (hosted project needs a separate owner OK) | ✅ Decided | `### D8. Backend` |
 | D9 | Swiss gambling flow (Spielsperre; curated list of **40** gambling domains, Swiss legal first + 10 own sites (overnight 2026-12-05); local VPN **open**, owner Q 4.1; helpline 0800 040 080) | ✅ Decided | `### D9. Swiss gambling flow` |
 | D10 | Pricing | Proposed | `### D10. Pricing` |
+| D11 | Visual identity (added 2026-12-05, Step 5 prep): **direction A/B/C open** (owner Q 5.1); red only for faults, Lockdown not red, one ring-mark family, no mascot (overnight 2026-12-05, owner may overturn); defaults Proposed | Direction open; parts decided overnight | `### D11. Visual identity` |
 
 ## v1 scope (`00 Product Brief.md` §2 table)
 | ID | Feature | PRD epic | Where it lands |
@@ -59,7 +60,7 @@ the owner; proposed brief edits sit in platform-facts §9).
 - Story headings: `#### <ID> <title> — v1 · <components>`, e.g. `#### UR-4 Request limits and expiry`. Grep
   `^#### UR-4 ` (note the trailing space, so `UR-4` does not match `UR-40`).
 - Prefixes: ON (F1), MO (F2), LV (F3), WB (F4), SC (F5), PA (F6), UR (F7), TA (F8), SO (F9), ST (F10), PR, NFR.
-- Traceability brief ↔ stories: PRD §7. Out of scope: §8. Open questions Q1–Q14: §9.
+- Traceability brief ↔ stories: PRD §7. Out of scope: §8. Open questions Q1–Q16: §9 (Q15 local VPN, Q16 visual direction; both open).
 
 ## Screens and flows (`05 User Flows.md`)
 - Ground rules G1–G11: §0 table (`| G2 |` …). G2 = "Get help" writes a hand-off record (unique id) and opens the app directly (`.openParentalControlsApp`; minimum iOS 26.5 since 2026-12-05, no notification path). G11 = re-shield (`ungoon.reshield.<slot>`, ≥ 15 min, starts when the open ends).
@@ -90,6 +91,12 @@ the owner; proposed brief edits sit in platform-facts §9).
   also erases the private on-device journal (PRD PR-4). Media: 6 general / 3 per module, videos ≤ 60 s, on this phone
   only, excluded from backup (decisions decided overnight, owner may overturn). Plan:
   `## Step 6 — Photos and videos in your why`.
+- **Improvement Round 1 Step 5 prep (2026-12-05):** new look, direction **open** (brief D11). M1/M2 show one ring glyph +
+  word per module; a lock period is a calendar line (`▦ Locked until …`, M2, M6, M7), never a second lock; S1–S3 icon =
+  ring mark, Lockdown never red; T1 gains the TestFlight Debug row "Block-screen style" Off · A · B · C (App Group key
+  `debug.shieldStyleVariant`). Note after the S table: "Block-screen styling (Step 5 prep)". Wireframes: §2 level badges,
+  new `### 2.2 Visual system` (token names, contrast pairs, candidate sets A/B/C, candidate block screens, interim teal
+  ramp, debug switch), §6 shared shield rules, §10, §11, W-Q9. Plan: `## Step 5 — New look`.
 - Flows: open questions Q1–Q13 in §13 (Q13 = may `O2-PreAlert` be swiped away, HIG).
 
 | Flow | Heading |
@@ -110,7 +117,8 @@ the owner; proposed brief edits sit in platform-facts §9).
 ## Architecture (`03 Tech Architecture.md`)
 | Topic | Section |
 |---|---|
-| Decisions AR-* | `## 1. Architecture decisions at a glance` |
+| Decisions AR-* (AR-13 design tokens, Step 5 prep) | `## 1. Architecture decisions at a glance` |
+| Design tokens, `BrandUIKit` / `BrandMarkRenderer`, debug block-screen variant (Step 5 prep) | `## 3.` box "Design tokens and the block-screen style" |
 | Targets, bundle IDs (final) | `### 2.1 Targets and bundle IDs` |
 | `ScreenTimeAdapter` seam, two XcodeGen specs | `## 4.` (`### 4.1` … `### 4.3`) |
 | Named stores, web store, 50-domain budget | `### 4.4 Store layout` |
@@ -121,11 +129,11 @@ the owner; proposed brief edits sit in platform-facts §9).
 | Unlock, tamper, heartbeat threshold (fixed 36 h since 2026-12-05; device reminder TA-3a, background check-in TA-3b, zero-module skip: `### 7.3`), 24 h weakening | `## 7.` |
 | Auth, RLS, push tokens, rate limits | `## 8.` |
 | Endpoints (built + Planned) | `## 9. Backend surface` |
-| Risks R-* (R-14 URL-filter server) / tests / hosting / PF impact / owner questions A1–A10 (A10 local VPN, open) | `## 10.` … `## 14.` |
+| Risks R-* (R-14 URL-filter server) / tests / hosting / PF impact / owner questions A1–A11 (A10 local VPN, A11 visual direction; both open) | `## 10.` … `## 14.` |
 
 ## Platform facts (`research/platform-facts.md`)
-- Summary table of **PF-01 … PF-32, PF-34**: `## 1. Summary table` (`| PF-07 |` …). Detail: `### PF-07 …` headings in
-  §3 (iOS account/authorisation PF-01–06), §4 (shields/tokens PF-07–13, PF-35 parked, then **PF-34 why-media pipeline** (Step 6)), §5 (network/DeviceActivity PF-14–18; **PF-32 local VPN** sits after PF-16),
+- Summary table of **PF-01 … PF-34**: `## 1. Summary table` (`| PF-07 |` …). Detail: `### PF-07 …` headings in
+  §3 (iOS account/authorisation PF-01–06), §4 (shields/tokens PF-07–13, then **PF-33 shield rendering** (Step 5 prep; device results pending), PF-35 parked, then **PF-34 why-media pipeline** (Step 6)), §5 (network/DeviceActivity PF-14–18; **PF-32 local VPN** sits after PF-16),
   §6 (Android PF-19–22), §7 (Spielsperre PF-23–30), §8 (one sec evidence PF-31).
 - §2: status of every UNVERIFIED item in the brief and 02. §9: brief edits (all 13 approved and applied 2026-12-03).
 - Most-used: PF-07 token cap 50/type · PF-08 50 named stores · PF-09 tokens rotate · PF-10 shield opens the app on
@@ -248,12 +256,13 @@ Path prefixes: `Core/` = `apps/ios/Packages/UngoonCore/Sources/UngoonCore/`, `Co
 | NFR-5 | `#### NFR-5 Code quality and toolchain` | §1, §11 | — | — |
 | NFR-6 | `#### NFR-6 ScreenTimeAdapter seam` | §1, §4 | `App/Environment/AppEnvironment.swift`, `App/Features/Onboarding/AuthorizationStore.swift`, `App/Features/Settings/SettingsViews.swift`, `App/Model/AppModel.swift`, `App/ScreenTime/FamilyControlsScreenTimeAdapter.swift`, `Core/ScreenTime/ScreenTimeAdapter.swift`, `Core/ScreenTime/ShieldTargets.swift` | `CoreTests/SelfCheckAndAdapterTests.swift` |
 | NFR-7 | `#### NFR-7 Reliability self-check` | §5.3, §10 | `App/Features/Settings/SettingsStores.swift` | — |
-| NFR-8 | `#### NFR-8 Accessibility` | — | `App/Components/Controls.swift`, `App/Features/Modules/M1HomeView.swift` | — |
+| NFR-8 | `#### NFR-8 Accessibility` | — | `App/Components/Controls.swift`, `App/Components/LevelGlyph.swift`, `App/Components/Theme.swift`, `App/Features/Modules/M1HomeView.swift` | — |
 | NFR-9 | `#### NFR-9 Localisation` | — | `fn/_shared/push.ts` | — |
 | NFR-10 | `#### NFR-10 Security` | §1, §8.3 | — | — |
 | NFR-11 | `#### NFR-11 Battery and performance` | — | — | — |
 | NFR-12 | `#### NFR-12 App Review readiness` | — | — | — |
 | NFR-13 | `#### NFR-13 Bundle IDs` | — | `fn/_shared/apns.ts` | — |
+| NFR-14 | `#### NFR-14 Design tokens` (added 2026-12-05, Step 5 prep) | §1 AR-13, §3 box, §11 | `Core/Design/BrandTokens.swift`, `Core/Design/ContrastMath.swift`, `Core/Design/LevelGlyphSpec.swift`, `Core/Design/ShieldStyle.swift`, `Core/Design/BrandMarkGeometry.swift`, `App/Components/Theme.swift`, `App/Components/BrandResolution.swift`, `App/Components/LevelGlyph.swift`, `App/Components/ModuleBadgeContent.swift`, `App/Components/ShieldPreview.swift`, `App/Components/ShieldPreviewContent.swift`, `Ext/Shared/BrandUIKit.swift` | `CoreTests/DesignTokenTests.swift`, `CoreTests/BrandMarkGeometryTests.swift`, `AppTests/LevelGlyphBadgeTests.swift`, `AppTests/ShieldPreviewContentTests.swift`, `AppTests/ShieldStyleDebugSwitchTests.swift` |
 
 ### Screens (`05 User Flows.md` §1 inventory row; `06 Wireframes.md` `### <ID> · …`, states as `#### <ID>-<State>`)
 

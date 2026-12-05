@@ -18,6 +18,8 @@ struct ModuleRowModel: Identifiable, Equatable {
   let streakDays: Int
   let status: ProtectionStatus
   let detail: String?
+  /// Level glyph and lock line (feedback #9): one glyph, a calendar line for an active lock period.
+  let badge: ModuleBadgeContent
 }
 
 /// M1-UnpairedCard (PA-5): the sentence and, after a "Got it" that did not reach the server, the reason.
@@ -132,7 +134,11 @@ final class HomeStore {
       return ModuleRowModel(
         id: module.id, name: ModuleText.name(module), kind: module.kind, level: module.level,
         isEnabled: module.isEnabled, streakDays: app.streak(for: module.id).current, status: status,
-        detail: detail(for: module, status: status))
+        detail: detail(for: module, status: status),
+        badge: ModuleBadgeContent.make(
+          level: module.level, isEnabled: module.isEnabled,
+          activeLockEnd: module.hasActiveLockPeriod(at: app.now) ? module.lockPeriod?.end : nil,
+          place: .moduleRow))
     }
   }
 
@@ -140,16 +146,14 @@ final class HomeStore {
     app.homeModules.first { app.protection(for: $0) == status }?.id
   }
 
-  /// "locked until 3 Mar", "18 of 30 min left", "4 of 10 opens used".
+  /// "18 of 30 min left", "4 of 10 opens used". Lockdown has none: its lock period is the row's calendar line
+  /// (`badge.lockedUntil`), not a detail text.
   private func detail(for module: Module, status: ProtectionStatus) -> String? {
     guard module.isEnabled, status != .needsAccess else { return nil }
     let runtime = app.runtime(for: module.id)
     switch module.level {
     case .lockdown:
-      guard module.hasActiveLockPeriod(at: app.now), let end = module.lockPeriod?.end else {
-        return nil
-      }
-      return String(localized: "Locked until \(Fmt.day(end, app.calendar))")
+      return nil
     case .commit:
       let left = String(runtime.allowanceRemainingMinutes(module: module))
       let total = String(module.commit.allowanceMinutes)

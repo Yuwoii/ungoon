@@ -1,7 +1,7 @@
 ---
 type: log
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-05
 project: Ungoon
 tags: [ungoon, log]
 ---
@@ -85,6 +85,16 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
 - Pending: Mac build of both specs + AppTests + screenshots (all SwiftUI uncompiled); B1 Mac/device TODOs (expiry observer compiles and fires, `refresh(&…)` compiles and returns usable tokens, refreshed tokens survive the selection round trip; no false "Re-pick needed" on first launch); TestFlight; owner on-device checks 1–8 and the **PF-13 device results**.
 - Open questions for the owner: **4.1 local VPN in v1** (still open; plan recommends against, PF-32); **account type** (developer.apple.com → Membership → Entity type); the overnight 4.2 decision (A) and building B1 together with Step 4.
 - Next 3 tasks: 1. Mac: xcodegen both specs, fix compile errors (B1 hunks first), AppTests + previews (ios-build-verify). 2. Mac: archive + TestFlight (Steps 1–4). 3. Owner: Step 4 device checklist 1–8 (results into PF-13), answer 4.1 and the account-type check; then Step 5 questions.
+
+## 2026-12-05 — NUC — Improvement Round 1 Step 5 prep: new look, comparison tools only (Mac checks pending)
+- Finished:
+  - Step 5 prep specs applied (Brief D11 with the direction **open**; PRD NFR-8 + new NFR-14, Q16; Wireframes §2, new §2.2 (three candidate token sets, candidate block screens, interim teal ramp, debug switch), §6, §10, §11, M2-Locked / M6-Active / M7-LockActive; Tech Architecture AR-13; PF-33) and synced to `docs/specs/`.
+  - NUC code on branch `round1` (not committed by this session), in four slices: UngoonCore tokens + contrast maths + level-glyph spec + `ShieldStyle`; app theme (`BrandResolution`, `Theme`), `LevelGlyph`, `ModuleBadgeContent` and the lock-period calendar line; TestFlight Settings › Debug "Block-screen style" Off · A · B · C (App Group `debug.shieldStyleVariant`); block-screen ring mark (`BrandMarkRenderer`), ShieldConfiguration styled from one `ShieldStyleSpec`, DEBUG / TestFlight `ShieldPreview`.
+  - Review fixes: M2-Locked shows the lock date once (the locked banner is the calendar line, no second line under the header; store `lockLineCount` + AppTest); Off block screen passes the named system colours unchanged (`UIColor.shield(_:)` factory, no closure-based dynamic colour across the process boundary); shield mark drawn at 90 pt @3x (270 px) and cached; `Color.brand` and `BrandColor` agree on the accent; M2-Locked wireframe Level row without a lock glyph; picture board linked and given a "Block screens · §2.2" row with the same values as the code: [picture board](https://claude.ai/artifact/CaTtxMygRm4bmSoESehnFJ).
+  - Linux gate green: UngoonCore 379 tests; app typecheck 513 tests; `verify.sh` PASS (pgTAP 330, Deno 50, OpenAPI lint). `backend/` and `api/` unchanged, nothing deployed. Build notes: repo `docs/log/2026-12-05-round1-step5-prep.md`.
+- Pending: Mac build of both specs (first compile of `BrandUIKit.swift`, the extension mapping, `Theme`, `LevelGlyph`, `ShieldPreview`), AppTests + previews in light / dark / AX5 / Increase Contrast; TestFlight with the debug row; owner on-device check 11 and block-screen checks 1–5; PF-33 device notes (rendered icon size, re-tinting, surface opacity, sampled "Close" colour, Off following light / dark).
+- Open questions for the owner: **5.1 direction** (A "Harbour", B "Night Watch", C "Buddy" or a mix; plan recommends A with B's dark block screen) — look at the picture board's bottom row and switch the real block screen; the overnight decisions 5.2 = yes (ring-mark family, Lockdown never red) and 5.3 = no mascot anywhere; the screenshot of the "red lock next to a grey lock".
+- Next 3 tasks: 1. Mac: xcodegen both specs, fix compile errors (`BrandUIKit.swift` and the ShieldConfiguration mapping first), AppTests + previews (ios-build-verify). 2. Mac: archive + TestFlight (Steps 1–6 with the debug switch). 3. Owner: pick 5.1 on the phone, then build 5c–5g for the chosen direction.
 
 ## 2026-12-05 — NUC — Improvement Round 1 Step 6: photos and videos in your why (Mac checks pending)
 - Finished:
