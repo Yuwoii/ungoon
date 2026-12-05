@@ -4,6 +4,7 @@ import ImageIO
 import PhotosUI
 import SwiftUI
 import UIKit
+import UngoonCore
 import UniformTypeIdentifiers
 
 // SO-3 / PF-34 (Round 1 Step 6, slice C): the Apple-only half of the why-media import. Mac / iPhone only (PhotosUI,
@@ -27,16 +28,23 @@ struct WhyMediaAddTile<Label: View>: View {
   let onPick: ([any WhyMediaSource]) -> Void
   @ViewBuilder let label: Label
   @State private var selection: [PhotosPickerItem] = []
+  @State private var isPickerPresented = false
 
   var body: some View {
-    PhotosPicker(
+    // A Button + the .photosPicker modifier instead of PhotosPicker's label closure: that closure is @Sendable in the
+    // iOS 27 SDK and cannot capture the MainActor-isolated generic label without a Swift 6 warning.
+    Button {
+      isPickerPresented = true
+    } label: {
+      label
+    }
+    .photosPicker(
+      isPresented: $isPickerPresented,
       selection: $selection,
       maxSelectionCount: maxSelection,
       matching: .any(of: [.images, .videos]),
       preferredItemEncoding: .current
-    ) {
-      label
-    }
+    )
     .onChange(of: selection) { _, items in
       guard !items.isEmpty else { return }
       selection = []
@@ -245,8 +253,10 @@ nonisolated struct SystemMediaTranscoder: MediaTranscoder {
     session.shouldOptimizeForNetworkUse = false
     session.metadata = []
     session.metadataItemFilter = .forSharing()
+    // AVAssetExportSession is not Sendable; the watcher only reads its state stream.
+    nonisolated(unsafe) let watched = session
     let watcher = Task {
-      for await state in session.states(updateInterval: 0.2) {
+      for await state in watched.states(updateInterval: 0.2) {
         if case .exporting(let exportProgress) = state {
           progress(exportProgress.fractionCompleted)
         }

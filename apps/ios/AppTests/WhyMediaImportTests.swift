@@ -450,7 +450,7 @@ struct WhyMediaImportTests {
   func noLibraryAccess() throws {
     let help = Self.helpFolder()
     let importer = try Self.code(help.appending(path: "WhyMediaImporter.swift"))
-    #expect(importer.contains("PhotosPicker("))
+    #expect(importer.contains(".photosPicker("))
     #expect(!importer.contains("photoLibrary:"))
     #expect(!importer.contains("PHPhotoLibrary"))
     #expect(!importer.contains("AVCaptureDevice"))

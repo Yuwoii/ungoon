@@ -195,10 +195,10 @@
 
     nonisolated func tokenExpiries() async -> AsyncStream<TokenExpiryEvent> {
       let (stream, continuation) = AsyncStream.makeStream(of: TokenExpiryEvent.self)
-      let name = ManagedSettingsStore.TokenExpiryMessage.name
       let task = Task {
-        // Only the fact that a message arrived is used: never the notification's object or userInfo (D7).
-        for await _ in NotificationCenter.default.notifications(named: name).map({ _ in () }) {
+        // Typed iOS 26.5+ observer (the message's static `name` is not concurrency-safe in Swift 6). Only the fact
+        // that a message arrived is used: never its contents (D7).
+        for await _ in NotificationCenter.default.messages(of: ManagedSettingsStore.self, for: .tokensDidExpire) {
           Self.log.info("token expiry message")
           continuation.yield(TokenExpiryEvent())
         }
