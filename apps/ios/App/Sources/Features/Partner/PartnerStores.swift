@@ -621,7 +621,8 @@ final class AlertsStore {
           """
       )
     case .sos:
-      return String(localized: "\(name) is having a hard moment and could use a message.")
+      // Exactly the words X1's disclosure promises (SO-4, P7-SOS): "{name} is having a hard moment." Nothing else.
+      return String(localized: "\(name) is having a hard moment.")
     case .unpaired:
       return String(
         localized: "\(name) unpaired from you. You no longer see their modules or alerts.")

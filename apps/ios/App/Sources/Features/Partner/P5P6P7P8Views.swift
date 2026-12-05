@@ -98,7 +98,7 @@ struct P5FriendOverviewView: View {
         \(String(overview.counts30Days.approvals)) · denied \(String(overview.counts30Days.denials))
         """
       )
-      Text("SOS sessions \(String(overview.sosSessions30Days))")
+      Text("Hard moments \(String(overview.hardMoments30Days))")
       ShareLink(item: store.messageText) {
         Text("Message \(name)").frame(minHeight: 44)
       }

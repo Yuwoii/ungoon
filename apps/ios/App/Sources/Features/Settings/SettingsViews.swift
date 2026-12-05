@@ -12,6 +12,10 @@ struct T1SettingsView: View {
 
   var body: some View {
     List {
+      // SO-1: the same "Get help" label and destination (X1) as on Home, drawn as a row (wireframes T1).
+      Section {
+        GetHelpButton(style: .link, action: store.openHelp)
+      }
       Section {
         NavigationLink {
           T2AccountView(store: AccountStore(app: store.app))
@@ -456,7 +460,7 @@ struct T6TakeoverView: View {
           PrimaryButton(title: String(localized: "Turn back on")) {
             Task { await store.turnBackOn() }
           }
-          SOSButton(fullWidth: true, action: store.openSOS)
+          GetHelpButton(style: .prominent, action: store.openHelp)
           Button(action: store.notNow) {
             Text("Not now").frame(maxWidth: .infinity, minHeight: 44)
           }
@@ -474,8 +478,8 @@ struct T6TakeoverView: View {
     }
     .interactiveDismissDisabled()
     .onAppear { titleFocused = true }
-    .fullScreenCover(item: $store.sosContext) { context in
-      SOSFlowView(store: SOSStore(app: store.app, context: context))
+    .fullScreenCover(item: $store.helpContext) { context in
+      GetHelpView(store: GetHelpStore(app: store.app, context: context))
     }
   }
 }
@@ -497,7 +501,7 @@ struct T7PrivacyView: View {
         Text("Leaves this phone (if paired)")
       }
       Section {
-        Text("Apps, sites, your why, reasons, Custom names, urge ratings.")
+        Text("Apps, sites, your why, reasons, Custom names, urge answers.")
         Text("No ads, no analytics SDKs.")
       } header: {
         Text("Never leaves")

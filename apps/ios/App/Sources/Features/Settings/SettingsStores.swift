@@ -60,9 +60,13 @@ final class SettingsStore {
     await app.refreshPartner()
   }
 
+  /// T1 "Get help" row (SO-1): the root's one X1 cover, origin Settings (X1-Home-*).
+  func openHelp() { app.openHelp(.settings) }
+
   /// S5 rows exist only where the hand-off inbox is the fake one (never in the Screen Time build).
   var canSimulateShieldHandoff: Bool { app.env.fakeHandoffs != nil }
-  /// Own row for X1-Gambling: "first enabled module" is Gambling only when nothing sorts before it.
+  /// Own row for a Gambling block (SOS Spielsucht first): "first enabled module" is Gambling only when nothing sorts
+  /// before it.
   var canSimulateGamblingHelp: Bool {
     canSimulateShieldHandoff && app.enabledModules.contains { $0.id.kind == .gambling }
   }
@@ -281,7 +285,9 @@ final class ProtectionStatusStore {
 @Observable
 final class TakeoverStore {
   let app: AppModel
-  var sosContext: SOSContext?
+  /// X1 · Get help over T6. T6 is itself a root full-screen cover, and a second cover can't present from the root
+  /// while it is up, so T6 presents its own (the same X1, the same context type, origin `.settings`).
+  var helpContext: HelpContext?
 
   init(app: AppModel) { self.app = app }
 
@@ -319,8 +325,8 @@ final class TakeoverStore {
 
   func turnBackOn() async { await app.restoreProtection() }
 
-  /// SOS from the takeover is presented by T6 itself (two full-screen covers can't stack on the root).
-  func openSOS() { sosContext = SOSContext() }
+  /// "Get help" from the takeover: presented by T6 itself (two full-screen covers can't stack on the root).
+  func openHelp() { helpContext = HelpContext(origin: .settings) }
 
   func notNow() { app.dismissTakeover() }
 

@@ -6,6 +6,7 @@ struct M7WeakeningGateView: View {
   @State private var store: WeakeningGateStore
   @Environment(\.dismiss) private var dismiss
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.isInsideGetHelp) private var isInsideGetHelp
 
   init(store: WeakeningGateStore) {
     _store = State(initialValue: store)
@@ -19,6 +20,14 @@ struct M7WeakeningGateView: View {
             .font(.title3.bold())
             .accessibilityAddTraits(.isHeader)
           content
+          // SO-1: Get help at the bottom of every state (`.prominent` on M7-Denied); X1 opens with block 0
+          // "Lower the level" for this module (LV-11). Not when M7 was reached from inside Get help (X1 → M2 → M7).
+          if let style = store.getHelpStyle, !isInsideGetHelp {
+            GetHelpButton(style: style) {
+              store.openHelp()
+              dismiss()
+            }
+          }
           if let error = store.errorText {
             StatusBanner(kind: .error, title: error)
           }
@@ -109,10 +118,6 @@ struct M7WeakeningGateView: View {
       .font(.headline)
       Text("No level changes until then. Making it stricter still works.")
       Text("Struggling right now?").font(.headline)
-      SOSButton(fullWidth: true) {
-        store.openSOS()
-        dismiss()
-      }
 
     case .sent(_, let at):
       LoadingRow(
@@ -138,10 +143,6 @@ struct M7WeakeningGateView: View {
       Text("\(store.partnerName) said no. \(store.name) stays at \(store.currentLevelName).")
       SecondaryButton(title: String(localized: "Wait 24 hours instead")) {
         Task { await store.waitInstead() }
-      }
-      SOSButton(fullWidth: true) {
-        store.openSOS()
-        dismiss()
       }
 
     case .expired:

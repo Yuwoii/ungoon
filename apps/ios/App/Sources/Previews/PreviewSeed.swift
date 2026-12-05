@@ -192,9 +192,13 @@ import UngoonCore
       case .sosDone:
         sosStart = now - TimeInterval(AppModel.urgeTimerSeconds) - 1
       case .urgesSaved:
-        snapshot.urgeRecords = [2 * PreviewData.day, PreviewData.day, 10_800, 5].map {
-          UrgeRecord(endedAt: now - $0, rating: 4)
-        }
+        // Three answered (two got through), one skipped: "You got through 2 of 3 urges this month."
+        snapshot.urgeRecords = [
+          UrgeRecord(endedAt: now - 2 * PreviewData.day, outcome: .gotThrough, feeling: .weaker),
+          UrgeRecord(endedAt: now - PreviewData.day, outcome: .notThisTime, feeling: .stronger),
+          UrgeRecord(endedAt: now - 10_800),
+          UrgeRecord(endedAt: now - 5, outcome: .gotThrough),
+        ]
       case .whyFilled:
         snapshot.whyNote = "I lost 600 francs in March. I want to save for the flat instead."
         snapshot.moduleWhy = [.gambling: "Every bet is a week of rent."]

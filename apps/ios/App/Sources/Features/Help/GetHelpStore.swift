@@ -2,22 +2,60 @@ import Foundation
 import Observation
 import UngoonCore
 
-/// X1 · Get help, opened from a block screen (05 User Flows X1-Shield-*, Improvement Round 1 Step 1 slice C).
+/// X1 · Get help (SO-1 … SO-5, 05 User Flows X1): the **one** help store, for every entry (Improvement Round 1
+/// Step 3). M1, M2, M7, T1 and every block screen open the same screen; the origin only chooses block 0 (the context
+/// card) and the helpline order. It never leaves the phone (D7).
 ///
-/// The top card matches the block and comes from `UnlockEngine.decide` (through `UnlockEngine.topCard`): Nudge leads
-/// to S10 (pause, then open), Commit starts the wait and leads to S6 (wait + one sentence), Lockdown offers no way
-/// to open. Below the card: "Get through the urge" (X2), "Read my why" (X4) and the helplines (X6 content).
+/// Phases: `.hub` (X1), `.guide` (X2 "Get through the urge"), `.outcome` (X3-Ask), `.saved` (X3-Saved) and
+/// `.ping` (X5). The hub, guide, outcome and ping logic is in `GetHelpStore+Hub.swift`.
 ///
-/// Nothing here leaves the phone (D7): the hand-off's slot and target token stay on the device.
+/// Block 0 from a block screen comes from `UnlockEngine.decide` (through `UnlockEngine.topCard`): Nudge leads to S10
+/// (pause, then open), Commit starts the wait and leads to S6 (wait + one sentence), Lockdown offers no way to open.
+/// From M7 it is the "Lower the level" card, which repeats the gate's path for that module (LV-11). Home, Settings
+/// and a module page get no card.
 @Observable
 final class GetHelpStore {
-  /// Where the top card leads. Both carry the hand-off, whose opaque target token the open needs (`SessionRequest`).
+  enum Phase: Equatable {
+    /// X1 (`X1-Shield-*` or `X1-Home-*`).
+    case hub
+    /// X2 (Running / Resumed / Done follow the model's timer).
+    case guide
+    /// X3-Ask.
+    case outcome
+    /// X3-Saved.
+    case saved
+    /// X5.
+    case ping(PingResult)
+  }
+
+  /// Block 0 (05 User Flows X1). nil = no card (Home, Settings, a module page).
+  enum ContextCard: Equatable {
+    /// From a block screen (X1-Shield-*), unchanged from Step 1.
+    case shield(ShieldTopCard)
+    /// From M7 (LV-11): "Lower {Module}'s level", the gate's path for that module.
+    case lowerLevel(LowerLevelPath)
+  }
+
+  /// What lowering the module's level takes right now (M7's gate, LV-10 … LV-12).
+  enum LowerLevelPath: Equatable {
+    /// Lockdown during an active lock period: no weakening until then (M7-LockActive).
+    case locked(until: Date)
+    /// Lockdown without a lock period: the 24 h wait; with a partner also "Ask {partner}", which stays **disabled**
+    /// until Step 2D builds the partner requests (M7-LockdownChoice).
+    case waitOrAsk(canAsk: Bool)
+    /// Nudge (pause + confirm) or Commit (wait + reason): the gate runs on M7, reached from the module page.
+    case gate(Level)
+  }
+
+  /// Where the top card leads. The shield ones carry the hand-off, whose opaque target token the open needs
+  /// (`SessionRequest`).
   enum Destination: Hashable {
     /// S10 · Nudge pause.
     case nudgePause(ShieldHandoff)
     /// S6 · Commit wait + reason (the wait has been started).
     case commitWait(ShieldHandoff)
-    /// M2 · the module page, pushed inside X1 (X1-Shield-Lockdown-Solo "Lower the level: 24 h wait", FL-06).
+    /// M2 · the module page, pushed inside X1 (X1-Shield-Lockdown-Solo "Lower the level: 24 h wait", FL-06, and the
+    /// M7 "Lower the level" card).
     case module(ModuleSlot)
   }
 
@@ -29,7 +67,7 @@ final class GetHelpStore {
     case startCommitWait
     /// X1-Shield-Lockdown-Paired: shown **disabled** until Step 2D builds S8 / S9.
     case askPartner
-    /// X1-Shield-Lockdown-Solo → M2 for the module (lowering the level takes the 24 h wait, FL-06).
+    /// X1-Shield-Lockdown-Solo and the M7 card → M2 for the module (lowering the level takes its gate, FL-06).
     case lowerLevel
     /// X1-Shield-Generic → closes Get help and goes to Home's module list, to re-pick the apps (M3).
     case repick
@@ -39,36 +77,93 @@ final class GetHelpStore {
 
   let app: AppModel
   let context: HelpContext
-  /// Helplines (X6 content) for every module, not only Gambling. Step 3 removes the flag (always on).
-  let showsHelplinesForEveryModule: Bool
+  var phase: Phase
   var destination: Destination?
+  /// X5: the message to the partner is being sent.
+  var isPinging = false
+  /// X3-Ask: the optional "The urge now", picked before the outcome (set through `setFeeling(_:)`). On the device
+  /// only (PR-4).
+  var feeling: UrgeFeeling?
+  /// X3-Saved: what was just answered (nil = skipped), for the line after "Not this time".
+  var savedOutcome: UrgeOutcome?
   /// X1-Shield-OpenToo: the lift is running.
   private(set) var isOpeningToo = false
   /// X1-Shield-OpenToo: the lift failed ("Couldn't open … Try again.").
   private(set) var openTooErrorText: String?
 
-  init(app: AppModel, context: HelpContext, helplinesForEveryModule: Bool = true) {
+  /// `phase` nil = X1, except that an urge guide still running from an earlier visit picks up where it is
+  /// (X2-Resumed), as long as it is fresh (`AppModel.hasFreshUrgeTimer`; a start from days ago opens X1), and an
+  /// outcome left unanswered (the app was killed on X3-Ask) is asked again while fresh
+  /// (`AppModel.hasFreshUrgeOutcomePending`). A block screen's entry always starts on X1, so its card is the first
+  /// thing seen.
+  init(app: AppModel, context: HelpContext, phase: Phase? = nil) {
     self.app = app
     self.context = context
-    self.showsHelplinesForEveryModule = helplinesForEveryModule
+    let fromHome = context.handoff == nil
+    let asks = fromHome && app.hasFreshUrgeOutcomePending
+    let resumes = fromHome && app.hasFreshUrgeTimer
+    self.phase = phase ?? (asks ? .outcome : (resumes ? .guide : .hub))
   }
 
-  // MARK: Top card
+  var origin: HelpOrigin { context.origin }
+
+  /// The 05 User Flows state ID.
+  var variantID: String {
+    switch phase {
+    case .hub:
+      if handoff != nil { return isOpenToo ? "X1-Shield-OpenToo" : (topCard?.stateID ?? "") }
+      return app.hasPartner ? "X1-Home-Paired" : "X1-Home-Solo"
+    case .guide:
+      if secondsRemaining(at: app.now) == 0 { return "X2-Done" }
+      return app.sosTimerResumed ? "X2-Resumed" : "X2-Running"
+    case .outcome: return "X3-Ask"
+    case .saved: return "X3-Saved"
+    case .ping(let result):
+      switch result {
+      case .sent: return "X5-Sent"
+      case .queued, .failed: return "X5-Queued"
+      case .throttled: return "X5-Throttled"
+      }
+    }
+  }
+
+  // MARK: Block 0 (the context card)
 
   var handoff: ShieldHandoff? { context.handoff }
 
-  /// The blocked module (nil = the hand-off has no slot, PF-09, or the module no longer exists).
-  var module: Module? { handoff?.slot.flatMap { app.modules[$0] } }
+  /// The module this help is about (nil = Home, Settings, a hand-off without a slot (PF-09), or the module no longer
+  /// exists).
+  var module: Module? { origin.slot.flatMap { app.modules[$0] } }
 
-  /// Recomputed on every read: the card follows the trusted clock and the module's counters.
-  var topCard: ShieldTopCard {
-    UnlockEngine.topCard(
+  /// The shield card (X1-Shield-*), recomputed on every read: it follows the trusted clock and the module's counters.
+  /// nil when X1 was not opened from a block screen.
+  var topCard: ShieldTopCard? {
+    guard handoff != nil else { return nil }
+    return UnlockEngine.topCard(
       module: module, runtime: module.map { app.runtime(for: $0.id) },
       context: DecisionContext(now: app.now, calendar: app.calendar, hasPartner: app.hasPartner))
   }
 
-  /// The 05 User Flows state ID (`X1-Shield-*`).
-  var variantID: String { isOpenToo ? "X1-Shield-OpenToo" : topCard.stateID }
+  /// Block 0: the shield card (block screen), the "Lower the level" card (M7), or none (Home, Settings, M2).
+  var contextCard: ContextCard? {
+    switch origin {
+    case .shield: return topCard.map(ContextCard.shield)
+    case .weakeningGate: return lowerLevelPath.map(ContextCard.lowerLevel)
+    case .home, .settings, .module: return nil
+    }
+  }
+
+  /// M7's gate for this module, read from the module itself (LV-10 … LV-12). nil when the module no longer exists.
+  var lowerLevelPath: LowerLevelPath? {
+    guard case .weakeningGate = origin, let module else { return nil }
+    if module.hasActiveLockPeriod(at: app.now), let end = module.lockPeriod?.end {
+      return .locked(until: end)
+    }
+    switch module.level {
+    case .lockdown: return .waitOrAsk(canAsk: app.hasPartner)
+    case .nudge, .commit: return .gate(module.level)
+    }
+  }
 
   /// X1-Shield-OpenToo (G11, FL-03 step 6): the module has a live open, but it lifted another app or site of this
   /// module; this hand-off's target is still blocked. Only from a block screen: the hand-off shows the target was
@@ -83,12 +178,17 @@ final class GetHelpStore {
 
   var partnerName: String { app.partnerName ?? String(localized: "your partner") }
 
-  /// The block is a Gambling module's: the helplines then include SOS Spielsucht and the Spielsperre note.
-  var isGambling: Bool { module?.id.kind == .gambling }
+  /// The card's title says plainly what it does (wireframes X1-Shield-*; App Review note). nil = no card.
+  var cardTitle: String? {
+    switch contextCard {
+    case .shield(let card): shieldTitle(card)
+    case .lowerLevel: String(localized: "Lower \(moduleName)'s level")
+    case nil: nil
+    }
+  }
 
-  /// The top card's title says plainly what it does (wireframes X1-Shield-*; App Review note).
-  var cardTitle: String {
-    switch topCard {
+  private func shieldTitle(_ card: ShieldTopCard) -> String {
+    switch card {
     case .nudge:
       String(localized: "Open \(moduleName) after a pause")
     case .capReached:
@@ -107,7 +207,15 @@ final class GetHelpStore {
 
   /// The line under the title, if any.
   var cardDetail: String? {
-    switch topCard {
+    switch contextCard {
+    case .shield(let card): shieldDetail(card)
+    case .lowerLevel(let path): lowerLevelDetail(path)
+    case nil: nil
+    }
+  }
+
+  private func shieldDetail(_ card: ShieldTopCard) -> String? {
+    switch card {
     case .nudge(_, let remaining):
       String(localized: "\(remaining) opens left today")
     case .capReached:
@@ -138,15 +246,37 @@ final class GetHelpStore {
     }
   }
 
+  private func lowerLevelDetail(_ path: LowerLevelPath) -> String {
+    switch path {
+    case .locked(let until):
+      String(
+        localized:
+          "\(moduleName) is locked until \(Fmt.dayTime(until, app.calendar)). No level changes until then."
+      )
+    case .waitOrAsk:
+      String(localized: "Lowering \(moduleName) takes a 24 h wait.")
+    case .gate(.nudge):
+      String(localized: "Lowering \(moduleName) takes a short pause first.")
+    case .gate:
+      String(localized: "Lowering \(moduleName) takes a wait and one sentence.")
+    }
+  }
+
   var cardAction: CardAction? {
-    switch topCard {
-    case .nudge: .openAfterPause
-    case .commit: .startCommitWait
-    case .lockdownPaired: .askPartner
-    case .lockdownSolo: module == nil ? nil : .lowerLevel
-    case .generic: .repick
-    case .open: isOpenToo ? .openToo : nil
-    case .capReached, .lockActive: nil
+    switch contextCard {
+    case .shield(let card):
+      switch card {
+      case .nudge: .openAfterPause
+      case .commit: .startCommitWait
+      case .lockdownPaired: .askPartner
+      case .lockdownSolo: module == nil ? nil : .lowerLevel
+      case .generic: .repick
+      case .open: isOpenToo ? .openToo : nil
+      case .capReached, .lockActive: nil
+      }
+    case .lowerLevel(.locked): nil
+    case .lowerLevel: .lowerLevel
+    case nil: nil
     }
   }
 
@@ -159,7 +289,14 @@ final class GetHelpStore {
     case .askPartner:
       app.partnerName.map { String(localized: "Ask \($0) to open it") }
         ?? String(localized: "Ask your partner to open it")
-    case .lowerLevel: String(localized: "Lower the level: 24 h wait")
+    case .lowerLevel:
+      switch lowerLevelPath {
+      case .gate: String(localized: "Lower the level")
+      // M7 card (wireframes "X1 from M7 (block 0)").
+      case .waitOrAsk: String(localized: "Wait 24 h, then it changes")
+      // X1-Shield-Lockdown-Solo (no M7 origin, so no path).
+      case .locked, nil: String(localized: "Lower the level: 24 h wait")
+      }
     case .repick: String(localized: "Re-pick its apps in \(AppBrand.name)")
     case .openToo:
       openUntil.map { String(localized: "Open it too (until \(Fmt.time($0, app.calendar)))") }
@@ -181,9 +318,20 @@ final class GetHelpStore {
   /// The Lockdown-Paired card is shown but disabled until partner requests exist (Step 2D).
   var isCardActionEnabled: Bool { cardAction != nil && cardAction != .askPartner }
 
-  /// Small print under a disabled button.
+  /// The M7 card's second button with a partner: "Ask {partner}", the gate's other path (LV-11). Always shown
+  /// **disabled** until Step 2D builds the partner requests (wireframes "X1 from M7 (block 0)"). nil otherwise.
+  var disabledAskTitle: String? {
+    guard case .waitOrAsk(canAsk: true) = lowerLevelPath else { return nil }
+    return String(localized: "Ask \(partnerName)")
+  }
+
+  /// Small print under the card's button.
   var cardNote: String? {
-    cardAction == .askPartner ? String(localized: "Partner requests arrive in a later build.") : nil
+    // The Lockdown-Paired card, and the M7 card's disabled "Ask {partner}": not built until Step 2D.
+    if cardAction == .askPartner || disabledAskTitle != nil {
+      return String(localized: "Partner requests arrive in a later build.")
+    }
+    return nil
   }
 
   /// LV-4 / LV-6: how long a Commit open lasts: up to 10 min while allowance remains, else the 5-min extension.
@@ -195,18 +343,7 @@ final class GetHelpStore {
       ? min(allowance, RuleConstants.commitSessionMaxMinutes) : RuleConstants.commitExtensionMinutes
   }
 
-  // MARK: Rows below the card
-
-  /// X6 content: for every module from a block screen (Step 1), otherwise for Gambling only.
-  var showsHelplines: Bool { showsHelplinesForEveryModule || module?.id.kind == .gambling }
-
-  /// X2 pushed from here: the urge timer starts on screen; its check-out (X3) closes Get help.
-  func makeUrgeStore() -> SOSStore {
-    SOSStore(
-      app: app, context: SOSContext(fromGambling: module?.id.kind == .gambling), phase: .timer)
-  }
-
-  // MARK: Intents
+  // MARK: Intents (block 0)
 
   func performCardAction() {
     switch cardAction {
@@ -233,9 +370,9 @@ final class GetHelpStore {
     }
   }
 
-  /// X1-Shield-Lockdown-Solo → M2 for this module, where lowering the level starts the 24 h wait (FL-06).
+  /// X1-Shield-Lockdown-Solo or the M7 card → M2 for this module, where lowering the level starts its gate (FL-06).
   func lowerLevel() {
-    guard case .lockdownSolo = topCard, let slot = module?.id else { return }
+    guard cardAction == .lowerLevel, let slot = module?.id else { return }
     destination = .module(slot)
   }
 

@@ -113,18 +113,34 @@
         }
       }
     },
-    "%@ got a ping: “%@ is having a hard moment.”": {
+    "%@ gets: “%@ is having a hard moment.” Nothing else.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ got a ping: “%@ is having a hard moment.”"
+            "value": "%@ gets: “%@ is having a hard moment.” Nothing else."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ hat einen Ping bekommen: «%2$@ hat es gerade schwer.»"
+            "value": "%1$@ bekommt: «%2$@ hat es gerade schwer.» Sonst nichts."
+          }
+        }
+      }
+    },
+    "%@ got: “%@ is having a hard moment.”": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ got: “%@ is having a hard moment.”"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachricht an %1$@ ist raus: «%2$@ hat es gerade schwer.»"
           }
         }
       }
@@ -155,16 +171,6 @@
         }
       }
     },
-    "%@ is having a hard moment and could use a message.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ is having a hard moment and could use a message."
-          }
-        }
-      }
-    },
     "%@ is locked": {
       "localizations": {
         "en": {
@@ -177,6 +183,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ ist gesperrt"
+          }
+        }
+      }
+    },
+    "%@ is locked until %@. No level changes until then.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ is locked until %2$@. No level changes until then."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ist gesperrt bis %2$@. Bis dahin lässt sich die Stufe nicht ändern."
           }
         }
       }
@@ -245,6 +267,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ ist geschützt."
+          }
+        }
+      }
+    },
+    "%@ isn't a crisis service. In danger right now? Call 144 or 112.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ isn't a crisis service. In danger right now? Call 144 or 112."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist kein Krisendienst. Bist du gerade in Gefahr? Ruf 144 oder 112 an."
           }
         }
       }
@@ -445,6 +483,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ von %@ Websites"
+          }
+        }
+      }
+    },
+    "%@ on WhatsApp": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ on WhatsApp"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ auf WhatsApp"
+          }
+        }
+      }
+    },
+    "%@ on WhatsApp, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ on WhatsApp, %2$@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ auf WhatsApp, %2$@"
           }
         }
       }
@@ -714,7 +784,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@, %@"
+            "value": "%1$@, %2$@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@"
           }
         }
       }
@@ -1337,22 +1413,6 @@
         }
       }
     },
-    "1, urge gone": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1, urge gone"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1, Drang weg"
-          }
-        }
-      }
-    },
     "1. Check again": {
       "localizations": {
         "en": {
@@ -1363,76 +1423,12 @@
         }
       }
     },
-    "2, much weaker": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "2, much weaker"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "2, viel schwächer"
-          }
-        }
-      }
-    },
     "2. Re-pick %@'s apps": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "2. Re-pick %@'s apps"
-          }
-        }
-      }
-    },
-    "24 h": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "24 h"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "24 h"
-          }
-        }
-      }
-    },
-    "24 hours a day": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "24 hours a day"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "rund um die Uhr"
-          }
-        }
-      }
-    },
-    "3, still there": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3, still there"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3, noch da"
           }
         }
       }
@@ -1457,44 +1453,28 @@
         }
       }
     },
-    "4, strong": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "4, strong"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "4, stark"
-          }
-        }
-      }
-    },
-    "5, still very strong": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "5, still very strong"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "5, immer noch sehr stark"
-          }
-        }
-      }
-    },
     "A few honest words": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "A few honest words"
+          }
+        }
+      }
+    },
+    "A few minutes left. Keep breathing slowly.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A few minutes left. Keep breathing slowly."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch ein paar Minuten. Atme weiter ruhig."
           }
         }
       }
@@ -1649,6 +1629,22 @@
         }
       }
     },
+    "A strong urge feels urgent, but it rises and falls. Pick one thing below. You can close this any time.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A strong urge feels urgent, but it rises and falls. Pick one thing below. You can close this any time."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein starker Drang fühlt sich dringend an, aber er steigt und flaut wieder ab. Wähl unten eine Sache aus. Du kannst das hier jederzeit schliessen."
+          }
+        }
+      }
+    },
     "A wait that grows, a typed reason, %@ min a day.": {
       "localizations": {
         "en": {
@@ -1783,22 +1779,6 @@
         }
       }
     },
-    "Add a partner to ping someone": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add a partner to ping someone"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Partner hinzufügen, um jemanden anzupingen"
-          }
-        }
-      }
-    },
     "Add custom module": {
       "localizations": {
         "en": {
@@ -1927,22 +1907,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Erlauben…"
-          }
-        }
-      }
-    },
-    "Almost there. You're doing the hard part right now.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Almost there. You're doing the hard part right now."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fast geschafft. Gerade machst du den schwersten Teil."
           }
         }
       }
@@ -2111,12 +2075,18 @@
         }
       }
     },
-    "Apps, sites, your why, reasons, Custom names, urge ratings.": {
+    "Apps, sites, your why, reasons, Custom names, urge answers.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apps, sites, your why, reasons, Custom names, urge ratings."
+            "value": "Apps, sites, your why, reasons, Custom names, urge answers."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apps, Websites, dein Warum, Gründe, eigene Namen, Antworten zum Drang."
           }
         }
       }
@@ -2127,6 +2097,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ask %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ fragen"
           }
         }
       }
@@ -2263,22 +2239,6 @@
         }
       }
     },
-    "Back home": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Back home"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zurück zur Übersicht"
-          }
-        }
-      }
-    },
     "Back to Home": {
       "localizations": {
         "en": {
@@ -2295,18 +2255,18 @@
         }
       }
     },
-    "Back to SOS": {
+    "Back to help": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Back to SOS"
+            "value": "Back to help"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zurück zu SOS"
+            "value": "Zurück zur Hilfe"
           }
         }
       }
@@ -2353,6 +2313,22 @@
         }
       }
     },
+    "Breathe along while the urge rises and falls. You don't have to fight it, just don't act on it yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breathe along while the urge rises and falls. You don't have to fight it, just don't act on it yet."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atme mit, während der Drang steigt und abflaut. Du musst nicht gegen ihn kämpfen, gib ihm nur noch nicht nach."
+          }
+        }
+      }
+    },
     "Breathe in, breathe out": {
       "localizations": {
         "en": {
@@ -2385,6 +2361,22 @@
         }
       }
     },
+    "Call": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Call"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anrufen"
+          }
+        }
+      }
+    },
     "Call %@": {
       "localizations": {
         "en": {
@@ -2401,12 +2393,28 @@
         }
       }
     },
+    "Call %@ (%@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Call %1$@ (%2$@)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ anrufen (%2$@)"
+          }
+        }
+      }
+    },
     "Call %@, %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Call %@, %@"
+            "value": "Call %1$@, %2$@"
           }
         },
         "de": {
@@ -2505,6 +2513,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Change request"
+          }
+        }
+      }
+    },
+    "Chat": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat"
+          }
+        }
+      }
+    },
+    "Chat with %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat with %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit %@ chatten"
           }
         }
       }
@@ -2613,22 +2653,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hilfe schliessen"
-          }
-        }
-      }
-    },
-    "Close SOS": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Close SOS"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SOS schliessen"
           }
         }
       }
@@ -2975,6 +2999,22 @@
         }
       }
     },
+    "Did you get through it?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Did you get through it?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hast du es überstanden?"
+          }
+        }
+      }
+    },
     "Discreet": {
       "localizations": {
         "en": {
@@ -3103,38 +3143,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ende"
-          }
-        }
-      }
-    },
-    "End early": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "End early"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Früher beenden"
-          }
-        }
-      }
-    },
-    "End timer": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "End timer"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Timer beenden"
           }
         }
       }
@@ -3333,18 +3341,18 @@
         }
       }
     },
-    "Get through the urge (10 min)": {
+    "Get through the urge · 10 min": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Get through the urge (10 min)"
+            "value": "Get through the urge · 10 min"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Den Drang überstehen (10 Min.)"
+            "value": "Den Drang überstehen · 10 Min."
           }
         }
       }
@@ -3391,18 +3399,34 @@
         }
       }
     },
-    "Helpline details aren't available right now.": {
+    "Hard moments %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Helpline details aren't available right now."
+            "value": "Hard moments %@"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Angaben zu den Beratungsstellen sind gerade nicht verfügbar."
+            "value": "Schwere Momente %@"
+          }
+        }
+      }
+    },
+    "Helplines couldn't load.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helplines couldn't load."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Beratungsstellen konnten nicht geladen werden."
           }
         }
       }
@@ -3449,22 +3473,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "So schaltest du ihn in den Einstellungen ein"
-          }
-        }
-      }
-    },
-    "How's the urge now?": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How's the urge now?"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wie stark ist der Drang jetzt?"
           }
         }
       }
@@ -3579,6 +3587,548 @@
         }
       }
     },
+    "Lowering %@ takes a 24 h wait.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lowering %@ takes a 24 h wait."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um %@ zu senken, wartest du 24 h."
+          }
+        }
+      }
+    },
+    "Lowering %@ takes a short pause first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lowering %@ takes a short pause first."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um %@ zu senken, machst du zuerst eine kurze Pause."
+          }
+        }
+      }
+    },
+    "Lowering %@ takes a wait and one sentence.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lowering %@ takes a wait and one sentence."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um %@ zu senken, wartest du und schreibst einen Satz."
+          }
+        }
+      }
+    },
+    "Not this time": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not this time"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesmal nicht"
+          }
+        }
+      }
+    },
+    "Notice what the urge is doing now. You only need to watch it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notice what the urge is doing now. You only need to watch it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Achte darauf, was der Drang gerade macht. Du musst ihn nur beobachten."
+          }
+        }
+      }
+    },
+    "Opens your why. Stays on this phone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens your why. Stays on this phone."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet dein Warum. Bleibt auf diesem iPhone."
+          }
+        }
+      }
+    },
+    "Reach someone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reach someone"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jemanden erreichen"
+          }
+        }
+      }
+    },
+    "Remember why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remember why"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denk an dein Warum"
+          }
+        }
+      }
+    },
+    "Saved. You used the guide %lld times this month.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Saved. You used the guide %lld time this month."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Saved. You used the guide %lld times this month."
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Gespeichert. Diesen Monat hast du die Übung %lld Mal gemacht."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Gespeichert. Diesen Monat hast du die Übung %lld Mal gemacht."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Stop": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopp"
+          }
+        }
+      }
+    },
+    "Stop the guide": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop the guide"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übung beenden"
+          }
+        }
+      }
+    },
+    "Ten minutes are up.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten minutes are up."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die zehn Minuten sind um."
+          }
+        }
+      }
+    },
+    "That's okay. Noticing it is a start.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That's okay. Noticing it is a start."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist okay. Es zu bemerken ist ein Anfang."
+          }
+        }
+      }
+    },
+    "The message didn't go out. Try again in a moment.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The message didn't go out. Try again in a moment."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Nachricht ging nicht raus. Versuch es gleich nochmal."
+          }
+        }
+      }
+    },
+    "The urge now (optional):": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The urge now (optional):"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Drang jetzt (freiwillig):"
+          }
+        }
+      }
+    },
+    "The urge now: %@, optional": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The urge now: %@, optional"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Drang jetzt: %@, freiwillig"
+          }
+        }
+      }
+    },
+    "Tools for a strong urge, your partner and helplines.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tools for a strong urge, your partner and helplines."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hilfen bei starkem Drang, dein Partner und Beratungsstellen."
+          }
+        }
+      }
+    },
+    "Urge still strong? Get help": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Urge still strong? Get help"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drang noch stark? Hilfe holen"
+          }
+        }
+      }
+    },
+    "Urges usually rise and fall. Notice where you feel it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Urges usually rise and fall. Notice where you feel it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Drang steigt meist an und flaut wieder ab. Spür hin, wo du ihn merkst."
+          }
+        }
+      }
+    },
+    "Website": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Website"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Website"
+          }
+        }
+      }
+    },
+    "WhatsApp": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WhatsApp"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WhatsApp"
+          }
+        }
+      }
+    },
+    "Write": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schreiben"
+          }
+        }
+      }
+    },
+    "Write to %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write to %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ schreiben"
+          }
+        }
+      }
+    },
+    "Write to %@, opens %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write to %1$@, opens %2$@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ schreiben, öffnet %2$@"
+          }
+        }
+      }
+    },
+    "Yes, I did": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yes, I did"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ja, habe ich"
+          }
+        }
+      }
+    },
+    "Yes, I did. I got through the urge.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yes, I did. I got through the urge."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ja, habe ich. Ich habe den Drang überstanden."
+          }
+        }
+      }
+    },
+    "You got through %lld of %lld urges this month.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You got through %1$lld of %#@arg2@ this month."
+          },
+          "substitutions": {
+            "arg2": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg urge"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg urges"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Monat hast du es %1$lld von %2$lld Mal geschafft."
+          }
+        }
+      }
+    },
+    "You messaged %@ at %@. You can again at %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You messaged %@ at %@. You can again at %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast %1$@ um %2$@ geschrieben. Wieder möglich um %3$@."
+          }
+        }
+      }
+    },
+    "You'll get %@'s unlock requests, hard-moment messages and alerts if protection goes off. You'll see levels, streaks and states. Never apps, sites or screenshots.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You'll get %@'s unlock requests, hard-moment messages and alerts if protection goes off. You'll see levels, streaks and states. Never apps, sites or screenshots."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du bekommst die Entsperranfragen von %@, Nachrichten über schwierige Momente und Warnungen, wenn der Schutz ausgeht. Du siehst Stufen, Serien und Zustände. Nie Apps, Websites oder Screenshots."
+          }
+        }
+      }
+    },
+    "You're offline. The message goes out when you're back online, if within 1 h.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're offline. The message goes out when you're back online, if within 1 h."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du bist offline. Die Nachricht geht raus, sobald du wieder online bist, falls innert 1 h."
+          }
+        }
+      }
+    },
+    "about the same": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "about the same"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "etwa gleich"
+          }
+        }
+      }
+    },
     "iOS didn't apply %@'s shield. Try again, or re-pick its apps from Home.": {
       "localizations": {
         "en": {
@@ -3607,22 +4157,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Um Mitternacht gibt es wieder neue Öffnungen."
-          }
-        }
-      }
-    },
-    "It's already a little weaker than when you started.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "It's already a little weaker than when you started."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Er ist schon etwas schwächer als am Anfang."
           }
         }
       }
@@ -3998,6 +4532,12 @@
             "state": "translated",
             "value": "Lower the level"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stufe senken"
+          }
         }
       }
     },
@@ -4097,6 +4637,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Message %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ schreiben"
           }
         }
       }
@@ -5179,22 +5725,6 @@
         }
       }
     },
-    "Ping %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ping %@"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ anpingen"
-          }
-        }
-      }
-    },
     "Porn": {
       "localizations": {
         "en": {
@@ -5413,38 +5943,6 @@
         }
       }
     },
-    "Read my why": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Read my why"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mein Warum lesen"
-          }
-        }
-      }
-    },
-    "Read your why": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Read your why"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dein Warum lesen"
-          }
-        }
-      }
-    },
     "Ready at %@.": {
       "localizations": {
         "en": {
@@ -5545,38 +6043,6 @@
         }
       }
     },
-    "Ride it out again": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ride it out again"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nochmal durchhalten"
-          }
-        }
-      }
-    },
-    "Ride it out · 10 minutes": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ride it out · 10 minutes"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Durchhalten · 10 Minuten"
-          }
-        }
-      }
-    },
     "Set a lock period": {
       "localizations": {
         "en": {
@@ -5605,48 +6071,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Einrichten"
-          }
-        }
-      }
-    },
-    "SOS": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SOS"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SOS"
-          }
-        }
-      }
-    },
-    "SOS sessions %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SOS sessions %@"
-          }
-        }
-      }
-    },
-    "SOS. Get help with an urge now.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SOS. Get help with an urge now."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SOS. Jetzt Hilfe gegen einen Drang holen."
           }
         }
       }
@@ -5683,46 +6107,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saved · %@ now covers %@."
-          }
-        }
-      }
-    },
-    "Saved. That's %lld urges ridden out this month.": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Saved. That's %lld urge ridden out this month."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Saved. That's %lld urges ridden out this month."
-                }
-              }
-            }
-          }
-        },
-        "de": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Gespeichert. Diesen Monat hast du %lld Mal durchgehalten."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Gespeichert. Diesen Monat hast du %lld Mal durchgehalten."
-                }
-              }
-            }
           }
         }
       }
@@ -6292,6 +6676,12 @@
             "state": "translated",
             "value": "Struggling right now?"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerade schwierig?"
+          }
         }
       }
     },
@@ -6311,60 +6701,12 @@
         }
       }
     },
-    "Swiss casino self-exclusion (Spielsperre) guide: coming in a later version.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Swiss casino self-exclusion (Spielsperre) guide: coming in a later version."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anleitung zur Spielsperre in Schweizer Casinos: kommt in einer späteren Version."
-          }
-        }
-      }
-    },
     "Take a breath first.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Take a breath first."
-          }
-        }
-      }
-    },
-    "Talk to someone": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Talk to someone"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mit jemandem reden"
-          }
-        }
-      }
-    },
-    "Talk to someone (helplines)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Talk to someone (helplines)"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mit jemandem reden (Beratungsstellen)"
           }
         }
       }
@@ -6385,22 +6727,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Targets"
-          }
-        }
-      }
-    },
-    "Ten minutes. You rode it out.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ten minutes. You rode it out."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zehn Minuten. Du hast durchgehalten."
           }
         }
       }
@@ -6531,22 +6857,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der Name bleibt auf diesem iPhone. Dein Partner sieht «Custom 1»."
-          }
-        }
-      }
-    },
-    "The ping didn't go out. Try again in a moment.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The ping didn't go out. Try again in a moment."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Ping ging nicht raus. Versuch es gleich nochmal."
           }
         }
       }
@@ -7103,38 +7413,6 @@
         }
       }
     },
-    "Updating the app usually fixes this.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Updating the app usually fixes this."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ein Update der App behebt das meistens."
-          }
-        }
-      }
-    },
-    "Urges peak and pass, like a wave. Notice where you feel it.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Urges peak and pass, like a wave. Notice where you feel it."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ein Drang steigt an und geht vorbei, wie eine Welle. Spür hin, wo du ihn merkst."
-          }
-        }
-      }
-    },
     "View": {
       "localizations": {
         "en": {
@@ -7683,16 +7961,6 @@
         }
       }
     },
-    "You pinged %@ at %@. You can ping again at %@.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You pinged %@ at %@. You can ping again at %@."
-          }
-        }
-      }
-    },
     "You said no at %@.": {
       "localizations": {
         "en": {
@@ -7719,22 +7987,6 @@
         }
       }
     },
-    "You'll get %@'s unlock requests, SOS pings and alerts if protection goes off. You'll see levels, streaks and states. Never apps, sites or screenshots.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You'll get %@'s unlock requests, SOS pings and alerts if protection goes off. You'll see levels, streaks and states. Never apps, sites or screenshots."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du bekommst die Entsperr-Anfragen und SOS-Pings von %@ und eine Warnung, wenn der Schutz ausgeht. Du siehst Stufen, Serien und Zustände. Nie Apps, Websites oder Screenshots."
-          }
-        }
-      }
-    },
     "You'll never see which app.": {
       "localizations": {
         "en": {
@@ -7751,22 +8003,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "You're already partner for 5 people, the most for now."
-          }
-        }
-      }
-    },
-    "You're here. That's the hard part done.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You're here. That's the hard part done."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du bist hier. Das Schwerste ist geschafft."
           }
         }
       }
@@ -7803,22 +8039,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "You're offline. Partner features need a connection."
-          }
-        }
-      }
-    },
-    "You're offline. The ping goes out when you're back online (within 1 h, or it's dropped).": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You're offline. The ping goes out when you're back online (within 1 h, or it's dropped)."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du bist offline. Der Ping geht raus, sobald du wieder online bist (innert 1 h, sonst verfällt er)."
           }
         }
       }
@@ -8125,22 +8345,6 @@
         }
       }
     },
-    "gone": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "gone"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "weg"
-          }
-        }
-      }
-    },
     "iOS can shield at most %@ of each kind per module.": {
       "localizations": {
         "en": {
@@ -8259,6 +8463,118 @@
         }
       }
     },
+    "push.sos.custom": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is having a hard moment (Custom)."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat es gerade schwer (Eigenes)."
+          }
+        }
+      }
+    },
+    "push.sos.discreet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is having a hard moment."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat es gerade schwer."
+          }
+        }
+      }
+    },
+    "push.sos.gambling": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is having a hard moment (Gambling)."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat es gerade schwer (Glücksspiel)."
+          }
+        }
+      }
+    },
+    "push.sos.gaming": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is having a hard moment (Gaming)."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat es gerade schwer (Gaming)."
+          }
+        }
+      }
+    },
+    "push.sos.none": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is having a hard moment."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat es gerade schwer."
+          }
+        }
+      }
+    },
+    "push.sos.porn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is having a hard moment (Porn)."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat es gerade schwer (Pornos)."
+          }
+        }
+      }
+    },
+    "push.sos.social": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is having a hard moment (Social)."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat es gerade schwer (Social Media)."
+          }
+        }
+      }
+    },
     "shield on": {
       "localizations": {
         "en": {
@@ -8269,18 +8585,18 @@
         }
       }
     },
-    "still strong": {
+    "stronger": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "still strong"
+            "value": "stronger"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "noch stark"
+            "value": "stärker"
           }
         }
       }
@@ -8301,6 +8617,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "until %@"
+          }
+        }
+      }
+    },
+    "weaker": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "weaker"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "schwächer"
           }
         }
       }
@@ -8513,18 +8845,82 @@
         }
       }
     },
-    "Get help. Support with an urge, right now.": {
+    "%@ is having a hard moment.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Get help. Support with an urge, right now."
+            "value": "%@ is having a hard moment."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hilfe holen. Unterstützung bei einem Drang, sofort."
+            "value": "%@ hat es gerade schwer."
+          }
+        }
+      }
+    },
+    "push.sos.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hard moment"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schwerer Moment"
+          }
+        }
+      }
+    },
+    "Lower %@'s level": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower %@'s level"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Stufe senken"
+          }
+        }
+      }
+    },
+    "Wait 24 h, then it changes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wait 24 h, then it changes"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24 h warten, dann gilt es"
+          }
+        }
+      }
+    },
+    "Updating the app usually fixes this.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updating the app usually fixes this."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Update der App behebt das meistens."
           }
         }
       }

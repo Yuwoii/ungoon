@@ -1,32 +1,80 @@
 import SwiftUI
 import UngoonCore
 
-/// X1 · Get help from a block screen (X1-Shield-*, full-screen cover from the root). The top card matches the block;
-/// the urge timer (X2), the why (X4) and the helplines (X6) are pushed. Works offline.
+/// True inside X1 · Get help's own navigation (M2 / M7 pushed from block 0): their GetHelpButton is hidden there,
+/// because X1 is one "Back" away and a second help cover must not stack on the first. Spelled out instead of `@Entry`:
+/// the app target defaults to MainActor isolation, and an explicitly `nonisolated` key compiles whatever the
+/// toolchain makes of the macro's generated key.
+nonisolated struct IsInsideGetHelpKey: EnvironmentKey {
+  static let defaultValue = false
+}
+
+extension EnvironmentValues {
+  var isInsideGetHelp: Bool {
+    get { self[IsInsideGetHelpKey.self] }
+    set { self[IsInsideGetHelpKey.self] = newValue }
+  }
+}
+
+/// X1 · Get help, the **one** help screen for every entry (SO-1 … SO-5; full-screen cover from the root, T6 presents
+/// its own). Title "Get help", one purpose line, then four blocks (wireframes X1, Round 1 Step 3):
+///
+/// - block 0: the context card, only from a block screen (`X1-Shield-*`) or M7 ("Lower the level");
+/// - block 1: "Get through the urge · 10 min" → X2 (`UrgeGuideView`) and X3 (`UrgeOutcomeView`), in place;
+/// - block 2: "Remember why" → X4 (pushed);
+/// - block 3: "Reach someone": "Message {partner}" with its disclosure (→ X5 `PartnerMessageView`, in place) or
+///   "Add a partner", then a `HelplineRow` for every catalog line in context order, then the emergency footer.
+///
+/// Works offline; only the partner message needs the network. Nothing about this screen leaves the phone (PR-2).
 struct GetHelpView: View {
   @State private var store: GetHelpStore
+  @State private var helplines: HelplinesStore
+  /// Each phase's header (X1 purpose line, X2 countdown, X3 question / saved line, X5 result) takes VoiceOver focus
+  /// when it appears: the phases swap in place, so the button just tapped is gone and focus would be lost.
+  @AccessibilityFocusState private var phaseHeaderFocused: Bool
   @Environment(\.dismiss) private var dismiss
 
-  init(store: GetHelpStore) {
+  /// `helplines` nil = the bundled catalog, ordered for this entry (previews pass a missing file to show the
+  /// fail-closed state).
+  init(store: GetHelpStore, helplines: HelplinesStore? = nil) {
     _store = State(initialValue: store)
+    _helplines = State(initialValue: helplines ?? store.makeHelplinesStore())
   }
 
   var body: some View {
     NavigationStack {
       ScrollView {
         VStack(alignment: .leading, spacing: 16) {
-          topCard
-          rows
+          switch store.phase {
+          case .hub: hub
+          case .guide: UrgeGuideView(store: store, headerFocus: $phaseHeaderFocused)
+          case .outcome, .saved:
+            UrgeOutcomeView(store: store, headerFocus: $phaseHeaderFocused, close: close)
+          case .ping:
+            PartnerMessageView(store: store, headerFocus: $phaseHeaderFocused, close: close)
+          }
         }
         .padding()
       }
+      // A stale guide or X3-Ask dropped by the model under this screen (a foreground long after) goes back to X1.
+      .onChange(of: store.app.sosTimerStart) { _, _ in store.urgeStateChanged() }
+      .onChange(of: store.app.urgeOutcomePendingSince) { _, _ in store.urgeStateChanged() }
       .navigationTitle(Text("Get help"))
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button(action: close) {
-            Image(systemName: "xmark")
+        if store.phase != .outcome {
+          ToolbarItem(placement: .cancellationAction) {
+            Button {
+              if store.phase == .guide {
+                store.stop()
+              } else {
+                close()
+              }
+            } label: {
+              Image(systemName: "xmark")
+            }
+            .accessibilityLabel(
+              store.phase == .guide ? Text("Stop the guide") : Text("Close Get help"))
           }
-          .accessibilityLabel(Text("Close Get help"))
         }
       }
       .navigationDestination(item: $store.destination) { destination in
@@ -40,6 +88,7 @@ struct GetHelpView: View {
         }
       }
     }
+    .environment(\.isInsideGetHelp, true)
   }
 
   private func close() {
@@ -47,14 +96,32 @@ struct GetHelpView: View {
     dismiss()
   }
 
-  // MARK: Top card
+  // MARK: X1
 
-  @ViewBuilder private var topCard: some View {
+  @ViewBuilder private var hub: some View {
+    Text(
+      "A strong urge feels urgent, but it rises and falls. Pick one thing below. You can close this any time."
+    )
+    .foregroundStyle(.secondary)
+    .fixedSize(horizontal: false, vertical: true)
+    .accessibilityFocused($phaseHeaderFocused)
+    .onAppear { phaseHeaderFocused = true }
+    if store.cardTitle != nil { contextCard }
+    urgeBlock
+    whyBlock
+    reachSomeoneBlock
+  }
+
+  // MARK: Block 0
+
+  @ViewBuilder private var contextCard: some View {
     VStack(alignment: .leading, spacing: 12) {
       VStack(alignment: .leading, spacing: 4) {
-        Text(store.cardTitle)
-          .font(.title2.bold())
-          .accessibilityAddTraits(.isHeader)
+        if let title = store.cardTitle {
+          Text(title)
+            .font(.title2.bold())
+            .accessibilityAddTraits(.isHeader)
+        }
         if let detail = store.cardDetail {
           Text(detail).foregroundStyle(.secondary)
         }
@@ -64,6 +131,10 @@ struct GetHelpView: View {
         PrimaryButton(
           title: title, isEnabled: store.isCardActionEnabled, isLoading: store.isOpeningToo,
           action: store.performCardAction)
+      }
+      if let ask = store.disabledAskTitle {
+        // M7 with a partner: "Ask {partner}" stays off until Step 2D (the note below says so).
+        SecondaryButton(title: ask, isEnabled: false) {}
       }
       if let error = store.openTooErrorText {
         StatusBanner(kind: .error, title: error)
@@ -77,33 +148,99 @@ struct GetHelpView: View {
     .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
   }
 
-  // MARK: Rows
+  // MARK: Block 1
 
-  @ViewBuilder private var rows: some View {
-    NavigationLink {
-      SOSFlowContent(store: store.makeUrgeStore())
-    } label: {
-      Text("Get through the urge (10 min)").frame(maxWidth: .infinity, minHeight: 44)
+  @ViewBuilder private var urgeBlock: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      PrimaryButton(
+        title: String(localized: "Get through the urge · 10 min"), action: store.startGuide)
+      Text(
+        "Breathe along while the urge rises and falls. You don't have to fight it, just don't act on it yet."
+      )
+      .font(.subheadline)
+      .foregroundStyle(.secondary)
+      .fixedSize(horizontal: false, vertical: true)
     }
-    .buttonStyle(.bordered)
-    .controlSize(.large)
-    NavigationLink {
-      X4WhyView(store: WhyStore(app: store.app))
-    } label: {
-      Text("Read my why").frame(maxWidth: .infinity, minHeight: 44)
-    }
-    .buttonStyle(.bordered)
-    .controlSize(.large)
-    if store.showsHelplines {
+  }
+
+  // MARK: Block 2
+
+  @ViewBuilder private var whyBlock: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      BlockHeader(title: String(localized: "Remember why"))
       NavigationLink {
-        X6HelplinesView(
-          store: HelplinesStore(links: store.app.env.links, fromGambling: store.isGambling))
+        X4WhyView(store: WhyStore(app: store.app))
       } label: {
-        Text("Talk to someone (helplines)").frame(maxWidth: .infinity, minHeight: 44)
+        HStack(spacing: 8) {
+          if let why = store.whyPreview {
+            Text(verbatim: "“\(why)”")
+              .font(.body.italic())
+              .foregroundStyle(Color.primary)
+              .lineLimit(3)
+              .multilineTextAlignment(.leading)
+          } else {
+            Text("Write your why").foregroundStyle(Color.primary)
+          }
+          Spacer(minLength: 0)
+          Image(systemName: "chevron.right")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .contentShape(Rectangle())
       }
-      .buttonStyle(.bordered)
-      .controlSize(.large)
+      .buttonStyle(.plain)
+      .accessibilityHint(Text("Opens your why. Stays on this phone."))
     }
+  }
+
+  // MARK: Block 3
+
+  @ViewBuilder private var reachSomeoneBlock: some View {
+    VStack(alignment: .leading, spacing: 12) {
+      BlockHeader(title: String(localized: "Reach someone"))
+      if store.canPing {
+        SecondaryButton(title: store.messageTitle, isEnabled: !store.isPinging) {
+          Task { await store.ping() }
+        }
+        Text(store.messageDisclosure)
+          .font(.footnote)
+          .foregroundStyle(.secondary)
+          .fixedSize(horizontal: false, vertical: true)
+      } else {
+        Button {
+          store.addPartner()
+          dismiss()
+        } label: {
+          HStack(spacing: 8) {
+            Text("Add a partner")
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right")
+              .font(.footnote.weight(.semibold))
+              .accessibilityHidden(true)
+          }
+          .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+          .contentShape(Rectangle())
+        }
+      }
+      // Always shown, for every origin and every module (#13); context order (SO-5).
+      HelplinesBlock(store: helplines)
+    }
+  }
+}
+
+/// A block's small header ("REMEMBER WHY", "REACH SOMEONE").
+private struct BlockHeader: View {
+  let title: String
+
+  var body: some View {
+    Text(title)
+      .font(.subheadline.weight(.semibold))
+      .textCase(.uppercase)
+      .foregroundStyle(.secondary)
+      .padding(.top, 8)
+      .accessibilityAddTraits(.isHeader)
   }
 }
 
@@ -135,5 +272,49 @@ struct GetHelpView: View {
   }
   #Preview("X1-Shield-Generic") {
     GetHelpView(store: PreviewData.getHelpStore(.protected, slot: nil))
+  }
+  #Preview("X1-Home-Paired") { GetHelpView(store: PreviewData.helpStore(.protected)) }
+  #Preview("X1-Home-Solo") { GetHelpView(store: PreviewData.helpStore(.soloSocial)) }
+  #Preview("X1-Home-Paired · Gambling M2") {
+    GetHelpView(store: PreviewData.helpStore(.protected, origin: .module(.gambling)))
+  }
+  #Preview("X1-Home-Paired · from M7") {
+    GetHelpView(store: PreviewData.helpStore(.protected, origin: .weakeningGate(.porn)))
+  }
+  #Preview("X1-Home-Solo · from M7, lock active") {
+    GetHelpView(store: PreviewData.helpStore(.unpairedCard, origin: .weakeningGate(.gambling)))
+  }
+  #Preview("X1-Home · why filled") {
+    GetHelpView(store: PreviewData.helpStore(.whyFilled))
+  }
+  #Preview("X1-Home-Paired · AX5") {
+    GetHelpView(store: PreviewData.helpStore(.protected))
+      .dynamicTypeSize(.accessibility5)
+  }
+  #Preview("X1-Home-Paired · dark") {
+    GetHelpView(store: PreviewData.helpStore(.protected))
+      .preferredColorScheme(.dark)
+  }
+  #Preview("X1-Home-Paired · Increase Contrast") {
+    GetHelpView(store: PreviewData.helpStore(.protected))
+      .environment(\._colorSchemeContrast, .increased)
+  }
+  #Preview("X1-Home-Paired · dark, Increase Contrast") {
+    GetHelpView(store: PreviewData.helpStore(.protected))
+      .preferredColorScheme(.dark)
+      .environment(\._colorSchemeContrast, .increased)
+  }
+  #Preview("X1-Helplines-Unavailable") {
+    let store = PreviewData.helpStore(.protected)
+    GetHelpView(
+      store: store, helplines: HelplinesStore(links: store.app.env.links, data: nil))
+  }
+  #Preview("X1-Helplines-CannotCall") {
+    let store = PreviewData.helpStore(.protected)
+    let lines = store.makeHelplinesStore()
+    GetHelpView(
+      store: store,
+      helplines: HelplinesStore(
+        links: store.app.env.links, notice: lines.helplines.first.map { .cannotCall($0) }))
   }
 #endif

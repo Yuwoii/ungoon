@@ -4,9 +4,10 @@ import UngoonCore
 
 @testable import Ungoon
 
-/// X1 · Get help from a block screen (X1-Shield-*, Improvement Round 1 Step 1 slice C).
+/// X1 · Get help's block 0: the shield cards (X1-Shield-*, Improvement Round 1 Step 1 slice C) and, since Step 3,
+/// the M7 "Lower the level" card and no card from Home, Settings or a module page.
 @MainActor
-@Suite("X1 · Get help from a block screen")
+@Suite("X1 · Get help context card")
 struct GetHelpStoreTests {
   private static func store(_ harness: Harness, _ slot: ModuleSlot?) -> GetHelpStore {
     GetHelpStore(
@@ -136,7 +137,8 @@ struct GetHelpStoreTests {
     #expect(store.cardAction == nil)
   }
 
-  @Test("A second target of the same module during a live open is not shown as open: it can open too")
+  @Test(
+    "A second target of the same module during a live open is not shown as open: it can open too")
   func secondTargetDuringALiveOpen() async throws {
     let harness = await Harness.protected()
     let instagram = Data([0x01, 0x10])
@@ -161,7 +163,8 @@ struct GetHelpStoreTests {
     let time = Fmt.time(opened.until, harness.model.calendar)
     #expect(store.variantID == "X1-Shield-OpenToo")
     #expect(store.cardTitle == "Social is open until \(time)")
-    #expect(store.cardDetail == "This one is still blocked. You can open it too, until the same time.")
+    #expect(
+      store.cardDetail == "This one is still blocked. You can open it too, until the same time.")
     #expect(store.cardAction == .openToo)
     #expect(store.cardActionTitle == "Open it too (until \(time))")
     #expect(store.isCardActionEnabled)
@@ -170,7 +173,8 @@ struct GetHelpStoreTests {
     let sessions = await harness.screenTime.openedSessions
     #expect(sessions.count == 2)
     #expect(sessions.map(\.target) == [instagram, tiktok])
-    #expect(sessions.allSatisfy { $0.until == opened.until && $0.slot == .social && $0.kind == .nudge })
+    #expect(
+      sessions.allSatisfy { $0.until == opened.until && $0.slot == .social && $0.kind == .nudge })
     // No second open is counted and the open's end does not move.
     #expect(harness.model.runtime(for: .social).usage.nudgeOpens == opensAfterFirst)
     #expect(harness.model.runtime(for: .social).sessionUntil == opened.until)
@@ -208,7 +212,6 @@ struct GetHelpStoreTests {
     #expect(store.cardAction == .repick)
     #expect(store.cardActionTitle == "Re-pick its apps in \(AppBrand.name)")
     #expect(store.isCardActionEnabled)
-    #expect(store.showsHelplines)
     // The button closes Get help on Home's module list (M3 re-pick from there).
     harness.model.helpPresentation = store.context
     harness.model.selectedTab = .settings
@@ -225,29 +228,126 @@ struct GetHelpStoreTests {
     #expect(!Self.store(harness, nil).isGambling)
   }
 
-  @Test(
-    "Helplines show for every module", arguments: [ModuleSlot.social, .gaming, .gambling, .porn])
-  func helplinesForEveryModule(slot: ModuleSlot) async {
-    let harness = await Harness.protected()
-    #expect(Self.store(harness, slot).showsHelplines)
-    // Until Step 3 removes the flag, turning it off leaves them on Gambling only.
-    let old = GetHelpStore(
-      app: harness.model,
-      context: HelpContext(origin: .shield(ShieldHandoff(slot: slot, at: harness.model.now))),
-      helplinesForEveryModule: false)
-    #expect(old.showsHelplines == (slot == .gambling))
-  }
-
-  @Test("The urge row starts X2 on the Gambling context only from Gambling; close ends the cover")
+  @Test("The urge row starts X2 in place, keeping the shield origin; close ends the cover")
   func urgeAndClose() async {
     let harness = await Harness.protected()
     let store = Self.store(harness, .gambling)
     harness.model.helpPresentation = store.context
-    let urge = store.makeUrgeStore()
-    #expect(urge.phase == .timer)
-    #expect(urge.context.fromGambling)
-    #expect(!Self.store(harness, .social).makeUrgeStore().context.fromGambling)
+    store.startGuide()
+    #expect(store.phase == .guide)
+    #expect(store.variantID == "X2-Running")
+    #expect(store.isGambling)
+    store.stop()
+    store.skip()
+    store.stillStrong()
+    #expect(store.variantID == "X1-Shield-Lockdown-Paired")
     store.close()
     #expect(harness.model.helpPresentation == nil)
+  }
+
+  // MARK: Step 3: entries other than a block screen
+
+  @Test(
+    "Home, Settings and a module page show no context card",
+    arguments: [HelpOrigin.home, .settings, .module(.gambling), .module(.social)])
+  func noCardOutsideShieldAndGate(origin: HelpOrigin) async {
+    let harness = await Harness.protected()
+    let store = GetHelpStore(app: harness.model, context: HelpContext(origin: origin))
+    #expect(store.contextCard == nil)
+    #expect(store.topCard == nil)
+    #expect(store.cardTitle == nil)
+    #expect(store.cardDetail == nil)
+    #expect(store.cardAction == nil)
+    #expect(store.cardActionTitle == nil)
+    #expect(store.cardNote == nil)
+    store.performCardAction()
+    #expect(store.destination == nil)
+    #expect(store.variantID == "X1-Home-Paired")
+  }
+
+  @Test("Shield cards are unchanged: Nudge pause card and Commit wait card")
+  func shieldCards() async {
+    let harness = await Harness.protected()
+    let nudge = Self.store(harness, .social)
+    #expect(nudge.contextCard.map { if case .shield = $0 { true } else { false } } == true)
+    #expect(nudge.cardAction == .openAfterPause)
+    #expect(nudge.cardActionTitle == "Pause, then open")
+    let commit = Self.store(harness, .gaming)
+    #expect(commit.cardAction == .startCommitWait)
+    #expect(commit.cardTitle == "Open Gaming after a wait")
+  }
+
+  @Test("M7 during a lock period: 'Lower the level' card with the date, no button")
+  func weakeningGateLocked() async throws {
+    let harness = await Harness.protected(paired: false)
+    let end = try #require(harness.module(.gambling)?.lockPeriod?.end)
+    let store = GetHelpStore(
+      app: harness.model, context: HelpContext(origin: .weakeningGate(.gambling)))
+    #expect(store.contextCard == .lowerLevel(.locked(until: end)))
+    #expect(store.variantID == "X1-Home-Solo")
+    #expect(store.cardTitle == "Lower Gambling's level")
+    #expect(
+      store.cardDetail
+        == "Gambling is locked until \(Fmt.dayTime(end, harness.model.calendar)). No level changes until then."
+    )
+    #expect(store.cardAction == nil)
+    #expect(store.cardActionTitle == nil)
+  }
+
+  @Test("M7 for Lockdown without a lock period, solo: 'Wait 24 h, then it changes' → M2, no Ask")
+  func weakeningGateSolo() async {
+    let harness = await Harness.protected(paired: false)
+    let store = GetHelpStore(
+      app: harness.model, context: HelpContext(origin: .weakeningGate(.porn)))
+    #expect(store.contextCard == .lowerLevel(.waitOrAsk(canAsk: false)))
+    #expect(store.cardTitle == "Lower Porn's level")
+    #expect(store.cardDetail == "Lowering Porn takes a 24 h wait.")
+    #expect(store.cardActionTitle == "Wait 24 h, then it changes")
+    #expect(store.isCardActionEnabled)
+    #expect(store.disabledAskTitle == nil)
+    #expect(store.cardNote == nil)
+    store.performCardAction()
+    #expect(store.destination == .module(.porn))
+  }
+
+  @Test(
+    "M7 for Lockdown with a partner: the wait works; asking the partner stays off until Step 2D")
+  func weakeningGatePaired() async {
+    let harness = await Harness.protected()
+    let store = GetHelpStore(
+      app: harness.model, context: HelpContext(origin: .weakeningGate(.porn)))
+    #expect(store.contextCard == .lowerLevel(.waitOrAsk(canAsk: true)))
+    #expect(store.variantID == "X1-Home-Paired")
+    #expect(store.cardAction == .lowerLevel)
+    #expect(store.cardTitle == "Lower Porn's level")
+    #expect(store.cardActionTitle == "Wait 24 h, then it changes")
+    #expect(store.isCardActionEnabled)
+    // Wireframes "X1 from M7 (block 0)": a disabled "Ask Sam" plus the note.
+    #expect(store.disabledAskTitle == "Ask Sam")
+    #expect(store.cardNote == "Partner requests arrive in a later build.")
+  }
+
+  @Test("M7 for Nudge or Commit: the gate's own path, reached from the module page")
+  func weakeningGateNudgeCommit() async {
+    let harness = await Harness.protected()
+    let nudge = GetHelpStore(
+      app: harness.model, context: HelpContext(origin: .weakeningGate(.social)))
+    #expect(nudge.contextCard == .lowerLevel(.gate(.nudge)))
+    #expect(nudge.cardDetail == "Lowering Social takes a short pause first.")
+    #expect(nudge.cardActionTitle == "Lower the level")
+    let commit = GetHelpStore(
+      app: harness.model, context: HelpContext(origin: .weakeningGate(.gaming)))
+    #expect(commit.contextCard == .lowerLevel(.gate(.commit)))
+    #expect(commit.cardDetail == "Lowering Gaming takes a wait and one sentence.")
+    commit.performCardAction()
+    #expect(commit.destination == .module(.gaming))
+  }
+
+  @Test("M7 for a module that no longer exists: no card")
+  func weakeningGateMissingModule() async {
+    let harness = await Harness.protected()
+    let store = GetHelpStore(
+      app: harness.model, context: HelpContext(origin: .weakeningGate(.custom2)))
+    #expect(store.contextCard == nil)
   }
 }

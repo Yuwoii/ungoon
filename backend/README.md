@@ -230,7 +230,8 @@ module, change or event id; English copy "{name} unpaired from you. You no longe
 the same sentence as the app's P7-Unpaired row), `push.auth_revoked` (name), `push.heartbeat_missing` (name, hours),
 `push.module_weakened.<kind>.<change>`, `push.weakening_started.<kind>.<change>`,
 `push.weakening_cancelled.<kind>.<change>` (name), `push.threshold_raised` (name, from h, to h; dormant),
-`push.back_online` (name), `push.protection_restored` (name), `push.sos.<kind|none>` (name; category `SOS`).
+`push.back_online` (name), `push.protection_restored` (name), `push.sos.<kind|none>` (name; category `HARD_MOMENT`; title `push.sos.title` = "Hard moment": the partner sees "{name} is having a hard moment.", never "SOS",
+Round 1 Step 3; the loc-keys keep the internal name).
 Custom data: `ungoon.type` + `request_id` / `event_id` only.
 
 ### Watchdog schedule (TA-3)

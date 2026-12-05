@@ -33,11 +33,14 @@ tags: [ungoon, prd, requirements, ios, v1]
 > [!important] Improvement Round 1, Step 2 (2026-12-05): Home first, partner-only path, fixed 36 h
 > Applied from [[07 Improvement Round 1#Step 2 — Home first, partner-only path, fixed 36 h check-in]] (slices 2A–2C). **✅ Decided 2026-12-05 (owner):** Home first, no forced module or timer, a partner-only path; the check-in is **fixed at 36 h** with no setting. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: straight to Home after the intro (option B) · real partner connection **later (Step 2D)** · (a) no silence alert before any blocking is on, (b) an on-phone reminder at last check-in + 30 h. Changed stories: ON-1, ON-2, ON-3, ON-4, ON-6, ON-7, TA-2, TA-3, PA-4, ST-4, PR-1, Q2. New: **ON-8** Supporter-only start (the plan named it "ON-7", which is taken), **TA-3a** check-in reminder, **TA-3b** best-effort background check-in.
 
+> [!important] Improvement Round 1, Step 3 (2026-12-05): one Get help everywhere
+> Applied from [[07 Improvement Round 1#Step 3 — One Get help everywhere]] and [[research/round1/get-help]]. **✅ Decided 2026-12-05 (owner):** one consistent "Get help" entry everywhere; "SOS" leaves the UI. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: decision 1 — X3 asks "Did you get through it? Yes, I did / Not this time" plus an optional "weaker / about the same / stronger", replacing the 1–5 score · decision 2 — **all listed helplines** for everyone (SOS Spielsucht, 143, 147, SafeZone.ch, emergency "144 or 112"). Changed stories: SO-1 (now "Get help entry points"), SO-2, SO-3, SO-4, SO-5 (now "Helplines for everyone"), PR-2, PR-4, NFR-3, NFR-4, NFR-8, ON-4. "Ask {partner} to open it" stays **disabled** until Step 2D. Internal names (`sos` Edge Function, `send_sos`, `P7-SOS`) keep "sos"; only user-facing text changes.
+
 ---
 
 ## 1. Summary
 
-{{APP}} is an iPhone app that helps people cut back on four vices (**social media, gaming, gambling, porn**) plus anything they pick themselves. Each vice is a **module** with its own targets, schedule and **level** (Nudge, Commit, Lockdown; brief D5). Blocking runs on the device through Apple's Screen Time APIs. The deterrent against simply switching it off is **social**: an optional **accountability partner** who approves unlock requests, gets tamper alerts and SOS pings, and sees only counts, levels, states and timestamps (brief D6, D7).
+{{APP}} is an iPhone app that helps people cut back on four vices (**social media, gaming, gambling, porn**) plus anything they pick themselves. Each vice is a **module** with its own targets, schedule and **level** (Nudge, Commit, Lockdown; brief D5). Blocking runs on the device through Apple's Screen Time APIs. The deterrent against simply switching it off is **social**: an optional **accountability partner** who approves unlock requests, gets tamper alerts and "hard moment" messages (sent from Get help), and sees only counts, levels, states and timestamps (brief D6, D7).
 
 ```mermaid
 flowchart LR
@@ -46,7 +49,7 @@ flowchart LR
   C --> D[Choose level per module<br/>Nudge · Commit · Lockdown]
   D --> E[Schedules + allowances]
   E -.optional.-> F[Pair partner<br/>invite code / link]
-  F --> G[Unlock requests · tamper alerts · SOS]
+  F --> G[Unlock requests · tamper alerts · hard-moment messages]
   D --> H[Streaks per module<br/>counts only leave the device]
 ```
 
@@ -83,6 +86,8 @@ flowchart LR
 | **Tamper event** | Screen Time authorisation revoked, device silent past the fixed 36 h heartbeat threshold, or a module weakened |
 | **Heartbeat** | A periodic check-in from the device to the backend: timestamp + authorisation state only |
 | **Clean day** | A local calendar day on which a module kept its rules (ST-2) |
+| **Get help** | The one help screen (X1), reached with the same label from Home, module detail, the weakening gate, Settings and every block screen (SO-1). Replaces the word "SOS" in the UI (2026-12-05) |
+| **Urge outcome** | The on-device answer to "Did you get through it?" (Yes, I did / Not this time) plus an optional feeling (weaker / about the same / stronger) after the urge guide (SO-2); never sent |
 | **ScreenTimeAdapter** | The protocol that hides every Screen Time call (NFR-6) |
 
 ## 5. Component ownership
@@ -129,7 +134,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 #### ON-4 Local-first start, no account needed — v1 · iOS · UngoonCore
 *As a solo user, I want to use {{APP}} without an account, so that nothing about me is stored on a server unless I want a partner.*
 - **Given** a fresh install, **when** I finish the intro and protect my first module (ON-1 to ON-6), **then** I have not been asked to sign in and **no network request to the backend** has been made (verifiable in a proxy log).
-- **Given** I never pair, **then** all features except F6, F7, partner tamper alerts (F8) and partner SOS pings (F9) work fully on device (brief D6 "without a partner").
+- **Given** I never pair, **then** all features except F6, F7, partner tamper alerts (F8) and "hard moment" messages to the partner (F9) work fully on device (brief D6 "without a partner").
 - *Proposed — owner to confirm:* account optional until pairing (the brief does not say when sign-in happens).
 
 #### ON-5 Create an account when pairing — v1 · iOS · backend
@@ -502,36 +507,57 @@ Every story names the component that **owns the rule** (where the logic lives an
 
 ---
 
-### F9 · Epic SO: SOS and urge mode
+### F9 · Epic SO: Get help and urge mode
 
-#### SO-1 SOS entry points — v1 · iOS · extension
-*As a user in a strong urge, I want SOS one tap away, so that I reach for it instead of the app.*
-- **Given** the home screen, **then** an SOS button is always visible.
-- **Given** any block screen at **any level**, **then** its secondary button is the same **"Get help"** (one label, no submenu; PF-12); tapping it opens {{APP}} directly on Get help (X1, PF-10; minimum iOS 26.5), which offers the urge timer, my why and helplines for every module below a top card that matches the block (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: keep the label "Get help").
+> [!info] Renamed 2026-12-05 (Round 1 Step 3; was "SOS and urge mode")
+> On iPhone, "SOS" already means calling emergency services (Apple support https://support.apple.com/en-us/104992, verified, accessed 2026-12-05), and the owner did not understand it in TestFlight build 1. User-facing text says **"Get help"**; internal identifiers (`POST /functions/v1/sos`, `send_sos`, `push.sos.*` loc keys) keep "sos".
+
+#### SO-1 Get help entry points — v1 · iOS · extension
+*As a user in a strong urge, I want help one tap away wherever I am, so that I reach for it instead of the app.*
+- **Given** M1 (every variant), M2, M7, Settings (T1) and every block-screen state at every level, **then** each shows the **same** label "Get help" (lifebuoy icon) and opens the **same** screen, X1 · Get help; on `M1-Supporter` it may be drawn smaller (Step 2), never hidden; on M1 it is always visible.
+- **Given** any block screen at **any level**, **then** its secondary button is the same **"Get help"** (one label, no submenu; PF-12); tapping it opens {{APP}} directly on Get help (X1, PF-10; minimum iOS 26.5), which offers the urge guide, my why and helplines for every module below a top card that matches the block (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: keep the label "Get help").
+- **Given** X1, **then** it says in one line what it is for ("A strong urge feels urgent, but it rises and falls. Pick one thing below. You can close this any time.") and ends with the footer "{{APP}} isn't a crisis service. In danger right now? Call 144 or 112."
+- **Given** any screen, notification or VoiceOver label, **then** the word **"SOS" appears nowhere in the UI** except inside the helpline's proper name "SOS Spielsucht" (a static check fails if a user-facing string is or labels "SOS"; ✅ Decided 2026-12-05, owner: one consistent "Get help").
+- **Given** where Get help was opened from (Home, module, weakening gate, Settings, block screen), **then** it only selects X1's context card and the helpline order; it is **never** sent or logged (PR-2).
 - *Later:* Home Screen / Lock Screen widget and Control Center control.
 
-#### SO-2 10-minute urge-surfing timer — v1 · iOS · UngoonCore
-*As a user, I want a guided 10-minute timer, so that I can ride out the urge (brief F9).*
-- **Given** SOS, **when** I start urge mode, **then** a **10:00** countdown runs with a breathing guide and short prompts every 2 min; it works offline.
-- **Given** the timer ends, **then** I am asked "How's the urge now?" (scale 1–5) and the answer is stored on device only; the count of completed SOS sessions may be shared (ST and partner view).
+#### SO-2 10-minute urge guide — v1 · iOS · UngoonCore
+*As a user, I want a guided 10-minute timer, so that I can get through the urge without acting on it (brief F9).*
+- **Given** Get help, **when** I tap "Get through the urge · 10 min", **then** a **10:00** countdown runs with a breathing guide and short prompts every 2 min, with a visible "Stop" at any time and no shaming; it works offline. The 10-minute length is an **assumption**: no study supports an exact length, and the evidence for urge surfing comes from smoking and alcohol studies (no gambling, gaming or porn trial found, **UNVERIFIED** gap; [[research/round1/get-help]], accessed 2026-12-05).
+- **Given** the prompts and buttons, **then** they promise no outcome ("Urges usually rise and fall. Notice where you feel it."; never "will pass", "already weaker" or "science-backed"; App Review 1.4.1, verified, accessed 2026-12-05).
+- **Given** the timer ends or I tap "Stop", **then** I am asked **"Did you get through it?" — "Yes, I did" / "Not this time"**, then optionally **"The urge now: weaker / about the same / stronger"** (on screen this row sits above the two outcome buttons, because tapping an outcome saves at once; 2026-12-05, Step 3 review); "Skip" is allowed. The answer is stored **on the device only** and is part of the private on-device journal (PR-4) (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**, decision 1; replaces the 1–5 "How's the urge now?" score). Reason: urge surfing changes what people **do**, not how strong the urge feels (Bowen & Marlatt 2009, PMID 20025372; Kamboj et al. 2017, PMID 29016995; verified, accessed 2026-12-05).
+- **Given** saved answers, **then** X3 shows "You got through N of M urges this month" (N = "Yes, I did", M = answered sessions in the current local month); "Not this time" shows "That's okay. Noticing it is a start." with no shame copy; "Urge still strong? Get help" returns to X1 (DE "Drang noch stark? Hilfe holen"; the urge is the subject, 2026-12-05 Step 3 review).
+- **Given** records saved before 2026-12-05 with a 1–5 rating, or a skipped answer, **then** they count as **sessions only** (never in N of M); old records keep decoding, and new records do not write a rating.
+- **Given** sessions, **then** no urge-guide data is shared (no sessions, outcomes or feelings); the partner sees only the count of "hard moment" messages (SO-4, `sos_pings`) on P5 ("Hard moments {n}", 30 days), which they already received as pushes (corrected 2026-12-05, Step 3 review: P5 showed "Urge guides", a count the backend does not have and the user was never told about).
 - **Given** I leave the app, **then** the timer keeps its end time and resumes correctly when I return.
+- **Given** the app is closed or killed while X3 asks "Did you get through it?", **then** the next Get help from Home within 1 h asks again (the record keeps the time the guide ended); later, or when a new guide starts first, that session counts as skipped (a session, not in N of M). Only this time is kept on the device (PR-4) (2026-12-05, Step 3 review).
 
 #### SO-3 My "why" note — v1 · iOS · UngoonCore
 *As a user, I want to read my own reasons in the moment, so that I remember why I started.*
 - **Given** Home, Get help or settings (no longer part of first launch since 2026-12-05), **then** I can write a "why" note (up to 1,000 characters) and optionally one per module.
-- **Given** SOS or Get help, **then** the note is one tap away ("Read my why"); the block screen itself shows **no** note (FL-03's why excerpt was closed 2026-12-05). It is stored on device only and is **never** uploaded (PR-2).
+- **Given** Get help, **then** the note is one tap away ("Remember why"); the block screen itself shows **no** note (FL-03's why excerpt was closed 2026-12-05). It is stored on device only and is **never** uploaded (PR-2).
 
-#### SO-4 One-tap partner ping — v1 · iOS · backend
+#### SO-4 One-tap partner message — v1 · iOS · backend
 *As a user, I want to tell my partner I'm struggling with one tap, so that I don't have to explain.*
-- **Given** a partner, **when** I tap "Ping partner" on the SOS screen, **then** the partner gets a push "{name} is having a hard moment and could use a message" within **10 s p95**.
-- **Given** the ping, **then** its payload is only: sender, timestamp and optionally the module kind if I choose to add it (default off).
-- **Given** pings, **then** at most **1 per 10 min** to avoid accidental repeats (**Proposed**).
+- **Given** a partner, **then** Get help shows **"Message {partner}"** with the visible disclosure **"{partner} gets: '{name} is having a hard moment.' Nothing else."**; with no partner it shows "Add a partner".
+- **Given** I tap it, **then** the partner gets a push "{name} is having a hard moment." (title "Hard moment", never "SOS") within **10 s p95**.
+- **Given** the message, **then** its payload is unchanged: only sender, timestamp and optionally the module kind if I choose to add it (default off).
+- **Given** messages, **then** at most **1 per 10 min** to avoid accidental repeats (**Proposed**).
+- **Given** TestFlight before Step 2D, **then** the message uses the fake partner service (real partner connection later, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**).
 
-#### SO-5 Gambling helplines — v1 · iOS (✅ Decided 2026-12-04: helplines in v1; brief places the Spielsperre flow in v1.1)
-*As a user with the Gambling module, I want help numbers at hand, so that I can talk to someone (brief D9c).*
-- **Given** SOS opened from the Gambling module, **then** it shows the SOS Spielsucht helpline (X6): **0800 040 080** (24 h, free, anonymous; German, French and Liechtenstein) with a "Call" button (`tel:`) and links to **sos-spielsucht.ch** (German) and **sos-jeu.ch** (French), from bundled data (`helplines.json`), opened from the device only with no backend event (brief D9c, PF-30 verified 2026-12-03). ✅ Decided 2026-12-04.
-- **Given** the helpline data, **then** it is re-checked before each release (PF-30); Ticino resources are not covered yet.
-- **Given** v1, **then** the guided Spielsperre flow (D9a) is **not** included (see §8).
+#### SO-5 Helplines for everyone — v1 · iOS (✅ Decided 2026-12-04: helplines in v1; widened 2026-12-05; brief places the Spielsperre flow in v1.1)
+*As a user of any module, I want help numbers at hand, so that I can talk to someone (brief D9c).*
+- **Given** Get help opened from **any** entry and **any** module, **then** its "Reach someone" block shows these helplines (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**, decision 2: all listed lines), each with one "what it's for" sentence and its channels:
+  - **SOS Spielsucht** 0800 040 080: gambling; 24 h, free, anonymous; links sos-spielsucht.ch (German) and sos-jeu.ch (French) (PF-30, verified 2026-12-03; https://www.sos-spielsucht.ch/de/kontakt/, accessed 2026-12-05). Ticino coverage is **UNVERIFIED** (press only).
+  - **Die Dargebotene Hand 143**: talk to someone about anything, day and night, anonymous; chat and mail at 143.ch; English line 0800 143 000, 18:00–23:00 (https://www.143.ch/, accessed 2026-12-05). The call itself may cost up to CHF 0.20 per call (CHF 0.70 from a call box) (BAKOM, PF-30, https://www.bakom.admin.ch/en/other-numbers-free-of-charge-or-not, accessed 2026-12-05), so it is **not** labelled "free".
+  - **Pro Juventute 147**: "for young people" (no age is stated); free, confidential, around the clock; WhatsApp and mail (https://www.147.ch/de/, accessed 2026-12-05).
+  - **SafeZone.ch**: write instead of call; free, anonymous online addiction counselling, first reply within 3 working days (https://www.safezone.ch/, accessed 2026-12-05).
+- **Given** the context, **then** the order is: from a Gambling block screen or a Gambling module's M2 / M7 → **SOS Spielsucht first**; otherwise **143 first**. No Swiss helpline just for porn or gaming was found (research, accessed 2026-12-05).
+- **Given** any helpline list, **then** the emergency footer is always visible: "In danger right now? Call 144 or 112." (144 = ambulance, 112 = European emergency number, connects to the police emergency centre; verified on https://www.ch.ch/en/safety-and-justice/emergencies-and-danger/ and the BAKOM page above, accessed 2026-12-05).
+- **Given** a helpline row, **then** "Call" / "Chat" / "WhatsApp" / "Write" open from the device only (`tel:` or https), with **no backend event** and nothing logged (PR-2, PF-30).
+- **Given** the helpline file cannot load or fails validation, **then** X1 fails closed: it still shows the emergency line and "Helplines couldn't load".
+- **Given** the bundled helpline data, **then** it carries a `checked` date and is re-checked against each operator's site before every release; the release fails if `checked` is older than 90 days (PF-30).
+- **Given** v1, **then** the guided Spielsperre flow (D9a) is **not** included (see §8), and no "coming later" line is shown until it exists.
 
 ---
 
@@ -574,13 +600,13 @@ Every story names the component that **owns the rule** (where the logic lives an
 
 #### PR-1 Backend field allowlist — v1 · backend · UngoonCore
 *As a user, I want the server to be unable to know which apps or sites are involved, so that a breach cannot expose my habits.*
-- **Given** the backend schema, **then** every table and column is on a documented allowlist: field-by-field in [[03 Tech Architecture]] §6.4 and machine-checked in `backend/privacy-allowlist.json` (every column with its type). In summary: accounts (auth id, display name, heartbeat threshold (a constant 36, read-only since 2026-12-05), notification style, partner view), pairings with hashed invite codes and invite attempts, unlock and weakening requests (module kind/slot, level, minutes, kind of change, preset reason code, status, timestamps), module states (enabled, level, lock end), tamper events (type enum, module kind/slot, kind of change, level from/to, counts, timestamps), heartbeats (device id, timestamp, authorisation state, app version, counts per level, self-check counts), streak counts (module kind/slot, current, best, date), SOS pings (timestamp, optional module kind), the notification outbox (enums, numbers, ids), APNs device tokens.
+- **Given** the backend schema, **then** every table and column is on a documented allowlist: field-by-field in [[03 Tech Architecture]] §6.4 and machine-checked in `backend/privacy-allowlist.json` (every column with its type). In summary: accounts (auth id, display name, heartbeat threshold (a constant 36, read-only since 2026-12-05), notification style, partner view), pairings with hashed invite codes and invite attempts, unlock and weakening requests (module kind/slot, level, minutes, kind of change, preset reason code, status, timestamps), module states (enabled, level, lock end), tamper events (type enum, module kind/slot, kind of change, level from/to, counts, timestamps), heartbeats (device id, timestamp, authorisation state, app version, counts per level, self-check counts), streak counts (module kind/slot, current, best, date), hard-moment messages (internally `sos` pings; timestamp, optional module kind), the notification outbox (enums, numbers, ids), APNs device tokens.
 - **Given** any column that could hold app, site, domain, category or token identity (e.g. free `text`, `jsonb`, `bytea` holding a selection), **then** it is a **defect**; a database test fails if the live schema has any column (of any type) that is not in `backend/privacy-allowlist.json`, and `scripts/verify.sh` fails if that file and the test disagree.
 - **Given** UngoonCore, **then** every outbound payload is built only from typed, allowlisted fields (no free-form dictionaries), and unit tests assert that encoded payloads contain no token data.
 
 #### PR-2 No free text leaves the device except the display name — v1 · UngoonCore · iOS
 *As a user, I want my reasons and notes to stay private, so that I can be honest with myself.*
-- **Given** typed reasons (LV-5), "why" notes (SO-3), Custom labels (MO-4), urge ratings (SO-2) and custom domains (WB-4), **then** none of them is ever sent to the backend, push or logs.
+- **Given** typed reasons (LV-5), "why" notes (SO-3), Custom labels (MO-4), urge outcomes and feelings (SO-2), where Get help was opened from and helpline taps (SO-1, SO-5; added 2026-12-05) and custom domains (WB-4), **then** none of them is ever sent to the backend, push or logs.
 - **Given** the display name, **then** it is the only user-typed text the backend stores.
 
 #### PR-3 No third-party analytics or ad SDKs — v1 · iOS · backend
@@ -592,8 +618,8 @@ Every story names the component that **owns the rule** (where the logic lives an
 *As a user, I want to delete my account in the app, so that my data is gone (App Store requirement for apps with accounts).*
 - **Given** Settings, **when** I tap "Delete account" and confirm, **then** all my rows (account, pairings, requests, events, heartbeats, streak snapshots, device tokens) are deleted within **24 h**, my partner(s) are told "{name} left {{APP}}", and Sign in with Apple tokens are revoked.
 - **Given** "Export my data", **then** I get a JSON file of everything the backend holds about me.
-- **Given** normal use, **then** unlock and weakening requests, tamper events and SOS pings are deleted after **90 days** and failed invite attempts after 1 h (**Proposed**); UR-6 (7/30-day counts) and TA-6 fit inside that.
-- **Given** the **private on-device journal**, **then** it is one defined set that stays on the device and never reaches the backend (brief D7, PR-2): the "why" text (SO-3), Commit reasons (LV-5; from Step 1), and later why photos and videos (Step 6) and urge answers (Step 3). One erase function covers all of it (built in Step 6). *Defined 2026-12-05 ([[07 Improvement Round 1]] shared conventions).*
+- **Given** normal use, **then** unlock and weakening requests, tamper events and "hard moment" messages (internally `sos`) are deleted after **90 days** and failed invite attempts after 1 h (**Proposed**); UR-6 (7/30-day counts) and TA-6 fit inside that.
+- **Given** the **private on-device journal**, **then** it is one defined set that stays on the device and never reaches the backend (brief D7, PR-2): the "why" text (SO-3), Commit reasons (LV-5; from Step 1), urge outcomes and feelings (SO-2; Step 3, 2026-12-05), and later why photos and videos (Step 6). Help origin and helpline taps are not stored at all; if any later feature keeps them, they belong to this set. One erase function covers all of it (built in Step 6). *Defined 2026-12-05 ([[07 Improvement Round 1]] shared conventions).*
 - **Given** deletion of a Lockdown user, **then** it is **not** blocked (a user can always leave), but the partner is told before the data is removed. *Proposed — owner to confirm.*
 
 #### PR-5 Push payloads carry no identity — v1 · backend
@@ -619,10 +645,10 @@ Every story names the component that **owns the rule** (where the logic lives an
 - **Given** the backend is down, **then** on-device blocking keeps working; only partner features fail, with a clear message.
 
 #### NFR-3 Notification latency — v1 · backend
-- **Given** unlock requests, approvals, tamper alerts and SOS pings, **then** p95 from event to push accepted by APNs ≤ **10 s** (**Proposed**).
+- **Given** unlock requests, approvals, tamper alerts and "hard moment" messages, **then** p95 from event to push accepted by APNs ≤ **10 s** (**Proposed**).
 
 #### NFR-4 Offline behaviour — v1 · iOS · UngoonCore
-- **Given** no network, **then** shields, levels, cooldowns, allowances, lock periods, SOS timer and streaks all work; outbound events queue and send later with original timestamps.
+- **Given** no network, **then** shields, levels, cooldowns, allowances, lock periods, the urge guide, Get help with its helplines, and streaks all work; outbound events queue and send later with original timestamps.
 
 #### NFR-5 Code quality and toolchain — v1 · all
 - **Given** the project, **then** it uses Swift 6 language mode with strict concurrency, SwiftUI + Observation, XcodeGen, Swift Testing and a String Catalog, like Rootframe (brief D3).
@@ -638,7 +664,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 - **Given** every launch, **then** TA-5 runs; a release is not shipped if beta devices report "Protection repaired" on more than **5 %** of launches without a known cause (**Proposed**).
 
 #### NFR-8 Accessibility — v1 · iOS
-- **Given** all screens including shields, **then** they support Dynamic Type up to AX5 (shields within the template's limits), VoiceOver labels, and contrast ≥ 4.5:1; the SOS button is reachable in one VoiceOver swipe from the top of home.
+- **Given** all screens including shields, **then** they support Dynamic Type up to AX5 (shields within the template's limits), VoiceOver labels, and contrast ≥ 4.5:1; the "Get help" button is reachable in one VoiceOver swipe from the top of home (VoiceOver label "Get help. Tools for a strong urge, your partner and helplines.").
 
 #### NFR-9 Localisation — v1 · iOS
 - **Given** v1 (from the friends beta on), **then** English and German strings ship in the String Catalog; every new screen needs German text that the owner reads once; the product name is always `{{APP}}` in source copy (brief D1). **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: **English + German**.
@@ -671,7 +697,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 | F6 Partner pairing | PA-1, PA-2, PA-3, PA-4, PA-5, PA-6 |
 | F7 Unlock requests | UR-1, UR-2, UR-3, UR-4, UR-5, UR-6 |
 | F8 Tamper alerts | TA-1, TA-2, TA-3, TA-3a, TA-3b, TA-4, TA-5, TA-6, TA-7 |
-| F9 SOS / urge mode | SO-1, SO-2, SO-3, SO-4, SO-5 |
+| F9 Get help / urge mode (was "SOS") | SO-1, SO-2, SO-3, SO-4, SO-5 |
 | F10 Streaks | ST-1, ST-2, ST-3, ST-4, ST-5, ST-6 |
 | D7 Privacy (cross-cutting) | PR-1, PR-2, PR-3, PR-4, PR-5, PR-6, plus UR-1, TA-2, ST-3, MO-4 |
 | Non-functional | NFR-1 … NFR-13 |

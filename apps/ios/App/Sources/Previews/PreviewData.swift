@@ -42,7 +42,7 @@ import UngoonCore
       case sosRunning
       case sosResumed
       case sosDone
-      /// X3-Saved: four urges ridden out this month (the one just saved included).
+      /// X3-Saved: four urge sessions this month, three answered: "You got through 2 of 3 urges this month."
       case urgesSaved
       case whyFilled
       case checking
@@ -81,7 +81,7 @@ import UngoonCore
               id: .gaming, isEnabled: true, level: .commit, lockedUntil: nil,
               streak: StreakSummary(current: 4, best: 9)),
           ]), openRequest: unlockRequest,
-          counts30Days: UnlockCounts(requests: 1, approvals: 0, denials: 0), sosSessions30Days: 0)
+          counts30Days: UnlockCounts(requests: 1, approvals: 0, denials: 0), hardMoments30Days: 0)
       ]
     }
     /// Today 10:15 (the clock reads 14:02).
@@ -228,6 +228,14 @@ import UngoonCore
       return GetHelpStore(app: model, context: HelpContext(origin: .shield(handoff)))
     }
 
+    /// X1-Home-* (and X2, X3, X5): Get help from Home, Settings, M2 or M7 (`origin`), on `phase` (nil = X1, or X2
+    /// when the scenario has a running urge guide).
+    static func helpStore(
+      _ scenario: Scenario, origin: HelpOrigin = .home, phase: GetHelpStore.Phase? = nil
+    ) -> GetHelpStore {
+      GetHelpStore(app: model(scenario), context: HelpContext(origin: origin), phase: phase)
+    }
+
     enum NudgePauseState: Hashable { case breathing, ready, done }
 
     /// S10 for Social (Nudge) in the protected scenario. `.ready` moves the preview clock past the pause.
@@ -327,7 +335,7 @@ import UngoonCore
         lastCheckIn: variant == .stale ? clockNow - 40 * 3600 : clockNow - 2 * 3600,
         thresholdHours: RuleConstants.heartbeatThresholdHours,
         sharing: sharing, openRequest: variant == .loaded ? unlockRequest : nil,
-        counts30Days: UnlockCounts(requests: 4, approvals: 3, denials: 1), sosSessions30Days: 2)
+        counts30Days: UnlockCounts(requests: 4, approvals: 3, denials: 1), hardMoments30Days: 2)
     }
 
     static func overviewStore(_ variant: FriendOverviewStore.Variant) -> FriendOverviewStore {

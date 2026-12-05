@@ -23,8 +23,8 @@ info:
     chose `partner_view: overall` (PA-4). v1 always uses `per_module` (brief D6, 2026-12-03); `overall` is a
     dormant later privacy option.
 
-    Writes to pairings, requests, heartbeats, tamper events and SOS pings go through SECURITY DEFINER database
-    functions, called by the Edge Functions below. Those functions queue every push in a durable outbox in the
+    Writes to pairings, requests, heartbeats, tamper events and hard-moment messages (internally `sos`) go through
+    SECURITY DEFINER database functions, called by the Edge Functions below. Those functions queue every push in a durable outbox in the
     same transaction; the Edge Function sends it at once and the watchdog retries, so a push cannot be suppressed
     by calling the database function directly. Profiles, device tokens, module states and streak counts are
     written directly via PostgREST under row-level security. Numbers marked *Proposed* come from the PRD and await
@@ -46,7 +46,7 @@ tags:
   - name: tamper
     description: Heartbeats, tamper reports and the silence watchdog (F8, TA-1..TA-7).
   - name: sos
-    description: One-tap partner ping (F9, SO-4).
+    description: One-tap "hard moment" message to the partner from Get help (F9, SO-4).
   - name: data
     description: PostgREST tables and read RPCs the app uses directly (RLS-protected).
 
@@ -290,10 +290,13 @@ paths:
     post:
       tags: [sos]
       operationId: sendSos
-      summary: One-tap "I'm having a hard moment" ping to the partner (SO-4)
+      summary: One-tap "I'm having a hard moment" message to the partner, sent from Get help (SO-4)
       description: |
-        Payload is only the sender (from the JWT), the time and, if the user opts in, the module kind (default
-        none). At most 1 per 10 min (*Proposed*). Requires an active partner.
+        "Message {partner}" in X1 · Get help. The partner's push reads "{name} is having a hard moment." and never
+        says "SOS" (Round 1 Step 3; the path, operation and schema keep the internal name `sos`). Payload is only the
+        sender (from the JWT), the time and, if the user opts in, the module kind (default none). Nothing else: no
+        help origin, helpline or urge outcome is ever sent (D7). At most 1 per 10 min (*Proposed*). Requires an
+        active partner.
       requestBody:
         required: false
         content:
@@ -332,7 +335,7 @@ paths:
         silent longer than the fixed 36 h threshold (TA-3, decided 2026-12-05; not user-changeable), except when the
         user's newest heartbeat reports 0 enabled modules (no alert before any blocking is on; a user with no
         heartbeat since pairing is still alerted), expires stale requests, deletes data past
-        retention (tamper events, requests, SOS pings: 90 days; invite attempts: 1 h, *Proposed*), then sends every
+        retention (tamper events, requests, hard-moment messages: 90 days; invite attempts: 1 h, *Proposed*), then sends every
         queued push not yet delivered (leased, so overlapping runs never send twice). Idempotent.
       security:
         - cronSecret: []

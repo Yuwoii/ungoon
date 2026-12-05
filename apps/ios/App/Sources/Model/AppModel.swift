@@ -2,13 +2,7 @@ import Foundation
 import Observation
 import UngoonCore
 
-/// Where SOS was opened from (X1-Gambling is shown when it opens from the Gambling module, SO-5).
-nonisolated struct SOSContext: Identifiable, Hashable, Sendable {
-  var id = UUID()
-  var fromGambling = false
-}
-
-/// The three tabs (wireframes §1, W-Q4). SOS is a pill on Home, not a tab.
+/// The three tabs (wireframes §1, W-Q4). Get help is a pill on Home, not a tab.
 nonisolated enum AppTab: String, Sendable, Hashable {
   case home, partner, settings
 }
@@ -85,6 +79,10 @@ final class AppModel {
   private(set) var notificationPermission: NotificationPermission = .notDetermined
   private(set) var sosTimerStart: Date?
   private(set) var sosTimerResumed = false
+  /// X3-Ask: when the guide ended (Stop, or X2-Done "Continue") and the outcome is still unanswered. Persisted
+  /// (`DeviceSnapshot.urgeOutcomePendingSince`), so a kill or eviction on X3-Ask does not lose the session: a fresh
+  /// one reopens X3-Ask, a stale one counts as a skipped session (ST-3). A time only, on the device (PR-4).
+  private(set) var urgeOutcomePendingSince: Date?
   /// M8-Applied: weakenings applied since launch, by slot.
   private(set) var appliedChanges: [ModuleSlot: PendingChange] = [:]
   /// G2: the newest fresh shield hand-off taken while onboarding was not finished (or before the stored state could
@@ -107,7 +105,7 @@ final class AppModel {
   var selectedTab: AppTab = .home
   var isTakeoverPresented = false
   private(set) var takeoverPhase: TakeoverPhase = .revoked
-  /// The root's one help cover (X1 · Get help, and the SOS hub until Step 3). A shield hand-off is identified by its
+  /// The root's one help cover (X1 · Get help, every entry). A shield hand-off is identified by its
   /// id, so a newer one replaces what is shown and the same module twice presents twice.
   var helpPresentation: HelpContext?
   var prePrompt: PrePromptTrigger?
@@ -121,8 +119,13 @@ final class AppModel {
 
   /// X4 / O5: why-note length (PRD SO-3).
   static let whyLimit = 1000
-  /// X2: urge timer length (SO-2).
+  /// X2: urge timer length (SO-2). 10 minutes is an **assumption**: no study supports an exact length (the evidence
+  /// comes from smoking and alcohol studies; Improvement Round 1 Step 3).
   static let urgeTimerSeconds = 600
+  /// X2: how long after the timer ran out an unfinished guide still resumes (X2-Resumed / X2-Done). Older starts are
+  /// stale (the app was killed mid-guide, days ago): they are dropped, so "Get help" opens X1 and an old session never
+  /// lands in this month's "N of M" (SO-2).
+  static let urgeTimerResumeGraceSeconds = 3600
 
   init(environment: AppEnvironment, snapshot: DeviceSnapshot? = nil) {
     env = environment
@@ -194,12 +197,18 @@ final class AppModel {
       context: DecisionContext(now: now, calendar: calendar, hasPartner: hasPartner))
   }
 
-  /// X3-Saved: urges ridden out in the current calendar month.
+  /// ST-3: urge sessions in the current calendar month, answered or not (old rating-only records included).
   var urgesThisMonth: Int {
     let month = calendar.dateComponents([.year, .month], from: now)
     return urgeRecords.filter {
       calendar.dateComponents([.year, .month], from: $0.endedAt) == month
     }.count
+  }
+
+  /// X3-Saved: "You got through N of M urges this month" (SO-2). Skipped sessions and records from before the
+  /// yes / no outcome count as sessions only. On the device only (PR-4).
+  var urgeMonthSummary: UrgeMonthSummary {
+    UrgeMonthSummary(entries: urgeRecords.map(\.summaryEntry), now: now, calendar: calendar)
   }
 
   // MARK: Lifecycle
@@ -225,6 +234,12 @@ final class AppModel {
     rollOverDays()
     // G2: before any network call, so a slow or hanging backend never delays X1 · Get help.
     takeShieldHandoffsNow()
+    // An open X1 keeps its guide and its X3-Ask: dropping either under it would freeze X2 at 10:00 or lose the
+    // answer (`GetHelpStore.timerDropped()` covers the rest).
+    if helpPresentation == nil {
+      if sosTimerStart != nil, !hasFreshUrgeTimer { endUrgeTimer() }
+      settleStaleUrgeOutcome()
+    }
     if wasBackgrounded, sosTimerStart != nil { sosTimerResumed = true }
     wasBackgrounded = false
     notificationPermission = await env.notifications.status()
@@ -861,16 +876,18 @@ extension AppModel {
 
 }
 
-// MARK: - SOS (SO-1 … SO-5), partner cache, shield hand-offs, outbound, persistence
+// MARK: - Get help (SO-1 … SO-5), partner cache, shield hand-offs, outbound, persistence
 
 extension AppModel {
-  // MARK: SOS (SO-1 … SO-5)
+  // MARK: Get help (SO-1 … SO-5)
 
-  func openSOS(fromGambling: Bool = false) {
-    helpPresentation = HelpContext(origin: .sos(SOSContext(fromGambling: fromGambling)))
+  /// X1 · Get help from M1, M2, M7, T1 or a block screen: the one root cover (`helpPresentation`, Step 1). A fresh
+  /// context each time, so a second tap presents again. The origin stays on the phone (D7).
+  func openHelp(_ origin: HelpOrigin) {
+    helpPresentation = HelpContext(origin: origin)
   }
 
-  /// Closes the help cover (X1 · Get help or the SOS hub). A Commit wait started from X1 stops counting when Get
+  /// Closes the help cover (X1 · Get help). A Commit wait started from X1 stops counting when Get
   /// help closes (LV-4): it resumes from X1 / S6 next time (within 10 min it continues, after that it restarts).
   func closeHelp() {
     if case .shield(let handoff) = helpPresentation?.origin, let slot = handoff.slot {
@@ -879,8 +896,17 @@ extension AppModel {
     helpPresentation = nil
   }
 
+  /// A guide started recently enough to resume (within the timer plus `urgeTimerResumeGraceSeconds`).
+  var hasFreshUrgeTimer: Bool {
+    guard let start = sosTimerStart else { return false }
+    return now.timeIntervalSince(start)
+      < Double(Self.urgeTimerSeconds + Self.urgeTimerResumeGraceSeconds)
+  }
+
   func startUrgeTimer() {
-    if sosTimerStart == nil { sosTimerStart = now }
+    // A new guide while the last one is still unanswered: that one counts as a skipped session (ST-3).
+    settlePendingUrgeOutcome()
+    if sosTimerStart == nil || !hasFreshUrgeTimer { sosTimerStart = now }
     sosTimerResumed = false
     persist()
   }
@@ -896,9 +922,41 @@ extension AppModel {
     persist()
   }
 
-  /// X3: the rating stays on the device (PR-2). Nil = skipped.
-  func saveUrge(rating: Int?) {
-    urgeRecords.append(UrgeRecord(endedAt: now, rating: rating.map { min(5, max(1, $0)) }))
+  /// X2 → X3-Ask: the timer ends and the session waits for its answer, persisted (see `urgeOutcomePendingSince`).
+  func awaitUrgeOutcome() {
+    sosTimerStart = nil
+    sosTimerResumed = false
+    urgeOutcomePendingSince = now
+    persist()
+  }
+
+  /// An unanswered X3-Ask recent enough to ask again after a relaunch (same grace as `hasFreshUrgeTimer`).
+  var hasFreshUrgeOutcomePending: Bool {
+    guard let since = urgeOutcomePendingSince else { return false }
+    return now.timeIntervalSince(since) < Double(Self.urgeTimerResumeGraceSeconds)
+  }
+
+  /// A pending X3-Ask that is too old to ask any more is kept as a skipped session (ST-3; not in "N of M").
+  func settleStaleUrgeOutcome() {
+    guard urgeOutcomePendingSince != nil, !hasFreshUrgeOutcomePending else { return }
+    settlePendingUrgeOutcome()
+  }
+
+  /// Any pending X3-Ask becomes a skipped session (a new guide starts before the last one was answered).
+  func settlePendingUrgeOutcome() {
+    guard let since = urgeOutcomePendingSince else { return }
+    urgeRecords.append(UrgeRecord(endedAt: since))
+    urgeOutcomePendingSince = nil
+    persist()
+  }
+
+  /// X3: the outcome and feeling stay on the device (private journal PR-4; never sent, PR-2 / D7). A nil outcome
+  /// means X3 was skipped: the session still counts (ST-3), but not towards "N of M". The record's time is when
+  /// the guide ended (X3-Ask), not when it was answered.
+  func saveUrge(outcome: UrgeOutcome?, feeling: UrgeFeeling?) {
+    urgeRecords.append(
+      UrgeRecord(endedAt: urgeOutcomePendingSince ?? now, outcome: outcome, feeling: feeling))
+    urgeOutcomePendingSince = nil
     sosTimerStart = nil
     persist()
   }
@@ -1304,6 +1362,7 @@ extension AppModel {
     timeReference = snapshot.timeReference
     deviceID = snapshot.deviceID ?? deviceID
     urgeRecords = snapshot.urgeRecords
+    urgeOutcomePendingSince = snapshot.urgeOutcomePendingSince
     unlockHistory = snapshot.unlockHistory
     commitReasons = snapshot.commitReasons ?? []
     shownPrePrompts = Set(snapshot.shownPrePrompts.compactMap(PrePromptTrigger.init(rawValue:)))
@@ -1340,7 +1399,8 @@ extension AppModel {
       weakeningRequests: weakeningRequests.isEmpty ? nil : weakeningRequests,
       commitReasons: commitReasons.isEmpty ? nil : commitReasons,
       lastShieldCounts: storedShieldCounts,
-      awaitingAccessSlots: awaitingAccess.isEmpty ? nil : awaitingAccess)
+      awaitingAccessSlots: awaitingAccess.isEmpty ? nil : awaitingAccess,
+      urgeOutcomePendingSince: urgeOutcomePendingSince)
   }
 
   /// Reads the stored state. A file that exists but cannot be read is not a fresh install.

@@ -43,6 +43,10 @@ nonisolated struct DeviceSnapshot: Codable, Sendable, Equatable {
   /// are offered by O3-Resume and "Allow…"; a module that is merely off with nothing picked (build 1's lock-period
   /// Lockdown, or one switched off before picking) is not. nil when none, and in snapshots written before it existed.
   var awaitingAccessSlots: Set<ModuleSlot>?
+  /// SO-2 / X3-Ask: when the urge guide ended with its outcome still unanswered (`AppModel.urgeOutcomePendingSince`),
+  /// so a kill on X3-Ask does not lose the session. nil when nothing is pending, and in snapshots written before it
+  /// existed. A time only (PR-4, never sent).
+  var urgeOutcomePendingSince: Date?
 }
 
 /// The two TA-5 counts a heartbeat carries (`shields_expected_count`, `shields_applied_count`).
@@ -128,10 +132,47 @@ nonisolated struct UserSettings: Codable, Sendable, Equatable {
   }
 }
 
-/// X3: one urge check-out. The rating stays on the device (PR-2); only a session count may be shared (ST-3).
+/// X3: one urge check-out (SO-2). Part of the private on-device journal (PR-4): the outcome and feeling never leave
+/// the phone (PR-2, D7); only a session count may be shared (ST-3).
+///
+/// Snapshots written before Round 1 Step 3 carry the old 1–5 `rating`. It is still **read** (a wrong type fails like
+/// any other damaged field), then dropped and never written again: such records count as sessions only.
 nonisolated struct UrgeRecord: Codable, Sendable, Equatable {
   var endedAt: Date
-  var rating: Int?
+  /// nil = X3 was skipped, or a record from before the yes / no outcome.
+  var outcome: UrgeOutcome?
+  /// X3's optional "The urge now".
+  var feeling: UrgeFeeling?
+
+  init(endedAt: Date, outcome: UrgeOutcome? = nil, feeling: UrgeFeeling? = nil) {
+    self.endedAt = endedAt
+    self.outcome = outcome
+    self.feeling = feeling
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case endedAt, outcome, feeling
+    /// Legacy (build 1): decoded only.
+    case rating
+  }
+
+  init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    endedAt = try container.decode(Date.self, forKey: .endedAt)
+    outcome = try container.decodeIfPresent(UrgeOutcome.self, forKey: .outcome)
+    feeling = try container.decodeIfPresent(UrgeFeeling.self, forKey: .feeling)
+    _ = try container.decodeIfPresent(Int.self, forKey: .rating)
+  }
+
+  func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(endedAt, forKey: .endedAt)
+    try container.encodeIfPresent(outcome, forKey: .outcome)
+    try container.encodeIfPresent(feeling, forKey: .feeling)
+  }
+
+  /// The month summary's view of this record ("You got through N of M urges this month").
+  var summaryEntry: UrgeMonthSummary.Entry { .init(endedAt: endedAt, outcome: outcome) }
 }
 
 /// M1-Repaired / T5-Repaired: which modules a self-check repaired, and when.

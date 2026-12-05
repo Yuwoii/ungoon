@@ -290,6 +290,13 @@ tags: [ungoon, research, platform, ios, screen-time, android, play-policy, spiel
 - "Spielen ohne Sucht" / SOS Spielsucht, intercantonal programme for 18 cantons + Liechtenstein: **0800 040 080**, 24 h, free, anonymous; info@sos-spielsucht.ch. French-speaking PILDJ (<https://www.sos-jeu.ch/>) lists the same number. Ticino resources and chat/email counselling not checked.
 - **Design impact:** one Swiss gambling help number for DE + FR (+ FL); link sos-spielsucht.ch (DE) and sos-jeu.ch (FR); open as `tel:` / URL from the device only, no backend event.
 - Sources: [sos-spielsucht.ch](https://www.sos-spielsucht.ch/de/), [contact](https://www.sos-spielsucht.ch/de/kontakt/), [sos-jeu.ch](https://www.sos-jeu.ch/)
+- **Extended 2026-12-05 (Round 1 Step 3 spec pass; all sources accessed 2026-12-05):** Get help now lists helplines for **every** module ([[04 PRD]] SO-5).
+  - **Emergency numbers — verified:** 112 = European emergency number, connects to the police emergency control centre, also works with a foreign SIM or prepaid card with no credit; 144 = ambulance ([ch.ch "Emergencies and danger"](https://www.ch.ch/en/safety-and-justice/emergencies-and-danger/)). BAKOM lists 112, 117, 118, 144, 145 and 147 as free of charge and 143 at max. CHF 0.20 per call (CHF 0.70 from a call box) ([BAKOM](https://www.bakom.admin.ch/en/other-numbers-free-of-charge-or-not)). Resolves U22 in [[07 Improvement Round 1]].
+  - **Die Dargebotene Hand 143 — verified:** anonymous, day and night; chat and mail; DE/FR/IT/EN, English line 0800 143 000, 18–23 h ([143.ch](https://www.143.ch/), [FAQ](https://www.143.ch/de/hilfe/faq/)). Not labelled "free" in the app (call charge per BAKOM above).
+  - **Pro Juventute 147 — verified:** free, confidential, around the clock; WhatsApp 7:30–22:00; mail beratung@147.ch; for young people, no stated upper age ([147.ch](https://www.147.ch/de/)).
+  - **SafeZone.ch — verified:** national online addiction counselling (BAG, Infodrog, cantons), free and anonymous, first reply within 3 working days; DE/FR/IT ([safezone.ch](https://www.safezone.ch/)).
+  - **Ticino coverage of 0800 040 080 — UNVERIFIED** (press only: tio.ch, rsi.ch); re-check with the operator before release.
+  - **Design impact:** `helplines.json` v2 carries a `checked` date; the release fails if it is older than 90 days; calls and links open from the device only, no backend event.
 
 ---
 

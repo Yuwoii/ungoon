@@ -56,7 +56,7 @@ struct HomeFirstGateTests {
   func supporterVariant() async {
     let home = HomeStore(app: PreviewData.model(.supporter))
     #expect(home.variant == .supporter)
-    #expect(home.getHelpStyle == .compact)
+    #expect(home.getHelpStyle == .link)
     await home.load()
     #expect(home.supporterRows.map(\.friend.displayName) == ["Jo", "Kim"])
     #expect(home.supporterRows.first?.lastCheckInText != nil)

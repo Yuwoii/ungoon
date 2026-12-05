@@ -91,6 +91,57 @@ struct ShieldHandoffSimulationTests {
     #expect(GetHelpStore(app: harness.model, context: context).variantID == "X1-Shield-Generic")
   }
 
+  @Test("A simulated hand-off has the shield origin, with the module's slot (Step 3 routing)")
+  func shieldOrigin() async throws {
+    let harness = await Harness.protected()
+    await SettingsStore(app: harness.model).simulateShieldHandoff(level: .commit)
+    let context = try #require(harness.model.helpPresentation)
+    let handoff = try #require(context.handoff)
+    #expect(context.origin == .shield(handoff))
+    #expect(context.origin.slot == .gaming)
+    #expect(context.id == handoff.id)
+    let store = GetHelpStore(app: harness.model, context: context)
+    #expect(store.helplineModule == .gaming)
+  }
+
+  @Test("A nil-slot hand-off gets the generic card and the Home helpline order")
+  func nilSlotGenericCard() async throws {
+    let harness = await Harness.protected()
+    harness.handoffs.queued = [ShieldHandoff(slot: nil, at: harness.model.now)]
+    await harness.model.refresh()
+    let store = GetHelpStore(
+      app: harness.model, context: try #require(harness.model.helpPresentation))
+    #expect(store.contextCard == .shield(.generic))
+    #expect(store.cardAction == .repick)
+    #expect(store.helplineModule == nil)
+  }
+
+  @Test("The same module handed off twice, over Get help from Home, presents twice")
+  func sameModuleTwiceOverHome() async {
+    let harness = await Harness.protected()
+    harness.model.openHelp(.home)
+    let home = harness.model.helpPresentation?.id
+    let store = SettingsStore(app: harness.model)
+    await store.simulateShieldHandoff(level: .nudge)
+    let first = harness.model.helpPresentation
+    await store.simulateShieldHandoff(level: .nudge)
+    let second = harness.model.helpPresentation
+    #expect(first?.handoff?.slot == .social)
+    #expect(second?.handoff?.slot == .social)
+    #expect(Set([home, first?.id, second?.id].compactMap { $0 }).count == 3)
+  }
+
+  @Test("T1 'Get help' opens the root cover with the Settings origin")
+  func settingsGetHelp() async {
+    let harness = await Harness.protected()
+    SettingsStore(app: harness.model).openHelp()
+    #expect(harness.model.helpPresentation?.origin == .settings)
+    // T6 presents its own X1 (covers can't stack on the root), also with the Settings origin.
+    let takeover = TakeoverStore(app: harness.model)
+    takeover.openHelp()
+    #expect(takeover.helpContext?.origin == .settings)
+  }
+
   @Test("Routes before any network call while the fake backend hangs")
   func routesWhileBackendHangs() async {
     let harness = await Harness.protected()

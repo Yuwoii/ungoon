@@ -24,6 +24,9 @@ tags: [ungoon, architecture, ios, supabase, screen-time, privacy]
 > [!important] Improvement Round 1, Step 2 (2026-12-05): fixed 36 h check-in, Home first
 > Applied from [[07 Improvement Round 1#Step 2 — Home first, partner-only path, fixed 36 h check-in]] (slices 2A–2C). **✅ Decided 2026-12-05 (owner):** the check-in threshold is **fixed at 36 h**, not user-changeable, and the server rejects changes; Home first, Screen Time asked just in time. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: no silence alert while the newest heartbeat reports 0 enabled modules (3a); a device-side reminder at last heartbeat + 30 h and a best-effort background heartbeat (3b); real partner connection later (Step 2D). Backend changes are **new migrations, tested on the local stack only** (no hosted deploy in this step). Changed: AR-6, §6.3, §6.4, §7.2, §7.3, §8.2 grants, §9, R-6, A4, A9.
 
+> [!important] Improvement Round 1, Step 3 (2026-12-05): one Get help everywhere
+> Applied from [[07 Improvement Round 1#Step 3 — One Get help everywhere]]. **✅ Decided 2026-12-05 (owner):** one "Get help" entry everywhere; "SOS" leaves the UI. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: urge outcome (yes/no + optional feeling) replaces the 1–5 rating · all listed helplines. **No schema, RLS or contract change**: `POST /functions/v1/sos` and `send_sos` keep their internal names and payload; only the partner-facing push title changes ("SOS" → "Hard moment"). Changed here: §6 "Never sent" (urge outcomes and feelings, help origin, helpline taps), the on-device data table, bundled `helplines.json` v2 (§13 PF-30), the module layout (`Features/Help/`).
+
 **Related:** [[00 Product Brief]] · [[02 Competitor Analysis]] · [[04 PRD]] · [[05 User Flows]] · [[06 Wireframes]] · [[research/platform-facts]] · repo `~/ungoon` (`CLAUDE.md`, `apps/ios/README.md`, skill `screen-time-adapter`)
 
 ---
@@ -41,7 +44,7 @@ tags: [ungoon, architecture, ios, supabase, screen-time, privacy]
 | AR-7 | Backend = **Supabase**: Auth (Sign in with Apple + email), Postgres with RLS on every table, Realtime, Edge Functions. **Local CLI stack only** until the owner approves a hosted project | brief D8 ✅ 2026-12-03 (hosted project needs a separate owner OK); local-only ✅ CLAUDE.md | NFR-2, NFR-10 |
 | AR-8 | Backend schema is on a **field allowlist** (§7.3). Only counts, levels, states, enums and timestamps cross the boundary. A CI check fails on any column outside the list | Proposed | brief D7, PR-1 |
 | AR-9 | Push goes through a **transactional outbox** (`notification_outbox`, written by the definer functions in the same transaction as the state change) drained by the Edge Functions' shared sender (`_shared/push.ts` + `_shared/apns.ts`, APNs token auth) and retried by the watchdog. Payloads carry display name, event type and module kind at most | Proposed | PR-5, NFR-3 |
-| AR-10 | Typed reasons, waits, unlock requests and SOS happen **in the app**. Every block screen's secondary button "Get help" writes a hand-off record (with a unique id) and answers `.openParentalControlsApp`; the app routes by id to **X1 · Get help**. Minimum iOS **26.5**, so there is no notification path | **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** (Step 1) | ⚑ PF-10, PF-12 |
+| AR-10 | Typed reasons, waits, unlock requests and Get help (was "SOS") happen **in the app**. Every block screen's secondary button "Get help" writes a hand-off record (with a unique id) and answers `.openParentalControlsApp`; the app routes by id to **X1 · Get help**. Minimum iOS **26.5**, so there is no notification path | **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** (Step 1) | ⚑ PF-10, PF-12 |
 | AR-11 | No network content filter in iOS v1. Web blocking = Apple adult filter + a curated list of ≤ 40 gambling domains + picker tokens | Proposed | ⚑ PF-13, PF-14, PF-15, PF-16, brief D9(b) |
 | AR-12 | Time-based rules use a **trusted clock** (monotonic uptime within a boot, server time when online) so clock changes neither shorten a lock nor reset a day | Proposed | LV-8, SC-6 |
 
@@ -148,7 +151,7 @@ The Report extension renders usage charts inside the app only (Apple runs it san
 │   ├── Entitlements/             family-controls + App Group plists (used only by the screentime spec)
 │   ├── App/Sources/
 │   │   ├── UngoonApp.swift       composition root, picks the adapter (#if UNGOON_FAMILY_CONTROLS)
-│   │   ├── Features/             Onboarding, Modules, Levels, Partner, Unlock, SOS, Streaks, Settings
+│   │   ├── Features/             Onboarding, Modules, Levels, Partner, Unlock, Help (Get help; was SOS, merged 2026-12-05), Streaks, Settings
 │   │   ├── Stores/               @Observable stores, thin, call UngoonCore
 │   │   ├── Backend/              BackendClient (Auth, functions, PostgREST, Realtime), Outbox sender
 │   │   ├── Push/                 APNs registration, notification categories and actions
@@ -285,7 +288,7 @@ The `repo-guard` hook keeps the flag and the entitlement out of `project.yml` wh
 | `ungoon.module.social` / `.gaming` / `.gambling` / `.porn` | `shield.applications`, `shield.applicationCategories`, `shield.webDomains` for that module (never `webContent`) | that module's plan only |
 | `ungoon.module.custom_1` … `ungoon.module.custom_3` | same, Custom modules (max 3, PRD MO-1, Proposed). The suffix is the `ModuleSlot` raw value | same |
 | `ungoon.web` | `webContent.blockedByFilter` (adult filter + string domains) for **all** modules | web plan only |
-| `ungoon.guard` | reserved: SOS "lock everything for 1 h" (Proposed), future cross-module settings | its own plan |
+| `ungoon.guard` | reserved: Get help "lock everything for 1 h" (Proposed), future cross-module settings | its own plan |
 
 "The most restrictive setting wins" across stores, so overlapping targets in two modules (MO-6) are shielded while either module shields them; the shield extension picks the stricter module's presentation. An **open** (Nudge session, Commit open or extension; Step 1) removes only the tapped token from that module's store (no usable token → the module's store is cleared) and `ShieldApplier` re-applies the slot when the open ends (G11). For partner-approved unlocks (Step 2D), `isActive = false` on the module's store (26.5+, PF-08) remains an option so nothing has to be re-written at expiry. Opens never touch `ungoon.web`.
 
@@ -338,11 +341,11 @@ public enum RulesEngine {
 |---|---|---|---|
 | Levels | `ModuleConfig.level` | Nudge / Commit / Lockdown per module | LV-1 |
 | Nudge pause + choice | `decide` | 8 s pause (3–30 s), then Close or Open anyway; open → per-target session of 10 min | LV-2 |
-| Open cap | `decide` | 10 opens per local day (1–50); at cap only Close / Ask partner / SOS | LV-3 |
+| Open cap | `decide` | 10 opens per local day (1–50); at cap only Close / Ask partner / Get help | LV-3 |
 | Growing cooldown | `cooldown(forOpenIndex:)` | `min(30 s × 2^i, 15 min)`; step resets at local midnight; leaving < 10 min resumes the remaining time | LV-4 |
 | Typed reason | `decide` → `.requireReason(min: 15)` | handled in the app (⚑ PF-12) | LV-5 |
 | Allowance | `decide` + monitor threshold | 0–480 min (5-min steps); used up → cooldown + reason grants a 5-min extension, day not clean | LV-6, SC-3 |
-| Lockdown | `decide` → `.denied(.lockdown)` | no open path; offers Close, Ask partner (if paired), SOS | LV-7 |
+| Lockdown | `decide` → `.denied(.lockdown)` | no open path; offers Close, Ask partner (if paired), Get help | LV-7 |
 | Lock periods | `validateLockPeriod` | 1–365 days; extend only; shorten, pause or end → `RuleError.lockPeriodNotShortenable` | LV-8 |
 | Strengthening | `classify` → `.strengthening` | applies immediately | LV-9 |
 | Weakening | `classify` → `.weakening(kinds)`, `weakeningPath` | Nudge: pause; Commit: cooldown (counts as an open) + reason; Lockdown: partner approval or 24 h delay; active lock period: `.blocked(until:)` | LV-10, LV-11 |
@@ -412,9 +415,9 @@ Extensions never write the snapshot, never open a network connection and never h
 | Open sessions `shield.session.<slot>` | App Group `UserDefaults` | `{until, target?: Data, kind}` per slot | app (`openSession`) | Monitor ext (clears at re-shield), app self-check (re-applies if expired) | **No** |
 | Block-screen subtitle state `shield.subtitleState.<slot>` | App Group `UserDefaults` | small enum + values ("No opens left today" and "Today's minutes are used", each with the end of its local day; lock end; request time). Self-expiring: the extension shows a day-bound state past its day, or a passed lock end, as plain (it cannot rewrite the key) | app | ShieldConfiguration ext (read only) | **No** |
 | Outbox (queued backend payloads with original timestamps, NFR-4) | App Group `outbox/` | allowlisted `Outbound*` types only | app; ShieldAction may enqueue an *intent* (e.g. "user wants to ask partner"), never a payload | app | Yes, **only allowlisted fields** (§7) |
-| History (reasons LV-5, part of the private on-device journal (PRD PR-4), "why" notes SO-3, urge ratings SO-2, Custom labels MO-4, custom domains WB-4, 90-day day log ST-6) | app sandbox (not the App Group) | SwiftData store (app only) | app | app | **No** (PR-2) |
+| History (reasons LV-5, part of the private on-device journal (PRD PR-4), "why" notes SO-3, urge outcomes and feelings SO-2 (old 1–5 ratings still decode, never written since 2026-12-05), Custom labels MO-4, custom domains WB-4, 90-day day log ST-6) | app sandbox (not the App Group) | SwiftData store (app only) | app | app | **No** (PR-2) |
 | Auth session (access + refresh token) | Keychain, app-only access group | Supabase session | app | app | to Supabase only |
-| Bundled data (gambling domains ≤ 40, helplines) | app bundle | JSON | release build | app → plan | **No** |
+| Bundled data (gambling domains ≤ 40, helplines: `helplines.json` v2 with a `checked` date, validated by UngoonCore `HelplineCatalog`; bundled, **never fetched**) | app bundle | JSON | release build | app → plan | **No** |
 
 File protection: App Group files use `completeUntilFirstUserAuthentication` so the monitor extension can run while the phone is locked. SwiftData is **not** used in extensions (memory, ⚑ PF-17, and multi-process store access is a known source of corruption).
 
@@ -521,7 +524,7 @@ Retention (*Proposed*): the watchdog's pass deletes `tamper_events` (closed epis
 | `notification_outbox.type`, `minutes`, `hours_from`, `hours_to`, `attempts` | enum / bounded smallint | delivery bookkeeping |
 | `squad_members.role`, `share_struggling_signal` | enum / bool | state |
 
-**Never sent (enforced by type and test):** `ApplicationToken`, `ActivityCategoryToken`, `WebDomainToken`, `FamilyActivitySelection`, `TargetRef`, `TargetSetHandle`, bundle IDs of other apps, domains (bundled or custom), Custom labels, reasons, "why" notes, urge ratings, schedules, allowance minutes, per-target open counts, usage minutes, screenshots, browsing data.
+**Never sent (enforced by type and test):** `ApplicationToken`, `ActivityCategoryToken`, `WebDomainToken`, `FamilyActivitySelection`, `TargetRef`, `TargetSetHandle`, bundle IDs of other apps, domains (bundled or custom), Custom labels, reasons, "why" notes, urge ratings and urge outcomes / feelings (SO-2), help origin (where Get help was opened from), helpline taps (no event exists for opening help, tapping a helpline or answering X3; added 2026-12-05), schedules, allowance minutes, per-target open counts, usage minutes, screenshots, browsing data.
 
 **Enforcement, in five layers:**
 1. **Types (UngoonCore).** Outbound payloads are dedicated structs in `Sources/UngoonCore/Privacy/Payloads.swift` whose fields are only enums, integers and dates. No `[String: Any]`, no `Data`, no free `String` except `displayName` and the validated client version. `PayloadPrivacyTests` encodes every payload and asserts the key set equals `OutboundPayloadKeys.allowlist`.
@@ -530,7 +533,7 @@ Retention (*Proposed*): the watchdog's pass deletes `tamper_events` (closed epis
 4. **API.** Every Edge Function rejects unknown request fields (`400 invalid_input`); push payloads use only loc-keys, the display name and numbers.
 5. **Logs.** Edge Functions log through `_shared/log.ts` (event type, status, enum-like values only; never bodies, names, ids or tokens). Supabase still records client IP addresses at its edge; that is personal data (not app identity) and goes into the privacy policy (PR-6).
 
-**Metadata note.** Timestamps of unlock requests and SOS pings reveal *when* someone struggled with a vice category. That is in scope of what the brief shares (requests, states, timestamps) and the user sees it in onboarding.
+**Metadata note.** Timestamps of unlock requests and "hard moment" messages (internally SOS pings) reveal *when* someone struggled with a vice category. That is in scope of what the brief shares (requests, states, timestamps) and the user sees it in onboarding.
 
 ---
 
@@ -688,7 +691,7 @@ Ending a pairing removes access at once because every partner check requires `st
 | Unlock and weakening requests | 1 pending per module, 6 per rolling 24 h, ≥ 10 min apart, 30 min expiry | `create_request` + partial unique index |
 | Invite accept | verified accounts only (confirmed email / Apple, not anonymous); 10 failures per account per hour → 1 h lock, serialised with an advisory lock; global brake: 300 failures per hour across all accounts; one generic error for expired/used/unknown | `accept_invite` + `invite_attempts` |
 | Invite create | a new invite revokes older ones; 24 h, single use | `create_invite` |
-| SOS ping | 1 per 10 min | `send_sos` |
+| "Hard moment" message (internally SOS ping) | 1 per 10 min | `send_sos` |
 | Tamper events from device | offline-queued events up to 30 days old; second open `auth_revoked` is deduped | `report_tamper_event` |
 | Tamper alerts | one per episode; partner pushes durable via the outbox (§7.2) | database functions |
 | Auth (OTP, sign-in) | Supabase Auth built-in limits; hosted Auth must keep email confirmation on | Auth config |
@@ -744,7 +747,7 @@ Built (local Supabase stack, Phase 0). Edge Functions validate the body, call on
 | R-9 | Merge semantics between stores ("most restrictive wins") for web policies | ⚑ PF-08, PF-13 | single `ungoon.web` store |
 | R-10 | Some system apps cannot be shielded (Phone, Settings, Messages, Safari app, Find My …) | ⚑ PF-11 | the picker shows them but the UI explains they cannot be blocked; Safari pages are still covered by the web filter; copy never says "tamper-proof" (⚑ PF-04) |
 | R-11 | Shield UI cannot take text or show a live countdown; shield text can be stale until iOS asks again (**UNVERIFIED**, forum 716340 / 766643) | ⚑ PF-12 | block screens show only "Close" + "Get help"; waits, reasons and unlock UI are in the app (X1, S6, S10), where the numbers the user relies on live; on-shield `.defer` pause parked (Step 1b) |
-| R-12 | Backend down or partner unreachable | NFR-2, UR-5 | blocking is local; requests expire, no auto-approve; SOS and the 24 h path remain |
+| R-12 | Backend down or partner unreachable | NFR-2, UR-5 | blocking is local; requests expire, no auto-approve; Get help and the 24 h path remain |
 | R-13 | Supabase free tier pauses idle projects (**UNVERIFIED**, check before hosting) | D8 | a paused backend means no unlocks; budget for a paid plan or keep-alive before real users (owner decision) |
 
 The self-check (§5.3) is the general safety net for R-1 to R-5. Release gate NFR-7: no release if "Protection repaired" appears on more than 5 % of beta launches without a known cause.
@@ -800,7 +803,7 @@ Nothing in this document creates a hosted account, links a project or deploys a 
 | PF-17 ~6 MB extension memory | no network or SwiftData in extensions, small snapshot (AR-4) |
 | PF-18 unreliable callbacks | callback ledger + reconcile, no partner alert on one miss (§5.3) |
 | D9(b) list cannot ship on iOS | ESBK/Gespa lists (~5,100 domains, PF-28) are not applied in v1; curated top 40 + adult filter + picker tokens. Brief D9(b) revised accordingly on 2026-12-03 |
-| PF-30 helpline | bundled `helplines.json`, opened as `tel:` / URL from the device only; no backend involvement |
+| PF-30 helpline | bundled `helplines.json` v2 (SOS Spielsucht, 143, 147, SafeZone.ch, separate emergency 144 / 112; `checked` date, release fails if older than 90 days), shown for every module; opened as `tel:` / https from the device only; no backend involvement, never fetched (Step 3, 2026-12-05) |
 | PF-31 one sec evidence | Nudge keeps a real dismiss choice, not just a message |
 
 ---

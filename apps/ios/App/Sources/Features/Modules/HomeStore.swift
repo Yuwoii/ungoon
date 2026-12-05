@@ -96,7 +96,7 @@ final class HomeStore {
   var showsAddButton: Bool { true }
 
   /// "Get help" shows on every variant (SO-1); on M1-Supporter it is drawn smaller, never hidden.
-  var getHelpStyle: GetHelpStyle { variant == .supporter ? .compact : .regular }
+  var getHelpStyle: GetHelpStyle { variant == .supporter ? .link : .prominent }
 
   /// O3-Resume on Home (ON-3, FL-01b "access found on foreground"): Screen Time is on now, but a module saved while
   /// access was missing still waits (O3 was closed before access was turned on in Settings). Home offers
@@ -262,7 +262,7 @@ final class HomeStore {
 
   // MARK: Intents
 
-  func openSOS() { app.openSOS() }
+  func openHelp() { app.openHelp(.home) }
 
   func dismissRepairBanner() { app.dismissRepairNotice() }
 

@@ -14,8 +14,9 @@ struct M1HomeView: View {
     let flow = store.flow
     List {
       Section {
-        // Full row width (regular): the touch area is the same as the accessibility frame (the whole row).
-        GetHelpButton(style: store.getHelpStyle, action: store.openSOS)
+        // `.prominent` fills the row, so the touch area is the same as the accessibility frame (the whole row);
+        // M1-Supporter draws it as a `.link` (smaller, never hidden).
+        GetHelpButton(style: store.getHelpStyle, action: store.openHelp)
           .listRowSeparator(.hidden)
         banner
         if store.resumeModule != nil {

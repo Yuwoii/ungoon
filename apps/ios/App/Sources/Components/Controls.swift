@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import UngoonCore
 
 /// `[[ Label ]]`: filled, full width, ≥ 44 pt (wireframes §2).
@@ -41,59 +42,96 @@ struct SecondaryButton: View {
 }
 
 extension Color {
-  /// Get help / SOS fill: a deep pink (#C2185B) that keeps white text at 5.9:1 in light and dark mode (WCAG AA 4.5:1
-  /// for normal-size text; `.pink` is only about 3.5:1). Same colour for both buttons.
+  /// Get help fill: a deep pink (#C2185B) that keeps white text at 5.9:1 in light and dark mode (WCAG AA 4.5:1 for
+  /// normal-size text; `.pink` is only about 3.5:1). Stays until the Step 5 tokens.
   static let getHelp = Color(red: 194 / 255, green: 24 / 255, blue: 91 / 255)
+
+  /// Get help as **text** (`GetHelpButton` `.link`): the same deep pink on light backgrounds (5.9:1 on white), a
+  /// lighter pink (#FF6FA3, about 6.5:1 on the dark grouped cell #1C1C1E) on dark ones, where #C2185B would be only
+  /// about 3:1. Increase Contrast darkens / lightens it further.
+  static let getHelpText = Color(
+    UIColor { traits in
+      let high = traits.accessibilityContrast == .high
+      if traits.userInterfaceStyle == .dark {
+        return high
+          ? UIColor(red: 1, green: 156 / 255, blue: 192 / 255, alpha: 1)
+          : UIColor(red: 1, green: 111 / 255, blue: 163 / 255, alpha: 1)
+      }
+      return high
+        ? UIColor(red: 150 / 255, green: 14 / 255, blue: 68 / 255, alpha: 1)
+        : UIColor(red: 194 / 255, green: 24 / 255, blue: 91 / 255, alpha: 1)
+    })
 }
 
-/// SOSButton (wireframes §2.1): pill, first element after the title on M1 (NFR-8, SO-1).
-struct SOSButton: View {
-  var fullWidth = false
+extension Color {
+  /// Emergency call fill (X1 footer "Call 144" / "Call 112"): a dark red (#B3261E) under **white** text, about 6.5:1
+  /// in light and dark mode (system red text on a pale red `.bordered` fill was only about 3.2:1). Increase Contrast
+  /// darkens it to #8C1D18 (about 9:1).
+  static let emergencyFill = Color(
+    UIColor { traits in
+      traits.accessibilityContrast == .high
+        ? UIColor(red: 140 / 255, green: 29 / 255, blue: 24 / 255, alpha: 1)
+        : UIColor(red: 179 / 255, green: 38 / 255, blue: 30 / 255, alpha: 1)
+    })
+}
+
+/// GetHelpButton (wireframes §2.1, SO-1, Round 1 Step 3): the **only** help entry, with the same label ("Get help"),
+/// icon (lifebuoy) and destination (X1 · Get help, `AppModel.openHelp`) everywhere. Replaces the old SOS pill.
+///
+/// - `.prominent`: a pill, white on deep pink (M1, M7-Denied, T6, later S8-Offline / S9-NoAnswer).
+/// - `.link`: a row or text link in the same pink (M1-Supporter, where it is drawn smaller but never hidden; M2;
+///   M7; T1).
+///
+/// VoiceOver reads "Get help. Tools for a strong urge, your partner and helplines." (label, then hint, so Voice
+/// Control still answers to "Get help"). Hit area 44 pt or more in both styles.
+struct GetHelpButton: View {
+  var style: GetHelpStyle = .prominent
   let action: () -> Void
 
   var body: some View {
-    Button(action: action) {
-      Label {
-        Text("SOS")
-      } icon: {
-        Image(systemName: "lifepreserver")
+    switch style {
+    case .prominent:
+      Button(action: action) {
+        label
+          .font(.headline)
+          // Explicit: inside a List row the row tint would otherwise colour the icon (blue on pink).
+          .foregroundStyle(.white)
+          .frame(maxWidth: .infinity, minHeight: 44)
+          .padding(.horizontal, 8)
       }
-      .font(.headline)
-      // Explicit: inside a List row the row tint would otherwise colour the icon (blue on pink).
-      .foregroundStyle(.white)
-      .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: 44)
-      .padding(.horizontal, 8)
+      .buttonStyle(.borderedProminent)
+      .buttonBorderShape(.capsule)
+      .tint(.getHelp)
+      .modifier(GetHelpAccessibility())
+    case .link:
+      Button(action: action) {
+        label
+          .font(.body.weight(.semibold))
+          .foregroundStyle(Color.getHelpText)
+          .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+          .contentShape(Rectangle())
+      }
+      // Borderless: inside a List row only the button reacts, and the row keeps its own look.
+      .buttonStyle(.borderless)
+      .modifier(GetHelpAccessibility())
     }
-    .buttonStyle(.borderedProminent)
-    .buttonBorderShape(.capsule)
-    .tint(.getHelp)
-    .accessibilityLabel(Text("SOS. Get help with an urge now."))
+  }
+
+  private var label: some View {
+    Label {
+      Text("Get help")
+    } icon: {
+      Image(systemName: "lifepreserver")
+    }
   }
 }
 
-/// GetHelpButton (SO-1, Round 1 Step 2): "Get help" on every M1 variant, same label and destination everywhere.
-/// `.compact` is drawn smaller (M1-Supporter), never hidden. Opens what `SOSButton` opens until Step 3 unifies X1.
-struct GetHelpButton: View {
-  var style: GetHelpStyle = .regular
-  let action: () -> Void
-
-  var body: some View {
-    Button(action: action) {
-      Label {
-        Text("Get help")
-      } icon: {
-        Image(systemName: "lifepreserver")
-      }
-      .font(style == .compact ? .subheadline.weight(.semibold) : .headline)
-      // Explicit: inside a List row the row tint would otherwise colour the icon.
-      .foregroundStyle(.white)
-      .frame(maxWidth: style == .regular ? .infinity : nil, minHeight: 44)
-      .padding(.horizontal, 8)
-    }
-    .buttonStyle(.borderedProminent)
-    .buttonBorderShape(.capsule)
-    .tint(.getHelp)
-    .accessibilityLabel(Text("Get help. Support with an urge, right now."))
+/// The one VoiceOver wording for every GetHelpButton (wireframes §2.1).
+private struct GetHelpAccessibility: ViewModifier {
+  func body(content: Content) -> some View {
+    content
+      .accessibilityLabel(Text("Get help"))
+      .accessibilityHint(Text("Tools for a strong urge, your partner and helplines."))
   }
 }
 
@@ -190,6 +228,9 @@ struct StatusBanner: View {
   let title: String
   var message: String?
   var actionTitle: String?
+  /// When set, the title takes VoiceOver focus on appear (a screen whose content swaps in place, e.g. X3-Saved, X5)
+  /// instead of being announced: focus moving to it speaks it anyway.
+  var focus: AccessibilityFocusState<Bool>.Binding?
   var action: (() -> Void)?
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -205,7 +246,7 @@ struct StatusBanner: View {
         .font(.title3)
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 6) {
-        Text(title).font(.headline)
+        Text(title).font(.headline).modifier(OptionalAccessibilityFocus(binding: focus))
         if let message { Text(message).font(.subheadline) }
         if let actionTitle, let action {
           Button(action: action) {
@@ -221,7 +262,24 @@ struct StatusBanner: View {
     .fullWidthListSeparator()
     .accessibilityElement(children: .contain)
     .onAppear {
-      AccessibilityNotification.Announcement(message.map { "\(title) \($0)" } ?? title).post()
+      if let focus {
+        focus.wrappedValue = true
+      } else {
+        AccessibilityNotification.Announcement(message.map { "\(title) \($0)" } ?? title).post()
+      }
+    }
+  }
+}
+
+/// `.accessibilityFocused(_:)` only when a binding is given.
+private struct OptionalAccessibilityFocus: ViewModifier {
+  let binding: AccessibilityFocusState<Bool>.Binding?
+
+  func body(content: Content) -> some View {
+    if let binding {
+      content.accessibilityFocused(binding)
+    } else {
+      content
     }
   }
 }

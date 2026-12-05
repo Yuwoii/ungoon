@@ -5,6 +5,7 @@ import UngoonCore
 struct M2ModuleDetailView: View {
   @State private var store: ModuleDetailStore
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.isInsideGetHelp) private var isInsideGetHelp
 
   init(store: ModuleDetailStore) {
     _store = State(initialValue: store)
@@ -13,6 +14,14 @@ struct M2ModuleDetailView: View {
   var body: some View {
     List {
       header
+      // SO-1: the same "Get help" as everywhere; for a Gambling module X1 lists SOS Spielsucht first. Hidden when M2
+      // is pushed inside Get help itself (X1's "Lower the level" card): X1 is one "Back" away, and a second help
+      // cover must not stack on the first.
+      if !isInsideGetHelp {
+        Section {
+          GetHelpButton(style: .link, action: store.openHelp)
+        }
+      }
       banners
       if let module = store.module {
         targetsSection(module)

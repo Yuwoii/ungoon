@@ -279,7 +279,7 @@ struct P4AcceptInviteView: View {
     case .confirm(let inviter), .accepting(let inviter):
       Text(
         """
-        You'll get \(inviter)'s unlock requests, SOS pings and alerts if protection goes off. \
+        You'll get \(inviter)'s unlock requests, hard-moment messages and alerts if protection goes off. \
         You'll see levels, streaks and states. Never apps, sites or screenshots.
         """
       )

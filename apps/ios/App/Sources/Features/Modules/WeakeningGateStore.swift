@@ -243,7 +243,17 @@ final class WeakeningGateStore {
 
   func askAgain() async { await askPartner() }
 
-  func openSOS() { app.openSOS(fromGambling: request.current.kind == .gambling) }
+  func openHelp() { app.openHelp(.weakeningGate(request.current.id)) }
+
+  /// SO-1: the GetHelpButton at the bottom of every M7 state, `.prominent` on M7-Denied (wireframes M7). nil while
+  /// the sheet is closing (`.done`).
+  var getHelpStyle: GetHelpStyle? {
+    switch phase {
+    case .denied: .prominent
+    case .done: nil
+    default: .link
+    }
+  }
 }
 
 /// M8 Pending change (LV-11): countdown + cancel (cancelling is a strengthening, so immediate).

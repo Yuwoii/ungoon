@@ -256,7 +256,7 @@ struct DiscreetNotificationsTests {
 @MainActor
 @Suite("G2 shield hand-offs route to X1 · Get help")
 struct ShieldHandoffTests {
-  @Test("A hand-off opens Get help for that hand-off id; the SOS hub is not used")
+  @Test("A hand-off opens Get help for that hand-off id, with the shield origin")
   func opensGetHelp() async {
     let harness = await Harness.protected()
     let handoff = ShieldHandoff(slot: .gambling, at: harness.model.now)
@@ -264,7 +264,7 @@ struct ShieldHandoffTests {
     await harness.model.refresh()
     #expect(harness.model.helpPresentation?.id == handoff.id)
     #expect(harness.model.helpPresentation?.handoff?.slot == .gambling)
-    #expect(harness.model.helpPresentation?.sos == nil)
+    #expect(harness.model.helpPresentation?.origin == .shield(handoff))
     #expect(harness.handoffs.queued.isEmpty)
   }
 
@@ -383,11 +383,12 @@ struct ShieldHandoffTests {
     #expect(harness.model.helpPresentation == nil)
   }
 
-  @Test("The SOS hub uses the same cover; a hand-off replaces it without a second cover")
-  func sosSharesTheCover() async {
+  @Test("Get help from a module uses the same cover; a hand-off replaces it without a second cover")
+  func moduleHelpSharesTheCover() async {
     let harness = await Harness.protected()
-    harness.model.openSOS(fromGambling: true)
-    #expect(harness.model.helpPresentation?.sos?.fromGambling == true)
+    harness.model.openHelp(.module(.gambling))
+    #expect(harness.model.helpPresentation?.origin == .module(.gambling))
+    #expect(harness.model.helpPresentation?.handoff == nil)
     let handoff = ShieldHandoff(slot: .gaming, at: harness.model.now)
     harness.handoffs.queued = [handoff]
     await harness.model.refresh()

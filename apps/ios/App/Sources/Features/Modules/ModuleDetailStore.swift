@@ -266,7 +266,7 @@ final class ModuleDetailStore {
 
   func cancelPending() async { await app.cancelPendingChange(slot) }
 
-  func openSOS() { app.openSOS(fromGambling: slot.kind == .gambling) }
+  func openHelp() { app.openHelp(.module(slot)) }
 
   private func route(_ proposed: Module, gate: ChangeGate) async {
     guard let current = module else { return }

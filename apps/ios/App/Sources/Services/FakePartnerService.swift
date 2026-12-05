@@ -265,7 +265,7 @@ final class FakePartnerService: PartnerService {
     return FriendOverview(
       friend: summary, lastCheckIn: nil,
       thresholdHours: RuleConstants.heartbeatThresholdHours,
-      sharing: .perModule([]), openRequest: nil, counts30Days: UnlockCounts(), sosSessions30Days: 0)
+      sharing: .perModule([]), openRequest: nil, counts30Days: UnlockCounts(), hardMoments30Days: 0)
   }
 
   func answer(request: UUID, with answer: RequestAnswer) async throws(PartnerError) {

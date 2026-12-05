@@ -146,13 +146,13 @@ struct SupporterPathTests {
     #expect(both.partner.sentHeartbeats.count == 1)
   }
 
-  @Test("Get help is on the supporter Home: same entry, compact style, never hidden")
+  @Test("Get help is on the supporter Home: same entry, drawn as a link, never hidden")
   func getHelpOnSupporterHome() async {
     let home = await walkPath(Self.harness())
     #expect(home.variant == .supporter)
-    #expect(home.getHelpStyle == .compact)
-    home.openSOS()
-    #expect(home.app.helpPresentation != nil)
+    #expect(home.getHelpStyle == .link)
+    home.openHelp()
+    #expect(home.app.helpPresentation?.origin == .home)
   }
 
   @Test("Already signed in: Continue goes straight to P4-Confirm (no P2)")

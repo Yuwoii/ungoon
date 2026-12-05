@@ -124,7 +124,9 @@ nonisolated struct FriendOverview: Sendable, Hashable {
   var sharing: FriendSharing
   var openRequest: PartnerRequest?
   var counts30Days: UnlockCounts
-  var sosSessions30Days: Int
+  /// P5 "Hard moments {n}": the friend's "hard moment" messages (SO-4, `sos_pings`) in the last 30 days, which the
+  /// partner already got as pushes. Nothing about the urge guide is shared (SO-2, PR-2).
+  var hardMoments30Days: Int
 }
 
 extension FriendOverview {

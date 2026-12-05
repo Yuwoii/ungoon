@@ -76,7 +76,7 @@ Changing a module to a *weaker* level is itself subject to that module's current
   - Receives **tamper alerts**: Screen Time authorisation revoked, app deleted (the device stops checking in for longer than the **heartbeat threshold**), or a module weakened.
   - **Heartbeat threshold — ✅ Decided 2026-12-05 (owner; replaces the 2026-12-03 choice of 24 / 36 / 48 / 72 h):** **fixed at 36 h** (a daily check-in plus 12 h grace), **not user-changeable**; the server rejects changes. The partner sees it as information ("You're alerted if there's no check-in for 36 h"), not as a setting. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: no silence alert before the user has turned on any blocking, and the phone reminds the user about 6 h before the alert.
   - **Partner-only path — ✅ Decided 2026-12-05 (owner):** someone who only supports a friend enters a code, signs in and confirms, and is never asked for Screen Time access.
-  - Receives **SOS** pings.
+  - Receives **"hard moment"** messages ("{name} is having a hard moment."; was "SOS" pings, renamed 2026-12-05).
   - **Sees each module's level — ✅ Decided 2026-12-03:** the partner sees the state **per module** (module kind, on/off, level, lock end, streaks), for example "Porn: Lockdown". This is the v1 behaviour, not a setting. An "overall state only" privacy option may come later; it is not part of v1.
   - **Never** sees which app or site, never browsing history, never screenshots, never Custom module names.
 - **Squad (3–8 friends):** shared streaks, a weekly check-in, group challenges and a light "who's struggling" signal (only if the person opts in).
@@ -103,7 +103,7 @@ Inside the Gambling module:
   - **v1:** Apple's adult filter, plus a curated **top-50 gambling list** (licensed Swiss operators and the biggest offshore sites), plus the gambling category and the sites and apps the user picks (tokens). Default level: Lockdown. The 50-domain filter budget is shared with the user's own custom domains, so the curated list fills what custom domains leave (the split, 40 + 10, is in [[04 PRD]] WB-3 / WB-4).
   - **Post-v1:** a research spike on the iOS 26 URL filter with its own PIR server, which could take the full list (PF-16).
   - Note: the official lists cover only **unlicensed foreign** sites, so they miss licensed Swiss ones (PF-28).
-- **(c) Help:** SOS Spielsucht **0800 040 080** (24 h, free, anonymous; German, French, and Liechtenstein), with links to sos-spielsucht.ch and sos-jeu.ch (PF-30).
+- **(c) Help:** SOS Spielsucht **0800 040 080** (24 h, free, anonymous; German, French, and Liechtenstein), with links to sos-spielsucht.ch and sos-jeu.ch (PF-30). Since 2026-12-05 it is shown in Get help for **every** module (first in the Gambling context), next to Die Dargebotene Hand 143, Pro Juventute 147, SafeZone.ch and the emergency line "144 or 112" (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**; [[04 PRD]] SO-5).
 
 ### D10. Pricing — Proposed (decide before store launch)
 Friends beta: free. Store: honest pricing as the counter-position to QUITTR's hard paywall, which users call "predatory".
@@ -125,7 +125,7 @@ Friends beta: free. Store: honest pricing as the counter-position to QUITTR's ha
 | F6 | Partner pairing (invite link/code) | Supabase |
 | F7 | Unlock requests | Push → approve → app removes the shield for a set time |
 | F8 | Tamper alerts | Detect authorisation revocation on launch and foreground via `requestAuthorization(for: .individual)` + a status read (the change publisher is unreliable; detection inside the monitor is unverified). The **server heartbeat is the primary tamper signal**: an Edge Function cron alerts the partner when a device is silent past the threshold (D6, **fixed 36 h**, not user-changeable) (PF-05, PF-06) |
-| F9 | SOS / urge mode | 10-minute urge-surfing timer, the user's own "why" note, one-tap ping to the partner |
+| F9 | Get help / urge mode (was "SOS"; renamed 2026-12-05) | One "Get help" screen from every entry: 10-minute urge guide with a yes/no outcome (on device only), the user's own "why" note, one-tap message to the partner, Swiss helplines for every module |
 | F10 | Streaks | Kept per module; only counts are shared |
 
 **Later:** Squads (v1.1), Spielsperre flow (v1.1), Android (v2), an AI coach on Claude Haiku that can never see browsing data (v2), pricing/StoreKit (pre-launch), and a possible "overall state only" partner privacy option (D6).
@@ -147,6 +147,7 @@ Resolved on 2026-12-03: the heartbeat threshold (36 h default, D6) and whether t
 
 ## Changelog
 
+- **2026-12-05 (Improvement Round 1, Step 3):** F9 renamed "Get help / urge mode"; the word "SOS" leaves the UI (✅ Decided 2026-12-05, owner: one consistent Get help); D6 partner pings renamed "hard moment" messages (payload unchanged); D9(c) helplines shown for every module with 143, 147, SafeZone.ch and "144 or 112"; urge check-out is a yes/no outcome instead of a 1–5 score. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** for the yes/no outcome and the helpline list. Source: [[07 Improvement Round 1#Step 3 — One Get help everywhere]].
 - **2026-12-05 (Improvement Round 1, Step 2):** Home first + partner-only path (F1, D6) and the check-in **fixed at 36 h**, not user-changeable, shown to the partner as information (D6, F8, §4): ✅ Decided 2026-12-05 by the owner. Straight to Home after the intro (no extra question), real partner connection later (Step 2D), no silence alert before any blocking is on, and an on-phone reminder about 6 h before the alert: **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**.
 - **2026-12-05 (Improvement Round 1, Step 1):** F3 and the Commit row updated: block screens show "Close" + "Get help", which opens the app directly; pause, wait, reason and requests happen in the app; minimum iOS 26.5; English + German for the friends beta. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**.
 - **2026-12-03 (third pass):** D4 + §3 risk 1 + D1 wording: the Family Controls (Distribution) entitlement was approved within minutes at **account level** (one button, no bundle-ID input), so the 5 per-ID requests and the 1–6 week wait are superseded; remaining step = enable the capability on the 5 App IDs and refresh profiles (PF-02, PF-03 observed 2026-12-03).

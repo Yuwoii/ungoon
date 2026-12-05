@@ -52,7 +52,7 @@ const CATEGORY: Partial<Record<Message["type"], string>> = { // privacy-ok: APNs
   module_weakened: "TAMPER_ALERT",
   weakening_started: "TAMPER_ALERT",
   threshold_raised: "TAMPER_ALERT",
-  sos: "SOS",
+  sos: "HARD_MOMENT", // SO-4 "hard moment" message (Round 1 Step 3: no "SOS" anywhere the partner sees); loc-keys stay push.sos.*
 };
 
 function kindKey(kind: ModuleKind | null, s: Subject): string {
@@ -123,8 +123,12 @@ export function buildPayload(msg: Message, subject: Subject): Record<string, unk
       locKey = "push.partner_paired";
       break;
   }
+  const alert: Record<string, unknown> = { "loc-key": locKey, "loc-args": args };
+  // SO-4 / FL-08 step 6: the hard-moment push carries the title "Hard moment" (never "SOS"), worded by the app's
+  // String Catalog like the body.
+  if (msg.type === "sos") alert["title-loc-key"] = "push.sos.title";
   const aps: Record<string, unknown> = {
-    alert: { "loc-key": locKey, "loc-args": args },
+    alert,
     sound: "default",
     "thread-id": msg.type.startsWith("unlock_") || msg.type.startsWith("weakening_r") ||
         msg.type === "weakening_approved" || msg.type === "weakening_denied" || msg.type === "weakening_expired"

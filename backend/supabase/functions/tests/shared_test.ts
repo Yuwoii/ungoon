@@ -170,7 +170,7 @@ const ALL: Message[] = [
   { type: "back_online", eventId: "e1" },
   { type: "protection_restored", eventId: "e1" },
 ];
-const ALLOWED_KEYS = new Set(["aps", "alert", "loc-key", "loc-args", "sound", "thread-id", "category", "ungoon", "type", "request_id", "event_id"]); // privacy-ok: APNs notification category (action set), not an app category
+const ALLOWED_KEYS = new Set(["aps", "alert", "loc-key", "loc-args", "title-loc-key", "sound", "thread-id", "category", "ungoon", "type", "request_id", "event_id"]); // privacy-ok: APNs notification category (action set), not an app category
 
 Deno.test("PR-5: every payload uses only allowlisted keys", () => {
   for (const m of ALL) {
@@ -209,6 +209,27 @@ Deno.test("UR-2: unlock request push carries the action category and minutes", (
   assertEquals(p.aps.category, "UNLOCK_REQUEST"); // privacy-ok: APNs notification category (action set), not an app category
   assertEquals(p.aps.alert["loc-key"], "push.unlock_requested.gaming");
   assertEquals(p.aps.alert["loc-args"], ["Alice", "15"]);
+});
+Deno.test("SO-4 / Round 1 Step 3: the hard-moment push says no \"SOS\", has the title key push.sos.title; loc-keys unchanged", () => {
+  const subject = { displayName: "Alice", discreet: false };
+  for (const moduleKind of [null, "gambling"] as const) {
+    const p = buildPayload({ type: "sos", moduleKind }, subject) as {
+      aps: { category: string; "thread-id": string; alert: { "loc-key": string; "loc-args": string[]; "title-loc-key": string } }; // privacy-ok: APNs notification category (action set), not an app category
+      ungoon: Record<string, string>;
+    };
+    assertEquals(p.aps.alert["title-loc-key"], "push.sos.title"); // the app's catalog words it "Hard moment"
+    assertEquals(p.aps.category, "HARD_MOMENT"); // privacy-ok: APNs notification category (action set), not an app category
+    assertEquals(p.aps["thread-id"], "partner");
+    assertEquals(p.aps.alert["loc-key"], moduleKind ? "push.sos.gambling" : "push.sos.none");
+    assertEquals(p.aps.alert["loc-args"], ["Alice"]);
+    assertEquals(p.ungoon, { type: "sos" });
+    assert(!JSON.stringify(p).includes("SOS"), "no upper-case SOS in the payload");
+  }
+  const discreet = buildPayload({ type: "sos", moduleKind: "gambling" }, { displayName: "Alice", discreet: true });
+  assertEquals((discreet as { aps: { alert: { "loc-key": string } } }).aps.alert["loc-key"], "push.sos.discreet");
+  // Only the hard-moment push has a title key.
+  const other = buildPayload(ALL[0], subject) as { aps: { alert: Record<string, unknown> } };
+  assert(!("title-loc-key" in other.aps.alert));
 });
 const ROW: OutboxRow = { id: 1, type: "heartbeat_missing", recipient_id: BOB, subject_id: ALICE, module_owner_id: ALICE,
   module_kind: null, weaken_change: null, level_from: null, level_to: null, minutes: 36, hours_from: null, hours_to: null,
