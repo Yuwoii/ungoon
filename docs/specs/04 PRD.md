@@ -36,6 +36,9 @@ tags: [ungoon, prd, requirements, ios, v1]
 > [!important] Improvement Round 1, Step 3 (2026-12-05): one Get help everywhere
 > Applied from [[07 Improvement Round 1#Step 3 — One Get help everywhere]] and [[research/round1/get-help]]. **✅ Decided 2026-12-05 (owner):** one consistent "Get help" entry everywhere; "SOS" leaves the UI. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: decision 1 — X3 asks "Did you get through it? Yes, I did / Not this time" plus an optional "weaker / about the same / stronger", replacing the 1–5 score · decision 2 — **all listed helplines** for everyone (SOS Spielsucht, 143, 147, SafeZone.ch, emergency "144 or 112"). Changed stories: SO-1 (now "Get help entry points"), SO-2, SO-3, SO-4, SO-5 (now "Helplines for everyone"), PR-2, PR-4, NFR-3, NFR-4, NFR-8, ON-4. "Ask {partner} to open it" stays **disabled** until Step 2D. Internal names (`sos` Edge Function, `send_sos`, `P7-SOS`) keep "sos"; only user-facing text changes.
 
+> [!important] Improvement Round 1, Step 4 (2026-12-05): website blocking, the parts that do not depend on the VPN question
+> Applied from [[07 Improvement Round 1#Step 4 — Website blocking]] and [[research/round1/web-blocking]]. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: decision 2 = **(A)** Swiss legal gambling sites first in the list · 40 list + 10 own sites · the picker header (MO-2) and the honest adult-filter line (WB-1). **Open (owner question 4.1, not decided):** a local VPN in v1; the owner asked for one, the plan recommends against it ([[research/platform-facts]] PF-32). No story below depends on that answer. Changed stories: MO-2, MO-3, MO-7 (Backlog B1 token refresh), WB-1, WB-2, WB-3, WB-4, LV-10. New: **WB-6** (later, Proposed). Today's TestFlight build blocks **no** gambling sites: the bundled list is empty (verified in code, `FamilyControlsScreenTimeAdapter.swift`); WB-2 fixes that.
+
 ---
 
 ## 1. Summary
@@ -179,6 +182,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 *As a user, I want to choose the apps, categories and sites for each module, so that the right things are blocked.*
 - **Given** a module, **when** I tap "Choose apps and sites", **then** `FamilyActivityPicker` opens with that module's current selection, and on "Done" the `FamilyActivitySelection` is stored **on device only** (App Group container shared with the extensions).
 - **Given** a selection, **then** the app shows only counts ("12 apps, 2 categories, 3 sites") plus Apple's `Label(token)` rendering; {{APP}} code never reads or logs a name or bundle ID.
+- **Given** the Porn or Gambling module, **when** the picker opens, **then** its header line explains the Websites list: Porn "Pick apps here. Apple's filter already blocks most adult sites. The Websites list comes from this phone, not from {{APP}}. You can ignore it."; Gambling the same with "{{APP}}'s list already blocks the main Swiss and foreign gambling sites; add others in Web blocking." as its second sentence. Neither sentence claims every site is blocked: the list holds 40 sites (WB-2) and Apple's filter "catches most adult sites, not all" (WB-1) (review fix 2026-12-05). The "already blocks" sentence appears only while that module's adult filter or gambling list is on; with it switched off, only the Websites-list sentence is shown (review fix 2026-12-05). (`FamilyActivityPicker(headerText:footerText:selection:)`; **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**). The plan's draft said the list "only shows sites this phone has visited"; that origin is **UNVERIFIED** ([[research/round1/web-blocking]] claim 22), so the copy says only "comes from this phone".
 - **Given** changing targets removes any target, **then** it counts as a weakening (LV-10); adding targets applies immediately.
 
 #### MO-3 Token cap warning — v1 · UngoonCore · iOS
@@ -186,6 +190,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 - **Given** Apple's cap of **50 tokens per token type** (applications, categories, web domains; **verified**, PF-07; brief F2) kept as one constant in UngoonCore, **when** any one type in a module's selection reaches **40** tokens, **then** a warning suggests using categories instead of single apps. The count is shown **per type** against exactly 50 (the type with the most picks, e.g. "38 of 50 apps"), never as the sum of all types and never as "about 50".
 - **Given** any one type would exceed 50, **when** I tap "Done", **then** the selection is not saved and I see how many items of that type to remove. Whether the cap is shared across named stores is still **UNVERIFIED** (PF-07, field reports only); until a device test, assume it is.
 - **Given** the cap constant changes, **then** only UngoonCore changes and its tests cover 39/40/50/51 per type.
+- **Given** sites picked in the picker, **then** they are **web-domain tokens** (≤ 50, counted here) and are **separate** from the 50 string entries of the web filter (WB-2, WB-4); the two budgets are never added together (2026-12-05, Step 4).
 
 #### MO-4 Custom module label stays on device — v1 · UngoonCore
 *As a user, I want to name a Custom module freely, so that it makes sense to me, without that name leaking.*
@@ -206,6 +211,9 @@ Every story names the component that **owns the rule** (where the logic lives an
 *As a user, I want to be told when a selection stops working, so that I can re-pick (brief §3 risk 2: tokens rotate).*
 - **Given** the self-check (TA-5) finds a module whose stored selection is empty or no longer applies, **when** I open the app, **then** the module shows "Needs re-picking" and a one-tap path back to MO-2.
 - **Given** re-picking a Lockdown module, **then** adding targets back is immediate (strengthening) and does not need partner approval.
+- **Given** iOS 26.5+ posts `ManagedSettingsStore.TokenExpiryMessage` while the app runs, **then** the app calls `ManagedSettingsStore.refresh(_:)` for that module's stored tokens, saves them, and re-applies the module through `ShieldApplier`; **when** refreshing fails, **then** the module shows "Re-pick needed" (`M1-NeedsRepick`). A blocked app or site must never silently stop being blocked (Backlog B1, specified 2026-12-05; API verified in Apple's documentation JSON: `static func refresh(_ tokens: inout [ApplicationToken]) throws`, iOS 26.5, accessed 2026-12-05). TestFlight builds log each expiry as a count and date in the Debug list, never token data. *Proposed.*
+- **Given** a pending 24 h change or an open "Ask partner" request for that module, **when** its tokens are refreshed, **then** the change is kept (same time, same request) and uses the refreshed tokens; **when** the change picked its own selection, **then** it keeps it and the module shows "Re-pick needed" once it applies. *Proposed (review fix 2026-12-05).*
+- **Given** the expiry message may not reach the app (its delivery is **UNVERIFIED**), **then** once a day on a foreground the app refreshes every enabled module's tokens anyway; the Debug list shows such a run only when it changed something ("daily check"). "Changed" is decided on the tokens themselves, not on the stored bytes: when every token comes back as it was, nothing is written, re-applied, re-based or logged (re-encoding the same selection gives different bytes on every launch, which would otherwise look like a change each day and mark modules with an open weakening "Re-pick needed" for nothing; review fix 2026-12-05). *Proposed (review fix 2026-12-05).*
 
 ---
 
@@ -268,7 +276,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 
 #### LV-10 Weakening follows the current level — v1 · UngoonCore · iOS
 *As a user, I want weakening a module to be at least as hard as using it, so that I cannot undo my plan on impulse (brief D5).*
-- **Given** these changes, **then** UngoonCore classifies them as **weakening** (**Proposed — owner to confirm** the list): lower level; disable or delete module; remove targets; raise allowance or open cap; shrink or remove a schedule window; shorten the Nudge pause or the Commit cooldown; turn off a web filter (WB-5). Unpairing is **not** a weakening (PA-5, ✅ Decided 2026-12-04).
+- **Given** these changes, **then** UngoonCore classifies them as **weakening** (**Proposed — owner to confirm** the list): lower level; disable or delete module; remove targets; raise allowance or open cap; shrink or remove a schedule window; shorten the Nudge pause or the Commit cooldown; turn off a web filter (WB-5); remove one of your own sites (WB-4). Adding an own site or turning a web filter on is a strengthening. Unpairing is **not** a weakening (PA-5, ✅ Decided 2026-12-04).
 - **Given** the module is at **Nudge**, **when** I weaken it, **then** I pass the same pause as LV-2 and confirm.
 - **Given** the module is at **Commit**, **when** I weaken it, **then** I pass the current cooldown (LV-4, counting as an open: the next cooldown step grows, but nothing is opened and no allowance is used) and type a reason (LV-5).
 - **Given** settings that belong to a level the module is **not** currently at (e.g. the Commit allowance while at Lockdown), **then** loosening them is still a weakening and follows the current level, so it cannot be hidden inside a later level change. *Proposed.*
@@ -298,31 +306,43 @@ Every story names the component that **owns the rule** (where the logic lives an
 #### WB-1 Adult web filter for the Porn module — v1 · iOS · extension
 *As a user with the Porn module on, I want adult sites blocked in Safari and in-app browsers, so that the vice is covered on the web too.*
 - **Given** the Porn module is enabled, **then** `ManagedSettingsStore.webContent.blockedByFilter` is set to Apple's automatic adult filter (`.auto`) via `ScreenTimeAdapter`.
-- **Given** a test device, **when** a known adult test domain is opened in Safari, **then** it is blocked; which other browsers and in-app web views the filter covers is recorded in [[research/platform-facts]] (**UNVERIFIED**).
+- **Given** a test device, **when** a known adult test domain is opened in Safari, **then** it is blocked; which other browsers and in-app web views the filter covers is recorded in [[research/platform-facts]] PF-13 "Device-test result" (Step 4 on-device check 2: Safari, a private tab, Chrome, Firefox, DuckDuckGo, and links inside Instagram, Telegram and Discord; **UNVERIFIED** until then).
+- **Given** the Porn module's web blocking (M2 row and M9), **then** the switch is named **"Apple adult filter"** (the same words as the M2 value; a neutral name, because VoiceOver reads it together with "on" or "off") and the line under it says, only while the filter is on, **"Adult websites: blocked by Apple's filter. Catches most adult sites, not all. Add one it misses below."**; while it is off the line says **"Off. Adult websites are not filtered."** (review fix 2026-12-05: the old switch label "Adult websites: blocked by Apple's filter" was untrue when read with "off"). The copy never claims full coverage (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**). Coverage: *pending the PF-13 device test.*
+- **Given** a site blocked by the web filter, **then** the user sees Safari's own "restricted" page (S4-Filter), which has no "Get help"; {{APP}} never promises an {{APP}} block screen for websites.
 - **Given** the filter cannot show a Nudge pause (it is a plain block), **then** the web filter is always a hard block whatever the module's level (WB-5).
 
 #### WB-2 Shipped gambling domain list — v1 · iOS · UngoonCore
 *As a user with the Gambling module on, I want foreign gambling sites blocked without picking each one, so that the national ban's gap is closed (brief D9b).*
-- **Given** the app bundle, **then** it contains `gambling-domains.json` (shared blocklist data, brief D3) with a `version`, `updated` date and a list of registrable domains.
+- **Given** the app bundle, **then** it contains `App/Resources/gambling-domains.json` (shared blocklist data, brief D3): a header with `version` (starts at 1), `checked` (date the domains were last checked) and `sources`, and `entries` with `domain` (registrable domain), `priority`, `source` (`licensedCH` · `lotteryCH` · `esbk` · `gespa` · `manual`) and an optional `note`. UngoonCore's `GamblingListLoader` decodes it and normalises every domain through `DomainValidator`. A list that fails to decode or holds fewer than 40 valid domains is a build defect (Debug: assertion; Release: logged, blocking continues with what is valid).
+- **Given** the order of the 40 (decision 2 = **(A)**, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**), **then** priority runs: (1) the **licensed Swiss online casinos** on the ESBK page (verified 2026-12-05: 7melons.ch, online.swisscasinos.ch, admiral.ch, casineo.ch, casino777.ch, jackpots.ch, mycasino.ch, pasino.ch, starvegas.ch, swiss4win.ch; https://www.esbk.admin.ch/de/online-spielbanken), (2) **Swisslos and Loterie Romande** online betting and lottery domains, each checked on the operator's own site before it ships (**UNVERIFIED** until checked, plan U24), (3) the largest foreign brands on the ESBK and Gespa lists. Reason: Swiss internet providers block the unlicensed foreign sites on those lists (Art. 86 BGS), unless the phone uses iCloud Private Relay, a VPN or roaming, but never the legal Swiss ones, so those are the gap that matters (PF-28). Every entry records its source; no domain ships unchecked.
 - **Given** the Gambling module is enabled, **then** the list is converted to `WebDomain(domain:)` values and added to the web filter (`webContent.blockedByFilter`: the extra-domains set of `.auto` when Porn is also on, otherwise `.specific`). Answered by PF-13 (**partly true**): strings work **only** in `blockedByFilter`, which holds **at most 50** domains; `shield.webDomains` needs picker tokens.
-- **Given** the 50-domain filter budget is **shared** by everything string-based (one web store, [[03 Tech Architecture]] §4.4), **then** it is split **40 curated gambling domains + 10 custom domains** (WB-4) (**Proposed — owner to confirm**). UngoonCore picks the 40 by a priority field and the app shows "Top 40 gambling sites blocked"; a full ESBK/Gespa list (~4,800 domains) is not possible on iOS v1 (PF-13, PF-14, PF-15).
+- **Given** the 50-domain filter budget is **shared** by everything string-based (one web store, [[03 Tech Architecture]] §4.4), **then** it is split **40 curated gambling domains + 10 own sites** (WB-4) (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**; was Proposed). UngoonCore picks the 40 by the priority field; the label is **"Swiss gambling sites + top foreign casinos (40)"**, not "Top 40 list". The full ESBK + Gespa lists (4,102 + 1,041 ≈ 5,100 domains, counted 2026-12-05, PF-28) do not fit on iOS v1 (PF-13, PF-14, PF-15); larger lists are WB-6.
 - **Given** the list is applied, **then** it is never uploaded and no lookup of a visited domain is ever made to any server (PR-1).
 
 #### WB-3 Blocklist updates through app releases — v1 · iOS
 *As a user, I want the list kept current, so that new gambling sites are covered.*
-- **Given** v1, **then** the gambling list updates only with app updates; the settings screen shows the list version and date.
+- **Given** v1, **then** the gambling list updates only with app updates; M9 (Gambling) and T7 show the list version and checked date ("List v1 · checked {date}").
+- **Given** an app update with a new list version (or an install that applied TestFlight 1's empty list), **when** the app comes to the foreground, **then** the new list replaces the old one in the device filter without any module edit (the applied version is stored next to the web-filter ledger; review fix 2026-12-05).
+- **Given** a release build, **then** every list domain is re-checked before the release (still resolves; licensed operators still on the ESBK page) and `checked` is updated; the plan for this check is a NUC script with a source column per domain (Step 4).
 - *Later (Proposed — owner to confirm):* a signed list downloaded from a static URL (download only; the device never reports what it checked).
 
-#### WB-4 Custom blocked domains — v1 · UngoonCore · iOS (**Proposed — owner to confirm**)
+#### WB-4 Custom blocked domains ("your own sites") — v1 · UngoonCore · iOS (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**; was Proposed)
 *As a user, I want to add a site the list misses, so that I can close my own loopholes.*
 - **Given** the Porn, Gambling or a Custom module, **when** I add a domain such as `example.com`, **then** UngoonCore validates it (registrable domain, no path, max 253 chars) and it joins the shared web filter (WB-2), stored on device only.
-- **Given** custom domains, **then** at most **10** fit across all modules (the share of the 50-domain filter budget left after the 40 gambling domains; PF-13, **Proposed**); adding an 11th is refused with "Remove one first". Sites picked with `FamilyActivityPicker` are tokens, not custom domains, and count against MO-3 instead.
-- **Given** removing a custom domain, **then** it is a weakening (LV-10).
+- **Given** I type or paste a full address such as `https://example.com/poker`, **then** UngoonCore suggests the registrable domain ("Use example.com?") instead of only rejecting it; IP addresses and `localhost` are rejected.
+- **Given** custom domains, **then** at most **10** fit across all modules (the share of the 50-domain filter budget left after the 40 gambling domains; PF-13); adding an 11th is refused with "You can add 10 sites. Remove one first." (`M9-OwnSitesFull`). An own site that is already on the gambling list counts once. Sites picked with `FamilyActivityPicker` are tokens, not custom domains, and count against MO-3 instead.
+- **Given** adding an own site, **then** it is a strengthening and applies at once (LV-9); **given** removing one, **then** it is a weakening (LV-10, change kind `remove_custom_domain`).
 
 #### WB-5 Web filter is hard; turning it off follows the level — v1 · UngoonCore
 *As a user, I want switching off web blocking to be as hard as weakening the module, so that it is not a loophole.*
 - **Given** a module's web filter, **then** turning it off counts as a weakening of that module and follows LV-10 / LV-11.
 - **Given** both Porn and Gambling are on and one is weakened, **then** only that module's domains or adult filter are removed; the other stays applied (test on the combined filter in UngoonCore).
+
+#### WB-6 Later: large-list URL filter — post-v1 · iOS · extension (**Proposed — owner to confirm**; added 2026-12-05)
+*As a user, I want the full official gambling lists and a large adult list blocked, so that the 50-site limit stops mattering.*
+- **Given** a later version, **then** large lists use Apple's URL filter (`NEURLFilterManager`, iOS 26; PF-16) with a private server that cannot learn which sites the phone checks, so the device never reveals visited sites to {{APP}} (D7, PR-1).
+- **Given** the user turns the URL filter off in Settings, **then** the app detects it on the next foreground and reports it only as a weakening count, never a site.
+- **Given** this needs a separate server and an Apple approval step, **then** a concrete proposal (cost, hosting; a D8 hosting decision) is brought to the owner only when this story is planned. Nothing is built in v1.
 
 ---
 
@@ -692,7 +712,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 | F1 Onboarding + Screen Time authorisation | ON-1, ON-2, ON-3, ON-4, ON-5, ON-6, ON-7, ON-8 |
 | F2 Modules + FamilyActivityPicker | MO-1, MO-2, MO-3, MO-4, MO-5, MO-6, MO-7 |
 | F3 Levels Nudge / Commit / Lockdown | LV-1, LV-2, LV-3, LV-4, LV-5, LV-6, LV-7, LV-8, LV-9, LV-10, LV-11, LV-12 |
-| F4 Web blocking for Porn + Gambling | WB-1, WB-2, WB-3, WB-4, WB-5 |
+| F4 Web blocking for Porn + Gambling | WB-1, WB-2, WB-3, WB-4, WB-5 (WB-6 later) |
 | F5 Schedules and allowances | SC-1, SC-2, SC-3, SC-4, SC-5, SC-6 |
 | F6 Partner pairing | PA-1, PA-2, PA-3, PA-4, PA-5, PA-6 |
 | F7 Unlock requests | UR-1, UR-2, UR-3, UR-4, UR-5, UR-6 |
@@ -723,6 +743,8 @@ Every story names the component that **owns the rule** (where the logic lives an
 | **AI coach** (Claude Haiku, never sees browsing data) | v2 | Brief §2 Later |
 | **Pricing / StoreKit / Pro tier** | Pre-launch | Brief D10; friends beta is free |
 | Remote blocklist downloads | Later | WB-3 |
+| Large-list URL filter (`NEURLFilterManager` + private server) | Later | WB-6, PF-16; needs a hosting decision (D8) |
+| Local VPN filter (`NEPacketTunnelProvider` DNS / SNI filter) | **Open** (owner question 4.1) | The owner asked for it; the plan recommends against it (Apple's TN3120 says not to filter with a packet tunnel; Guideline 5.4 limits VPN apps to organization accounts; any other VPN switches it off; PF-32). Not built in Step 4 |
 | Widgets, Control Center control | Later | SO-1 |
 | In-app chat between partner and user | Later | TA-6 uses the system share sheet |
 | More than 1 partner per user | Later | PA-6 |
@@ -747,6 +769,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 | Q12 | Is an account required before pairing, or at first launch? | This PRD (ON-4) | Only when pairing |
 | Q13 | Age policy: free option for under-18s (brief D10) vs minimum age | Brief D10 | Decide with pricing before store launch |
 | Q14 | ~~Show SOS-Spielsucht helplines in v1 although D9 is v1.1?~~ **Decided 2026-12-04** | This PRD (SO-5) | Yes, helplines only: 0800 040 080, sos-spielsucht.ch, sos-jeu.ch (PF-30) |
+| Q15 | Local VPN in v1? **Open** — owner question 4.1 ([[07 Improvement Round 1#Step 4 — Website blocking]]); first check the developer account's entity type (Individual / Organization) | Owner feedback #5; PF-32 | Plan recommendation (not decided): no local VPN in v1; adult filter + 40 list sites + 10 own sites now, URL filter later (WB-6) |
 
 ---
 

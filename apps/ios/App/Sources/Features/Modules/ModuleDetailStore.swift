@@ -52,9 +52,18 @@ final class ModuleDetailStore {
   var isDeleteConfirming = false
   var isDeleted = false
 
-  init(app: AppModel, slot: ModuleSlot) {
+  /// The bundled gambling list (M2 label count, M9); tests and previews inject one.
+  let gamblingList: BundledGamblingList.Loaded
+  /// M9, made once by `openWebBlocking()` (never inside a view body).
+  private(set) var webBlocking: WebBlockingStore?
+
+  init(
+    app: AppModel, slot: ModuleSlot,
+    gamblingList: BundledGamblingList.Loaded = BundledGamblingList.bundled
+  ) {
     self.app = app
     self.slot = slot
+    self.gamblingList = gamblingList
     gate = ScreenTimeAccessGate(app: app)
   }
 
@@ -92,7 +101,17 @@ final class ModuleDetailStore {
     return savedCounts
   }
 
-  var targetsLine: String { TargetText.counts(module?.targets.counts ?? .zero) }
+  /// M2 "Targets" line: "6 apps · 1 category". A Gambling module with its list on leads with the list (wireframes
+  /// M2-Locked, Step 4): "Gambling list (40) · 2 apps"; with nothing picked it shows only the list.
+  var targetsLine: String {
+    let counts = module?.targets.counts ?? .zero
+    guard slot.kind == .gambling, module?.webFilter.gamblingList == true else {
+      return TargetText.counts(counts)
+    }
+    let count = gamblingList.summary?.count ?? WebFilterPlanner.gamblingDomainCap
+    let list = String(localized: "Gambling list (\(count))")
+    return counts == .zero ? list : "\(list) · \(TargetText.counts(counts))"
+  }
 
   var scheduleLine: String {
     switch module?.schedule ?? .always {
@@ -122,13 +141,22 @@ final class ModuleDetailStore {
   /// WB-1/WB-2/WB-4: Porn, Gambling and Custom modules have a web-blocking row.
   var showsWebBlocking: Bool { slot.kind.supportsWebBlocking }
 
+  /// M2 "Web blocking" value (wireframes M2, Step 4): "Apple adult filter" (Porn), "Swiss + top foreign gambling
+  /// sites (40)" (Gambling), then "· N of your own sites" when N > 0; Custom: "N of your own sites" or "Add sites".
+  /// The count in brackets is what the bundled list actually applies (`GamblingListSummary.count`).
   var webLine: String {
-    guard let web = module?.webFilter, web.isActive else { return String(localized: "Off") }
+    let web = module?.webFilter ?? .off
     var parts: [String] = []
-    if web.adultFilter { parts.append(String(localized: "Adult filter")) }
-    if web.gamblingList { parts.append(String(localized: "Gambling list")) }
+    if web.adultFilter { parts.append(String(localized: "Apple adult filter")) }
+    if web.gamblingList {
+      let count = gamblingList.summary?.count ?? WebFilterPlanner.gamblingDomainCap
+      parts.append(String(localized: "Swiss + top foreign gambling sites (\(count))"))
+    }
     if !web.customDomains.isEmpty {
-      parts.append(String(localized: "\(web.customDomains.count) sites"))
+      parts.append(String(localized: "\(web.customDomains.count) of your own sites"))
+    }
+    if parts.isEmpty {
+      return slot.kind == .custom ? String(localized: "Add sites") : String(localized: "Off")
     }
     return parts.joined(separator: " · ")
   }
@@ -199,6 +227,14 @@ final class ModuleDetailStore {
     return false
   }
   func openLevel() { sheet = .level }
+
+  /// "Web blocking ›" → M9 (one store per visit; the view pushes it while `webBlocking != nil`).
+  func openWebBlocking() {
+    guard showsWebBlocking else { return }
+    webBlocking = WebBlockingStore(app: app, slot: slot, gamblingList: gamblingList)
+  }
+
+  func closeWebBlocking() { webBlocking = nil }
   func openLockPeriod(makesLockdown: Bool = false) {
     sheet = .lockPeriod(makesLockdown: makesLockdown)
   }

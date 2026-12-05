@@ -59,6 +59,12 @@ struct M2ModuleDetailView: View {
     .sheet(item: $store.sheet) { sheet in
       sheetContent(sheet)
     }
+    // M9 · Web blocking: one store per visit, made by `openWebBlocking()`; "Back" clears it.
+    .navigationDestination(isPresented: isWebBlockingShown) {
+      if let webBlocking = store.webBlocking {
+        M9WebBlockingView(store: webBlocking)
+      }
+    }
     .confirmationDialog(
       Text("Delete \(store.name)?"), isPresented: $store.isDeleteConfirming,
       titleVisibility: .visible
@@ -74,6 +80,10 @@ struct M2ModuleDetailView: View {
     .onChange(of: store.isDeleted) { _, deleted in
       if deleted { dismiss() }
     }
+  }
+
+  private var isWebBlockingShown: Binding<Bool> {
+    Binding(get: { store.webBlocking != nil }, set: { if !$0 { store.closeWebBlocking() } })
   }
 
   // MARK: Sections
@@ -271,12 +281,32 @@ struct M2ModuleDetailView: View {
           .frame(minHeight: 44)
         }
       }
+      // Step 4: "Web blocking ›" opens M9. Stays enabled while locked: adding sites is a strengthening (LV-9);
+      // M9 routes removals and "filter off" through M7.
       if store.showsWebBlocking {
-        LabeledContent {
-          Text(store.webLine)
-        } label: {
-          Text("Web blocking")
+        Button(action: store.openWebBlocking) {
+          ReflowRow {
+            Text("Web blocking")
+          } trailing: {
+            HStack(spacing: 6) {
+              Text(store.webLine)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.trailing)
+              Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+            }
+          }
+          .frame(minHeight: 44)
+          .contentShape(Rectangle())
         }
+        .foregroundStyle(.primary)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Web blocking"))
+        .accessibilityValue(Text(store.webLine))
+        .accessibilityHint(Text("Opens web blocking"))
+        .accessibilityAddTraits(.isButton)
       }
     }
   }
@@ -328,7 +358,9 @@ struct M2ModuleDetailView: View {
     case .picker:
       if let module = store.module {
         M3TargetPickerView(
-          store: TargetPickerStore(moduleName: store.name, targets: module.targets),
+          store: TargetPickerStore(
+            moduleName: store.name, kind: store.slot.kind, webFilter: module.webFilter,
+            targets: module.targets),
           onCancel: { store.sheet = nil },
           onDone: { selection in Task { await store.savePicked(selection) } })
       }
@@ -368,8 +400,29 @@ struct M2ModuleDetailView: View {
   #Preview("M2-Locked") {
     let model = PreviewData.model(.protected)
     return NavigationStack {
-      M2ModuleDetailView(store: ModuleDetailStore(app: model, slot: .gambling))
+      M2ModuleDetailView(
+        store: ModuleDetailStore(
+          app: model, slot: .gambling, gamblingList: PreviewData.gamblingList()))
     }
+  }
+
+  #Preview("M2-Locked · Porn web row") {
+    let model = PreviewData.model(.protected)
+    return NavigationStack {
+      M2ModuleDetailView(
+        store: ModuleDetailStore(
+          app: model, slot: .porn, gamblingList: PreviewData.gamblingList()))
+    }
+  }
+
+  #Preview("M2-Locked · AX5") {
+    let model = PreviewData.model(.protected)
+    return NavigationStack {
+      M2ModuleDetailView(
+        store: ModuleDetailStore(
+          app: model, slot: .gambling, gamblingList: PreviewData.gamblingList()))
+    }
+    .dynamicTypeSize(.accessibility5)
   }
 
   #Preview("M2-PendingChange") {

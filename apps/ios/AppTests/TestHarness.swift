@@ -53,6 +53,8 @@ struct Harness {
       seeded.partner.partnerState = .paired(PreviewData.sam)
     }
     await seeded.model.refresh()
+    // The first foreground ran the once-a-day token refresh (B1 fallback); tests start from a clean record.
+    await seeded.screenTime.clearRefreshRecord()
     return seeded
   }
 
@@ -137,4 +139,12 @@ actor GatedScreenTimeAdapter: ScreenTimeAdapter {
   func endSession(for slot: ModuleSlot) async { await fake.endSession(for: slot) }
 
   func openSessions() async -> [ModuleSlot: SessionRequest] { await fake.openSessions() }
+
+  func reconcileWebPlan() async { await fake.reconcileWebPlan() }
+
+  func tokenExpiries() async -> AsyncStream<TokenExpiryEvent> { await fake.tokenExpiries() }
+
+  func refreshTokens(slot: ModuleSlot) async -> TokenRefreshResult {
+    await fake.refreshTokens(slot: slot)
+  }
 }

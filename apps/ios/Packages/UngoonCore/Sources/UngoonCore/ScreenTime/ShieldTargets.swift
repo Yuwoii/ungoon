@@ -147,4 +147,35 @@ public enum DomainValidator {
     guard let tld = labels.last, tld.contains(where: { $0.isLetter }) else { return nil }
     return text
   }
+
+  /// M9-InvalidDomain "Use example.com" (WB-4): the bare site a user most likely meant when they pasted a link.
+  /// Strips the scheme ("https://"), user info, path, query, fragment, port and a leading "www.", then normalises.
+  /// `https://example.com/poker` and `www.example.com/x` → `example.com`. Returns nil when no valid domain can be read
+  /// from the text: IP addresses (v4 and v6), `localhost`, single labels, and any input over 253 characters (the
+  /// longest valid domain name; a longer paste is refused rather than guessed at). Device-only, like every domain.
+  public static func suggestion(for input: String) -> String? {
+    var text = input.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    guard !text.isEmpty, text.count <= 253 else { return nil }
+    if let scheme = text.range(of: "://") {
+      text = String(text[scheme.upperBound...])
+    } else if text.hasPrefix("//") {
+      text.removeFirst(2)
+    }
+    if let end = text.firstIndex(where: { "/?#\\".contains($0) }) {
+      text = String(text[..<end])
+    }
+    if let at = text.lastIndex(of: "@") {
+      text = String(text[text.index(after: at)...])
+    }
+    // An IPv6 literal ("[::1]:8080") is never a site name.
+    guard !text.contains("["), !text.contains("]") else { return nil }
+    if let colon = text.firstIndex(of: ":") {
+      text = String(text[..<colon])
+    }
+    if text.hasSuffix(".") { text.removeLast() }
+    if text.hasPrefix("www."), text.dropFirst(4).contains(".") {
+      text.removeFirst(4)
+    }
+    return normalise(text)
+  }
 }

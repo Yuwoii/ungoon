@@ -171,6 +171,59 @@ struct PayloadPrivacyTests {
     }
   }
 
+  /// D7 / WB-4 (Round 1 Step 4): web filters reach the backend only as counts (enabled modules, shields) or as a
+  /// weakening code (`webFilterOff`, `removeCustomDomain`), never as a domain: not the user's own sites and not the
+  /// shipped gambling list.
+  @Test func webFiltersLeaveOnlyAsCountsOrCodes() throws {
+    let own = ["my-casino.example", "missed-adult.example"]
+    let list = ["mycasino.ch", "jackpots.ch", "bet.example"]
+    var porn = TS.module(.porn)
+    porn.webFilter = WebFilterSetting(adultFilter: true, customDomains: [own[1]])
+    var gambling = TS.module(.gambling, targets: .empty)
+    gambling.webFilter = WebFilterSetting(gamblingList: true, customDomains: [own[0]])
+    var unfiltered = [porn, gambling]
+    unfiltered[0].webFilter = .off
+    unfiltered[1].webFilter = WebFilterSetting(gamblingList: true)
+    func heartbeat(_ modules: [Module]) throws -> String {
+      try Self.json(
+        try HeartbeatPayload.make(
+          deviceID: Self.device, modules: modules, authorization: .approved,
+          selfCheck: SelfCheckReport(
+            discrepancies: [], expectedShieldCount: 2, appliedShieldCount: 2),
+          appVersion: "1.0.3", now: TS.now)
+      ).1
+    }
+    // The heartbeat does not change at all when own sites are added: they are not even counted.
+    #expect(try heartbeat([porn, gambling]) == heartbeat(unfiltered))
+    let payloads: [(String, any Encodable)] =
+      try [
+        ("heartbeat-web", try HeartbeatPayload.make(
+          deviceID: Self.device, modules: [porn, gambling], authorization: .approved,
+          selfCheck: nil, appVersion: "1.0.3", now: TS.now)),
+        ("tamper-filter-off", try TamperEventPayload.weakening(
+          .weakeningStarted, change: .webFilterOff, slot: .porn,
+          effectiveAt: TS.now + TS.hours(24), at: TS.now)),
+        ("tamper-site-removed", try TamperEventPayload.weakening(
+          .moduleWeakened, change: .removeCustomDomain, slot: .gambling, at: TS.now)),
+        ("request-site-removed", try WeakeningRequestPayload(
+          slot: .gambling, level: .lockdown, change: .removeCustomDomain, levelTo: nil,
+          reason: nil)),
+      ] + Self.samplePayloads()
+    for (name, payload) in payloads {
+      let (object, text) = try Self.json(payload)
+      for needle in own + list { #expect(!text.contains(needle), "\(name): \(needle)") }
+      for value in Self.stringValues(in: object) {
+        #expect(DomainValidator.normalise(value) == nil, "\(name): \(value) reads as a domain")
+        #expect(DomainValidator.suggestion(for: value) == nil, "\(name): \(value) holds a domain")
+      }
+      if let dict = object as? [String: Any] {
+        for (key, value) in dict where key.contains("count") {
+          #expect(value is NSNumber, "\(name): \(key) is not a number")
+        }
+      }
+    }
+  }
+
   @Test func customLabelAndDomainsNeverLeave() throws {
     for (name, payload) in try Self.samplePayloads() {
       let (_, text) = try Self.json(payload)

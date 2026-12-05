@@ -1,0 +1,270 @@
+import SwiftUI
+import UngoonCore
+
+/// M9 · Web blocking (WB-1 … WB-5; wireframes M9, Improvement Round 1 Step 4). Pushed from M2's "Web blocking" row.
+/// Every state comes from `WebBlockingStore.variant`: M9-Default (Porn, Gambling, Custom), M9-ListCapped,
+/// M9-InvalidDomain, M9-OwnSitesFull, M9-NoAccess. The view decides nothing: adding applies at once, removing a site
+/// or turning a filter off opens M7 through the store (LV-9, LV-10).
+///
+/// A blocked website shows Safari's own page, not a {{APP}} block screen (S4-Filter), so nothing here promises
+/// "Get help" for websites. Own sites are shown only in this on-device UI (D7, WB-4).
+struct M9WebBlockingView: View {
+  @State private var store: WebBlockingStore
+  @FocusState private var isFieldFocused: Bool
+
+  init(store: WebBlockingStore) {
+    _store = State(initialValue: store)
+  }
+
+  var body: some View {
+    List {
+      if store.variant == .noAccess {
+        noAccessSection
+      } else {
+        if store.showsFilterToggle {
+          filterSection
+        }
+        ownSitesSection
+        Section {
+          Text(store.footer)
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        }
+      }
+    }
+    .navigationTitle(Text("Web blocking"))
+    .navigationBarTitleDisplayMode(.inline)
+    .sheet(item: $store.sheet) { sheet in
+      switch sheet {
+      case .access:
+        ScreenTimeAccessGateView(gate: store.gate)
+      case .gate(let gate):
+        M7WeakeningGateView(store: gate)
+      }
+    }
+    // InlineError (wireframes §4): the error line under the field is announced, not only drawn. The full-list banner
+    // (StatusBanner) announces itself.
+    .onChange(of: store.addError) { _, error in
+      guard let error, error != .full, let text = store.addErrorText else { return }
+      AccessibilityNotification.Announcement(text).post()
+    }
+  }
+
+  // MARK: Filter (Porn: Apple's adult filter, WB-1 · Gambling: the bundled list, WB-2, WB-3)
+
+  private var filterSection: some View {
+    Section {
+      SwitchRow(isOn: filterBinding, accessibilityLabel: Text(filterTitle)) {
+        Text(filterTitle)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      .frame(minHeight: 44)
+      Text(store.filterDetail)
+        .font(.subheadline)
+        .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+      // M9-ListCapped: why only the top 40 of the bundled list are applied.
+      if let note = store.listCappedNote {
+        StatusBanner(kind: .warning, title: note)
+      }
+    }
+  }
+
+  /// "Swiss gambling sites + top foreign casinos" (+ " · Top 40" when capped) or "Apple adult filter": a neutral
+  /// name, since VoiceOver reads it with the switch's on/off value.
+  private var filterTitle: String {
+    guard let capped = store.listCappedTitle else { return store.filterTitle }
+    return "\(store.filterTitle) · \(capped)"
+  }
+
+  /// On applies at once; off asks the store, which opens M7, so the switch snaps back until the gate allows it.
+  private var filterBinding: Binding<Bool> {
+    Binding(
+      get: { store.isFilterOn },
+      set: { on in Task { await store.setFilter(on) } })
+  }
+
+  // MARK: Your own sites (WB-4)
+
+  private var ownSitesSection: some View {
+    Section {
+      ForEach(store.ownSites, id: \.self) { domain in
+        ownSiteRow(domain)
+      }
+      addField
+      if store.variant == .ownSitesFull, let full = store.addErrorText {
+        // M9-OwnSitesFull: the add field is off; removing one goes through M7 first.
+        StatusBanner(kind: .warning, title: full)
+      } else if let error = store.addErrorText {
+        // Primary text with a red symbol: plain `.red` footnote text is about 3.5:1 on the grouped background, below
+        // the 4.5:1 rule; the symbol is decorative (3:1 is enough for it) and the text is announced by `onChange`.
+        Label {
+          Text(error)
+            .foregroundStyle(.primary)
+            .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+          Image(systemName: "xmark.octagon.fill")
+            .foregroundStyle(.red)
+            .accessibilityHidden(true)
+        }
+        .font(.footnote)
+      }
+      // M9-InvalidDomain: "Use example.com" fills the field with the site read from the text.
+      if let suggestion = store.suggestionButtonTitle {
+        Button {
+          store.useSuggestion()
+          isFieldFocused = true
+        } label: {
+          Text(suggestion).tapTarget(alignment: .leading)
+        }
+        .buttonStyle(.bordered)
+      }
+    } header: {
+      ReflowRow {
+        Text(store.ownSitesTitle)
+      } trailing: {
+        Text(store.ownSitesCount).monospacedDigit()
+      }
+      .accessibilityElement(children: .combine)
+    }
+  }
+
+  private func ownSiteRow(_ domain: String) -> some View {
+    HStack(spacing: 12) {
+      Text(verbatim: domain)
+        .frame(maxWidth: .infinity, alignment: .leading)
+      Button {
+        Task { await store.removeSite(domain) }
+      } label: {
+        Image(systemName: "minus.circle.fill")
+          .foregroundStyle(.red)
+          .tapTarget()
+      }
+      .buttonStyle(.borderless)
+      // wireframes M9 VoiceOver: "(−)" reads "Remove example.com".
+      .accessibilityLabel(Text(store.removeLabel(domain)))
+      .accessibilityHint(
+        Text("Goes through the same check as other changes that make it less strict."))
+    }
+    // No `.destructive` role: removing is a weakening that goes to M7 first, so the row must not animate away.
+    .swipeActions(edge: .trailing) {
+      Button {
+        Task { await store.removeSite(domain) }
+      } label: {
+        Label {
+          Text(store.removeLabel(domain))
+        } icon: {
+          Image(systemName: "minus.circle")
+        }
+      }
+      .tint(.red)
+    }
+  }
+
+  private var addField: some View {
+    ReflowRow {
+      TextField(text: $store.draft, prompt: Text(store.addPlaceholder)) {
+        Text(store.addPlaceholder)
+      }
+      .focused($isFieldFocused)
+      .textInputAutocapitalization(.never)
+      .autocorrectionDisabled()
+      .keyboardType(.URL)
+      .textContentType(.URL)
+      .submitLabel(.done)
+      .onSubmit { Task { await store.addSite() } }
+      .disabled(!store.canAdd)
+      .frame(minHeight: 44)
+      // Explicit: with a prompt, the field's own label closure is not what VoiceOver reads.
+      .accessibilityLabel(Text(store.addPlaceholder))
+      .accessibilityValue(Text(verbatim: store.draft))
+    } trailing: {
+      Button {
+        Task { await store.addSite() }
+      } label: {
+        Text("Add").tapTarget()
+      }
+      .buttonStyle(.bordered)
+      .disabled(!store.canAdd || store.draft.trimmingCharacters(in: .whitespaces).isEmpty)
+      .accessibilityHint(Text("Blocks this site right away."))
+    }
+  }
+
+  // MARK: M9-NoAccess
+
+  private var noAccessSection: some View {
+    Section {
+      StatusBanner(kind: .error, title: store.noAccessMessage)
+      PrimaryButton(title: store.noAccessButtonTitle) {
+        Task { await store.resolveAccess() }
+      }
+    }
+  }
+}
+
+// Previews use PreviewData, which is DEBUG-only (it must not ship in Release).
+#if DEBUG
+  #Preview("M9-Default-Gambling") { PreviewData.webBlockingPreview(.defaultGambling) }
+  #Preview("M9-Default-Gambling · dark") {
+    PreviewData.webBlockingPreview(.defaultGambling).preferredColorScheme(.dark)
+  }
+  #Preview("M9-Default-Gambling · AX5") {
+    PreviewData.webBlockingPreview(.defaultGambling).dynamicTypeSize(.accessibility5)
+  }
+
+  #Preview("M9-Default-Porn") { PreviewData.webBlockingPreview(.defaultPorn) }
+  #Preview("M9-Default-Porn · dark") {
+    PreviewData.webBlockingPreview(.defaultPorn).preferredColorScheme(.dark)
+  }
+  #Preview("M9-Default-Porn · AX5") {
+    PreviewData.webBlockingPreview(.defaultPorn).dynamicTypeSize(.accessibility5)
+  }
+
+  #Preview("M9-Default-Custom") { PreviewData.webBlockingPreview(.defaultCustom) }
+  #Preview("M9-Default-Custom · dark") {
+    PreviewData.webBlockingPreview(.defaultCustom).preferredColorScheme(.dark)
+  }
+  #Preview("M9-Default-Custom · AX5") {
+    PreviewData.webBlockingPreview(.defaultCustom).dynamicTypeSize(.accessibility5)
+  }
+
+  #Preview("M9-ListCapped") { PreviewData.webBlockingPreview(.listCapped) }
+  #Preview("M9-ListCapped · dark") {
+    PreviewData.webBlockingPreview(.listCapped).preferredColorScheme(.dark)
+  }
+  #Preview("M9-ListCapped · AX5") {
+    PreviewData.webBlockingPreview(.listCapped).dynamicTypeSize(.accessibility5)
+  }
+
+  #Preview("M9-InvalidDomain") { PreviewData.webBlockingPreview(.invalidDomain) }
+  #Preview("M9-InvalidDomain · dark") {
+    PreviewData.webBlockingPreview(.invalidDomain).preferredColorScheme(.dark)
+  }
+  #Preview("M9-InvalidDomain · AX5") {
+    PreviewData.webBlockingPreview(.invalidDomain).dynamicTypeSize(.accessibility5)
+  }
+
+  #Preview("M9-OwnSitesFull") { PreviewData.webBlockingPreview(.ownSitesFull) }
+  #Preview("M9-OwnSitesFull · dark") {
+    PreviewData.webBlockingPreview(.ownSitesFull).preferredColorScheme(.dark)
+  }
+  #Preview("M9-OwnSitesFull · AX5") {
+    PreviewData.webBlockingPreview(.ownSitesFull).dynamicTypeSize(.accessibility5)
+  }
+
+  #Preview("M9-NoAccess · revoked") { PreviewData.webBlockingPreview(.noAccessRevoked) }
+  #Preview("M9-NoAccess · revoked · dark") {
+    PreviewData.webBlockingPreview(.noAccessRevoked).preferredColorScheme(.dark)
+  }
+  #Preview("M9-NoAccess · revoked · AX5") {
+    PreviewData.webBlockingPreview(.noAccessRevoked).dynamicTypeSize(.accessibility5)
+  }
+
+  #Preview("M9-NoAccess · never approved") { PreviewData.webBlockingPreview(.noAccessNever) }
+  #Preview("M9-NoAccess · never approved · dark") {
+    PreviewData.webBlockingPreview(.noAccessNever).preferredColorScheme(.dark)
+  }
+  #Preview("M9-NoAccess · never approved · AX5") {
+    PreviewData.webBlockingPreview(.noAccessNever).dynamicTypeSize(.accessibility5)
+  }
+#endif

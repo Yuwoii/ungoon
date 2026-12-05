@@ -353,6 +353,22 @@ public struct PendingChanges: Sendable, Codable, Hashable {
     bySlot.removeValue(forKey: slot) != nil
   }
 
+  /// B1 / MO-7: the module's expired tokens were refreshed (`base` → `newBase`, only `targets` differ). The pending
+  /// weakening is kept with the same request time (so the same `appliesAt`), re-based on the refreshed module, and
+  /// its proposal re-based by `TokenRefreshRebase`. Returns nil when no change was pending or it did not belong to
+  /// `oldBase` (then it stays as it is and drops as stale, like any outdated change).
+  @discardableResult
+  public mutating func rebaseAfterTokenRefresh(
+    _ slot: ModuleSlot, oldBase: Module, newBase: Module
+  ) -> TokenRefreshRebase.Outcome? {
+    guard let change = bySlot[slot], change.base == oldBase else { return nil }
+    let outcome = TokenRefreshRebase.rebase(
+      proposed: change.proposed, before: oldBase.targets, refreshed: newBase.targets)
+    bySlot[slot] = PendingChange(
+      base: newBase, proposed: outcome.proposed, requestedAt: change.requestedAt)
+    return outcome
+  }
+
   /// LV-11 partner approval: returns the change to apply now. A change whose module was edited since the request
   /// is removed and refused (`pendingChangeOutdated`).
   public mutating func approve(_ slot: ModuleSlot, current: Module, hasPartner: Bool, now: Date)

@@ -47,6 +47,18 @@ nonisolated struct DeviceSnapshot: Codable, Sendable, Equatable {
   /// so a kill on X3-Ask does not lose the session. nil when nothing is pending, and in snapshots written before it
   /// existed. A time only (PR-4, never sent).
   var urgeOutcomePendingSince: Date?
+  /// MO-7 / B1: modules whose expired tokens could not be refreshed ("Needs re-picking" until re-picked or refreshed).
+  /// nil when none, and in snapshots written before it existed.
+  var tokenRepickSlots: Set<ModuleSlot>?
+  /// B1 TestFlight Debug row "Token expiries": counts and dates only, never a token (D7). nil before the first
+  /// expiry message, and in snapshots written before it existed.
+  var tokenExpiryLog: TokenExpiryLog?
+  /// MO-7 / B1: modules whose open weakening carries its own selection picked before a token refresh
+  /// (`AppModel.tokenRepickProposalSlots`). nil when none, and in snapshots written before it existed.
+  var tokenRepickProposalSlots: Set<ModuleSlot>?
+  /// B1 fallback: when the once-a-day token refresh last ran. A date only. nil before the first run, and in snapshots
+  /// written before it existed.
+  var lastDailyTokenRefresh: Date?
 }
 
 /// The two TA-5 counts a heartbeat carries (`shields_expected_count`, `shields_applied_count`).

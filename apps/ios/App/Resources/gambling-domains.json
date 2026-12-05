@@ -1,0 +1,254 @@
+{
+  "version": 1,
+  "checked": "2026-12-05",
+  "comment": "WB-2 curated gambling list. Order (decision 2 = A): licensed Swiss online casinos, then Swisslos / Loterie Romande, then the largest foreign brands on the ESBK / Gespa blocklists. Lower priority = applied first; WebFilterPlanner keeps the first 40. Only bare domains: whether www./m. are covered is open (PF-13 device check 1). Hand-picked; the official lists are not bundled. Re-check before every release: scripts/gambling-list/README.md.",
+  "sources": [
+    "https://www.esbk.admin.ch/de/online-spielbanken",
+    "https://www.swisslos.ch/",
+    "https://loro.ch/",
+    "https://www.esbk.admin.ch/dam/de/sd-web/YLAPjnaIcePw/sperrliste-2026-11-24-dfi.pdf",
+    "https://blocklist.gespa.ch/gespa_blocklist.txt"
+  ],
+  "entries": [
+    {
+      "domain": "7melons.ch",
+      "priority": 1,
+      "source": "licensedCH",
+      "note": "Licensed Swiss online casino (ESBK page, checked 2026-12-05)"
+    },
+    {
+      "domain": "online.swisscasinos.ch",
+      "priority": 2,
+      "source": "licensedCH",
+      "note": "Licensed Swiss online casino (ESBK page, checked 2026-12-05)"
+    },
+    {
+      "domain": "admiral.ch",
+      "priority": 3,
+      "source": "licensedCH",
+      "note": "Licensed Swiss online casino (ESBK page, checked 2026-12-05)"
+    },
+    {
+      "domain": "casineo.ch",
+      "priority": 4,
+      "source": "licensedCH",
+      "note": "Licensed Swiss online casino (ESBK page, checked 2026-12-05)"
+    },
+    {
+      "domain": "casino777.ch",
+      "priority": 5,
+      "source": "licensedCH",
+      "note": "Licensed Swiss online casino (ESBK page, checked 2026-12-05)"
+    },
+    {
+      "domain": "jackpots.ch",
+      "priority": 6,
+      "source": "licensedCH",
+      "note": "Licensed Swiss online casino (ESBK page, checked 2026-12-05)"
+    },
+    {
+      "domain": "mycasino.ch",
+      "priority": 7,
+      "source": "licensedCH",
+      "note": "Licensed Swiss online casino (ESBK page, checked 2026-12-05)"
+    },
+    {
+      "domain": "pasino.ch",
+      "priority": 8,
+      "source": "licensedCH",
+      "note": "Licensed Swiss online casino (ESBK page, checked 2026-12-05)"
+    },
+    {
+      "domain": "starvegas.ch",
+      "priority": 9,
+      "source": "licensedCH",
+      "note": "Licensed Swiss online casino (ESBK page, checked 2026-12-05)"
+    },
+    {
+      "domain": "swiss4win.ch",
+      "priority": 10,
+      "source": "licensedCH",
+      "note": "Licensed Swiss online casino (ESBK page, checked 2026-12-05)"
+    },
+    {
+      "domain": "swisslos.ch",
+      "priority": 11,
+      "source": "lotteryCH",
+      "note": "Swisslos: lotteries, Sporttip betting, PMU info (operator site, checked 2026-12-05)"
+    },
+    {
+      "domain": "jeux.loro.ch",
+      "priority": 12,
+      "source": "lotteryCH",
+      "note": "Loterie Romande play site: lotteries, Jouez Sport betting, PMU (linked from loro.ch, checked 2026-12-05)"
+    },
+    {
+      "domain": "loro.ch",
+      "priority": 13,
+      "source": "lotteryCH",
+      "note": "Loterie Romande main site, links to jeux.loro.ch (checked 2026-12-05)"
+    },
+    {
+      "domain": "pmur.ch",
+      "priority": 14,
+      "source": "lotteryCH",
+      "note": "Loterie Romande PMU horse betting, redirects to jeux.loro.ch/pmu (checked 2026-12-05)"
+    },
+    {
+      "domain": "pmu.ch",
+      "priority": 15,
+      "source": "lotteryCH",
+      "note": "PMU horse betting entry page of Swisslos and Loterie Romande, links to swisslos.ch and pmur.ch (checked 2026-12-05)"
+    },
+    {
+      "domain": "euromillions.ch",
+      "priority": 16,
+      "source": "lotteryCH",
+      "note": "EuroMillions entry page of Swisslos and Loterie Romande, links to swisslos.ch and jeux.loro.ch (checked 2026-12-05)"
+    },
+    {
+      "domain": "bet365.com",
+      "priority": 17,
+      "source": "esbk",
+      "note": "ESBK blocklist since 2019-09-03; also on the Gespa list"
+    },
+    {
+      "domain": "stake.com",
+      "priority": 18,
+      "source": "esbk",
+      "note": "ESBK blocklist since 2026-11-24; also on the Gespa list"
+    },
+    {
+      "domain": "unibet.com",
+      "priority": 19,
+      "source": "esbk",
+      "note": "ESBK blocklist since 2024-11-26; also on the Gespa list"
+    },
+    {
+      "domain": "interwetten.com",
+      "priority": 20,
+      "source": "esbk",
+      "note": "ESBK blocklist since 2019-09-03; also on the Gespa list"
+    },
+    {
+      "domain": "bet-at-home.com",
+      "priority": 21,
+      "source": "gespa",
+      "note": "Gespa blocklist (serial 20261124)"
+    },
+    {
+      "domain": "22bet.com",
+      "priority": 22,
+      "source": "esbk",
+      "note": "ESBK blocklist since 2023-05-30; also on the Gespa list"
+    },
+    {
+      "domain": "20bet.com",
+      "priority": 23,
+      "source": "esbk",
+      "note": "ESBK blocklist since 2021-10-05; also on the Gespa list"
+    },
+    {
+      "domain": "ggbet.com",
+      "priority": 24,
+      "source": "gespa",
+      "note": "Gespa blocklist (serial 20261124)"
+    },
+    {
+      "domain": "pinnacle.com",
+      "priority": 25,
+      "source": "esbk",
+      "note": "ESBK blocklist since 2019-09-03; also on the Gespa list"
+    },
+    {
+      "domain": "betclic.com",
+      "priority": 26,
+      "source": "gespa",
+      "note": "Gespa blocklist (serial 20261124)"
+    },
+    {
+      "domain": "mybet.com",
+      "priority": 27,
+      "source": "gespa",
+      "note": "Gespa blocklist (serial 20261124)"
+    },
+    {
+      "domain": "casumo.com",
+      "priority": 28,
+      "source": "esbk",
+      "note": "ESBK blocklist since 2022-05-03"
+    },
+    {
+      "domain": "bc.game",
+      "priority": 29,
+      "source": "esbk",
+      "note": "ESBK blocklist since 2020-10-06; also on the Gespa list"
+    },
+    {
+      "domain": "roobet.com",
+      "priority": 30,
+      "source": "esbk",
+      "note": "ESBK blocklist since 2022-11-29; also on the Gespa list"
+    },
+    {
+      "domain": "mostbet.com",
+      "priority": 31,
+      "source": "esbk",
+      "note": "ESBK blocklist since 2019-09-03"
+    },
+    {
+      "domain": "betwinner.com",
+      "priority": 32,
+      "source": "esbk",
+      "note": "ESBK blocklist since 2026-02-24"
+    },
+    {
+      "domain": "megapari.com",
+      "priority": 33,
+      "source": "esbk",
+      "note": "ESBK blocklist since 2020-08-18; also on the Gespa list"
+    },
+    {
+      "domain": "bitstarz.com",
+      "priority": 34,
+      "source": "esbk",
+      "note": "ESBK blocklist since 2020-01-28"
+    },
+    {
+      "domain": "cloudbet.com",
+      "priority": 35,
+      "source": "esbk",
+      "note": "ESBK blocklist since 2021-06-15; also on the Gespa list"
+    },
+    {
+      "domain": "rollbit.com",
+      "priority": 36,
+      "source": "esbk",
+      "note": "ESBK blocklist since 2022-11-29"
+    },
+    {
+      "domain": "gamdom.com",
+      "priority": 37,
+      "source": "gespa",
+      "note": "Gespa blocklist (serial 20261124)"
+    },
+    {
+      "domain": "rabona.com",
+      "priority": 38,
+      "source": "esbk",
+      "note": "ESBK blocklist since 2021-02-23"
+    },
+    {
+      "domain": "vavada.com",
+      "priority": 39,
+      "source": "esbk",
+      "note": "ESBK blocklist since 2020-05-19"
+    },
+    {
+      "domain": "shuffle.com",
+      "priority": 40,
+      "source": "esbk",
+      "note": "ESBK blocklist since 2025-08-26"
+    }
+  ]
+}

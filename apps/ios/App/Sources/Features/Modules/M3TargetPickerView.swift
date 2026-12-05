@@ -47,9 +47,9 @@ struct M3TargetPickerView: View {
 
   @ViewBuilder private var pickerContent: some View {
     #if UNGOON_FAMILY_CONTROLS
-      FamilyActivityPickerHost(selection: $store.selection)
+      FamilyActivityPickerHost(selection: $store.selection, headerText: store.pickerHeader)
     #else
-      FakeActivityPicker(selection: $store.selection)
+      FakeActivityPicker(selection: $store.selection, headerText: store.pickerHeader)
     #endif
   }
 
@@ -89,6 +89,42 @@ struct M3TargetPickerView: View {
           opaque: Data(), counts: TargetCounts(applications: 6, categories: 1))
       ),
       onCancel: {}, onDone: { _ in })
+  }
+
+  #Preview("M3-Picking · Porn") {
+    M3TargetPickerView(
+      store: TargetPickerStore(
+        moduleName: "Porn", kind: .porn, webFilter: .defaultSetting(for: .porn),
+        targets: ShieldTargetSet(opaque: Data(), counts: TargetCounts(applications: 2))),
+      onCancel: {}, onDone: { _ in })
+  }
+
+  #Preview("M3-Picking · Gambling") {
+    M3TargetPickerView(
+      store: TargetPickerStore(
+        moduleName: "Gambling", kind: .gambling, webFilter: .defaultSetting(for: .gambling),
+        targets: ShieldTargetSet(opaque: Data(), counts: TargetCounts(applications: 2))),
+      onCancel: {}, onDone: { _ in })
+  }
+
+  #Preview("M3-Picking · Porn · dark") {
+    M3TargetPickerView(
+      store: TargetPickerStore(
+        moduleName: "Porn", kind: .porn, webFilter: .defaultSetting(for: .porn),
+        targets: ShieldTargetSet(opaque: Data(), counts: TargetCounts(applications: 2))),
+      onCancel: {}, onDone: { _ in }
+    )
+    .preferredColorScheme(.dark)
+  }
+
+  #Preview("M3-Picking · Gambling · AX5") {
+    M3TargetPickerView(
+      store: TargetPickerStore(
+        moduleName: "Gambling", kind: .gambling, webFilter: .defaultSetting(for: .gambling),
+        targets: ShieldTargetSet(opaque: Data(), counts: TargetCounts(applications: 2))),
+      onCancel: {}, onDone: { _ in }
+    )
+    .dynamicTypeSize(.accessibility5)
   }
 
   #Preview("M3-NearCap") {

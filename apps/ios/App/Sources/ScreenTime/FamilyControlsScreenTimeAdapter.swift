@@ -15,7 +15,8 @@
 //   from the network.
 // UNVERIFIED on a device (Mac/Phase 1 checks): ManagedSettingsStore read-back reflects enforcement (flows Q9),
 // AuthorizationCenter actor isolation in the iOS 26 SDK, `.auto` web filter semantics with extra domains, the
-// one-off re-shield monitor (G11, Step 1 check 4) and lifting a single token that came back from the App Group.
+// one-off re-shield monitor (G11, Step 1 check 4), lifting a single token that came back from the App Group, and the
+// token-expiry observer and refresh (B1, see "Token expiry" below).
 #if UNGOON_FAMILY_CONTROLS
   import DeviceActivity
   import FamilyControls
@@ -127,6 +128,24 @@
       return result
     }
 
+    /// WB-2 / WB-3: an update with a new bundled gambling list (or an install that applied build 1's empty list)
+    /// leaves `ungoon.web` on the old list, and the self-check cannot tell: the store still holds a policy. So on every
+    /// foreground, when an applied module uses the list and the list version `write(_:)` last stored differs from the
+    /// bundled one, the shared web store is re-written from the ledger. Per-slot stores are never touched here.
+    func reconcileWebPlan() async {
+      guard await Self.currentStatus() == .approved else { return }
+      let filters = WebFilterLedger.load()
+      // A bundle whose list cannot be read (nil version) never replaces a working one.
+      guard let current = GamblingList.version, filters.values.contains(where: \.gamblingList),
+        WebFilterLedger.appliedGamblingListVersion() != current
+      else { return }
+      // Shrinking or growing the list never changes the custom share, so this only fails if the ledger itself is
+      // over the cap (defence in depth): then the store is left as it is.
+      guard let plan = try? Self.webPlan(filters) else { return }
+      Self.write(plan)
+      Self.log.info("web plan re-written for gambling list version change")
+    }
+
     // MARK: Opens (Improvement Round 1 Step 1, G11). Per-slot store only (`ShieldApplier`): the shared web store
     // is never touched here.
 
@@ -155,6 +174,94 @@
     }
 
     func openSessions() async -> [ModuleSlot: SessionRequest] { ShieldSharedState.sessions() }
+
+    // MARK: Token expiry (Backlog B1; PRD MO-7, FL-10 step 6a, R-3). App only: the Monitor extension never refreshes
+    // (single writer, R-8).
+    //
+    // Delivery (verified, Apple documentation JSON, accessed 2026-12-05): `ManagedSettingsStore.TokenExpiryMessage`
+    // (iOS 26.5) is a `NotificationCenter.AsyncMessage` "posted in NotificationCenter when ManagedSettingsStore
+    // tokens are expired". Its `Subject` type, identifier and properties are NOT documented, so this observes it by
+    // its `Notification.Name` (`AsyncMessage.name`): swift-foundation proposal 0011 says a posted message reaches
+    // `Notification` observers of the same name (with nil `userInfo` when the type has no `makeNotification`). The
+    // message's contents are never read, so the event names no slot and the app refreshes every enabled module.
+    // MAC/DEVICE TODO (B1 device check): confirm this compiles against the iOS 26.5+ SDK, that the name-based
+    // observer actually fires, and that `refresh(_:)` hands back usable tokens that survive the property-list round
+    // trip of `FamilyActivitySelection` after its token sets were replaced. All three are UNVERIFIED. Also confirm
+    // that refreshing still-valid tokens takes the `.unchanged` branch (quiet days add no "daily check" entry).
+    // Fallback that does not depend on this observer: `AppModel.refreshTokensDailyIfDue` runs the same refresh once a
+    // day on a foreground. MAC TODO: once the SDK shows the message's `Subject`, also try the typed observer
+    // (`NotificationCenter.default.messages(of:for: ManagedSettingsStore.TokenExpiryMessage.self)`) and keep
+    // whichever one fires during the B1 device check (Debug row: message entries vs "daily check" entries).
+
+    nonisolated func tokenExpiries() async -> AsyncStream<TokenExpiryEvent> {
+      let (stream, continuation) = AsyncStream.makeStream(of: TokenExpiryEvent.self)
+      let name = ManagedSettingsStore.TokenExpiryMessage.name
+      let task = Task {
+        // Only the fact that a message arrived is used: never the notification's object or userInfo (D7).
+        for await _ in NotificationCenter.default.notifications(named: name).map({ _ in () }) {
+          Self.log.info("token expiry message")
+          continuation.yield(TokenExpiryEvent())
+        }
+        continuation.finish()
+      }
+      continuation.onTermination = { _ in task.cancel() }
+      return stream
+    }
+
+    /// MO-7: refreshes the slot's stored selection (App Group, `ShieldSharedState`) with the per-type
+    /// `ManagedSettingsStore.refresh(_:)` overloads; when every token came back as it was it answers `.unchanged` and
+    /// writes nothing. Otherwise it writes the refreshed selection back (the app is the only writer)
+    /// and re-applies the slot through `ShieldApplier` (per-slot store only; `ungoon.web` is never touched). While an
+    /// open lifts the slot it is not re-applied: `endSession` re-applies the saved (refreshed) selection. Logs carry
+    /// the slot and the outcome only, never a token or the error text (D7).
+    func refreshTokens(slot: ModuleSlot) async -> TokenRefreshResult {
+      guard await Self.currentStatus() == .approved, let level = ShieldSharedState.level(for: slot)
+      else { return .notApplied }
+      let stored = ShieldSharedState.selection(for: slot)
+      let before = FamilyActivitySelectionCoding.counts(stored)
+      guard !before.isEmpty else { return .notApplied }
+      var applications = Array(stored.applicationTokens)
+      var categories = Array(stored.categoryTokens)
+      var webDomains = Array(stored.webDomainTokens)
+      do {
+        if !applications.isEmpty { try ManagedSettingsStore.refresh(&applications) }
+        if !categories.isEmpty { try ManagedSettingsStore.refresh(&categories) }
+        if !webDomains.isEmpty { try ManagedSettingsStore.refresh(&webDomains) }
+      } catch {
+        Self.log.error("token refresh \(slot.rawValue, privacy: .public) failed")
+        return .failed
+      }
+      // Decide "unchanged" on the token sets, never on encoded bytes: `PropertyListEncoder` writes a `Set` in its
+      // iteration order, which Swift's per-process hash seeding randomises, so re-encoding the same tokens almost
+      // never gives the stored bytes. Unchanged tokens are left as they are: no App Group write, no re-apply, and
+      // the module record keeps its targets (no false "Needs re-picking" via a re-based weakening).
+      if Set(applications) == stored.applicationTokens, Set(categories) == stored.categoryTokens,
+        Set(webDomains) == stored.webDomainTokens
+      {
+        Self.log.info("token refresh \(slot.rawValue, privacy: .public) unchanged")
+        return .unchanged
+      }
+      var refreshed = stored
+      refreshed.applicationTokens = Set(applications)
+      refreshed.categoryTokens = Set(categories)
+      refreshed.webDomainTokens = Set(webDomains)
+      let opaque = FamilyActivitySelectionCoding.encode(refreshed)
+      let result = TokenRefreshResult.classify(
+        before: before,
+        after: ShieldTargetSet(
+          opaque: opaque, counts: FamilyActivitySelectionCoding.counts(refreshed)))
+      guard result.targets != nil else {
+        Self.log.error("token refresh \(slot.rawValue, privacy: .public) returned nothing")
+        return result
+      }
+      ShieldSharedState.write(slot: slot, level: level, selection: opaque)
+      let lifted = ShieldSharedState.session(for: slot).map { !$0.isExpired(at: Date()) } ?? false
+      if !lifted { ShieldApplier.apply(refreshed, to: slot) }
+      Self.log.info(
+        "token refresh \(slot.rawValue, privacy: .public) \(result.needsRepick ? "partial" : "ok", privacy: .public)"
+      )
+      return result
+    }
 
     /// `stopMonitoring` first (a forum report says re-starting a live name breaks `intervalDidStart`, UNVERIFIED),
     /// then a non-repeating schedule from `until`, at least 15 min long (`ReshieldSchedule`; DeviceActivity rejects
@@ -191,7 +298,10 @@
       }
     }
 
+    /// Writes `ungoon.web` and records which gambling list version the plan was computed with
+    /// (`reconcileWebPlan`).
     private static func write(_ plan: WebFilterPlan) {
+      defer { WebFilterLedger.saveAppliedGamblingListVersion(GamblingList.version) }
       let store = ManagedSettingsStore(named: webStoreName)
       switch plan {
       case .off:
@@ -230,11 +340,42 @@
       guard let data = try? JSONEncoder().encode(filters) else { return }
       UserDefaults.standard.set(data, forKey: key)
     }
+
+    /// WB-3: the bundled gambling list version `ungoon.web` was last written with. nil for installs that wrote it
+    /// before this key existed (TestFlight 1: empty list), so they are re-written once.
+    private static let listVersionKey = "ungoon.web.gamblingListVersion"
+
+    static func appliedGamblingListVersion() -> Int? {
+      UserDefaults.standard.object(forKey: listVersionKey) as? Int
+    }
+
+    static func saveAppliedGamblingListVersion(_ version: Int?) {
+      if let version {
+        UserDefaults.standard.set(version, forKey: listVersionKey)
+      } else {
+        UserDefaults.standard.removeObject(forKey: listVersionKey)
+      }
+    }
   }
 
-  /// WB-2 curated gambling list, in priority order (highest first; `WebFilterPlanner` keeps the top 40). Not bundled
-  /// yet (Phase 0): ships as a versioned resource before release (T7).
+  /// WB-2 curated gambling list (`App/Resources/gambling-domains.json`), in priority order (highest first;
+  /// `WebFilterPlanner` keeps the top 40). Read and decoded lazily, once per process, on first use (a `static let`
+  /// initialiser runs exactly once and is thread-safe). A missing, invalid or short file is a packaging bug: Debug
+  /// stops at `assertionFailure`; Release logs it and blocks whatever valid domains there are (none if undecodable).
   nonisolated enum GamblingList {
-    static let domains: [String] = []
+    static let loaded: BundledGamblingList.Loaded = {
+      let loaded = BundledGamblingList.load(data: BundledGamblingList.bundledData())
+      if let problem = loaded.problem {
+        // Log-safe: describes the bundled file only, never a user's site or token (D7).
+        FamilyControlsScreenTimeAdapter.log.error(
+          "gambling list: \(problem.logDescription, privacy: .public)")
+        assertionFailure(problem.logDescription)
+      }
+      return loaded
+    }()
+
+    static var domains: [String] { loaded.domains }
+    /// The list's version (nil when the file could not be decoded).
+    static var version: Int? { loaded.summary?.version }
   }
 #endif

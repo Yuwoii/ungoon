@@ -2,7 +2,7 @@
 
 Look things up here first, then read only the named section. Files are in `docs/specs/` (read-only mirror of the
 vault folder `05_Projects/Ungoon`, synced by `scripts/sync-specs.sh`). Line numbers drift; search for the heading or
-the ID. Maintained by the `spec-keeper` agent (last full update 2026-12-03: platform-fact pass, then the ID → heading → code map at the end, generated after the Phase 0 build; Improvement Round 1 Step 1 IDs added 2026-12-05; Step 2 IDs added 2026-12-05; Step 3 IDs and headings added 2026-12-05).
+the ID. Maintained by the `spec-keeper` agent (last full update 2026-12-03: platform-fact pass, then the ID → heading → code map at the end, generated after the Phase 0 build; Improvement Round 1 Step 1 IDs added 2026-12-05; Step 2 IDs added 2026-12-05; Step 3 IDs and headings added 2026-12-05; Step 4 (VPN-independent parts) IDs added 2026-12-05).
 
 ## Precedence
 `00 Product Brief.md` > `04 PRD.md` > `03 Tech Architecture.md` > `05 User Flows.md` > `06 Wireframes.md` >
@@ -16,11 +16,11 @@ the owner; proposed brief edits sit in platform-facts §9).
 |---|---|---|---|
 | `00 Product Brief.md` | Decisions D1–D10, v1 scope F1–F10, risks, open questions | ~10 KB | whole |
 | `02 Competitor Analysis.md` | Market research, Spielsperre summary | ~5 KB | whole |
-| `03 Tech Architecture.md` | AR-* decisions, ScreenTimeAdapter seam, stores, rules engine, data model, privacy proof, flows, security, backend surface, risks R-*, open questions A1–A9 | ~60 KB | by `##` section |
+| `03 Tech Architecture.md` | AR-* decisions, ScreenTimeAdapter seam, stores, rules engine, data model, privacy proof, flows, security, backend surface, risks R-*, open questions A1–A10 | ~60 KB | by `##` section |
 | `04 PRD.md` | Epics + user stories with Given/When/Then | ~60 KB | by story heading |
 | `05 User Flows.md` | Ground rules G1–G11, canonical screen inventory, FL-01…FL-10 | ~63 KB | by section |
 | `06 Wireframes.md` | ASCII wireframes per screen state (same IDs as 05 §1) | ~180 KB | by state heading only |
-| `research/platform-facts.md` | Fact check PF-01…PF-31 with verdicts and design impact | ~50 KB | by PF heading |
+| `research/platform-facts.md` | Fact check PF-01…PF-32 (+ PF-35 parked) with verdicts and design impact | ~60 KB | by PF heading |
 | `README.md` | Vault project index: doc list, status, open owner decisions | ~6 KB | whole |
 | `research/weekly-log.md` | Session log: what finished, owner questions, next 3 tasks | small | newest entry |
 
@@ -35,7 +35,7 @@ the owner; proposed brief edits sit in platform-facts §9).
 | D6 | Partner and social layer (unlock requests, tamper alerts, SOS, squads; per-module partner view; heartbeat 36 h) | ✅ Decided | `### D6. Partner and social layer` |
 | D7 | Privacy position (on-device data, no third-party analytics) | ✅ Decided — enforced as a hard rule | `### D7. Privacy position` |
 | D8 | Backend: Supabase (hosted project needs a separate owner OK) | ✅ Decided | `### D8. Backend` |
-| D9 | Swiss gambling flow (Spielsperre, top-50 gambling list, helpline 0800 040 080) | ✅ Decided | `### D9. Swiss gambling flow` |
+| D9 | Swiss gambling flow (Spielsperre; curated list of **40** gambling domains, Swiss legal first + 10 own sites (overnight 2026-12-05); local VPN **open**, owner Q 4.1; helpline 0800 040 080) | ✅ Decided | `### D9. Swiss gambling flow` |
 | D10 | Pricing | Proposed | `### D10. Pricing` |
 
 ## v1 scope (`00 Product Brief.md` §2 table)
@@ -44,7 +44,7 @@ the owner; proposed brief edits sit in platform-facts §9).
 | F1 | Onboarding + Screen Time authorisation | ON | app + `ScreenTimeAdapter` |
 | F2 | Modules + FamilyActivityPicker — cap **50 tokens per type** (PF-07), perishable tokens (PF-09) | MO | app + adapter; cap constant in `UngoonCore` |
 | F3 | Levels Nudge / Commit / Lockdown | LV | `UngoonCore` rules + ShieldConfiguration/ShieldAction |
-| F4 | Web blocking (Porn, Gambling) — string domains work **only** in `webContent.blockedByFilter`, max 50 shared (PF-13, answered) → 40 gambling + 10 custom (Proposed) | WB | adapter, one web store (03 §4.4) |
+| F4 | Web blocking (Porn, Gambling) — string domains work **only** in `webContent.blockedByFilter`, max 50 shared (PF-13, answered) → 40 gambling + 10 own sites (Decided 2026-12-05 overnight, owner may overturn); bundled `App/Resources/gambling-domains.json` via `GamblingListLoader`; M9 screen; large lists = WB-6 (later); local VPN open (PF-32) | WB | adapter, one web store (03 §4.4) |
 | F5 | Schedules and allowances | SC | DeviceActivityMonitor |
 | F6 | Partner pairing | PA | backend + app |
 | F7 | Unlock requests | UR | backend + push + adapter |
@@ -114,16 +114,18 @@ the owner; proposed brief edits sit in platform-facts §9).
 | Unlock, tamper, heartbeat threshold (fixed 36 h since 2026-12-05; device reminder TA-3a, background check-in TA-3b, zero-module skip: `### 7.3`), 24 h weakening | `## 7.` |
 | Auth, RLS, push tokens, rate limits | `## 8.` |
 | Endpoints (built + Planned) | `## 9. Backend surface` |
-| Risks R-* / tests / hosting / PF impact / owner questions A1–A9 | `## 10.` … `## 14.` |
+| Risks R-* (R-14 URL-filter server) / tests / hosting / PF impact / owner questions A1–A10 (A10 local VPN, open) | `## 10.` … `## 14.` |
 
 ## Platform facts (`research/platform-facts.md`)
-- Summary table of **PF-01 … PF-31**: `## 1. Summary table` (`| PF-07 |` …). Detail: `### PF-07 …` headings in
-  §3 (iOS account/authorisation PF-01–06), §4 (shields/tokens PF-07–13), §5 (network/DeviceActivity PF-14–18),
+- Summary table of **PF-01 … PF-32**: `## 1. Summary table` (`| PF-07 |` …). Detail: `### PF-07 …` headings in
+  §3 (iOS account/authorisation PF-01–06), §4 (shields/tokens PF-07–13, PF-35 parked), §5 (network/DeviceActivity PF-14–18; **PF-32 local VPN** sits after PF-16),
   §6 (Android PF-19–22), §7 (Spielsperre PF-23–30), §8 (one sec evidence PF-31).
 - §2: status of every UNVERIFIED item in the brief and 02. §9: brief edits (all 13 approved and applied 2026-12-03).
 - Most-used: PF-07 token cap 50/type · PF-08 50 named stores · PF-09 tokens rotate · PF-10 shield opens the app on
   26.5+ · PF-12 shield = 2 buttons + ≤ 3 submenu items (26.4+) · PF-13 string domains only in the web filter (≤ 50) ·
-  PF-14 no `NEFilterDataProvider` with `.individual`.
+  PF-14 no `NEFilterDataProvider` with `.individual` · PF-16 URL filter (post-v1; not gated only by the entitlement) ·
+  PF-32 local VPN: unsupported use per TN3120, organization-only per 5.4; **v1 decision open** (owner Q 4.1).
+- PF-13 has a "Device-test result" table (Step 4 checks; pending). PF-28 corrected: ESBK 4,102 + Gespa 1,041 ≈ 5,100.
 
 ## Other sections
 | Topic | File § |
@@ -169,7 +171,7 @@ Path prefixes: `Core/` = `apps/ios/Packages/UngoonCore/Sources/UngoonCore/`, `Co
 | MO-4 | `#### MO-4 Custom module label stays on device` | §6.1, §6.3, §6.4 | `api/openapi.yaml`, `App/Components/ModuleText.swift`, `App/Features/Modules/HomeStore.swift`, `App/Features/Help/GetHelpStore.swift`, `Core/Rules/Level.swift`, `Core/Rules/Module.swift`, `Core/Rules/RuleConstants.swift`, `Core/Rules/RuleError.swift`, `mig/20261203000100_core_schema.sql` | `CoreTests/PayloadPrivacyTests.swift` |
 | MO-5 | `#### MO-5 Disable or delete a module` | — | `App/Features/Modules/ModuleDetailStore.swift`, `App/Features/Modules/WeakeningRequest.swift`, `App/Model/AppModel.swift`, `Core/Rules/ChangePolicy.swift`, `Core/ScreenTime/ScreenTimeAdapter.swift` | `CoreTests/ChangePolicyTests.swift` |
 | MO-6 | `#### MO-6 Overlapping targets` | §4.4 | `Ext/Shared/ShieldSharedState.swift`, `Core/Rules/Level.swift`, `Core/Rules/UnlockDecision.swift` | — |
-| MO-7 | `#### MO-7 Recover from rotated or empty tokens` | §5.2, §10 | `App/Features/Modules/HomeStore.swift`, `App/Features/Settings/SettingsStores.swift`, `Core/ScreenTime/ScreenTimeAdapter.swift`, `Core/ScreenTime/ShieldSelfCheck.swift` | — |
+| MO-7 | `#### MO-7 Recover from rotated or empty tokens` (+ Backlog B1 token-expiry refresh, iOS 26.5+, 2026-12-05; Flows FL-10 step 6a; 03 R-3) | §5.2, §10 | `App/Features/Modules/HomeStore.swift`, `App/Features/Settings/SettingsStores.swift`, `Core/ScreenTime/ScreenTimeAdapter.swift`, `Core/ScreenTime/ShieldSelfCheck.swift` | — |
 | LV-1 | `#### LV-1 Choose a level per module` | §5.2 | `Core/Rules/Level.swift`, `fn/_shared/validate.ts`, `mig/20261203000100_core_schema.sql` | `CoreTests/LevelAndModuleTests.swift` |
 | LV-2 | `#### LV-2 Nudge: pause, then a choice (in the app)` | §5.2 | `Core/Rules/ChangePolicy.swift`, `Core/Rules/Level.swift`, `Core/Rules/Module.swift`, `Core/Rules/ModuleRuntime.swift`, `Core/Rules/RuleConstants.swift`, `Core/Rules/RuleError.swift`, `Core/Rules/UnlockDecision.swift`, `Core/ScreenTime/ShieldSelfCheck.swift` | `CoreTests/UnlockDecisionTests.swift` |
 | LV-3 | `#### LV-3 Nudge: daily open cap` | §5.2 | `Core/Rules/Level.swift`, `Core/Rules/Module.swift`, `Core/Rules/ModuleRuntime.swift`, `Core/Rules/RuleConstants.swift`, `Core/Rules/RuleError.swift`, `Core/Rules/UnlockDecision.swift` | `CoreTests/UnlockDecisionTests.swift` |
@@ -183,10 +185,11 @@ Path prefixes: `Core/` = `apps/ios/Packages/UngoonCore/Sources/UngoonCore/`, `Co
 | LV-11 | `#### LV-11 Weakening at Lockdown: partner approval or 24 h delay` | §5.2, §6.3, §7.1, §7.4, §9 | `api/openapi.yaml`, `App/Features/Modules/LevelPickerStore.swift`, `App/Features/Modules/WeakeningGateStore.swift`, `App/Features/Partner/PartnerStores.swift`, `App/Model/AppModel.swift`, `Core/Privacy/Payloads.swift`, `Core/Rules/ChangePolicy.swift`, `Core/Rules/RuleConstants.swift`, `Core/Rules/RuleError.swift`, `fn/_shared/errors.ts`, `fn/_shared/push.ts`, `fn/_shared/validate.ts`, `fn/tamper-report/handler.ts`, `fn/unlock-request/handler.ts`, `fn/unlock-respond/handler.ts`, `mig/20261203000100_core_schema.sql`, `mig/20261203000300_functions.sql` | `AppTests/AppModelTests.swift`, `CoreTests/ChangePolicyTests.swift`, `fn/tests/handlers_test.ts`, `fn/tests/shared_test.ts`, `pgTAP/01_constraints.test.sql`, `pgTAP/20_functions.test.sql` |
 | LV-12 | `#### LV-12 Lockdown without a partner needs a lock period` | §5.2 | `App/Features/Modules/HomeStore.swift`, `App/Features/Modules/LevelPickerStore.swift`, `App/Features/Modules/ModuleDetailStore.swift`, `App/Features/Onboarding/OnboardingStore.swift`, `App/Features/Partner/PartnerStores.swift`, `App/Model/AppModel.swift`, `Core/Rules/ChangePolicy.swift`, `Core/Rules/Module.swift`, `Core/Rules/RuleError.swift`, `Core/Rules/UnlockDecision.swift` | `AppTests/FlowStoreTests.swift`, `CoreTests/ChangePolicyTests.swift` |
 | WB-1 | `#### WB-1 Adult web filter for the Porn module` | — | `App/Features/Modules/ModuleDetailStore.swift`, `App/ScreenTime/FamilyControlsScreenTimeAdapter.swift`, `Core/Rules/Module.swift`, `Core/ScreenTime/ShieldTargets.swift`, `Core/ScreenTime/WebFilterPlan.swift` | — |
-| WB-2 | `#### WB-2 Shipped gambling domain list` | — | `App/Features/Modules/ModuleDetailStore.swift`, `App/ScreenTime/FamilyControlsScreenTimeAdapter.swift`, `Core/Rules/Module.swift`, `Core/ScreenTime/ShieldTargets.swift`, `Core/ScreenTime/WebFilterPlan.swift` | — |
+| WB-2 | `#### WB-2 Shipped gambling domain list` (2026-12-05: `gambling-domains.json` schema, order (A) Swiss legal first, label "Swiss gambling sites + top foreign casinos (40)") | §4.4 | `App/Features/Modules/ModuleDetailStore.swift`, `App/ScreenTime/FamilyControlsScreenTimeAdapter.swift`, `Core/Rules/Module.swift`, `Core/ScreenTime/ShieldTargets.swift`, `Core/ScreenTime/WebFilterPlan.swift` | — |
 | WB-3 | `#### WB-3 Blocklist updates through app releases` | — | `App/Features/Settings/SettingsViews.swift`, `Core/Rules/Module.swift` | — |
 | WB-4 | `#### WB-4 Custom blocked domains` | §4.4, §6.1 | `App/Features/Modules/ModuleDetailStore.swift`, `Core/Rules/Module.swift`, `Core/ScreenTime/ShieldTargets.swift`, `Core/ScreenTime/WebFilterPlan.swift` | `CoreTests/LockPeriodAndLimitTests.swift` |
 | WB-5 | `#### WB-5 Web filter is hard; turning it off follows the level` | — | `Core/Rules/ChangePolicy.swift`, `Core/Rules/Module.swift`, `Core/ScreenTime/ShieldTargets.swift` | `CoreTests/ChangePolicyTests.swift`, `CoreTests/LockPeriodAndLimitTests.swift` |
+| WB-6 | `#### WB-6 Later: large-list URL filter` (post-v1, Proposed; added 2026-12-05) | R-14, §13 | — (nothing in v1) | — |
 | SC-1 | `#### SC-1 Schedule windows per module` | §5.2, §11 | `Ext/DeviceActivityMonitor/DeviceActivityMonitorExtension.swift`, `Core/Rules/Module.swift`, `Core/Rules/RuleConstants.swift`, `Core/Rules/RuleError.swift`, `Core/Rules/Schedule.swift`, `Core/Rules/UnlockDecision.swift`, `Core/ScreenTime/ShieldSelfCheck.swift` | `CoreTests/ScheduleAndTimeTests.swift` |
 | SC-2 | `#### SC-2 Always-on by default` | §5.2 | `Core/Rules/Module.swift`, `Core/Rules/Schedule.swift` | `CoreTests/ScheduleAndTimeTests.swift` |
 | SC-3 | `#### SC-3 Daily allowance in minutes` | §5.2 | `Ext/DeviceActivityMonitor/DeviceActivityMonitorExtension.swift`, `Core/Rules/Module.swift`, `Core/Rules/ModuleRuntime.swift`, `Core/Rules/RuleConstants.swift`, `Core/Rules/RuleError.swift` | `CoreTests/UnlockDecisionTests.swift` |
@@ -264,7 +267,7 @@ Path prefixes: `Core/` = `apps/ios/Packages/UngoonCore/Sources/UngoonCore/`, `Co
 | M6 | Lock period | `### M · Modules` | `### M6 · Lock period` | FL-01, FL-02, FL-05 | `App/Features/Modules/LockPeriodStore.swift`, `App/Features/Modules/M6LockPeriodView.swift` | — |
 | M7 | Weakening gate | `### M · Modules` | `### M7 · Weakening gate` | FL-06 | `App/Features/Modules/LevelPickerStore.swift`, `App/Features/Modules/M7WeakeningGateView.swift`, `App/Features/Modules/M8PendingChangeView.swift`, `App/Features/Modules/ModuleDetailStore.swift`, `App/Features/Modules/TargetPickerStore.swift`, `App/Features/Modules/WeakeningGateStore.swift`, `App/Features/Modules/WeakeningRequest.swift`, `App/Previews/PreviewData.swift`, `App/Services/PartnerModels.swift`, `App/Services/PartnerService.swift` | `AppTests/ModuleStoreTests.swift` |
 | M8 | Pending change | `### M · Modules` | `### M8 · Pending change` | FL-06, FL-09 | `App/Features/Modules/M8PendingChangeView.swift`, `App/Features/Modules/WeakeningGateStore.swift`, `App/Model/AppModel.swift` | `AppTests/ModuleStoreTests.swift` |
-| M9 | Web blocking | `### M · Modules` | `### M9 · Web blocking` | FL-02, FL-06 | — | — |
+| M9 | Web blocking (re-specified 2026-12-05, Step 4: Porn / Gambling / Custom variants, `M9-ListCapped` "Top 40", new `M9-OwnSitesFull`, `M9-NoAccess` → FL-01b gate or T6) | `### M · Modules` | `### M9 · Web blocking` | FL-02, FL-06 | — (Step 4 code pending) | — |
 | M10 | Streak history | `### M · Modules` | `### M10 · Streak history` | FL-05 | — | — |
 | S1 | Nudge shield (Shield ext) | `### S · Shields and unlocks` | `### S1 · Nudge shield` | FL-03 | `App/Model/ShieldHandoff.swift`, `Ext/Shared/ShieldSharedState.swift`, `Ext/ShieldAction/ShieldActionExtension.swift`, `Ext/ShieldConfiguration/ShieldConfigurationExtension.swift` | — |
 | S2 | Commit shield (Shield ext) | `### S · Shields and unlocks` | `### S2 · Commit shield` | FL-04 | `App/Model/ShieldHandoff.swift`, `Ext/ShieldAction/ShieldActionExtension.swift`, `Ext/ShieldConfiguration/ShieldConfigurationExtension.swift` | — |

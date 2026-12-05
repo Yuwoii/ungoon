@@ -2,13 +2,16 @@ import SwiftUI
 import UngoonCore
 
 /// Phase 0 stand-in for SYS-Picker (wireframes §11). The fake selection model is `FakeSelection` (Model/).
+/// `headerText` mirrors the real picker's `headerText` (M3-Picking, Porn variant): a plain line above the lists.
 struct FakeActivityPicker: View {
   @Binding var selection: PickerSelection
+  let headerText: String?
   @State private var fake: FakeSelection
   private let original: FakeSelection
 
-  init(selection: Binding<PickerSelection>) {
+  init(selection: Binding<PickerSelection>, headerText: String? = nil) {
     _selection = selection
+    self.headerText = headerText
     let decoded = FakeSelection(opaque: selection.wrappedValue.opaque)
     _fake = State(initialValue: decoded)
     original = decoded
@@ -16,6 +19,14 @@ struct FakeActivityPicker: View {
 
   var body: some View {
     List {
+      if let headerText {
+        Section {
+          Text(headerText)
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+      }
       Section {
         ForEach(FakeSelection.appNames, id: \.self) { name in
           row(\.apps, name)

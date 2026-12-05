@@ -102,6 +102,15 @@ struct T1SettingsView: View {
           Text(verbatim: "Check-in reminder after 2 min")
         }
         .disabled(!store.canScheduleCheckInReminderSoon)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(verbatim: store.tokenExpirySummary)
+          ForEach(Array(store.tokenExpiryLines().enumerated()), id: \.offset) { _, line in
+            Text(verbatim: line)
+              .font(.footnote)
+              .foregroundStyle(.secondary)
+          }
+        }
+        .accessibilityElement(children: .combine)
       } header: {
         Text(verbatim: "Debug")
       } footer: {
@@ -109,7 +118,9 @@ struct T1SettingsView: View {
           verbatim:
             "TestFlight only. \"Opens left today = 0\" uses up today's opens of every Nudge module. "
             + "\"Check-in reminder after 2 min\" needs a partner and notifications; leave Ungoon closed until it "
-            + "arrives (opening it checks in and moves the reminder back to 30 h).")
+            + "arrives (opening it checks in and moves the reminder back to 30 h). \"Token expiries\" counts "
+            + "iOS token-expiry messages and how many modules refreshed or need re-picking (no app or site data)."
+        )
       }
     }
   #endif
@@ -402,7 +413,9 @@ struct T5ProtectionStatusView: View {
     .sheet(item: $store.repickItem) { item in
       let module = store.app.modules[item.slot] ?? .withDefaults(item.slot)
       M3TargetPickerView(
-        store: TargetPickerStore(moduleName: ModuleText.name(module), targets: module.targets),
+        store: TargetPickerStore(
+          moduleName: ModuleText.name(module), kind: module.id.kind, webFilter: module.webFilter,
+          targets: module.targets),
         onCancel: { store.repickItem = nil },
         onDone: { selection in Task { await store.saveRepick(selection) } })
     }
@@ -513,7 +526,7 @@ struct T7PrivacyView: View {
           Text("Privacy policy")
         }
         LabeledContent {
-          Text("not bundled yet")
+          Text(PrivacyFacts.gamblingListLine())
         } label: {
           Text("Gambling list")
         }
@@ -533,6 +546,9 @@ struct T7PrivacyView: View {
 #if DEBUG
   #Preview("T1-Default") {
     NavigationStack { T1SettingsView(store: SettingsStore(app: PreviewData.model(.protected))) }
+  }
+  #Preview("T1-Debug-TokenExpiries") {
+    NavigationStack { T1SettingsView(store: SettingsStore(app: PreviewData.tokenExpiredModel())) }
   }
   #Preview("T1-NoPartner") {
     NavigationStack { T1SettingsView(store: SettingsStore(app: PreviewData.model(.soloSocial))) }

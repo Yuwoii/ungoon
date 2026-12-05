@@ -147,7 +147,9 @@ final class AddModuleFlowStore {
   }
 
   private func openPicker(for module: Module) {
-    pickerStore = TargetPickerStore(moduleName: ModuleText.name(module), targets: module.targets)
+    pickerStore = TargetPickerStore(
+      moduleName: ModuleText.name(module), kind: module.id.kind, webFilter: module.webFilter,
+      targets: module.targets)
     screen = .picker
   }
 

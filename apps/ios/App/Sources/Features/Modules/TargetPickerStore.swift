@@ -30,13 +30,55 @@ final class TargetPickerStore {
   }
 
   let moduleName: String
+  /// The module's kind: Porn and Gambling get the picker header line (M3-Picking, Porn variant). nil = no header.
+  let kind: ModuleKind?
+  /// The module's web filter (M9). The header says websites are already blocked only while the matching filter is
+  /// on: Apple's adult filter for Porn, {{APP}}'s list for Gambling (WB-1 honesty rule). Neither claims full coverage:
+  /// Apple's filter blocks "most" adult sites, the 40-site list "the main" gambling sites (review fix).
+  let webFilter: WebFilterSetting
   let original: ShieldTargetSet
   var selection: PickerSelection
 
-  init(moduleName: String, targets: ShieldTargetSet) {
+  init(
+    moduleName: String, kind: ModuleKind? = nil, webFilter: WebFilterSetting = .off,
+    targets: ShieldTargetSet
+  ) {
     self.moduleName = moduleName
+    self.kind = kind
+    self.webFilter = webFilter
     original = targets
     selection = PickerSelection(targets: targets)
+  }
+
+  /// M3-Picking, Porn variant (05 User Flows M3, 06 Wireframes; Step 4): the line Apple's picker shows as its own
+  /// `headerText`, telling the user that websites are already handled and that the picker's Websites list (which
+  /// {{APP}} cannot hide) can be ignored. Never promises a {{APP}} block screen for websites (S4-Filter). nil for
+  /// every other kind. With the module's filter switched off (M9 → M7) the first sentence would be untrue, so only
+  /// the Websites-list sentence is shown.
+  var pickerHeader: String? {
+    let first: String?
+    switch kind {
+    case .porn?:
+      first =
+        webFilter.adultFilter
+        ? String(localized: "Pick apps here. Apple's filter already blocks most adult sites.")
+        : nil
+    case .gambling?:
+      first =
+        webFilter.gamblingList
+        ? String(
+          localized:
+            "Pick apps here. \(AppBrand.name)'s list already blocks the main Swiss and foreign gambling sites; add others in Web blocking."
+        )
+        : nil
+    case .social?, .gaming?, .custom?, nil:
+      return nil
+    }
+    let second = String(
+      localized:
+        "The Websites list comes from this phone, not from \(AppBrand.name). You can ignore it.")
+    guard let first else { return second }
+    return "\(first) \(second)"
   }
 
   var limitStatus: TokenLimitStatus { TokenLimit.status(for: selection.counts) }

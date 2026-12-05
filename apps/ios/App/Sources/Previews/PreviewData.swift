@@ -129,6 +129,21 @@ import UngoonCore
       return model
     }
 
+    /// B1 previews: the protected Home after iOS expired tokens. Gaming's refresh failed (M1-NeedsRepick through
+    /// MO-7), and the TestFlight Debug row shows three expiry messages (counts and dates only).
+    static func tokenExpiredModel() -> AppModel {
+      let model = model(.protected)
+      let at = model.now
+      model.debugSeed(
+        tokenRepickSlots: [.gaming],
+        tokenExpiryLog: TokenExpiryLog(entries: [
+          .init(at: at - 6 * 86_400, refreshed: 4, needsRepick: 0),
+          .init(at: at - 2 * 86_400, refreshed: 4, needsRepick: 0),
+          .init(at: at - 3600, refreshed: 3, needsRepick: 1),
+        ]))
+      return model
+    }
+
     /// The four presets with Phase 0 fake picks (FakeSelection), at the brief's default levels (D5).
     static func standardModules(now: Date, calendar: Calendar) -> [Module] {
       func targets(
@@ -348,6 +363,66 @@ import UngoonCore
         kind.map { [PartnerAlert(id: UUID(), friendName: "Jo", kind: $0, at: clockNow - 3600)] }
         ?? []
       return AlertsStore(app: model(.partnerFor), friend: friendJo, alerts: alerts)
+    }
+
+    // MARK: M9 · Web blocking
+
+    enum WebBlockingState: String, CaseIterable, Hashable {
+      case defaultPorn, defaultGambling, defaultCustom, listCapped, invalidDomain, ownSitesFull
+      case noAccessRevoked, noAccessNever
+    }
+
+    /// A bundled-list stand-in: `count` fake domains, List v1 checked 5 Dec 2026 (the real file is read on the Mac).
+    static func gamblingList(count: Int = 40) -> BundledGamblingList.Loaded {
+      let domains = (1...max(1, count)).map { "casino\($0).example" }
+      return BundledGamblingList.Loaded(
+        domains: domains,
+        summary: GamblingListSummary(
+          version: 1, checked: "2026-12-05", count: min(count, WebFilterPlanner.gamblingDomainCap)),
+        problem: nil)
+    }
+
+    /// M9 in each state. Own sites are invented `.example` names (never real data).
+    static func webBlockingStore(_ state: WebBlockingState) -> WebBlockingStore {
+      switch state {
+      case .defaultPorn:
+        return WebBlockingStore(app: model(.protected), slot: .porn, gamblingList: gamblingList())
+      case .defaultGambling:
+        let app = model(.protected)
+        if var gambling = app.modules[.gambling] {
+          gambling.webFilter.customDomains = ["bet-example.com"]
+          app.setUpModules([gambling])
+        }
+        return WebBlockingStore(app: app, slot: .gambling, gamblingList: gamblingList())
+      case .defaultCustom:
+        let app = model(.protected)
+        var custom = Module.withDefaults(.custom1)
+        custom.customLabel = "Shopping"
+        custom.level = .commit
+        custom.webFilter.customDomains = ["shop-example.com", "deals.example"]
+        app.setUpModules([custom])
+        return WebBlockingStore(app: app, slot: .custom1, gamblingList: gamblingList())
+      case .listCapped:
+        return WebBlockingStore(
+          app: model(.protected), slot: .gambling, gamblingList: gamblingList(count: 62))
+      case .invalidDomain:
+        let draft = "https://example.com/poker"
+        return WebBlockingStore(
+          app: model(.protected), slot: .porn, gamblingList: gamblingList(), draft: draft,
+          addError: .invalid(suggestion: DomainValidator.suggestion(for: draft)))
+      case .ownSitesFull:
+        let app = model(.protected)
+        if var porn = app.modules[.porn] {
+          porn.webFilter.customDomains = Set((1...10).map { "site\($0).example" })
+          app.setUpModules([porn])
+        }
+        return WebBlockingStore(app: app, slot: .porn, gamblingList: gamblingList())
+      case .noAccessRevoked:
+        return WebBlockingStore(app: model(.noAccess), slot: .porn, gamblingList: gamblingList())
+      case .noAccessNever:
+        return WebBlockingStore(
+          app: model(.needsAccess), slot: .gambling, gamblingList: gamblingList())
+      }
     }
   }
 #endif

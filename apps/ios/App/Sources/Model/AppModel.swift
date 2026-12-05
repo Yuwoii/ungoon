@@ -55,6 +55,20 @@ final class AppModel {
   private(set) var settings = UserSettings()
   private(set) var repairNotice: RepairNotice?
   private(set) var repairsThisMonth: [Date] = []
+  /// MO-7 / B1: modules whose expired tokens could not (all) be refreshed: "Needs re-picking" until the user re-picks
+  /// or a later refresh brings every token back.
+  private(set) var tokenRepickSlots: Set<ModuleSlot> = []
+  /// MO-7 / B1: modules whose open weakening (pending change or "Ask partner" request) picked its own selection before
+  /// the module's tokens were refreshed. Those tokens are as old as the expired ones, so applying the proposal marks
+  /// the module "Needs re-picking" instead of clearing the mark (`commit(_:fromProposal:)`).
+  private(set) var tokenRepickProposalSlots: Set<ModuleSlot> = []
+  /// B1 fallback: when the once-a-day token refresh last ran (`refreshTokensDailyIfDue`). It does not depend on the
+  /// expiry message, whose delivery to a name-based observer is UNVERIFIED.
+  private var lastDailyTokenRefresh: Date?
+  /// B1: one entry per token-expiry message (counts and dates only; shown in the TestFlight Debug row).
+  private(set) var tokenExpiryLog = TokenExpiryLog()
+  /// B1: the running listener for `ScreenTimeAdapter.tokenExpiries()` (one per process).
+  private var tokenExpiryTask: Task<Void, Never>?
   private var revokedAt: Date?
   private var timeReference = TimeReference()
   /// TA-2: opaque per-install UUID for heartbeats (never a hardware identifier).
@@ -172,7 +186,8 @@ final class AppModel {
   func protection(for module: Module) -> ProtectionStatus {
     ProtectionResolver.status(
       for: module, authorization: authorization, report: lastCheck?.after,
-      hasPendingChange: pending.bySlot[module.id] != nil)
+      hasPendingChange: pending.bySlot[module.id] != nil,
+      tokenRepick: tokenRepickSlots.contains(module.id))
   }
 
   /// M1 order rule.
@@ -217,6 +232,7 @@ final class AppModel {
   func launch() async {
     // G2: a "Get help" tap that started the app is routed before the first await (and before any network call).
     takeShieldHandoffsNow()
+    startObservingTokenExpiries()
     await refresh()
   }
 
@@ -246,6 +262,9 @@ final class AppModel {
     await checkAuthorization()
     if onboardingComplete {
       await applyMaturedChanges()
+      await refreshTokensDailyIfDue()
+      // WB-3: a new bundled gambling list reaches `ungoon.web` (the self-check cannot see a stale list).
+      if authorization == .approved { await env.screenTime.reconcileWebPlan() }
       // G11 safety net: ends every expired open (`endSession` re-applies its per-slot store) before comparing.
       await runSelfCheck(reportRepairs: true)
       writeShieldSubtitles()
@@ -459,6 +478,96 @@ final class AppModel {
     persist()
   }
 
+  // MARK: Token expiry (Backlog B1; PRD MO-7, 05 User Flows FL-10 step 6a, architecture R-3)
+
+  /// Starts listening for token-expiry messages while the app runs (once per process). The app is the only writer of
+  /// a module's selection (R-8); the Monitor extension never refreshes.
+  func startObservingTokenExpiries() {
+    guard tokenExpiryTask == nil else { return }
+    let screenTime = env.screenTime
+    tokenExpiryTask = Task { [weak self] in
+      for await event in await screenTime.tokenExpiries() {
+        await self?.handleTokenExpiry(event)
+      }
+    }
+  }
+
+  /// MO-7: refreshes the expired tokens of the event's module (or, when the platform does not say which, of every
+  /// enabled module). The adapter saves the refreshed selection and re-applies the slot (`ShieldApplier`, never
+  /// `ungoon.web`); this stores the refreshed targets in the module record so later applies use them, and re-bases an
+  /// open weakening of that module onto them (`rebaseOpenWeakenings`). A refresh that fails or loses tokens marks the
+  /// module "Needs re-picking" (M1-NeedsRepick). Logs one counts-and-date entry; the daily fallback
+  /// (`dailyCheck`) logs one only when it changed something, so the Debug row still shows whether the message fires.
+  func handleTokenExpiry(_ event: TokenExpiryEvent, dailyCheck: Bool = false) async {
+    guard !isStoredStateUnreadable else { return }
+    let slots = event.slot.map { [$0] } ?? enabledModules.map(\.id)
+    var refreshed = 0
+    var changed = 0
+    var repick = 0
+    for slot in slots where modules[slot] != nil {
+      let before = modules[slot]?.targets
+      let result = await env.screenTime.refreshTokens(slot: slot)
+      // A module deleted or re-picked while the refresh ran keeps what it has now.
+      guard let module = modules[slot], module.targets == before else { continue }
+      if let targets = result.targets, targets != module.targets {
+        var updated = module
+        updated.targets = targets
+        modules[slot] = updated
+        rebaseOpenWeakenings(slot, oldBase: module, newBase: updated)
+        changed += 1
+      }
+      switch result {
+      case .refreshed, .unchanged:
+        tokenRepickSlots.remove(slot)
+        refreshed += 1
+      case .partial, .failed:
+        tokenRepickSlots.insert(slot)
+        repick += 1
+      case .notApplied:
+        break
+      }
+    }
+    if !dailyCheck || changed > 0 || repick > 0 {
+      tokenExpiryLog.record(
+        .init(at: now, refreshed: refreshed, needsRepick: repick, dailyCheck: dailyCheck))
+    }
+    persist()
+  }
+
+  /// B1 fallback (does not rely on the expiry message): at most once a day, on a foreground with Screen Time access,
+  /// refresh every enabled module as if a message had arrived. Refreshing tokens that are still valid hands them back
+  /// unchanged (UNVERIFIED on a device, B1 device check); the adapter then answers `.unchanged` and nothing is stored,
+  /// re-based or logged. A clock that went backwards runs it again.
+  func refreshTokensDailyIfDue() async {
+    guard authorization == .approved else { return }
+    if let last = lastDailyTokenRefresh, now >= last, now.timeIntervalSince(last) < 24 * 3600 {
+      return
+    }
+    lastDailyTokenRefresh = now
+    await handleTokenExpiry(TokenExpiryEvent(), dailyCheck: true)
+  }
+
+  /// B1 / MO-7: the module's targets were just refreshed (`oldBase` → `newBase`). Its open weakening was computed
+  /// against `oldBase`; without this it would no longer match the module and be dropped as stale (LV-11). The pending
+  /// change keeps its request time; an "Ask partner" request keeps its id (the backend only knows the slot and the
+  /// two levels, PR-1). A proposal that kept the old selection gets the refreshed one; a proposal with its own
+  /// selection is kept, and applying it later marks the module "Needs re-picking" (`tokenRepickProposalSlots`).
+  private func rebaseOpenWeakenings(_ slot: ModuleSlot, oldBase: Module, newBase: Module) {
+    var ownSelection = false
+    if let outcome = pending.rebaseAfterTokenRefresh(slot, oldBase: oldBase, newBase: newBase) {
+      ownSelection = ownSelection || outcome.proposalHasOwnSelection
+    }
+    if var open = weakeningRequests[slot], open.base == oldBase {
+      let outcome = TokenRefreshRebase.rebase(
+        proposed: open.proposed, before: oldBase.targets, refreshed: newBase.targets)
+      open.base = newBase
+      open.proposed = outcome.proposed
+      weakeningRequests[slot] = open
+      ownSelection = ownSelection || (outcome.proposalHasOwnSelection && !open.isDelete)
+    }
+    if ownSelection { tokenRepickProposalSlots.insert(slot) }
+  }
+
   /// M1-Repaired: shown for 24 h or until tapped.
   var activeRepairNotice: RepairNotice? {
     guard let notice = repairNotice, now.timeIntervalSince(notice.at) < 24 * 3600 else {
@@ -535,11 +644,20 @@ extension AppModel {
 
   /// Applies a module version whose gate has been passed (or was `applyNow`). Reports a weakening to the partner
   /// (TA-4) with slot + levels only.
-  func commit(_ module: Module) async {
+  /// `fromProposal`: the module is a matured pending change or an approved "Ask partner" request (LV-11).
+  func commit(_ module: Module, fromProposal: Bool = false) async {
     // An open "Ask partner" request was computed against the old settings: it is closed, never applied later.
     await closeWeakeningRequest(module.id)
     let old = modules[module.id]
     modules[module.id] = module
+    // MO-7: a new pick replaces the expired tokens, unless it is a proposal whose own selection was picked before
+    // the module's tokens expired (`rebaseOpenWeakenings`): those tokens are just as old.
+    let proposalTokensOld = tokenRepickProposalSlots.remove(module.id) != nil && fromProposal
+    if proposalTokensOld {
+      tokenRepickSlots.insert(module.id)
+    } else if old?.targets != module.targets {
+      tokenRepickSlots.remove(module.id)
+    }
     noteNoLongerAwaitingAccess(module)
     pending.moduleEdited(module.id)
     var runtime = runtimes[module.id] ?? ModuleRuntime(module: module, now: now, calendar: calendar)
@@ -615,6 +733,7 @@ extension AppModel {
     } catch {
       return
     }
+    if weakeningRequests[slot] == nil { tokenRepickProposalSlots.remove(slot) }
     if let event = TamperEventPayload.weakeningEvent(
       .weakeningCancelled, from: change.base, to: change.proposed,
       classification: ModuleEditClassifier.classify(from: change.base, to: change.proposed), at: now
@@ -630,7 +749,7 @@ extension AppModel {
     let resolution = pending.takeMatured(current: modules, hasPartner: hasPartner, now: now)
     for change in resolution.apply {
       appliedChanges[change.slot] = change
-      await commit(change.proposed)
+      await commit(change.proposed, fromProposal: true)
     }
     if !resolution.dropped.isEmpty { persist() }
   }
@@ -717,7 +836,7 @@ extension AppModel {
     if open.isDelete {
       await deleteModule(open.slot)
     } else {
-      await commit(open.proposed)
+      await commit(open.proposed, fromProposal: true)
     }
     return .applied
   }
@@ -755,6 +874,8 @@ extension AppModel {
     await closeWeakeningRequest(slot)
     modules.removeValue(forKey: slot)
     awaitingAccess.remove(slot)
+    tokenRepickSlots.remove(slot)
+    tokenRepickProposalSlots.remove(slot)
     runtimes.removeValue(forKey: slot)
     streakDays.removeValue(forKey: slot)
     moduleWhy.removeValue(forKey: slot)
@@ -1372,6 +1493,12 @@ extension AppModel {
     revokedAt = snapshot.revokedAt
     storedShieldCounts = snapshot.lastShieldCounts
     awaitingAccess = (snapshot.awaitingAccessSlots ?? []).filter { modules[$0] != nil }
+    tokenRepickSlots = (snapshot.tokenRepickSlots ?? []).filter { modules[$0] != nil }
+    tokenExpiryLog = snapshot.tokenExpiryLog ?? TokenExpiryLog()
+    tokenRepickProposalSlots = (snapshot.tokenRepickProposalSlots ?? []).filter {
+      modules[$0] != nil
+    }
+    lastDailyTokenRefresh = snapshot.lastDailyTokenRefresh
   }
 
   /// FL-01 step 3: a build-1 install closed somewhere in the old O2–O6 funnel stored `onboardingComplete = false`
@@ -1400,7 +1527,11 @@ extension AppModel {
       commitReasons: commitReasons.isEmpty ? nil : commitReasons,
       lastShieldCounts: storedShieldCounts,
       awaitingAccessSlots: awaitingAccess.isEmpty ? nil : awaitingAccess,
-      urgeOutcomePendingSince: urgeOutcomePendingSince)
+      urgeOutcomePendingSince: urgeOutcomePendingSince,
+      tokenRepickSlots: tokenRepickSlots.isEmpty ? nil : tokenRepickSlots,
+      tokenExpiryLog: tokenExpiryLog.isEmpty ? nil : tokenExpiryLog,
+      tokenRepickProposalSlots: tokenRepickProposalSlots.isEmpty ? nil : tokenRepickProposalSlots,
+      lastDailyTokenRefresh: lastDailyTokenRefresh)
   }
 
   /// Reads the stored state. A file that exists but cannot be read is not a fresh install.
@@ -1484,8 +1615,12 @@ extension AppModel {
       takeoverPhase: TakeoverPhase? = nil,
       isChecking: Bool = false,
       weakeningRequest: OpenWeakeningRequest? = nil,
-      partnerNotices: [PartnerNotice]? = nil
+      partnerNotices: [PartnerNotice]? = nil,
+      tokenRepickSlots: Set<ModuleSlot>? = nil,
+      tokenExpiryLog: TokenExpiryLog? = nil
     ) {
+      if let tokenRepickSlots { self.tokenRepickSlots = tokenRepickSlots }
+      if let tokenExpiryLog { self.tokenExpiryLog = tokenExpiryLog }
       if let authorization { self.authorization = authorization }
       if let lastCheck { self.lastCheck = lastCheck }
       if let notificationPermission { self.notificationPermission = notificationPermission }

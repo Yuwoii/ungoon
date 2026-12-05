@@ -12,5 +12,10 @@ import UngoonCore
     static func alertsPreview(_ kind: PartnerAlertKind?) -> some View {
       NavigationStack { P7AlertsView(store: alertsStore(kind)) }
     }
+
+    /// M9 · Web blocking in `state`, pushed as from M2.
+    static func webBlockingPreview(_ state: WebBlockingState) -> some View {
+      NavigationStack { M9WebBlockingView(store: webBlockingStore(state)) }
+    }
   }
 #endif

@@ -38,6 +38,9 @@ tags: [ungoon, design, wireframes, ios, v1]
 > [!important] Improvement Round 1, Step 3 (2026-12-05): one Get help everywhere
 > Redrawn from [[07 Improvement Round 1#Step 3 — One Get help everywhere]]. **✅ Decided 2026-12-05 (owner):** one consistent "Get help" entry everywhere. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: X3 asks "Did you get through it?" (Yes, I did / Not this time) plus an optional weaker / about the same / stronger, replacing the 1–5 score · all listed helplines for everyone (SOS Spielsucht, 143, 147, SafeZone.ch, emergency "144 or 112"). SOSButton → **GetHelpButton** everywhere; W-Q1 resolved; X1 redrawn in four blocks (block 0 context card, block 1 "Get through the urge", block 2 "Remember why", block 3 "Reach someone"); `X1-Home-Paired` / `X1-Home-Solo` replace `X1-Paired` / `X1-Solo` / `X1-Gambling`; X2 prompts promise nothing; X3 redrawn; **X6 removed** (its content is X1 block 3). "Ask {partner} to open it" stays disabled until Step 2D.
 
+> [!important] Improvement Round 1, Step 4 (2026-12-05): website blocking, the parts that do not depend on the VPN question
+> Redrawn from [[07 Improvement Round 1#Step 4 — Website blocking]]. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: Swiss legal gambling sites first in the list (decision 2 = A) · 40 list + 10 own sites · the picker header for Porn and Gambling · "Catches most adult sites, not all." **Open (owner question 4.1):** a local VPN in v1; nothing drawn here depends on it. Redrawn: SYS-Picker header, M3-Picking (Porn variant), M9 (all states; new `M9-OwnSitesFull`), the M2 "Web blocking" row labels, T7 list line; S4-Filter states that Apple's page has no "Get help".
+
 **Related:** [[00 Product Brief]] · [[02 Competitor Analysis]] · [[03 Tech Architecture]] · [[04 PRD]] · [[05 User Flows]] · [[07 Improvement Round 1]]
 
 ---
@@ -176,7 +179,7 @@ flowchart TD
 | **PartnerCard** | M1, X1-Shield-Lockdown-Paired | Display name, pairing state, "last answered" time; no avatar photos in v1 |
 | **CountdownText** | M8, S9, X2, M6, S6-Cooling, S10-Breathing | Text like "Ready at 14:03" or "23 h 12 min left". Updated at most once a minute, except X2, S6-Cooling and S10, which tick every second. Respects Reduce Motion |
 | **EmptyState** | M1, M2, M10, P5, P7, X4 | SF Symbol, title, one sentence, one button |
-| **InlineError** | forms (S6, P2, P4, M5, M9) | Red text under the field, also announced to VoiceOver |
+| **InlineError** | forms (S6, P2, P4, M5, M9) | A red ✕ symbol with primary-colour text under the field (plain red small text is about 3.5:1 on the grouped background, below the 4.5:1 rule; review fix 2026-12-05), also announced to VoiceOver |
 | **LoadingRow** | any network step | `⟳` plus a verb ("Sending…"). Times out to an error state after 15 s (⚙) |
 | ~~**HandoffBanner**~~ | — | Dropped 2026-12-05: hand-offs open X1 directly (G2) |
 
@@ -222,7 +225,7 @@ Apple's wording above is approximate (**UNVERIFIED**).
 
 ### SYS-Picker · FamilyActivityPicker
 - **Shown by:** M3. It is embedded in a sheet that {{APP}} wraps with its own header and footer (MO-2).
-- **{{APP}} controls:** the header text, the count and cap line below it, and the Done and Cancel handling. It does not control the list.
+- **{{APP}} controls:** the header text, the count and cap line below it, and the Done and Cancel handling. It does not control the list, and it cannot hide the **Websites** section. For Porn and Gambling it passes a header line to `FamilyActivityPicker(headerText:footerText:selection:)` that tells the user to ignore that section (M3-Picking, Porn variant; 2026-12-05). "…already blocks…" is left out while that module's filter is off.
 - **Privacy:** the selection comes back only as opaque tokens. App names render only through `Label(token)` on the device.
 
 ```text
@@ -892,6 +895,7 @@ Only for access that **was approved and is now off** (2026-12-05). Never approve
   - sections: Targets, Level, Schedule and limits, Lock period (Lockdown only), Web blocking (Porn, Gambling, Custom), Streak, Turn off;
   - a GetHelpButton `.link` below the header (opens `X1-Home-*`; for a Gambling module the helpline order puts SOS Spielsucht first). Added 2026-12-05 (Step 3); not redrawn in each state box.
 - **Targets** shows counts ("8 apps, 2 categories, 1 site") plus up to 3 `Label(token)` chips. These render on the device only, and are never sent or logged.
+- **Web blocking** row (Porn, Gambling, Custom; → M9; 2026-12-05, Step 4): value text "Apple adult filter" (Porn), "Swiss + top foreign gambling sites (40)" (Gambling), then "· N of your own sites" when N > 0; Custom shows only "N of your own sites" or "Add sites".
 - **VoiceOver:**
   - "(…)" reads "More: rename, delete".
   - The chips read Apple's label.
@@ -968,7 +972,7 @@ This covers both causes: "needs re-picking" (MO-7) and "re-apply failed" (TA-5).
 │   weaker, until then.                │
 ├──────────────────────────────────────┤
 │ TARGETS                   Add ›      │
-│ Gambling list v3 · 2 apps            │
+│ Gambling list (40) · 2 apps          │
 │ Level            Lockdown ●  (lock)  │
 │ Schedule         Always      (lock)  │
 │ Lock period      Extend ›            │
@@ -1057,6 +1061,27 @@ Turning a module on is strengthening (immediate). Deleting is a weakening if the
 │ Tip: a category counts as one.       │
 └──────────────────────────────────────┘
 ```
+
+#### M3-Picking · Porn variant (2026-12-05, Step 4)
+```text
+┌── M3-Picking (Porn) ─────────────────┐
+│ Cancel    Pick for Porn       Done   │
+├──────────────────────────────────────┤
+│ Pick apps here. Apple's filter       │
+│ already blocks most adult sites.     │
+│ The Websites list comes from this    │
+│ phone, not from {{APP}}. You can     │
+│ ignore it.                           │
+│ ┌──────────────────────────────┐     │
+│ │  [SYSTEM] FamilyActivity-    │     │
+│ │  Picker (SYS-Picker)         │     │
+│ └──────────────────────────────┘     │
+├──────────────────────────────────────┤
+│ 2 apps                               │
+│ Most of one kind: 2 of 50 apps       │
+└──────────────────────────────────────┘
+```
+The header line is the picker's own `headerText`, so iOS draws it inside the system sheet. Gambling uses "{{APP}}'s list already blocks the main Swiss and foreign gambling sites; add others in Web blocking." as the second sentence (review fix 2026-12-05: the list holds 40 sites, so it never says "gambling sites are blocked" without a qualifier). Where the Websites entries come from is **UNVERIFIED**, so the copy says only "comes from this phone".
 
 #### M3-NearCap
 ```text
@@ -1491,17 +1516,19 @@ The 24 h weakening-request expiry is ⚙ Flow proposal Q6.
 ```
 
 ### M9 · Web blocking
-- **Purpose:** the Porn adult filter, the shipped gambling list (with version and date), and custom domains.
+- **Purpose:** the Porn adult filter, the shipped gambling list (with version and checked date), and your own sites (at most 10 across all modules). Redrawn 2026-12-05 (Step 4).
 - **Stories:** WB-1, WB-2, WB-3, WB-4, WB-5.
 - **Components:**
   - a filter toggle (turning it off is a weakening and goes to M7);
   - a list info row;
   - a custom domains list with an "Add" field;
-  - a swipe to remove a domain (a weakening, goes to M7).
+  - a swipe or (−) to remove a domain (a weakening, goes to M7);
+  - adding a site applies at once (strengthening, LV-9); the add field shows the count "3 of 10".
 - **VoiceOver:**
   - "(−)" reads "Remove example.com".
   - The add field reads "Add a site, like example.com".
-- **Error:** M9-InvalidDomain and M9-NoAccess.
+- **Error:** M9-InvalidDomain, M9-OwnSitesFull and M9-NoAccess.
+- Copy never says Ungoon shows its own block screen for websites: a blocked site shows Safari's page (S4-Filter).
 - Custom domains stay on the device (WB-4).
 
 #### M9-Default
@@ -1509,30 +1536,50 @@ The 24 h weakening-request expiry is ⚙ Flow proposal Q6.
 ┌── M9-Default ────────────────────────┐
 │ ‹ Gambling   Web blocking            │
 ├──────────────────────────────────────┤
-│ Gambling sites list   (●─)           │
-│   List v3 · updated 20 Nov 2026      │
-│   ~2,400 sites. Updates come with    │
+│ Swiss gambling sites +       (●─)    │
+│ top foreign casinos                  │
+│   40 sites · List v1 · checked       │
+│   5 Dec 2026. Updates come with      │
 │   app updates.                       │
 ├──────────────────────────────────────┤
-│ YOUR OWN SITES                       │
+│ YOUR OWN SITES            1 of 10    │
 │   bet-example.com            (−)     │
 │ [ Add a site, like example.com ]     │
 ├──────────────────────────────────────┤
 │   Sites stay on this phone.          │
 └──────────────────────────────────────┘
 ```
-For Porn, the top row is "Adult content filter (Apple)".
+
+#### M9-Default · Porn variant
+```text
+┌── M9-Default (Porn) ─────────────────┐
+│ ‹ Porn       Web blocking            │
+├──────────────────────────────────────┤
+│ Apple adult filter          (●─)     │
+│   Adult websites: blocked by         │
+│   Apple's filter. Catches most adult │
+│   sites, not all. Add one it misses  │
+│   below.                             │
+├──────────────────────────────────────┤
+│ YOUR OWN SITES            0 of 10    │
+│ [ Add a site, like example.com ]     │
+├──────────────────────────────────────┤
+│   Sites stay on this phone.          │
+└──────────────────────────────────────┘
+```
+The switch is named "Apple adult filter" (VoiceOver: "Apple adult filter, switch, on"); the claim sits in the line under it and only while the filter is on. Off: "Off. Adult websites are not filtered." (review fix 2026-12-05, WB-1). Custom modules show only YOUR OWN SITES. The "N of 10" count is across all modules (WB-4).
 
 #### M9-ListCapped
 ```text
 ┌── M9-ListCapped ─────────────────────┐
-│ Gambling sites list   (●─)           │
-│ ▲ Top 1,000 gambling sites      ▲    │
-│ ▲ blocked. iOS limits how many  ▲    │
-│ ▲ a filter can hold.            ▲    │
+│ Swiss gambling sites +       (●─)    │
+│ top foreign casinos · Top 40         │
+│ ▲ iOS lets an app block 50     ▲     │
+│ ▲ sites by name. 10 are kept   ▲     │
+│ ▲ for your own.                ▲     │
 └──────────────────────────────────────┘
 ```
-N comes from the WB-2 spike (**UNVERIFIED**).
+Shown when the bundled list holds more than 40 domains; the 40 are taken in priority order (WB-2). 50 is the documented limit of the web filter (PF-13, verified).
 
 #### M9-InvalidDomain
 ```text
@@ -1541,8 +1588,22 @@ N comes from the WB-2 spike (**UNVERIFIED**).
 │ [ https://example.com/poker   ]      │
 │ ✕ Use just the site, like      ✕     │
 │ ✕ example.com (no https, no /…)✕     │
+│ [ Use example.com ]                  │
 └──────────────────────────────────────┘
 ```
+When a valid site can be read from the text, the suggestion button fills it in ("Use example.com"); IP addresses and `localhost` get only the error.
+
+#### M9-OwnSitesFull
+```text
+┌── M9-OwnSitesFull ───────────────────┐
+│ YOUR OWN SITES           10 of 10    │
+│   …10 sites…                 (−)     │
+│ [ Add a site (off)             ]     │
+│ ▲ You can add 10 sites. Remove ▲     │
+│ ▲ one first.                   ▲     │
+└──────────────────────────────────────┘
+```
+Added 2026-12-05 (Step 4). Removing a site is a weakening, so it goes through M7 first.
 
 #### M9-NoAccess
 ```text
@@ -1554,6 +1615,7 @@ N comes from the WB-2 spike (**UNVERIFIED**).
 │ [ Turn back on ]                     │
 └──────────────────────────────────────┘
 ```
+"Turn back on" opens T6 only when access was approved before and is now revoked. If access was **never** approved, the same box says "Blocking sites needs Screen Time access" and the button "Allow…" opens the FL-01b gate (`O2-PreAlert`) (2026-12-05, Step 4).
 
 ### M10 · Streak history
 - **Purpose:** a 90-day calendar per module, and on-device unlock counts and reasons.
@@ -1786,7 +1848,7 @@ Used once partner requests exist (Step 2D). `S3-NoNotifications` is dropped (min
 │    change or brand it)               │
 └──────────────────────────────────────┘
 ```
-The wording is approximate (**UNVERIFIED**). This page covers everything string-based in `webContent.blockedByFilter`: the adult filter (`.auto`), the shipped gambling list and custom domains (PF-13: strings work only there, max 50 shared; WB-2, WB-4).
+The wording is approximate (**UNVERIFIED**; Step 4 on-device check 8 takes a screenshot). There is **no "Get help"** on this page, and {{APP}} never promises one for websites. This page covers everything string-based in `webContent.blockedByFilter`: the adult filter (`.auto`), the shipped gambling list and custom domains (PF-13: strings work only there, max 50 shared; WB-2, WB-4).
 
 #### S4-Domain
 ```text
@@ -3487,7 +3549,7 @@ Retired 2026-12-05 (Step 2, ✅ owner): the check-in is fixed at 36 h with no se
 │   No ads, no analytics SDKs.         │
 ├──────────────────────────────────────┤
 │ Privacy policy                ›      │
-│ Gambling list v3 · 20 Nov 2026       │
+│ Gambling list v1 · checked 5 Dec 2026│
 │ Licences                      ›      │
 └──────────────────────────────────────┘
 ```
@@ -3544,7 +3606,7 @@ These are wireframe-level questions. They come on top of flows Q1–Q12 in [[05 
 
 O1-Page1 · O1-Page2 · ~~O1-Page3~~ (retired) · O2-PreAlert · O2-Requesting · O2-Error · O2-Fake · O3-Denied · O3-Resume · ~~O4-*~~ (retired) · O5-Empty · O5-Filled · O6-Applying · O6-Protected · O6-Partial · O7-Pairing · O7-Partner · O7-Allowance · ~~O7-ShieldHandoff~~ (dropped)
 
-M1-Start · M1-Supporter · M1-NeedsAccess · ~~M1-Empty~~ (retired) · M1-Protected · M1-InvitePending · M1-Repaired · M1-NotProtected · M1-NeedsRepick · M1-NoAccess · M1-UnpairedCard · M2-Empty · M2-Loaded · M2-Error · M2-Locked · M2-PendingChange · M2-RequestSent · M2-Off · M3-Picking · M3-NearCap · M3-OverCap · M3-Saved · M4-Default · M4-NeedsLockPeriod · M4-Weakening · M5-Always · M5-Windows · M5-Allowance · M5-OpenCap · M5-Invalid · M6-Choose · M6-Active · M6-Ended · M7-Nudge · M7-Commit · M7-LockdownChoice · M7-LockActive · M7-Sent · M7-Denied · M7-Expired · M8-Waiting · M8-Applied · M8-Cancelled · M8-Replaced · M9-Default · M9-ListCapped · M9-InvalidDomain · M9-NoAccess · M10-Empty · M10-Loaded
+M1-Start · M1-Supporter · M1-NeedsAccess · ~~M1-Empty~~ (retired) · M1-Protected · M1-InvitePending · M1-Repaired · M1-NotProtected · M1-NeedsRepick · M1-NoAccess · M1-UnpairedCard · M2-Empty · M2-Loaded · M2-Error · M2-Locked · M2-PendingChange · M2-RequestSent · M2-Off · M3-Picking · M3-NearCap · M3-OverCap · M3-Saved · M4-Default · M4-NeedsLockPeriod · M4-Weakening · M5-Always · M5-Windows · M5-Allowance · M5-OpenCap · M5-Invalid · M6-Choose · M6-Active · M6-Ended · M7-Nudge · M7-Commit · M7-LockdownChoice · M7-LockActive · M7-Sent · M7-Denied · M7-Expired · M8-Waiting · M8-Applied · M8-Cancelled · M8-Replaced · M9-Default · M9-ListCapped · M9-InvalidDomain · M9-OwnSitesFull · M9-NoAccess · M10-Empty · M10-Loaded
 
 S1-Default · S1-CapReached · S2-Default · S2-AllowanceUsed · S3-Locked · S3-LockedUntil · S3-RequestPending · S4-Filter · S4-Domain · S6-Cooling · S6-Entry · S6-TooShort · S6-Done · S6-AllowanceUsed · S8-Compose · S8-Sending · S8-LimitReached · S8-Offline · S8-Error · S9-Waiting · S9-Approved · S9-Active · S9-Ended · S9-Denied · S9-NoAnswer · S9-ApprovalStale · S10-Breathing · S10-Ready · S10-Done
 

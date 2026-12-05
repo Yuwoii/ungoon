@@ -100,7 +100,9 @@ struct M1HomeView: View {
     .sheet(item: $store.repickItem) { item in
       let module = store.app.modules[item.slot] ?? .withDefaults(item.slot)
       M3TargetPickerView(
-        store: TargetPickerStore(moduleName: ModuleText.name(module), targets: module.targets),
+        store: TargetPickerStore(
+          moduleName: ModuleText.name(module), kind: module.id.kind, webFilter: module.webFilter,
+          targets: module.targets),
         onCancel: { store.repickItem = nil },
         onDone: { selection in Task { await store.saveRepick(selection) } })
     }
@@ -382,6 +384,10 @@ struct AddModuleFlowSheet: View {
 
   #Preview("M1-NeedsRepick") {
     NavigationStack { M1HomeView(store: HomeStore(app: PreviewData.model(.needsRepick))) }
+  }
+
+  #Preview("M1-NeedsRepick-TokenExpired") {
+    NavigationStack { M1HomeView(store: HomeStore(app: PreviewData.tokenExpiredModel())) }
   }
 
   #Preview("M1-UnpairedCard") {

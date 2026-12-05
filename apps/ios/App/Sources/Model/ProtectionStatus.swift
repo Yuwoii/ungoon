@@ -59,11 +59,14 @@ nonisolated enum ProtectionResolver {
     for module: Module,
     authorization: ScreenTimeAuthorization,
     report: SelfCheckReport?,
-    hasPendingChange: Bool
+    hasPendingChange: Bool,
+    tokenRepick: Bool = false
   ) -> ProtectionStatus {
     guard authorization == .approved else { return .needsAccess }
     guard module.isEnabled else { return .off }
     if module.targets.counts.isEmpty && !module.webFilter.isActive { return .noTargets }
+    // MO-7 / B1: expired tokens that could not be refreshed: same "Needs re-picking" as a rotated selection (TA-5).
+    if tokenRepick { return .needsRepick }
     for issue in report?.discrepancies ?? [] where DiscrepancySlot.of(issue) == module.id {
       switch issue {
       case .targetCountMismatch: return .needsRepick

@@ -949,6 +949,38 @@
         }
       }
     },
+    "%@: remove one of your own sites": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: remove one of your own sites"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: eine deiner eigenen Websites entfernen"
+          }
+        }
+      }
+    },
+    "%@: web filter off": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: web filter off"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Webfilter aus"
+          }
+        }
+      }
+    },
     "%lld alerts": {
       "localizations": {
         "en": {
@@ -1253,6 +1285,22 @@
         }
       }
     },
+    "%lld of %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld von %2$lld"
+          }
+        }
+      }
+    },
     "%lld of %lld characters": {
       "localizations": {
         "en": {
@@ -1265,6 +1313,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld von %2$lld Zeichen"
+          }
+        }
+      }
+    },
+    "%lld of your own sites": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld of your own sites"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld of your own sites"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld eigene Website"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld eigene Websites"
+                }
+              }
+            }
           }
         }
       }
@@ -1345,6 +1433,22 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld sites · List v%lld · checked %@. Updates come with app updates.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld sites · List v%2$lld · checked %3$@. Updates come with app updates."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld Websites · Liste v%2$lld · geprüft am %3$@. Neue Listen kommen mit App-Updates."
           }
         }
       }
@@ -1678,6 +1782,12 @@
             "state": "translated",
             "value": "Add"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hinzufügen"
+          }
         }
       }
     },
@@ -1779,6 +1889,22 @@
         }
       }
     },
+    "Add a site, like example.com": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a site, like example.com"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Website hinzufügen, z. B. example.com"
+          }
+        }
+      }
+    },
     "Add custom module": {
       "localizations": {
         "en": {
@@ -1827,12 +1953,18 @@
         }
       }
     },
-    "Adult filter": {
+    "Add sites": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adult filter"
+            "value": "Add sites"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Websites hinzufügen"
           }
         }
       }
@@ -1927,6 +2059,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Always"
+          }
+        }
+      }
+    },
+    "Apple adult filter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple adult filter"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apples Filter für Erwachseneninhalte"
           }
         }
       }
@@ -2309,6 +2457,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zum Blockieren braucht es Zugriff auf Bildschirmzeit."
+          }
+        }
+      }
+    },
+    "Blocking sites needs Screen Time access.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocking sites needs Screen Time access."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Websites sperren geht nur mit Bildschirmzeit-Zugriff."
+          }
+        }
+      }
+    },
+    "Blocks this site right away.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocks this site right away."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sperrt diese Website sofort."
           }
         }
       }
@@ -3274,6 +3454,28 @@
             "state": "translated",
             "value": "Gambling list"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glücksspiel-Liste"
+          }
+        }
+      }
+    },
+    "Gambling list (%lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gambling list (%lld)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glücksspiel-Liste (%lld)"
+          }
         }
       }
     },
@@ -3369,6 +3571,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zur Übersicht"
+          }
+        }
+      }
+    },
+    "Goes through the same check as other changes that make it less strict.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goes through the same check as other changes that make it less strict."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läuft über dieselbe Prüfung wie andere Änderungen, die den Schutz lockern."
           }
         }
       }
@@ -3587,6 +3805,22 @@
         }
       }
     },
+    "iOS lets an app block %lld sites by name. %lld are kept for your own.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS lets an app block %1$lld sites by name. %2$lld are kept for your own."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS lässt eine App %1$lld Websites mit Namen sperren. %2$lld sind für deine eigenen reserviert."
+          }
+        }
+      }
+    },
     "Lowering %@ takes a 24 h wait.": {
       "localizations": {
         "en": {
@@ -3635,6 +3869,22 @@
         }
       }
     },
+    "not available": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not available"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nicht verfügbar"
+          }
+        }
+      }
+    },
     "Not this time": {
       "localizations": {
         "en": {
@@ -3663,6 +3913,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Achte darauf, was der Drang gerade macht. Du musst ihn nur beobachten."
+          }
+        }
+      }
+    },
+    "Opens web blocking": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens web blocking"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet «Websites sperren»"
           }
         }
       }
@@ -3715,6 +3981,22 @@
         }
       }
     },
+    "Remove %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ entfernen"
+          }
+        }
+      }
+    },
     "Saved. You used the guide %lld times this month.": {
       "localizations": {
         "en": {
@@ -3755,6 +4037,38 @@
         }
       }
     },
+    "Screen Time access is off, so no sites are blocked.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen Time access is off, so no sites are blocked."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Bildschirmzeit-Zugriff ist aus, deshalb werden keine Websites gesperrt."
+          }
+        }
+      }
+    },
+    "Sites stay on this phone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sites stay on this phone."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Websites bleiben auf diesem iPhone."
+          }
+        }
+      }
+    },
     "Stop": {
       "localizations": {
         "en": {
@@ -3787,6 +4101,38 @@
         }
       }
     },
+    "Swiss + top foreign gambling sites (%lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swiss + top foreign gambling sites (%lld)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schweizer + grösste ausländische Glücksspiel-Websites (%lld)"
+          }
+        }
+      }
+    },
+    "Swiss gambling sites + top foreign casinos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swiss gambling sites + top foreign casinos"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schweizer Glücksspiel-Websites + grösste ausländische Casinos"
+          }
+        }
+      }
+    },
     "Ten minutes are up.": {
       "localizations": {
         "en": {
@@ -3799,6 +4145,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die zehn Minuten sind um."
+          }
+        }
+      }
+    },
+    "That site is already on your list.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That site is already on your list."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Website ist schon auf deiner Liste."
           }
         }
       }
@@ -3867,6 +4229,22 @@
         }
       }
     },
+    "The Websites list comes from this phone, not from %@. You can ignore it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Websites list comes from this phone, not from %@. You can ignore it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Liste «Websites» kommt von diesem iPhone, nicht von %@. Du kannst sie ignorieren."
+          }
+        }
+      }
+    },
     "Tools for a strong urge, your partner and helplines.": {
       "localizations": {
         "en": {
@@ -3879,6 +4257,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hilfen bei starkem Drang, dein Partner und Beratungsstellen."
+          }
+        }
+      }
+    },
+    "Top %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top %lld"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top %lld"
+          }
+        }
+      }
+    },
+    "Updates come with app updates.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updates come with app updates."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Listen kommen mit App-Updates."
           }
         }
       }
@@ -3911,6 +4321,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ein Drang steigt meist an und flaut wieder ab. Spür hin, wo du ihn merkst."
+          }
+        }
+      }
+    },
+    "Use %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ verwenden"
+          }
+        }
+      }
+    },
+    "Use just the site, like example.com (no https, no /…)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use just the site, like example.com (no https, no /…)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur die Website eingeben, z. B. example.com (ohne https, ohne /…)"
+          }
+        }
+      }
+    },
+    "v%lld · checked %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "v%1$lld · checked %2$@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "v%1$lld · geprüft am %2$@"
           }
         }
       }
@@ -4023,6 +4481,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ja, habe ich. Ich habe den Drang überstanden."
+          }
+        }
+      }
+    },
+    "You can add %lld sites. Remove one first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can add %lld sites. Remove one first."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst %lld Websites hinzufügen. Entferne zuerst eine."
           }
         }
       }
@@ -5169,6 +5643,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Off"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus"
           }
         }
       }
@@ -7566,6 +8046,12 @@
             "state": "translated",
             "value": "Web blocking"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Websites sperren"
+          }
         }
       }
     },
@@ -8127,6 +8613,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dein Name"
+          }
+        }
+      }
+    },
+    "Your own sites": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your own sites"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine eigenen Websites"
           }
         }
       }
@@ -8921,6 +9423,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ein Update der App behebt das meistens."
+          }
+        }
+      }
+    },
+    "Adult websites: blocked by Apple's filter. Catches most adult sites, not all. Add one it misses below.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adult websites: blocked by Apple's filter. Catches most adult sites, not all. Add one it misses below."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Websites für Erwachsene: von Apples Filter gesperrt. Erwischt die meisten Websites für Erwachsene, aber nicht alle. Füge unten eine hinzu, die er verpasst."
+          }
+        }
+      }
+    },
+    "Off. Adult websites are not filtered.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off. Adult websites are not filtered."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus. Websites für Erwachsene werden nicht gefiltert."
+          }
+        }
+      }
+    },
+    "Pick apps here. Apple's filter already blocks most adult sites.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick apps here. Apple's filter already blocks most adult sites."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle hier Apps aus. Apples Filter sperrt bereits die meisten Websites für Erwachsene."
+          }
+        }
+      }
+    },
+    "Pick apps here. %@'s list already blocks the main Swiss and foreign gambling sites; add others in Web blocking.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick apps here. %@'s list already blocks the main Swiss and foreign gambling sites; add others in Web blocking."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle hier Apps aus. Die Liste von %@ sperrt bereits die wichtigsten Schweizer und ausländischen Glücksspiel-Websites; weitere kannst du unter «Websites sperren» hinzufügen."
           }
         }
       }

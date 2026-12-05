@@ -366,6 +366,17 @@ final class NotificationsStore {
 /// T7: what may leave the phone, generated from UngoonCore's PR-1 allowlist so it cannot drift.
 enum PrivacyFacts {
   static var outboundFields: [String] { OutboundPayloadKeys.allowlist.sorted() }
+
+  /// T7 "Gambling list" value (WB-3, wireframes T7-Default): "v1 · checked 5 Dec 2026" from the bundled list's
+  /// header; "not available" when the file could not be read (the adapter logs why).
+  static func gamblingListLine(
+    _ list: BundledGamblingList.Loaded = BundledGamblingList.bundled,
+    calendar: Calendar = .current
+  ) -> String {
+    guard let summary = list.summary else { return String(localized: "not available") }
+    let checked = summary.checkedDay(in: calendar).map { Fmt.day($0, calendar) } ?? summary.checked
+    return String(localized: "v\(summary.version) · checked \(checked)")
+  }
 }
 
 #if DEBUG || DEBUG_TESTFLIGHT
@@ -384,5 +395,21 @@ enum PrivacyFacts {
 
     /// "Check-in reminder after 2 min" (TA-3a, Step 2 device check 7).
     func scheduleCheckInReminderSoon() async { await app.debugScheduleCheckInReminderSoon() }
+
+    /// "Token expiries" (B1 device check): how many expiry messages arrived, and the newest few as
+    /// "5 Dec 2026, 14:03 · 2 refreshed · 0 re-pick". Counts and dates only, never a token or module (D7).
+    var tokenExpirySummary: String {
+      let log = app.tokenExpiryLog
+      guard let last = log.last else { return "Token expiries: none yet" }
+      return "Token expiries: \(log.total) · last \(Fmt.dayTime(last.at, app.calendar))"
+    }
+
+    /// The newest entries first (at most `limit`).
+    func tokenExpiryLines(limit: Int = 5) -> [String] {
+      app.tokenExpiryLog.entries.suffix(limit).reversed().map {
+        "\(Fmt.dayTime($0.at, app.calendar)) · \($0.refreshed) refreshed · \($0.needsRepick) re-pick"
+          + ($0.dailyCheck == true ? " · daily check" : "")
+      }
+    }
   }
 #endif
