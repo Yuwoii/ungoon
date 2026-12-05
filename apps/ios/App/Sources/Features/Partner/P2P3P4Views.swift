@@ -90,13 +90,15 @@ struct P2SignInView: View {
       } label: {
         Text("Wrong address? Change it").frame(minHeight: 44)
       }
-      if store.app.env.fakePartner != nil {
-        Button {
-          store.simulateLinkOpened()
-        } label: {
-          Text(verbatim: "DEBUG · Open the link").frame(minHeight: 44)
+      #if DEBUG
+        if store.app.env.fakePartner != nil {
+          Button {
+            store.simulateLinkOpened()
+          } label: {
+            Text(verbatim: "DEBUG · Open the link").frame(minHeight: 44)
+          }
         }
-      }
+      #endif
     case .linkExpired:
       StatusBanner(
         kind: .error, title: String(localized: "That link has expired or was already used."))

@@ -14,6 +14,8 @@ settings:
     SWIFT_STRICT_CONCURRENCY: complete
     SWIFT_APPROACHABLE_CONCURRENCY: YES
     TARGETED_DEVICE_FAMILY: "1"
+    MARKETING_VERSION: "1.0"        # CFBundleShortVersionString of the app and every extension
+    CURRENT_PROJECT_VERSION: "1"    # CFBundleVersion: raise for every TestFlight upload
     DEVELOPMENT_TEAM: ""          # set on the Mac at generate/build time (APPLE-ACCOUNT-DAY.md step 10); never commit a team ID
     CODE_SIGN_STYLE: Automatic
 packages:
@@ -32,10 +34,14 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ch.phish.ungoon
         SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        TARGETED_DEVICE_FAMILY: "1"   # iPhone only; XcodeGen's target preset would write "1,2" over the project value
     info:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Ungoon
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false   # no own cryptography: skips the export-compliance question per build
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
   UngoonTests:
