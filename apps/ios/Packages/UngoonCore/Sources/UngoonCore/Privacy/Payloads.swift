@@ -162,11 +162,22 @@ public struct HeartbeatPayload: Sendable, Codable, Hashable {
     deviceID: UUID, modules: [Module], authorization: ScreenTimeAuthorization,
     selfCheck: SelfCheckReport?, appVersion: String, now: Date
   ) throws(RuleError) -> HeartbeatPayload {
+    try make(
+      deviceID: deviceID, enabled: .enabled(in: modules), authorization: authorization,
+      selfCheck: selfCheck, appVersion: appVersion, now: now)
+  }
+
+  /// The same heartbeat from the per-level counts alone (TA-3b: a background run on a locked device has only the
+  /// small heartbeat context, never the modules themselves).
+  public static func make(
+    deviceID: UUID, enabled: LevelCounts, authorization: ScreenTimeAuthorization,
+    selfCheck: SelfCheckReport?, appVersion: String, now: Date
+  ) throws(RuleError) -> HeartbeatPayload {
     try HeartbeatPayload(
       deviceID: deviceID, sentAt: now, authStatus: WireAuthStatus(authorization),
       shieldsExpected: min(selfCheck?.expectedShieldCount ?? 0, shieldCountRange.upperBound),
       shieldsApplied: min(selfCheck?.appliedShieldCount ?? 0, shieldCountRange.upperBound),
-      enabled: .enabled(in: modules), appVersion: appVersion)
+      enabled: enabled, appVersion: appVersion)
   }
 
   /// Mirrors the backend pattern `^[0-9]{1,4}(\.[0-9]{1,4}){0,3}( \([0-9]{1,8}\))?$`.

@@ -11,6 +11,10 @@ struct AppEnvironment {
   /// Non-nil while the backend is the fake (Phase 0): drives the T1 debug section.
   var fakePartner: FakePartnerService?
   var notifications: any NotificationPermissionClient
+  /// TA-3a: the check-in reminder (local notifications).
+  var reminders: any LocalNotificationScheduler
+  /// TA-3b: the best-effort background check-in request.
+  var backgroundRefresh: any BackgroundRefreshScheduler
   var clock: any AppClock
   var storage: any LocalStateStorage
   /// S5: shield hand-offs from the Shield Action extension.
@@ -63,6 +67,8 @@ struct AppEnvironment {
       partner: partner,
       fakePartner: partner,
       notifications: SystemNotificationPermissionClient(),
+      reminders: SystemLocalNotificationScheduler(),
+      backgroundRefresh: SystemBackgroundRefreshScheduler(),
       clock: SystemClock(),
       storage: FileLocalStateStorage(),
       handoffs: handoffs,
@@ -77,6 +83,8 @@ struct AppEnvironment {
     screenTime: FakeScreenTimeAdapter = FakeScreenTimeAdapter(),
     partner: FakePartnerService = FakePartnerService(),
     notifications: FakeNotificationPermissionClient = FakeNotificationPermissionClient(),
+    reminders: FakeLocalNotificationScheduler = FakeLocalNotificationScheduler(),
+    backgroundRefresh: FakeBackgroundRefreshScheduler = FakeBackgroundRefreshScheduler(),
     clock: FixedClock = FixedClock(),
     handoffs: FakeShieldHandoffInbox = FakeShieldHandoffInbox(),
     links: FakeExternalLinkClient = FakeExternalLinkClient(),
@@ -89,6 +97,8 @@ struct AppEnvironment {
       partner: partner,
       fakePartner: partner,
       notifications: notifications,
+      reminders: reminders,
+      backgroundRefresh: backgroundRefresh,
       clock: clock,
       storage: InMemoryLocalStateStorage(),
       handoffs: handoffs,

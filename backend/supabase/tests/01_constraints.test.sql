@@ -7,8 +7,8 @@ select plan(39);
 select throws_ok($$update public.profiles set display_name = '   ' where display_name = 'Cleo'$$, '23514', null, 'display name not blank');
 select throws_ok($$update public.profiles set display_name = repeat('x', 31) where display_name = 'Cleo'$$, '23514', null, 'display name ≤ 30 (PRD ON-5)');
 select throws_ok($$update public.profiles set display_name = E'a\nb' where display_name = 'Cleo'$$, '23514', null, 'display name single line');
-select throws_ok($$update public.profiles set heartbeat_threshold_hours = 12 where display_name = 'Cleo'$$, '23514', null, 'threshold only 24/36/48/72');
-select lives_ok($$update public.profiles set heartbeat_threshold_hours = 72 where display_name = 'Cleo'$$, 'threshold 72 ok');
+select throws_ok($$update public.profiles set heartbeat_threshold_hours = 12 where display_name = 'Cleo'$$, '23514', null, 'TA-3: threshold fixed at 36 (12 rejected)');
+select throws_ok($$update public.profiles set heartbeat_threshold_hours = 72 where display_name = 'Cleo'$$, '23514', null, 'TA-3: threshold fixed at 36 (72 rejected, migration 20261205000100)');
 
 -- device_tokens
 select throws_ok($$insert into public.device_tokens (user_id, device_id, apns_token)
@@ -87,7 +87,7 @@ select throws_ok($$insert into public.tamper_events (user_id, kind, detected_at,
   values ('11111111-1111-4111-8111-111111111111', 'weakening_started', now(), 'porn', 0, 'unpair_with_lockdown', now() + interval '24 hours')$$,
   '23514', null, 'PA-5: the retired unpair_with_lockdown is rejected (unpairing is not a weakening)');
 select throws_ok($$insert into public.tamper_events (user_id, kind, detected_at, hours_from, hours_to)
-  values ('11111111-1111-4111-8111-111111111111', 'threshold_raised', now(), 72, 24)$$, '23514', null, 'threshold_raised must raise');
+  values ('11111111-1111-4111-8111-111111111111', 'threshold_raised', now(), 72, 24)$$, '23514', null, 'threshold_raised (dormant since 2026-12-05) must still raise');
 select throws_ok($$insert into public.tamper_events (user_id, kind, detected_at, module_kind)
   values ('11111111-1111-4111-8111-111111111111', 'auth_revoked', now(), 'porn')$$, '23514', null, 'other kinds carry no module');
 select throws_ok($$insert into public.tamper_events (user_id, kind, detected_at)

@@ -2,7 +2,8 @@ import Foundation
 import Observation
 import UngoonCore
 
-/// T1 Settings home (PR-4, PR-6, TA-3, TA-5, PR-5). Squads is a disabled stub.
+/// T1 Settings home (PR-4, PR-6, TA-5, PR-5). Squads is a disabled stub. There is no check-in setting: the
+/// threshold is fixed at 36 h (TA-3; T3 retired 2026-12-05).
 @Observable
 final class SettingsStore {
   let app: AppModel
@@ -12,10 +13,6 @@ final class SettingsStore {
   var accountValue: String {
     guard let account = app.account else { return String(localized: "Not signed in") }
     return account.displayName.isEmpty ? String(localized: "Signed in") : account.displayName
-  }
-
-  var checkInValue: String {
-    String(localized: "\(String(app.settings.heartbeatThresholdHours)) h")
   }
 
   var notificationsValue: String {
@@ -333,37 +330,6 @@ final class TakeoverStore {
   }
 }
 
-/// T3 Check-ins (TA-2, TA-3, PA-4): heartbeat threshold. The overall-state-only switch is kept for a later privacy
-/// option but not offered in v1 (brief D6, 2026-12-03: the partner always sees per-module levels).
-@Observable
-final class CheckInsStore {
-  let app: AppModel
-
-  init(app: AppModel) { self.app = app }
-
-  /// T3-Default vs T3-NoPartner.
-  var partnerName: String? { app.partnerName }
-  var thresholdOptions: [Int] { RuleConstants.heartbeatThresholdOptionsHours }
-
-  var threshold: Int {
-    get { app.settings.heartbeatThresholdHours }
-    set { app.setHeartbeatThreshold(newValue) }
-  }
-
-  /// Brief D6 (2026-12-03): v1 shows the partner each module's level; no "overall state only" toggle in T3.
-  static let offersOverallOption = false
-
-  var overallOnly: Bool {
-    get { app.settings.overallStateOnly }
-    set { app.setOverallStateOnly(newValue) }
-  }
-
-  func optionLabel(_ hours: Int) -> String { String(localized: "\(hours) h") }
-  func optionAccessibilityLabel(_ hours: Int) -> String { String(localized: "\(hours) hours") }
-
-  func addPartner() { app.selectedTab = .partner }
-}
-
 /// T4 Notifications and discreet mode (ON-7, PR-5). The discreet flag is also written to the server
 /// (`profiles.discreet_notifications`), which builds the partner's pushes from it.
 @Observable
@@ -404,5 +370,13 @@ enum PrivacyFacts {
 
     /// "Opens left today = 0": uses up today's Nudge opens (X1-Shield-CapReached, S1-CapReached on the phone).
     func useAllNudgeOpensToday() { app.debugUseAllNudgeOpensToday() }
+
+    /// "Check-in reminder after 2 min" needs what the real reminder needs (TA-3a): a partner and notifications.
+    var canScheduleCheckInReminderSoon: Bool {
+      app.hasPartner && app.notificationPermission == .allowed
+    }
+
+    /// "Check-in reminder after 2 min" (TA-3a, Step 2 device check 7).
+    func scheduleCheckInReminderSoon() async { await app.debugScheduleCheckInReminderSoon() }
   }
 #endif

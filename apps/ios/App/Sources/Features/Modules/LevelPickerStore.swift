@@ -3,9 +3,13 @@ import Observation
 import UngoonCore
 
 /// M4 Level picker. The outcome of a choice comes from `ChangePolicy` via `AppModel.gate` (LV-9 … LV-12).
+/// Two uses: editing a saved module (M2), and setting up a new one in the add-module flow (FL-01b step 2,
+/// `isSetup`), where nothing is saved yet and the chosen version is handed back.
 @Observable
 final class LevelPickerStore {
   enum Outcome: Equatable {
+    /// Setup (FL-01b): the chosen level can be set up as it is ("Continue").
+    case setUp
     /// Same level as now.
     case keep
     /// LV-9: stricter → immediate.
@@ -24,14 +28,35 @@ final class LevelPickerStore {
     case weakening = "M4-Weakening"
   }
 
+  /// M4-NeedsLockPeriod (LV-12, 2026-12-05): Lockdown without a partner offers exactly these, in this order.
+  enum LockPeriodChoice: CaseIterable, Hashable {
+    /// → P1 (FL-09); in setup nothing is saved.
+    case addPartnerFirst
+    /// → M6-Choose.
+    case setLockPeriod
+    /// Continue at Commit (in setup not a weakening: nothing is applied yet).
+    case lowerToCommit
+  }
+
   let app: AppModel
   let current: Module
   var selected: Level
+  /// FL-01b: a module that is not saved yet (`current` is the draft with the brief's default level).
+  let isSetup: Bool
 
   init(app: AppModel, module: Module, selected: Level? = nil) {
     self.app = app
     current = module
     self.selected = selected ?? module.level
+    isSetup = false
+  }
+
+  /// Setup (FL-01b step 2): the draft is gated as "off → on", like every new module.
+  init(app: AppModel, draft: Module, selected: Level? = nil) {
+    self.app = app
+    current = draft
+    self.selected = selected ?? draft.level
+    isSetup = true
   }
 
   var proposed: Module {
@@ -41,6 +66,14 @@ final class LevelPickerStore {
   }
 
   var outcome: Outcome {
+    if isSetup {
+      switch app.gate(for: proposed) {
+      case .rejected(.lockdownWithoutPartnerNeedsLockPeriod): return .needsLockPeriod
+      case .rejected(let error):
+        return .blocked(RuleErrorText.message(error, calendar: app.calendar))
+      default: return .setUp
+      }
+    }
     if selected == current.level { return .keep }
     switch app.gate(for: proposed) {
     case .applyNow: return .stricterNow
@@ -57,6 +90,14 @@ final class LevelPickerStore {
     default: .default
     }
   }
+
+  /// M4-NeedsLockPeriod: the three choices; none when a partner exists (the state never shows then).
+  var lockPeriodChoices: [LockPeriodChoice] {
+    outcome == .needsLockPeriod ? LockPeriodChoice.allCases : []
+  }
+
+  /// "Lower to Commit".
+  func lowerToCommit() { selected = .commit }
 
   var weakeningRequest: WeakeningRequest? {
     guard case .weakening(let gate) = outcome else { return nil }

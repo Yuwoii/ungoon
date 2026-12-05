@@ -1,15 +1,16 @@
 import SwiftUI
 import UngoonCore
 
-/// O2 · Screen Time request (+ O2-Fake in Phase 0). `onFinished` gets the final authorisation (approved or denied);
-/// "Continue without blocking" reports `.denied`.
+/// O2 · Screen Time request (+ O2-Fake in Phase 0), shown only inside the FL-01b gate's sheet (never at first
+/// launch, ON-1). The answer reaches the gate through `AuthorizationStore.onSettled`; O2-Error's second button is
+/// "Back to Home".
 struct O2AuthorizationView: View {
   @State private var store: AuthorizationStore
-  let onFinished: (ScreenTimeAuthorization) -> Void
+  let onBackToHome: () -> Void
 
-  init(store: AuthorizationStore, onFinished: @escaping (ScreenTimeAuthorization) -> Void) {
+  init(store: AuthorizationStore, onBackToHome: @escaping () -> Void) {
     _store = State(initialValue: store)
-    self.onFinished = onFinished
+    self.onBackToHome = onBackToHome
   }
 
   var body: some View {
@@ -18,10 +19,6 @@ struct O2AuthorizationView: View {
       .accessibilityElement(children: .contain)
       .task {
         if store.phase == .idle { await store.start() }
-      }
-      .onChange(of: store.phase) { _, phase in
-        if phase == .approved { onFinished(.approved) }
-        if phase == .denied { onFinished(.denied) }
       }
   }
 
@@ -44,9 +41,7 @@ struct O2AuthorizationView: View {
           message: store.errorText)
         Spacer()
         PrimaryButton(title: String(localized: "Try again")) { Task { await store.start() } }
-        SecondaryButton(title: String(localized: "Continue without blocking")) {
-          onFinished(.denied)
-        }
+        SecondaryButton(title: String(localized: "Back to Home"), action: onBackToHome)
       case .denied, .approved:
         ProgressView()
       }
@@ -81,18 +76,18 @@ struct O2AuthorizationView: View {
 #if DEBUG
   #Preview("O2-Requesting") {
     O2AuthorizationView(
-      store: AuthorizationStore(app: PreviewData.model(.fresh), phase: .requesting),
-      onFinished: { _ in })
+      store: AuthorizationStore(app: PreviewData.model(.start), phase: .requesting),
+      onBackToHome: {})
   }
 
   #Preview("O2-Error") {
     O2AuthorizationView(
-      store: AuthorizationStore(app: PreviewData.model(.fresh), phase: .error(.restricted)),
-      onFinished: { _ in })
+      store: AuthorizationStore(app: PreviewData.model(.start), phase: .error(.restricted)),
+      onBackToHome: {})
   }
 
   #Preview("O2-Fake") {
     O2AuthorizationView(
-      store: AuthorizationStore(app: PreviewData.model(.fresh), phase: .fake), onFinished: { _ in })
+      store: AuthorizationStore(app: PreviewData.model(.start), phase: .fake), onBackToHome: {})
   }
 #endif

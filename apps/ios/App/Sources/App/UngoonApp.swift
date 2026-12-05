@@ -12,5 +12,11 @@ struct UngoonApp: App {
       RootView(model: model)
         .environment(model)
     }
+    // TA-3b: best-effort background check-in. Requested by `AppModel` after each foreground (no earlier than
+    // now + 8 h); iOS decides whether and when it runs. The identifier is listed in Info.plist
+    // `BGTaskSchedulerPermittedIdentifiers` (project.yml, project.screentime.yml).
+    .backgroundTask(.appRefresh(BackgroundCheckIn.taskIdentifier)) { [model] in
+      await model.backgroundCheckIn()
+    }
   }
 }

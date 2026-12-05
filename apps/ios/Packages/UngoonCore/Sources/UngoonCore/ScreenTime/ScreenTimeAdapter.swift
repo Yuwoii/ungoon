@@ -86,6 +86,10 @@ public actor FakeScreenTimeAdapter: ScreenTimeAdapter {
   public private(set) var authorizationResponse: ScreenTimeAuthorization
   /// When true, the next `applyShield` fails with `.applyFailed`.
   public private(set) var failNextApply = false
+  /// How many times `requestAuthorization()` was called (for tests: "no prompt on this path").
+  public private(set) var requestAuthorizationCallCount = 0
+  /// When set, the next `requestAuthorization()` throws it (O2-Error paths) and leaves the status unchanged.
+  public private(set) var failNextAuthorizationRequest: ScreenTimeError?
   public private(set) var applied: [ModuleSlot: AppliedShield] = [:]
   /// What the shared `ungoon.web` store would hold (PF-13), recomputed from every applied module's filter.
   public private(set) var webPlan: WebFilterPlan = .off
@@ -115,6 +119,11 @@ public actor FakeScreenTimeAdapter: ScreenTimeAdapter {
   public func authorizationStatus() async -> ScreenTimeAuthorization { status }
 
   public func requestAuthorization() async throws(ScreenTimeError) -> ScreenTimeAuthorization {
+    requestAuthorizationCallCount += 1
+    if let error = failNextAuthorizationRequest {
+      failNextAuthorizationRequest = nil
+      throw error
+    }
     status = authorizationResponse
     return status
   }
@@ -203,6 +212,12 @@ public actor FakeScreenTimeAdapter: ScreenTimeAdapter {
     authorizationResponse = value
   }
   public func setFailNextApply(_ value: Bool) { failNextApply = value }
+  public func setFailNextAuthorizationRequest(_ error: ScreenTimeError?) {
+    failNextAuthorizationRequest = error
+  }
+
+  /// ON-3 / O3-Resume: the user allowed access in iOS Settings (outside the app's prompt). Shields are unchanged.
+  public func simulateApprovalInSettings() { status = .approved }
 
   /// PF-05: revoking authorisation drops every shield.
   public func simulateRevocation() {

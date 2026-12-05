@@ -3,6 +3,9 @@
 # each extension; the entitlement was granted account-wide 2026-12-03, brief D4). Generate with:  xcodegen generate --spec project.screentime.yml
 # It includes project.yml (XcodeGen merges: dictionaries merge, arrays append) and adds:
 #   - SWIFT_ACTIVE_COMPILATION_CONDITIONS UNGOON_FAMILY_CONTROLS on the app (real adapter compiled in)
+# The app's Info.plist properties come from project.yml unchanged, incl. the TA-3b keys UIBackgroundModes [fetch] and
+# BGTaskSchedulerPermittedIdentifiers [ch.phish.ungoon.heartbeat]: do not repeat them here (arrays would be appended,
+# listing each value twice). Check the built Info.plist of both specs on the Mac.
 #   - entitlements (com.apple.developer.family-controls + App Group) on the app and the three extensions
 #   - the extension targets ShieldConfiguration, ShieldAction, DeviceActivityMonitor (skeletons, Phase 0 code)
 #   - Extensions/Shared (App Group state + selection coding) compiled into the app and all three extensions;

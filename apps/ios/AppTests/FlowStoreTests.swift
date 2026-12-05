@@ -5,97 +5,6 @@ import UngoonCore
 @testable import Ungoon
 
 @MainActor
-@Suite("Onboarding (O1–O7)")
-struct OnboardingStoreTests {
-  @Test("Skip jumps to the honesty page, never past it")
-  func skip() {
-    let store = OnboardingStore(app: PreviewData.model(.fresh))
-    store.skip()
-    #expect(store.page == OnboardingStore.pageCount - 1)
-    #expect(store.step == .explainer)
-    store.next()
-    #expect(store.step == .authorization)
-  }
-
-  @Test("Fake approve → modules → protect → applied, onboarding complete")
-  func happyPath() async {
-    let model = PreviewData.model(.fresh)
-    let auth = AuthorizationStore(app: model)
-    await auth.start()
-    #expect(auth.phase == .fake)
-    await auth.fakeAnswer(.approve)
-    #expect(auth.phase == .approved)
-
-    let store = OnboardingStore(app: model, step: .authorization)
-    store.authorizationFinished(.approved)
-    #expect(store.step == .modules)
-    store.setEnabled(.social, true)
-    store.setEnabled(.gaming, true)
-    #expect(store.o4VariantID == "O4-Default")
-    store.pickerItem = SlotItem(slot: .social)
-    var selection = FakeSelection()
-    selection.apps = ["App A", "App B"]
-    store.savePick(PickerSelection(opaque: selection.opaque, counts: selection.counts))
-    store.pickerItem = SlotItem(slot: .gaming)
-    store.savePick(PickerSelection(opaque: selection.opaque, counts: selection.counts))
-    #expect(store.canProtect)
-    store.protect()
-    store.whyDraft = "Evenings back."
-    await store.saveWhy()
-    #expect(store.step == .result)
-    #expect(store.resultVariantID == "O6-Protected")
-    store.finish()
-    #expect(model.onboardingComplete)
-    // O7-ShieldHandoff is dropped on iOS 26.5+: a Commit module no longer triggers a notification pre-prompt.
-    #expect(model.prePrompt == nil)
-    #expect(model.whyNote == "Evenings back.")
-    #expect(model.modules[.social]?.level == .nudge)
-    #expect(model.modules[.gaming]?.level == .commit)
-  }
-
-  @Test("Denial goes to O3; continuing without blocking still reaches setup")
-  func denial() async {
-    let model = PreviewData.model(.fresh)
-    let auth = AuthorizationStore(app: model)
-    await auth.fakeAnswer(.deny)
-    #expect(auth.phase == .denied)
-    let store = OnboardingStore(app: model, step: .authorization)
-    store.authorizationFinished(.denied)
-    #expect(store.step == .denied)
-    store.continueWithoutBlocking()
-    #expect(store.o4VariantID == "O4-NoAccess")
-  }
-
-  @Test("Porn at Lockdown without a partner needs a lock period (LV-12)")
-  func needsLock() {
-    let store = OnboardingStore(app: PreviewData.model(.freshApproved), step: .modules)
-    store.setEnabled(.porn, true)
-    #expect(store.o4VariantID == "O4-NeedsLockPeriod")
-    #expect(!store.canProtect)
-    store.setLockPeriod(.porn, days: 7)
-    #expect(store.canProtect)
-    store.lower(.porn)
-    #expect(store.drafts[.porn]?.level == .commit)
-  }
-
-  @Test("A one-off apply failure is repaired by the follow-up self-check (TA-5)")
-  func partial() async {
-    let model = PreviewData.model(.freshApproved)
-    await model.env.fakeScreenTime?.setFailNextApply(true)
-    let store = OnboardingStore(app: model, step: .modules)
-    store.setEnabled(.social, true)
-    store.pickerItem = SlotItem(slot: .social)
-    var selection = FakeSelection()
-    selection.apps = ["App A"]
-    store.savePick(PickerSelection(opaque: selection.opaque, counts: selection.counts))
-    store.protect()
-    await store.skipWhy()
-    #expect(store.resultVariantID == "O6-Protected")
-    #expect(await model.env.screenTime.appliedShields()[.social] != nil)
-  }
-}
-
-@MainActor
 @Suite("Partner stores (P1–P8)")
 struct PartnerStoreTests {
   @Test("P2 → P3: sign in with Apple, name, then an invite")
@@ -187,61 +96,11 @@ struct PartnerStoreTests {
     #expect(offline.phase == .failed(.offline))
   }
 
-  @Test("O6-Partial when the shield stays missing")
-  func partialPersistent() async {
-    let model = PreviewData.model(.freshApproved)
-    let store = OnboardingStore(app: model, step: .modules)
-    store.setEnabled(.social, true)
-    store.pickerItem = SlotItem(slot: .social)
-    var selection = FakeSelection()
-    selection.extraApps = 51
-    store.savePick(PickerSelection(opaque: selection.opaque, counts: selection.counts))
-    store.protect()
-    await store.skipWhy()
-    #expect(store.resultVariantID == "O6-Partial")
-    #expect(store.failedSlots == [.social])
-  }
-
-  @Test("O6: a module switched on with nothing picked is not an iOS failure, and picking fixes it")
-  func partialWithoutTargets() async {
-    let model = PreviewData.model(.freshApproved)
-    let store = OnboardingStore(app: model, step: .modules)
-    store.setEnabled(.social, true)
-    store.setEnabled(.gaming, true)
-    store.pickerItem = SlotItem(slot: .social)
-    var selection = FakeSelection()
-    selection.apps = ["App A"]
-    store.savePick(PickerSelection(opaque: selection.opaque, counts: selection.counts))
-    // FL-01 step 7: a module with no targets can be finished later, so O4 does not block.
-    #expect(store.canProtect)
-    #expect(store.protectTitle == "Protect 2 modules")
-    store.protect()
-    await store.skipWhy()
-    #expect(store.resultVariantID == "O6-Partial")
-    #expect(store.failedSlots.isEmpty)
-    #expect(store.unpickedSlots == [.gaming])
-    #expect(store.applyStates[.social] == .applied)
-    // "Try again" changes nothing for it: there is still nothing to shield.
-    await store.retryFailed()
-    #expect(store.unpickedSlots == [.gaming])
-    #expect(store.failedSlots.isEmpty)
-    store.pickUnpicked()
-    #expect(store.pickerItem?.slot == .gaming)
-    store.savePick(PickerSelection(opaque: selection.opaque, counts: selection.counts))
-    await store.retryFailed()
-    #expect(store.resultVariantID == "O6-Protected")
-    #expect(store.unprotectedSlots.isEmpty)
-  }
-
   // The Linux type-check stand-in for `String(localized:)` (scripts/app-typecheck-linux.sh) returns the key
   // text, so the singular forms from the String Catalog can only be checked on Apple platforms.
   #if canImport(Darwin)
     @Test("Counts use the catalog's plural forms")
     func plurals() async {
-      let model = PreviewData.model(.freshApproved)
-      let store = OnboardingStore(app: model, step: .modules)
-      store.setEnabled(.social, true)
-      #expect(store.protectTitle == "Protect 1 module")
       #expect(
         TargetText.counts(TargetCounts(applications: 1, categories: 1, webDomains: 1))
           == "1 app · 1 category · 1 site")
@@ -400,13 +259,11 @@ struct SettingsStoreTests {
     #expect(!model.isSignedIn)
   }
 
-  @Test("T3: only the allowed thresholds are stored")
-  func checkIns() {
+  @Test("TA-3: the check-in threshold is fixed at 36 h on the device (T3 retired)")
+  func fixedThreshold() {
     let model = PreviewData.model(.protected)
-    model.setHeartbeatThreshold(48)
-    #expect(model.settings.heartbeatThresholdHours == 48)
-    model.setHeartbeatThreshold(5)
-    #expect(model.settings.heartbeatThresholdHours == 48)
+    #expect(model.settings.heartbeatThresholdHours == RuleConstants.heartbeatThresholdHours)
+    #expect(model.settings.heartbeatThresholdHours == 36)
   }
 
   @Test("T6 variants and Go to Home")
@@ -428,21 +285,13 @@ struct SettingsStoreTests {
 }
 
 @MainActor
-@Suite("Settings and gate stores (T3, T4, O7, M7, P2)")
+@Suite("Settings and gate stores (T4, O7, M7, P2)")
 struct SmallStoreTests {
-  @Test("T3: threshold and overall-only go through the model; invalid thresholds are ignored")
-  func checkIns() {
-    let store = CheckInsStore(app: PreviewData.model(.protected))
-    #expect(store.partnerName != nil)
-    store.threshold = 72
-    #expect(store.app.settings.heartbeatThresholdHours == 72)
-    store.threshold = 5
-    #expect(store.threshold == 72)
-    store.overallOnly = true
-    #expect(store.app.settings.overallStateOnly)
-    // Brief D6 (2026-12-03): the toggle is not offered in v1; the partner sees per-module levels.
-    #expect(!CheckInsStore.offersOverallOption)
-    #expect(CheckInsStore(app: PreviewData.model(.soloSocial)).partnerName == nil)
+  @Test("Overall-only (kept for later, not offered in v1) goes through the model")
+  func overallOnly() {
+    let model = PreviewData.model(.protected)
+    model.setOverallStateOnly(true)
+    #expect(model.settings.overallStateOnly)
   }
 
   @Test("T4: the preview line follows discreet mode and never names an app")
@@ -454,13 +303,16 @@ struct SmallStoreTests {
     #expect(store.previewLine.contains("Gaming"))
   }
 
-  @Test("O7: titles per trigger; Partner names the newest friend")
+  @Test("O7: titles per trigger; Partner (and its supporter variant) names the newest friend")
   func prePrompt() {
     let model = PreviewData.model(.partnerFor)
     let partner = PrePromptStore(trigger: .partner, app: model)
+    let supporter = PrePromptStore(trigger: .supporter, app: model)
     if let newest = model.friends.last?.displayName {
       #expect(partner.title.contains(newest))
+      #expect(supporter.title.contains(newest))
     }
+    #expect(supporter.variantID == "O7-Partner")
     #expect(!PrePromptStore(trigger: .allowance, app: model).title.isEmpty)
   }
 

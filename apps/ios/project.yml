@@ -56,6 +56,11 @@ targets:
         ITSAppUsesNonExemptEncryption: false   # no own cryptography: skips the export-compliance question per build
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # TA-3b best-effort background check-in (Improvement Round 1 Step 2): SwiftUI `.backgroundTask(.appRefresh(_:))`
+        # in UngoonApp + BGAppRefreshTaskRequest (`BackgroundCheckIn.taskIdentifier`). project.screentime.yml
+        # inherits both keys through `include` (arrays would be appended twice if repeated there).
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers: [ch.phish.ungoon.heartbeat]
   UngoonTests:
     type: bundle.unit-test
     platform: iOS

@@ -47,22 +47,18 @@
         }
       }
     },
-    "%@ can see this setting.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ can see this setting."
-          }
-        }
-      }
-    },
     "%@ counts on you": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ counts on you"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ zählt auf dich"
           }
         }
       }
@@ -133,22 +129,18 @@
         }
       }
     },
-    "%@ h": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ h"
-          }
-        }
-      }
-    },
     "%@ hasn't turned on any modules yet.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ hasn't turned on any modules yet."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat noch keine Module eingeschaltet."
           }
         }
       }
@@ -241,6 +233,22 @@
         }
       }
     },
+    "%@ is protected.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is protected."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist geschützt."
+          }
+        }
+      }
+    },
     "%@ isn't blocked right now.": {
       "localizations": {
         "en": {
@@ -253,6 +261,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ ist gerade nicht gesperrt."
+          }
+        }
+      }
+    },
+    "%@ isn't protected yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ isn't protected yet."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist noch nicht geschützt."
           }
         }
       }
@@ -300,6 +324,12 @@
             "state": "translated",
             "value": "%@ level"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stufe für %@"
+          }
         }
       }
     },
@@ -319,6 +349,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ min"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Min."
           }
         }
       }
@@ -340,6 +376,12 @@
             "state": "translated",
             "value": "%@ of %@ apps"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ von %@ Apps"
+          }
         }
       }
     },
@@ -349,6 +391,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ of %@ categories"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ von %@ Kategorien"
           }
         }
       }
@@ -360,6 +408,12 @@
             "state": "translated",
             "value": "%@ of %@ min left"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch %1$@ von %2$@ Min."
+          }
         }
       }
     },
@@ -369,6 +423,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ of %@ opens used"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ von %2$@ Öffnungen genutzt"
           }
         }
       }
@@ -380,6 +440,12 @@
             "state": "translated",
             "value": "%@ of %@ sites"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ von %@ Websites"
+          }
         }
       }
     },
@@ -389,6 +455,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ puts a pause, a wait or a lock in front of the apps and sites you pick. You choose how strict, separately for social, gaming, gambling and porn."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ stellt eine Pause, eine Wartezeit oder eine Sperre vor die Apps und Websites, die du auswählst. Du bestimmst, wie streng, getrennt für Social Media, Gaming, Glücksspiel und Pornos."
           }
         }
       }
@@ -472,6 +544,12 @@
             "state": "translated",
             "value": "%@ stays at Lockdown."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bleibt auf Lockdown."
+          }
         }
       }
     },
@@ -481,6 +559,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ unpaired from you on %2$@. You no longer see their modules or alerts."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ hat die Verbindung mit dir am %2$@ beendet. Du siehst die Module und Warnungen nicht mehr."
           }
         }
       }
@@ -664,6 +748,12 @@
             "state": "translated",
             "value": "%@. %@"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@. %2$@"
+          }
         }
       }
     },
@@ -674,6 +764,12 @@
             "state": "translated",
             "value": "%@. Remove %@ to save."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. Entferne %@, um zu speichern."
+          }
         }
       }
     },
@@ -683,6 +779,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@. iOS stops shielding past the limit."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. Über dem Limit sperrt iOS nichts mehr."
           }
         }
       }
@@ -790,6 +892,24 @@
               }
             }
           }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Warnung"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Warnungen"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -808,6 +928,24 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld apps"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld App"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Apps"
                 }
               }
             }
@@ -834,24 +972,20 @@
               }
             }
           }
-        }
-      }
-    },
-    "%lld days": {
-      "localizations": {
-        "en": {
+        },
+        "de": {
           "variations": {
             "plural": {
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld day"
+                  "value": "%lld Kategorie"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld days"
+                  "value": "%lld Kategorien"
                 }
               }
             }
@@ -878,34 +1012,20 @@
               }
             }
           }
-        }
-      }
-    },
-    "%lld h": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld h"
-          }
-        }
-      }
-    },
-    "%lld hours": {
-      "localizations": {
-        "en": {
+        },
+        "de": {
           "variations": {
             "plural": {
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld hour"
+                  "value": "%lld Tag, Ende: %@"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld hours"
+                  "value": "%lld Tage, Ende: %@"
                 }
               }
             }
@@ -946,50 +1066,6 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "Noch %lld Minuten"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld modules are on. Try opening one of your picked apps to see the shield.": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld module is on. Try opening one of your picked apps to see the shield."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld modules are on. Try opening one of your picked apps to see the shield."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld modules aren't protected.": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld module isn't protected."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld modules aren't protected."
                 }
               }
             }
@@ -1176,6 +1252,24 @@
               }
             }
           }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Website"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Websites"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -1208,6 +1302,12 @@
             "state": "translated",
             "value": "(current)"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(aktuell)"
+          }
         }
       }
     },
@@ -1217,6 +1317,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "(less strict)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(weniger streng)"
           }
         }
       }
@@ -1452,6 +1558,12 @@
             "state": "translated",
             "value": "A new invite cancels this one."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine neue Einladung ersetzt diese."
+          }
         }
       }
     },
@@ -1461,6 +1573,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "A partner and pings"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Partner und Pings"
           }
         }
       }
@@ -1481,6 +1599,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "A pause before the apps that pull you in."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Pause vor den Apps, die dich reinziehen."
           }
         }
       }
@@ -1504,15 +1628,23 @@
               }
             }
           }
-        }
-      }
-    },
-    "A shield can't open %@. It sends you a notification instead, to type a reason or ask for help.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A shield can't open %@. It sends you a notification instead, to type a reason or ask for help."
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Eine Pause, dann entscheidest du. Bis zu %lld Öffnung am Tag."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Eine Pause, dann entscheidest du. Bis zu %lld Öffnungen am Tag."
+                }
+              }
+            }
           }
         }
       }
@@ -1523,6 +1655,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "A wait that grows, a typed reason, %@ min a day."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Wartezeit, die wächst, ein getippter Grund, %@ Min. am Tag."
           }
         }
       }
@@ -1566,6 +1704,24 @@
               }
             }
           }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Tag dazu, Ende: %@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Tage dazu, Ende: %@"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -1602,15 +1758,27 @@
             "state": "translated",
             "value": "Add a partner"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partner hinzufügen"
+          }
         }
       }
     },
-    "Add a partner later in the Partner tab.": {
+    "Add a partner first": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add a partner later in the Partner tab."
+            "value": "Add a partner first"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuerst einen Partner hinzufügen"
           }
         }
       }
@@ -1638,6 +1806,12 @@
             "state": "translated",
             "value": "Add custom module"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigenes Modul hinzufügen"
+          }
         }
       }
     },
@@ -1647,6 +1821,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add in the Partner tab"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Tab „Partner“ hinzufügen"
           }
         }
       }
@@ -1658,6 +1838,12 @@
             "state": "translated",
             "value": "Add module"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modul hinzufügen"
+          }
         }
       }
     },
@@ -1667,36 +1853,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adult filter"
-          }
-        }
-      }
-    },
-    "Alert %@ if my phone is silent for": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alert %@ if my phone is silent for"
-          }
-        }
-      }
-    },
-    "Alert %@ if my phone is silent for:": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alert %@ if my phone is silent for:"
-          }
-        }
-      }
-    },
-    "Alert after %@ h": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alert after %@ h"
           }
         }
       }
@@ -1714,6 +1870,12 @@
     "Alex": {
       "localizations": {
         "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alex"
+          }
+        },
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Alex"
@@ -1749,6 +1911,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Allowance"
+          }
+        }
+      }
+    },
+    "Allow…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erlauben…"
           }
         }
       }
@@ -1796,6 +1974,12 @@
             "state": "translated",
             "value": "Apple couldn't be reached. Check your connection."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple war nicht erreichbar. Prüf deine Verbindung."
+          }
         }
       }
     },
@@ -1806,15 +1990,11 @@
             "state": "translated",
             "value": "Apple hands %@ sealed tokens, not app names. Which apps and sites you block never leave this phone. A partner, if you add one, sees levels, streaks and states. No apps, no sites, no screenshots."
           }
-        }
-      }
-    },
-    "Apple lets you turn off Screen Time access in Settings at any time. %@ can't stop that. If you have a partner, they'll be told. That's the deal. Next, Apple asks you to allow Screen Time access with Face ID or your passcode.": {
-      "localizations": {
-        "en": {
+        },
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple lets you turn off Screen Time access in Settings at any time. %@ can't stop that. If you have a partner, they'll be told. That's the deal. Next, Apple asks you to allow Screen Time access with Face ID or your passcode."
+            "value": "Apple gibt %@ versiegelte Tokens, keine App-Namen. Welche Apps und Websites du blockierst, verlässt nie dieses iPhone. Ein Partner, falls du einen hinzufügst, sieht Stufen, Serien und Zustände. Keine Apps, keine Websites, keine Screenshots."
           }
         }
       }
@@ -1855,6 +2035,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Applying protection…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schutz wird gesetzt…"
           }
         }
       }
@@ -1905,6 +2091,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Approve with Face ID or your passcode to turn on blocking."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestätige mit Face ID oder deinem Code, um das Sperren einzuschalten."
           }
         }
       }
@@ -1998,6 +2190,12 @@
             "state": "translated",
             "value": "At Commit that means a wait and a typed reason first."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei Commit heisst das: zuerst warten und einen Grund eintippen."
+          }
         }
       }
     },
@@ -2007,6 +2205,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "At Lockdown that means your partner says yes, or a 24-hour wait."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei Lockdown heisst das: Dein Partner sagt Ja, oder du wartest 24 Stunden."
           }
         }
       }
@@ -2018,6 +2222,12 @@
             "state": "translated",
             "value": "At Lockdown without a partner that means a 24-hour wait."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei Lockdown ohne Partner heisst das: 24 Stunden warten."
+          }
         }
       }
     },
@@ -2027,6 +2237,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "At Nudge that means a short pause first."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei Nudge heisst das: zuerst eine kurze Pause."
           }
         }
       }
@@ -2063,6 +2279,22 @@
         }
       }
     },
+    "Back to Home": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to Home"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück zur Übersicht"
+          }
+        }
+      }
+    },
     "Back to SOS": {
       "localizations": {
         "en": {
@@ -2086,6 +2318,12 @@
             "state": "translated",
             "value": "Be %@'s partner?"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partner von %@ werden?"
+          }
         }
       }
     },
@@ -2095,6 +2333,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Be my %@ partner? Code %@ or tap the link (valid 24 h). %@ — %@"
+          }
+        }
+      }
+    },
+    "Blocking needs Screen Time access.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocking needs Screen Time access."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Blockieren braucht es Zugriff auf Bildschirmzeit."
           }
         }
       }
@@ -2226,6 +2480,12 @@
             "state": "translated",
             "value": "Change level"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stufe ändern"
+          }
         }
       }
     },
@@ -2279,26 +2539,6 @@
         }
       }
     },
-    "Check-ins": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check-ins"
-          }
-        }
-      }
-    },
-    "Check-ins only matter when you have a partner. Nothing is sent until then.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check-ins only matter when you have a partner. Nothing is sent until then."
-          }
-        }
-      }
-    },
     "Checked %@.": {
       "localizations": {
         "en": {
@@ -2325,6 +2565,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Checking that iOS really put the shields in place."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wir prüfen, ob iOS die Sperren wirklich gesetzt hat."
           }
         }
       }
@@ -2443,16 +2689,6 @@
         }
       }
     },
-    "Continue anyway (Home)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Continue anyway (Home)"
-          }
-        }
-      }
-    },
     "Continue with Apple": {
       "localizations": {
         "en": {
@@ -2460,15 +2696,11 @@
             "state": "translated",
             "value": "Continue with Apple"
           }
-        }
-      }
-    },
-    "Continue without blocking": {
-      "localizations": {
-        "en": {
+        },
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Continue without blocking"
+            "value": "Weiter mit Apple"
           }
         }
       }
@@ -2479,6 +2711,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Copy code"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code kopieren"
           }
         }
       }
@@ -2526,6 +2764,12 @@
             "state": "translated",
             "value": "Couldn't sign in. Check your connection and try again."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anmelden hat nicht geklappt. Prüf deine Verbindung und versuch es noch einmal."
+          }
         }
       }
     },
@@ -2535,6 +2779,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn't turn on Screen Time access"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Zugriff auf Bildschirmzeit liess sich nicht einschalten"
           }
         }
       }
@@ -2609,16 +2859,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eigenes 3"
-          }
-        }
-      }
-    },
-    "Custom module": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Custom module"
           }
         }
       }
@@ -2826,6 +3066,12 @@
             "state": "translated",
             "value": "Email"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E-Mail"
+          }
         }
       }
     },
@@ -2836,6 +3082,12 @@
             "state": "translated",
             "value": "Email me a link"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link per E-Mail senden"
+          }
         }
       }
     },
@@ -2845,6 +3097,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "End"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ende"
           }
         }
       }
@@ -2888,6 +3146,12 @@
             "state": "translated",
             "value": "Ends %@"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ende: %@"
+          }
         }
       }
     },
@@ -2897,6 +3161,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enter a code"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code eingeben"
           }
         }
       }
@@ -2938,6 +3208,12 @@
             "state": "translated",
             "value": "Extend"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlängern"
+          }
         }
       }
     },
@@ -2958,15 +3234,11 @@
             "state": "translated",
             "value": "For how long? You can't shorten or end it early."
           }
-        }
-      }
-    },
-    "Future you will read this in a weak moment. Stays on this phone.": {
-      "localizations": {
-        "en": {
+        },
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Future you will read this in a weak moment. Stays on this phone."
+            "value": "Wie lange? Du kannst die Sperrfrist nicht verkürzen oder vorzeitig beenden."
           }
         }
       }
@@ -3020,6 +3292,12 @@
             "state": "translated",
             "value": "Get a heads-up"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lass dich vorwarnen"
+          }
         }
       }
     },
@@ -3035,6 +3313,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hilfe holen"
+          }
+        }
+      }
+    },
+    "Get help and the urge timer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get help and the urge timer"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hilfe holen und der Drang-Timer"
           }
         }
       }
@@ -3062,6 +3356,12 @@
             "state": "translated",
             "value": "Go to Home"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zur Übersicht"
+          }
         }
       }
     },
@@ -3071,6 +3371,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Got a code from a friend?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hast du einen Code bekommen?"
           }
         }
       }
@@ -3121,16 +3427,6 @@
         }
       }
     },
-    "Hides the level per module.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hides the level per module."
-          }
-        }
-      }
-    },
     "Home": {
       "localizations": {
         "en": {
@@ -3147,6 +3443,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "How to turn it on in Settings"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So schaltest du ihn in den Einstellungen ein"
           }
         }
       }
@@ -3173,6 +3475,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "I have a code"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich habe einen Code"
           }
         }
       }
@@ -3204,6 +3512,12 @@
             "state": "translated",
             "value": "Invite a partner"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partner einladen"
+          }
         }
       }
     },
@@ -3214,6 +3528,12 @@
             "state": "translated",
             "value": "Invite code"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einladungscode"
+          }
         }
       }
     },
@@ -3223,6 +3543,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Invite code, 8 characters"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einladungscode, 8 Zeichen"
           }
         }
       }
@@ -3249,6 +3575,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ein…"
+          }
+        }
+      }
+    },
+    "iOS didn't apply %@'s shield. Try again, or re-pick its apps from Home.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS didn't apply %@'s shield. Try again, or re-pick its apps from Home."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS hat die Sperre für %@ nicht gesetzt. Versuch es nochmal oder wähl die Apps in der Übersicht neu."
           }
         }
       }
@@ -3312,6 +3654,12 @@
             "state": "translated",
             "value": "Keep %@"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei %@ bleiben"
+          }
         }
       }
     },
@@ -3332,6 +3680,12 @@
             "state": "translated",
             "value": "Know when %@ answers"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erfahre, wann %@ antwortet"
+          }
         }
       }
     },
@@ -3341,6 +3695,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Last check-in %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzter Check-in %@"
           }
         }
       }
@@ -3388,15 +3748,11 @@
             "state": "translated",
             "value": "Levels are suggestions; change them any time."
           }
-        }
-      }
-    },
-    "Levels can't be set yet.": {
-      "localizations": {
-        "en": {
+        },
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Levels can't be set yet."
+            "value": "Die Stufen sind Vorschläge; du kannst sie jederzeit ändern."
           }
         }
       }
@@ -3428,6 +3784,12 @@
             "state": "translated",
             "value": "Lock"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sperren"
+          }
         }
       }
     },
@@ -3437,6 +3799,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lock %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ sperren"
           }
         }
       }
@@ -3460,6 +3828,24 @@
               }
             }
           }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Tag sperren"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Tage sperren"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -3469,6 +3855,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lock period"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sperrfrist"
           }
         }
       }
@@ -3480,6 +3872,12 @@
             "state": "translated",
             "value": "Lock until %@?"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bis %@ sperren?"
+          }
         }
       }
     },
@@ -3489,6 +3887,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lock?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sperren?"
           }
         }
       }
@@ -3520,6 +3924,12 @@
             "state": "translated",
             "value": "Locked"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesperrt"
+          }
         }
       }
     },
@@ -3529,6 +3939,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Locked until"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesperrt bis"
           }
         }
       }
@@ -3575,16 +3991,6 @@
         }
       }
     },
-    "Lower": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lower"
-          }
-        }
-      }
-    },
     "Lower the level": {
       "localizations": {
         "en": {
@@ -3611,6 +4017,22 @@
         }
       }
     },
+    "Lower to Commit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower to Commit"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf Commit senken"
+          }
+        }
+      }
+    },
     "Make %@ less strict": {
       "localizations": {
         "en": {
@@ -3628,6 +4050,12 @@
             "state": "translated",
             "value": "Make a new invite"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Einladung erstellen"
+          }
         }
       }
     },
@@ -3638,6 +4066,12 @@
             "state": "translated",
             "value": "Make stricter now"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt strenger machen"
+          }
         }
       }
     },
@@ -3647,6 +4081,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Making your invite…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einladung wird erstellt …"
           }
         }
       }
@@ -3678,6 +4118,12 @@
             "state": "translated",
             "value": "Most of one kind: %@"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am meisten von einer Art: %@"
+          }
         }
       }
     },
@@ -3698,6 +4144,12 @@
             "state": "translated",
             "value": "Name"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
         }
       }
     },
@@ -3707,16 +4159,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Name · module kinds · levels · states · streak counts · times"
-          }
-        }
-      }
-    },
-    "Needs Screen Time access.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Needs Screen Time access."
           }
         }
       }
@@ -3751,16 +4193,6 @@
         }
       }
     },
-    "Never uploaded, never shown to your partner.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Never uploaded, never shown to your partner."
-          }
-        }
-      }
-    },
     "Never uploaded.": {
       "localizations": {
         "en": {
@@ -3784,6 +4216,12 @@
             "state": "translated",
             "value": "New end"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues Ende"
+          }
         }
       }
     },
@@ -3794,6 +4232,28 @@
             "state": "translated",
             "value": "Next"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter"
+          }
+        }
+      }
+    },
+    "Next, Apple asks for Face ID or your passcode.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next, Apple asks for Face ID or your passcode."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danach fragt Apple nach Face ID oder deinem Code."
+          }
         }
       }
     },
@@ -3803,6 +4263,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "No"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nein"
           }
         }
       }
@@ -3874,6 +4340,12 @@
             "state": "translated",
             "value": "No check-in yet"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch kein Check-in"
+          }
         }
       }
     },
@@ -3935,6 +4407,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "No way in except your partner or the end of a lock period."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Weg hinein ausser über deinen Partner oder das Ende einer Sperrfrist."
           }
         }
       }
@@ -4028,15 +4506,27 @@
             "state": "translated",
             "value": "Nothing is blocked."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts ist gesperrt."
+          }
         }
       }
     },
-    "Nothing is picked for %@ yet. Pick its apps now, or later from Home.": {
+    "Nothing is picked for %@ yet. Pick its apps later from Home.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing is picked for %@ yet. Pick its apps now, or later from Home."
+            "value": "Nothing is picked for %@ yet. Pick its apps later from Home."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für %@ ist noch nichts ausgewählt. Wähl die Apps später über die Übersicht."
           }
         }
       }
@@ -4057,6 +4547,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nothing picked"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts ausgewählt"
           }
         }
       }
@@ -4131,6 +4627,22 @@
         }
       }
     },
+    "ok": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ok"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ok"
+          }
+        }
+      }
+    },
     "On": {
       "localizations": {
         "en": {
@@ -4163,6 +4675,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Only this name is shared. Use a nickname if you like."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur dieser Name wird geteilt. Ein Spitzname geht auch."
           }
         }
       }
@@ -4247,6 +4765,22 @@
         }
       }
     },
+    "Open %@ so %@ knows you're okay.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open %@ so %@ knows you're okay."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne %1$@, damit %2$@ weiss, dass es dir gut geht."
+          }
+        }
+      }
+    },
     "Open %@, %@": {
       "localizations": {
         "en": {
@@ -4259,6 +4793,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ öffnen, %2$@"
+          }
+        }
+      }
+    },
+    "Open requests": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open requests"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offene Anfragen"
           }
         }
       }
@@ -4279,6 +4829,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open Settings › Screen Time and allow %@ under apps with Screen Time access."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne Einstellungen › Bildschirmzeit und erlaube %@ unter Apps mit Zugriff auf Bildschirmzeit."
           }
         }
       }
@@ -4351,16 +4907,6 @@
         }
       }
     },
-    "Or add a partner later: they approve unlocks instead.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Or add a partner later: they approve unlocks instead."
-          }
-        }
-      }
-    },
     "Or add a partner: they approve unlocks instead.": {
       "localizations": {
         "en": {
@@ -4404,6 +4950,12 @@
             "state": "translated",
             "value": "Pairing needs an account so your partner can reach you. We store a name and a login. Nothing else."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Verbinden brauchst du ein Konto, damit dein Partner dich erreicht. Wir speichern einen Namen und eine Anmeldung. Sonst nichts."
+          }
         }
       }
     },
@@ -4440,6 +4992,12 @@
             "state": "translated",
             "value": "Partner: %@ · paired"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partner: %@ · verbunden"
+          }
         }
       }
     },
@@ -4450,6 +5008,12 @@
             "state": "translated",
             "value": "Partner: invite sent"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partner: Einladung gesendet"
+          }
         }
       }
     },
@@ -4459,6 +5023,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Partner: none yet"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partner: noch niemand"
           }
         }
       }
@@ -4499,22 +5069,34 @@
         }
       }
     },
-    "Pick %@ apps": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pick %@ apps"
-          }
-        }
-      }
-    },
     "Pick a date": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Pick a date"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datum wählen"
+          }
+        }
+      }
+    },
+    "Pick a vice and what to block.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick a vice and what to block."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähl einen Bereich und was gesperrt werden soll."
           }
         }
       }
@@ -4536,6 +5118,12 @@
             "state": "translated",
             "value": "Pick a whole category instead of single apps."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle eine ganze Kategorie statt einzelner Apps."
+          }
         }
       }
     },
@@ -4545,6 +5133,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pick an end date 1 day to 1 year from now."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle ein Enddatum zwischen 1 Tag und 1 Jahr ab jetzt."
           }
         }
       }
@@ -4575,6 +5169,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pick for %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auswahl für %@"
           }
         }
       }
@@ -4671,24 +5271,18 @@
         }
       }
     },
-    "Protect %lld modules": {
+    "Protect your first app": {
       "localizations": {
         "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Protect %lld module"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Protect %lld modules"
-                }
-              }
-            }
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protect your first app"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schütze deine erste App"
           }
         }
       }
@@ -4926,6 +5520,12 @@
             "state": "translated",
             "value": "Request: %@ %@ min"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfrage: %1$@ %2$@ Min."
+          }
         }
       }
     },
@@ -4936,15 +5536,11 @@
             "state": "translated",
             "value": "Request: make %@ less strict"
           }
-        }
-      }
-    },
-    "Resume setup": {
-      "localizations": {
-        "en": {
+        },
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Resume setup"
+            "value": "Anfrage: %@ weniger streng machen"
           }
         }
       }
@@ -4981,6 +5577,38 @@
         }
       }
     },
+    "Set a lock period": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set a lock period"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sperrfrist festlegen"
+          }
+        }
+      }
+    },
+    "Set up": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einrichten"
+          }
+        }
+      }
+    },
     "SOS": {
       "localizations": {
         "en": {
@@ -4993,16 +5621,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "SOS"
-          }
-        }
-      }
-    },
-    "SOS and the urge timer": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SOS and the urge timer"
           }
         }
       }
@@ -5146,6 +5764,12 @@
             "state": "translated",
             "value": "Screen Time access is off."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Zugriff auf Bildschirmzeit ist aus."
+          }
         }
       }
     },
@@ -5155,6 +5779,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Screen Time access is on."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildschirmzeit-Zugriff ist an."
           }
         }
       }
@@ -5166,6 +5796,12 @@
             "state": "translated",
             "value": "Screen Time is off."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildschirmzeit ist aus."
+          }
         }
       }
     },
@@ -5175,6 +5811,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Screen Time is restricted on this iPhone, so Apple wouldn't ask. Check Settings › Screen Time, then try again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildschirmzeit ist auf diesem iPhone eingeschränkt, deshalb hat Apple nicht gefragt. Prüf Einstellungen › Bildschirmzeit und versuch es dann noch einmal."
           }
         }
       }
@@ -5195,6 +5837,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Send a new link"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuen Link senden"
           }
         }
       }
@@ -5225,6 +5873,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Send this to someone you trust:"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schick das jemandem, dem du vertraust:"
           }
         }
       }
@@ -5286,6 +5940,12 @@
             "state": "translated",
             "value": "Share invite"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einladung teilen"
+          }
         }
       }
     },
@@ -5309,26 +5969,6 @@
         }
       }
     },
-    "Shields need a way back here": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shields need a way back here"
-          }
-        }
-      }
-    },
-    "Show %@ only an overall state": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show %@ only an overall state"
-          }
-        }
-      }
-    },
     "Shown only when the build flag UNGOON_FAMILY_CONTROLS is off.": {
       "localizations": {
         "en": {
@@ -5345,6 +5985,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sign in to pair"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anmelden zum Verbinden"
           }
         }
       }
@@ -5425,16 +6071,6 @@
         }
       }
     },
-    "Skip to the last page": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skip to the last page"
-          }
-        }
-      }
-    },
     "Social": {
       "localizations": {
         "en": {
@@ -5468,6 +6104,12 @@
             "state": "translated",
             "value": "Something went wrong on Apple's side."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei Apple ist etwas schiefgelaufen."
+          }
         }
       }
     },
@@ -5491,12 +6133,34 @@
         }
       }
     },
+    "Start": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los"
+          }
+        }
+      }
+    },
     "Start a new lock": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Start a new lock"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Sperrfrist starten"
           }
         }
       }
@@ -5582,6 +6246,12 @@
             "state": "translated",
             "value": "Still works without it:"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funktioniert auch ohne:"
+          }
         }
       }
     },
@@ -5621,6 +6291,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Struggling right now?"
+          }
+        }
+      }
+    },
+    "Supporting a friend?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supporting a friend?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterstützt du jemanden?"
           }
         }
       }
@@ -5726,6 +6412,12 @@
             "state": "translated",
             "value": "That change isn't possible right now."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Änderung ist gerade nicht möglich."
+          }
         }
       }
     },
@@ -5755,6 +6447,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "That link has expired or was already used."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Link ist abgelaufen oder wurde schon benutzt."
           }
         }
       }
@@ -5827,6 +6525,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "The name stays on this phone. Your partner sees “Custom 1”."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Name bleibt auf diesem iPhone. Dein Partner sieht «Custom 1»."
           }
         }
       }
@@ -5918,6 +6622,12 @@
             "state": "translated",
             "value": "There's no way to shorten or end a lock period. That's the point."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Sperrfrist lässt sich nicht verkürzen oder beenden. Genau darum geht es."
+          }
         }
       }
     },
@@ -5986,6 +6696,12 @@
             "state": "translated",
             "value": "This invite expired."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Einladung ist abgelaufen."
+          }
         }
       }
     },
@@ -5995,6 +6711,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "This makes %@ less strict."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damit wird %@ weniger streng."
           }
         }
       }
@@ -6072,6 +6794,44 @@
             "state": "translated",
             "value": "Tip: a category counts as one."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tipp: Eine Kategorie zählt als eins."
+          }
+        }
+      }
+    },
+    "To block %@, Apple asks you to allow Screen Time access.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To block %@, Apple asks you to allow Screen Time access."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um %@ zu sperren, bittet dich Apple, den Zugriff auf Bildschirmzeit zu erlauben."
+          }
+        }
+      }
+    },
+    "To block apps and sites, Apple asks you to allow Screen Time access.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To block apps and sites, Apple asks you to allow Screen Time access."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um Apps und Websites zu sperren, bittet dich Apple, den Zugriff auf Bildschirmzeit zu erlauben."
+          }
         }
       }
     },
@@ -6124,6 +6884,28 @@
             "state": "translated",
             "value": "Try again"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nochmal versuchen"
+          }
+        }
+      }
+    },
+    "Try opening one of its apps to see the shield.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try opening one of its apps to see the shield."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne eine der Apps, um die Sperre zu sehen."
+          }
         }
       }
     },
@@ -6143,6 +6925,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Turn back on"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wieder einschalten"
           }
         }
       }
@@ -6177,16 +6965,6 @@
         }
       }
     },
-    "Turn on Screen Time access": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Turn on Screen Time access"
-          }
-        }
-      }
-    },
     "Turn on again": {
       "localizations": {
         "en": {
@@ -6197,22 +6975,18 @@
         }
       }
     },
-    "Turn on at least one": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Turn on at least one"
-          }
-        }
-      }
-    },
     "Turn on notifications to hear back on unlock requests right away.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Turn on notifications to hear back on unlock requests right away."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schalte Mitteilungen ein, damit du Antworten auf Entsperranfragen sofort bekommst."
           }
         }
       }
@@ -6249,6 +7023,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unlock requests and alerts only reach you in time with notifications on."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entsperranfragen und Warnungen erreichen dich nur mit eingeschalteten Mitteilungen rechtzeitig."
           }
         }
       }
@@ -6444,6 +7224,28 @@
             "state": "translated",
             "value": "Waiting for Apple's prompt…"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warte auf Apples Abfrage …"
+          }
+        }
+      }
+    },
+    "Want help for yourself too?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Want help for yourself too?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Willst du auch selbst Hilfe?"
+          }
         }
       }
     },
@@ -6453,6 +7255,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "We sent a link to %@. Open it on this iPhone. It works once, for 1 hour."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wir haben einen Link an %@ gesendet. Öffne ihn auf diesem iPhone. Er funktioniert einmal, 1 Stunde lang."
           }
         }
       }
@@ -6464,6 +7272,12 @@
             "state": "translated",
             "value": "We'll tell you when 5 minutes of your allowance are left."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wir sagen dir Bescheid, wenn noch 5 Minuten deines Kontingents übrig sind."
+          }
         }
       }
     },
@@ -6473,16 +7287,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Web blocking"
-          }
-        }
-      }
-    },
-    "Web filter on · 0 apps": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Web filter on · 0 apps"
           }
         }
       }
@@ -6513,22 +7317,18 @@
         }
       }
     },
-    "What do you want help with?": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What do you want help with?"
-          }
-        }
-      }
-    },
     "What should your partner see?": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "What should your partner see?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was soll dein Partner sehen?"
           }
         }
       }
@@ -6540,15 +7340,11 @@
             "state": "translated",
             "value": "What you pick stays here."
           }
-        }
-      }
-    },
-    "Why are you doing this?": {
-      "localizations": {
-        "en": {
+        },
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Why are you doing this?"
+            "value": "Was du auswählst, bleibt hier."
           }
         }
       }
@@ -6589,6 +7385,22 @@
         }
       }
     },
+    "With a partner, Gambling and Porn need no lock period.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With a partner, Gambling and Porn need no lock period."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Partner brauchen Glücksspiel und Pornos keine Sperrfrist."
+          }
+        }
+      }
+    },
     "Withdraw request": {
       "localizations": {
         "en": {
@@ -6615,6 +7427,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Without it, %@ can't put anything in front of your apps."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne den Zugriff kann %@ nichts vor deine Apps stellen."
           }
         }
       }
@@ -6710,6 +7528,12 @@
             "state": "translated",
             "value": "Wrong address? Change it"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falsche Adresse? Ändern"
+          }
         }
       }
     },
@@ -6719,6 +7543,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yes, I'm in"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ja, ich bin dabei"
           }
         }
       }
@@ -6769,22 +7599,18 @@
         }
       }
     },
-    "You can switch this off.": {
+    "You can switch it off in Settings at any time. %@ can't stop that. If you have a partner, they'll be told.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You can switch this off."
+            "value": "You can switch it off in Settings at any time. %@ can't stop that. If you have a partner, they'll be told."
           }
-        }
-      }
-    },
-    "You can't shorten or end it early.": {
-      "localizations": {
-        "en": {
+        },
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "You can't shorten or end it early."
+            "value": "Du kannst ihn jederzeit in den Einstellungen ausschalten. %@ kann das nicht verhindern. Wenn du einen Partner hast, erfährt er davon."
           }
         }
       }
@@ -6795,6 +7621,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "You can't undo this."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das kannst du nicht rückgängig machen."
           }
         }
       }
@@ -6821,6 +7653,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "You have no partner, so Lockdown needs a lock period (1 day to 1 year)."
+          }
+        }
+      }
+    },
+    "You have no partner, so Lockdown needs a partner or a lock period (1 day to 1 year).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You have no partner, so Lockdown needs a partner or a lock period (1 day to 1 year)."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast keinen Partner, darum braucht Lockdown einen Partner oder eine Sperrfrist (1 Tag bis 1 Jahr)."
           }
         }
       }
@@ -6862,6 +7710,12 @@
             "state": "translated",
             "value": "You turned it on in Settings. Let's pick what to block."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast ihn in den Einstellungen eingeschaltet. Wählen wir aus, was blockiert wird."
+          }
         }
       }
     },
@@ -6871,6 +7725,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "You'll get %@'s unlock requests, SOS pings and alerts if protection goes off. You'll see levels, streaks and states. Never apps, sites or screenshots."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du bekommst die Entsperr-Anfragen und SOS-Pings von %@ und eine Warnung, wenn der Schutz ausgeht. Du siehst Stufen, Serien und Zustände. Nie Apps, Websites oder Screenshots."
           }
         }
       }
@@ -6928,6 +7788,12 @@
             "state": "translated",
             "value": "You're offline. Invites need a connection."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du bist offline. Einladungen brauchen eine Verbindung."
+          }
         }
       }
     },
@@ -6957,22 +7823,28 @@
         }
       }
     },
-    "You're protected.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You're protected."
-          }
-        }
-      }
-    },
     "You're signed out. %@ keeps working on this phone.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "You're signed out. %@ keeps working on this phone."
+          }
+        }
+      }
+    },
+    "You're supporting": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're supporting"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du unterstützt"
           }
         }
       }
@@ -7014,6 +7886,12 @@
             "state": "translated",
             "value": "Your lock ended on %@."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Sperrfrist ist am %@ abgelaufen."
+          }
         }
       }
     },
@@ -7023,6 +7901,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your name"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Name"
           }
         }
       }
@@ -7102,15 +7986,11 @@
             "state": "translated",
             "value": "Your why note"
           }
-        }
-      }
-    },
-    "Your why. Stays on this phone.": {
-      "localizations": {
-        "en": {
+        },
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your why. Stays on this phone."
+            "value": "Deine Warum-Notiz"
           }
         }
       }
@@ -7173,16 +8053,6 @@
         }
       }
     },
-    "checking": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "checking"
-          }
-        }
-      }
-    },
     "coming before release": {
       "localizations": {
         "en": {
@@ -7210,15 +8080,11 @@
             "state": "translated",
             "value": "e.g. Shopping"
           }
-        }
-      }
-    },
-    "e.g. “I want my evenings back for Lea and climbing.”": {
-      "localizations": {
-        "en": {
+        },
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "e.g. “I want my evenings back for Lea and climbing.”"
+            "value": "z. B. Shopping"
           }
         }
       }
@@ -7282,15 +8148,11 @@
             "state": "translated",
             "value": "iOS can shield at most %@ of each kind per module."
           }
-        }
-      }
-    },
-    "iOS didn't apply %@'s shield. Re-pick its apps, or try again.": {
-      "localizations": {
-        "en": {
+        },
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS didn't apply %@'s shield. Re-pick its apps, or try again."
+            "value": "iOS kann pro Modul höchstens %@ von jeder Art sperren."
           }
         }
       }
@@ -7355,16 +8217,6 @@
         }
       }
     },
-    "not protected": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "not protected"
-          }
-        }
-      }
-    },
     "off": {
       "localizations": {
         "en": {
@@ -7382,6 +8234,12 @@
             "state": "translated",
             "value": "or"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "oder"
+          }
         }
       }
     },
@@ -7392,15 +8250,11 @@
             "state": "translated",
             "value": "or the link: %@"
           }
-        }
-      }
-    },
-    "protected": {
-      "localizations": {
-        "en": {
+        },
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "protected"
+            "value": "oder den Link: %@"
           }
         }
       }
@@ -7451,22 +8305,18 @@
         }
       }
     },
-    "waiting": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "waiting"
-          }
-        }
-      }
-    },
     "you@example.com": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "you@example.com"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "du@beispiel.ch"
           }
         }
       }
@@ -7483,6 +8333,198 @@
           "stringUnit": {
             "state": "translated",
             "value": "dein Partner"
+          }
+        }
+      }
+    },
+    "Skip the intro and go to Home": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip the intro and go to Home"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intro überspringen und zur Übersicht"
+          }
+        }
+      }
+    },
+    "Ask your friend to send you their code from %@ › Partner.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask your friend to send you their code from %@ › Partner."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frag die Person, die du unterstützen willst, nach ihrem Code aus %@ › Partner."
+          }
+        }
+      }
+    },
+    "No code yet?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No code yet?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keinen Code?"
+          }
+        }
+      }
+    },
+    "The code has 8 characters and works for 24 hours.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The code has 8 characters and works for 24 hours."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Code hat 8 Zeichen und gilt 24 Stunden."
+          }
+        }
+      }
+    },
+    "I have a code now": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I have a code now"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt habe ich einen Code"
+          }
+        }
+      }
+    },
+    "I don't have a code yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I don't have a code yet"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich habe noch keinen Code"
+          }
+        }
+      }
+    },
+    "You're supporting %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're supporting %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du unterstützt %@."
+          }
+        }
+      }
+    },
+    "Want a partner for yourself?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Want a partner for yourself?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Willst du auch selbst einen Partner?"
+          }
+        }
+      }
+    },
+    "You're alerted if there's no check-in for %@ h": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're alerted if there's no check-in for %@ h"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du wirst benachrichtigt, wenn %@ Stunden lang kein Check-in kommt"
+          }
+        }
+      }
+    },
+    "You turned it on in Settings. Let's pick what %@ blocks.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You turned it on in Settings. Let's pick what %@ blocks."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast ihn in den Einstellungen eingeschaltet. Wählen wir aus, was %@ sperrt."
+          }
+        }
+      }
+    },
+    "Continue with %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue with %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter mit %@"
+          }
+        }
+      }
+    },
+    "Get help. Support with an urge, right now.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get help. Support with an urge, right now."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hilfe holen. Unterstützung bei einem Drang, sofort."
           }
         }
       }

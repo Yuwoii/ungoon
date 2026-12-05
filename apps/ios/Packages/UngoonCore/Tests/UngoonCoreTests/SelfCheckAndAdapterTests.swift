@@ -155,6 +155,25 @@ struct SelfCheckAndAdapterTests {
     #expect(try await adapter.requestAuthorization() == .denied)
     await adapter.setAuthorizationResponse(.approved)
     #expect(try await adapter.requestAuthorization() == .approved)
+    #expect(await adapter.requestAuthorizationCallCount == 2)
+  }
+
+  @Test func fakeAuthorizationRequestCanThrowOnce() async throws {
+    let adapter = FakeScreenTimeAdapter(status: .notDetermined, authorizationResponse: .approved)
+    await adapter.setFailNextAuthorizationRequest(.notAuthorized)
+    await #expect(throws: ScreenTimeError.notAuthorized) {
+      try await adapter.requestAuthorization()
+    }
+    #expect(await adapter.authorizationStatus() == .notDetermined)
+    #expect(try await adapter.requestAuthorization() == .approved)
+    #expect(await adapter.requestAuthorizationCallCount == 2)
+  }
+
+  @Test func fakeApprovalInSettingsChangesStatusWithoutARequest() async {
+    let adapter = FakeScreenTimeAdapter(status: .denied)
+    await adapter.simulateApprovalInSettings()
+    #expect(await adapter.authorizationStatus() == .approved)
+    #expect(await adapter.requestAuthorizationCallCount == 0)
   }
 
   @Test func fakeRefusesWhenNotAuthorized() async {

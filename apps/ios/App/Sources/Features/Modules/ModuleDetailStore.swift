@@ -16,6 +16,8 @@ final class ModuleDetailStore {
 
   enum Sheet: Identifiable {
     case level
+    /// FL-01b: the Screen Time gate before "Pick apps" / "Turn on" when access is not approved.
+    case access
     case picker
     case lockPeriod(makesLockdown: Bool)
     /// M7. The store is made once by the intent that opens the gate, never inside a view body.
@@ -24,6 +26,7 @@ final class ModuleDetailStore {
     var id: String {
       switch self {
       case .level: "level"
+      case .access: "access"
       case .picker: "picker"
       case .lockPeriod(let makesLockdown): "lock-\(makesLockdown)"
       case .gate(let gate): "gate-\(gate.request.id)"
@@ -33,7 +36,14 @@ final class ModuleDetailStore {
 
   let app: AppModel
   let slot: ModuleSlot
-  var sheet: Sheet?
+  /// FL-01b: one gate for "Pick apps" and "Turn on".
+  let gate: ScreenTimeAccessGate
+  /// A swipe on the gate's sheet answers the gate (`.cancelled`).
+  var sheet: Sheet? {
+    didSet {
+      if case .access? = oldValue, sheet == nil { gate.sheetDismissed() }
+    }
+  }
   /// M3-Saved banner.
   var savedCounts: TargetCounts?
   /// LV-12 after "Turn on": Lockdown without a partner needs a lock period.
@@ -45,6 +55,7 @@ final class ModuleDetailStore {
   init(app: AppModel, slot: ModuleSlot) {
     self.app = app
     self.slot = slot
+    gate = ScreenTimeAccessGate(app: app)
   }
 
   var module: Module? { app.modules[slot] }
@@ -170,7 +181,23 @@ final class ModuleDetailStore {
 
   func withdrawRequest() async { await app.closeWeakeningRequest(slot) }
 
-  func openPicker() { sheet = .picker }
+  /// "Pick apps" / "Re-pick apps": through the FL-01b gate when Screen Time is not approved; then M3 replaces the
+  /// gate's sheet in one step.
+  func openPicker() async {
+    guard await hasAccess() else { return }
+    sheet = .picker
+  }
+
+  /// The gate (FL-01b rule 1). Approved → true, with the gate's sheet still up for the caller to replace. Anything
+  /// else closes it; nothing changes.
+  private func hasAccess() async -> Bool {
+    let shows = gate.needsPrompt
+    if shows { sheet = .access }
+    let outcome = await gate.requestJustInTime(moduleName: name)
+    if outcome == .approved { return true }
+    if shows { sheet = nil }
+    return false
+  }
   func openLevel() { sheet = .level }
   func openLockPeriod(makesLockdown: Bool = false) {
     sheet = .lockPeriod(makesLockdown: makesLockdown)
@@ -195,8 +222,10 @@ final class ModuleDetailStore {
     await route(proposed, gate: app.gate(for: proposed))
   }
 
-  /// Turning on is a strengthening (immediate), except LV-12.
+  /// Turning on is a strengthening (immediate), except LV-12. Through the FL-01b gate when access is missing.
   func turnOn() async {
+    guard module != nil, await hasAccess() else { return }
+    if case .access? = sheet { sheet = nil }
     guard var proposed = module else { return }
     proposed.isEnabled = true
     let gate = app.gate(for: proposed)

@@ -1,20 +1,33 @@
 import SwiftUI
 import UngoonCore
 
-/// M4 · Level picker: three cards, one plain sentence each; the button follows the outcome.
+/// M4 · Level picker: three cards, one plain sentence each; the button follows the outcome. In setup (FL-01b) the
+/// host moves on through `onSetUp`, `onAddPartnerFirst` and `onLowerToCommit` and nothing is saved here.
 struct M4LevelPickerView: View {
   @State private var store: LevelPickerStore
   @Environment(\.dismiss) private var dismiss
   let onWeakening: (WeakeningRequest) -> Void
   let onChooseLockPeriod: () -> Void
+  /// M4-NeedsLockPeriod "Add a partner first". nil: this view closes and the Partner tab opens.
+  let onAddPartnerFirst: (() -> Void)?
+  /// Setup only: "Lower to Commit" continues at Commit.
+  let onLowerToCommit: (() -> Void)?
+  /// Setup only: "Continue" with the chosen version.
+  let onSetUp: ((Module) -> Void)?
 
   init(
     store: LevelPickerStore, onWeakening: @escaping (WeakeningRequest) -> Void,
-    onChooseLockPeriod: @escaping () -> Void
+    onChooseLockPeriod: @escaping () -> Void,
+    onAddPartnerFirst: (() -> Void)? = nil,
+    onLowerToCommit: (() -> Void)? = nil,
+    onSetUp: ((Module) -> Void)? = nil
   ) {
     _store = State(initialValue: store)
     self.onWeakening = onWeakening
     self.onChooseLockPeriod = onChooseLockPeriod
+    self.onAddPartnerFirst = onAddPartnerFirst
+    self.onLowerToCommit = onLowerToCommit
+    self.onSetUp = onSetUp
   }
 
   var body: some View {
@@ -55,7 +68,9 @@ struct M4LevelPickerView: View {
             LevelBadge(level: level)
           }
         } trailing: {
-          if level == store.current.level {
+          if store.isSetup {
+            EmptyView()
+          } else if level == store.current.level {
             Text("(current)").font(.caption).foregroundStyle(.secondary)
           } else if level < store.current.level, isSelected {
             Text("(less strict)").font(.caption).foregroundStyle(.secondary)
@@ -88,6 +103,8 @@ struct M4LevelPickerView: View {
   @ViewBuilder private var outcomeSection: some View {
     let currentName = ModuleText.levelName(store.current.level)
     switch store.outcome {
+    case .setUp:
+      PrimaryButton(title: String(localized: "Continue")) { onSetUp?(store.proposed) }
     case .keep:
       PrimaryButton(title: String(localized: "Keep \(currentName)")) { dismiss() }
     case .stricterNow:
@@ -98,12 +115,15 @@ struct M4LevelPickerView: View {
         }
       }
     case .needsLockPeriod:
+      // M4-NeedsLockPeriod (LV-12, 2026-12-05): exactly three choices; never shown with a partner.
       StatusBanner(
         kind: .warning,
         title: String(
-          localized: "You have no partner, so Lockdown needs a lock period (1 day to 1 year)."))
-      PrimaryButton(title: String(localized: "Choose lock period"), action: onChooseLockPeriod)
-      SecondaryButton(title: String(localized: "Back")) { store.selected = store.current.level }
+          localized:
+            "You have no partner, so Lockdown needs a partner or a lock period (1 day to 1 year)."))
+      ForEach(store.lockPeriodChoices, id: \.self) { choice in
+        lockPeriodChoiceButton(choice)
+      }
     case .weakening:
       StatusBanner(
         kind: .warning,
@@ -116,6 +136,34 @@ struct M4LevelPickerView: View {
     case .blocked(let message):
       StatusBanner(kind: .info, title: message)
       SecondaryButton(title: String(localized: "Keep \(currentName)")) { dismiss() }
+    }
+  }
+}
+
+extension M4LevelPickerView {
+  @ViewBuilder fileprivate func lockPeriodChoiceButton(
+    _ choice: LevelPickerStore.LockPeriodChoice
+  ) -> some View {
+    switch choice {
+    case .addPartnerFirst:
+      PrimaryButton(title: String(localized: "Add a partner first")) {
+        if let onAddPartnerFirst {
+          onAddPartnerFirst()
+        } else {
+          store.app.selectedTab = .partner
+          dismiss()
+        }
+      }
+    case .setLockPeriod:
+      SecondaryButton(title: String(localized: "Set a lock period"), action: onChooseLockPeriod)
+    case .lowerToCommit:
+      SecondaryButton(title: String(localized: "Lower to Commit")) {
+        if let onLowerToCommit {
+          onLowerToCommit()
+        } else {
+          store.lowerToCommit()
+        }
+      }
     }
   }
 }
@@ -135,6 +183,21 @@ struct M4LevelPickerView: View {
       store: LevelPickerStore(
         app: model, module: model.modules[.social] ?? .withDefaults(.social), selected: .lockdown),
       onWeakening: { _ in }, onChooseLockPeriod: {})
+  }
+
+  #Preview("M4-Setup") {
+    let model = PreviewData.model(.start)
+    M4LevelPickerView(
+      store: LevelPickerStore(app: model, draft: .withDefaults(.gaming)),
+      onWeakening: { _ in }, onChooseLockPeriod: {}, onSetUp: { _ in })
+  }
+
+  #Preview("M4-NeedsLockPeriod-Setup") {
+    let model = PreviewData.model(.start)
+    M4LevelPickerView(
+      store: LevelPickerStore(app: model, draft: .withDefaults(.gambling)),
+      onWeakening: { _ in }, onChooseLockPeriod: {}, onAddPartnerFirst: {}, onLowerToCommit: {},
+      onSetUp: { _ in })
   }
 
   #Preview("M4-Weakening") {

@@ -41,7 +41,7 @@ struct P1PartnerHubView: View {
             FriendRow(friend: friend)
           }
         }
-        if store.variant != .noPartner {
+        if store.showsCodeInFriendsSection {
           Button(action: store.enterCode) { Text("I have a code") }
         }
         if store.variant == .mutual {
@@ -79,15 +79,25 @@ struct P1PartnerHubView: View {
   @ViewBuilder private var myPartner: some View {
     switch store.variant {
     case .noPartner:
-      VStack(alignment: .leading, spacing: 12) {
-        Text("Someone in your corner.").font(.headline)
-        Text(
-          "A partner approves unlocks and hears if protection goes off. They never see apps or sites."
-        )
-        PrimaryButton(title: String(localized: "Invite a partner"), action: store.invite)
-        SecondaryButton(title: String(localized: "I have a code"), action: store.enterCode)
+      if store.isSupporterVariant {
+        // Supporter variant (ON-8): the friends are listed below; the card only offers a partner of their own.
+        VStack(alignment: .leading, spacing: 12) {
+          Text(store.supportingLine).font(.headline)
+          Text("Want a partner for yourself?")
+          SecondaryButton(title: String(localized: "Invite a partner"), action: store.invite)
+        }
+        .padding(.vertical, 4)
+      } else {
+        VStack(alignment: .leading, spacing: 12) {
+          Text("Someone in your corner.").font(.headline)
+          Text(
+            "A partner approves unlocks and hears if protection goes off. They never see apps or sites."
+          )
+          PrimaryButton(title: String(localized: "Invite a partner"), action: store.invite)
+          SecondaryButton(title: String(localized: "I have a code"), action: store.enterCode)
+        }
+        .padding(.vertical, 4)
       }
-      .padding(.vertical, 4)
     case .invitePending:
       if let invite = store.pendingInvite, let shareText = store.pendingInviteShareText {
         VStack(alignment: .leading, spacing: 8) {
@@ -163,6 +173,12 @@ struct FriendRow: View {
   #Preview("P1-NoPartner") {
     NavigationStack {
       P1PartnerHubView(store: PartnerHubStore(app: PreviewData.model(.soloSocial)))
+    }
+  }
+
+  #Preview("P1-NoPartner-Supporter") {
+    NavigationStack {
+      P1PartnerHubView(store: PartnerHubStore(app: PreviewData.model(.supporter)))
     }
   }
 

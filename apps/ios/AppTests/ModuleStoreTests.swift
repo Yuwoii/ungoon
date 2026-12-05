@@ -10,7 +10,10 @@ struct ModuleStoreTests {
   @Test(
     "M1 variants from the preview scenarios",
     arguments: [
-      (PreviewData.Scenario.empty, HomeStore.Variant.empty),
+      (PreviewData.Scenario.start, HomeStore.Variant.start),
+      (.supporter, .supporter),
+      (.needsAccess, .needsAccess),
+      (.revokedStart, .noAccess),
       (.protected, .protected),
       (.repaired, .repaired),
       (.notProtected, .notProtected),
@@ -244,12 +247,13 @@ struct ModuleStoreTests {
     if case .gate = store.sheet {} else { Issue.record("expected M7 for a removal") }
   }
 
-  @Test("M1 add module: Lockdown without a partner is added off and asks for a lock period")
+  @Test("M1 add module: Lockdown without a partner stops at M4-NeedsLockPeriod and saves nothing")
   func addLockdownSolo() async {
     let solo = PreviewData.model(.soloSocial)
-    let add = AddModuleStore(app: solo)
-    await add.add(.porn)
-    #expect(add.lockPeriodNeeded == .porn)
-    #expect(solo.modules[.porn]?.isEnabled == false)
+    let home = HomeStore(app: solo)
+    home.addModule()
+    home.flow.choose(.porn)
+    #expect(home.flow.levelStore?.variant == .needsLockPeriod)
+    #expect(solo.modules[.porn] == nil)
   }
 }

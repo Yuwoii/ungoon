@@ -11,6 +11,8 @@ struct Harness {
   let partner: FakePartnerService
   let notifications: FakeNotificationPermissionClient
   let handoffs: FakeShieldHandoffInbox
+  let reminders: FakeLocalNotificationScheduler
+  let backgroundRefresh: FakeBackgroundRefreshScheduler
   let model: AppModel
 
   init(
@@ -22,14 +24,18 @@ struct Harness {
     let clock = FixedClock()
     let partner = FakePartnerService()
     let handoffs = FakeShieldHandoffInbox()
+    let reminders = FakeLocalNotificationScheduler()
+    let backgroundRefresh = FakeBackgroundRefreshScheduler()
     self.handoffs = handoffs
+    self.reminders = reminders
+    self.backgroundRefresh = backgroundRefresh
     self.clock = clock
     self.screenTime = screenTime
     self.partner = partner
     self.notifications = notifications
     let env = AppEnvironment.fake(
-      screenTime: screenTime, partner: partner, notifications: notifications, clock: clock,
-      handoffs: handoffs)
+      screenTime: screenTime, partner: partner, notifications: notifications,
+      reminders: reminders, backgroundRefresh: backgroundRefresh, clock: clock, handoffs: handoffs)
     model = AppModel(environment: env, snapshot: snapshot ?? DeviceSnapshot())
   }
 

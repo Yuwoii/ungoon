@@ -22,7 +22,7 @@ tags: [ungoon, design, wireframes, ios, v1]
 > [!warning] Drawn before any device test (Apple Developer account active since 2026-12-03, brief D4)
 > In the Simulator, every Screen Time touchpoint runs through `ScreenTimeAdapter` → `FakeScreenTimeAdapter` (NFR-6). The real FamilyControls / ManagedSettings / DeviceActivity adapter compiles only with the `UNGOON_FAMILY_CONTROLS` build flag. That means the **shield screens (S1–S4) and every `[system]` box below are drawn from documentation, not from screenshots**. Each one must be checked on a real device; that is possible now that the paid team exists (brief D4).
 > The bundle ID prefix `ch.phish.ungoon` is **final** (NFR-13, brief D1 ✅ 2026-12-03).
-> The 36 h heartbeat default (24 / 36 / 48 / 72 h allowed) and per-module partner visibility are **✅ Decided 2026-12-03** (brief D6).
+> The check-in is **fixed at 36 h** with no setting (**✅ Decided 2026-12-05**, owner; replaces the 24 / 36 / 48 / 72 h choice of 2026-12-03); per-module partner visibility is **✅ Decided 2026-12-03** (brief D6).
 
 > [!danger] Privacy rule for every screen (brief D7, PR-1)
 > Some text may only appear **on the user's own phone**. That covers the app and site names Apple renders from tokens (`Label(token)`), Custom labels, typed reasons, the "why" note, custom domains and urge ratings.
@@ -32,6 +32,9 @@ tags: [ungoon, design, wireframes, ios, v1]
 > [!important] Improvement Round 1, Step 1 (2026-12-05): shield → app flow
 > Redrawn from [[07 Improvement Round 1#Step 1 — Shield → app flow works]]. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: minimum iOS 26.5, "Get help" on every block screen (also the way to open on purpose), Commit wait in the app, English + German. S1–S3 now have one state per level plus subtitle variants; S5 is not used; S6 is "Commit wait + reason"; S7 is merged into **X1 · Get help** (`X1-Shield-*`, drawn in §8); new **S10 · Nudge pause**. Interim block-screen icon: a code-drawn fixed-colour symbol (`.alwaysOriginal`), replaced in Step 5. Styling waits for Step 5.
 
+> [!important] Improvement Round 1, Step 2 (2026-12-05): Home first, partner-only path, fixed 36 h
+> Redrawn from [[07 Improvement Round 1#Step 2 — Home first, partner-only path, fixed 36 h check-in]] (slices 2A–2C). **✅ Decided 2026-12-05 (owner):** Home first; fixed 36 h with no setting. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: straight to Home after 2 intro pages (option B, no O0) · real partner connection later (Step 2D) · no silence alert before any blocking, and an on-phone reminder at last check-in + 30 h. New: `O2-PreAlert`, `M1-Start`, `M1-Supporter`, `M1-NeedsAccess`, the supporter variant of `P1-NoPartner`, `P4-Entry` with Paste; O7 has one "Continue"; `M4-NeedsLockPeriod` has three choices. Removed: `O1-Page3`, O4, `M1-Empty`, **T3** and the T1 "Check-ins" row.
+
 **Related:** [[00 Product Brief]] · [[02 Competitor Analysis]] · [[03 Tech Architecture]] · [[04 PRD]] · [[05 User Flows]] · [[07 Improvement Round 1]]
 
 ---
@@ -40,21 +43,22 @@ tags: [ungoon, design, wireframes, ios, v1]
 
 ```mermaid
 flowchart TD
-  START(["First launch"]) --> O1["O1 Why-first explainer"]
-  O1 --> O2["O2 Screen Time request"]
-  O2 --> SYSA["Apple authorisation prompt - system"]
-  SYSA -->|approved| O4["O4 First module setup"]
-  SYSA -->|denied| O3["O3 Screen Time is off"]
-  O3 -->|Continue without blocking| O4
-  O4 --> O5["O5 Your why"]
-  O5 --> O6["O6 Applying protection"]
-  O6 --> TABS
+  START(["First launch"]) --> O1["O1 Why-first explainer<br/>2 pages"]
+  O1 --> TABS
+  ADD(["Protect your first app / + /<br/>Choose apps and sites"]) --> M4
+  M4 -->|"not approved yet"| O2P["O2-PreAlert<br/>one button: Continue"]
+  O2P --> SYSA["Apple authorisation prompt - system"]
+  SYSA -->|approved| M3
+  SYSA -->|"not approved"| O3["O3-Denied sheet<br/>→ M1-NeedsAccess"]
+  M3 -->|targets picked| O6["O6 Applying protection<br/>(this module)"]
 
   subgraph TABS["Tab bar"]
     M1["Home - M1"]
     P1["Partner - P1"]
     T1["Settings - T1"]
   end
+  O6 --> M1
+  M1 -->|"Supporting a friend?"| P4
 
   M1 --> M2["M2 Module detail"]
   M1 -->|SOS, always visible| X1["X1 Get help"]
@@ -92,7 +96,6 @@ flowchart TD
   P1 --> P8["P8 Unpair"]
 
   T1 --> T2["T2 Account"]
-  T1 --> T3["T3 Check-ins"]
   T1 --> T4["T4 Notifications"]
   T1 --> T5["T5 Protection status"]
   T1 --> T7["T7 Privacy and about"]
@@ -103,8 +106,8 @@ flowchart TD
 - SOS is **not** a tab. It is a pill button at the top of Home, one VoiceOver swipe from the top (NFR-8, SO-1).
 - X1 is presented as a full-screen cover, so it is reachable from anywhere, including the shield hand-off. There is **one** root cover (`helpPresentation`), keyed by hand-off id; S10 and S6 are pushed inside it.
 - Module screens (M2–M10) are pushed on the Home stack.
-- Sheets (half or full height): M3, M4, M6, M7, S8, P8, X5, the O7 pre-prompt, and T2-DeleteConfirm.
-- Full-screen covers: O1–O6 (onboarding), T6 (takeover), X1–X3 (Get help; S6 and S10 inside X1).
+- Sheets (half or full height): M3, M4, M6, M7, S8, P8, X5, the O7 pre-prompt, `O2-PreAlert`, `O3-Denied`, O6 and T2-DeleteConfirm.
+- Full-screen covers: O1 (intro, first launch only), T6 (takeover), X1–X3 (Get help; S6 and S10 inside X1).
 
 **Entry points from outside the app**
 
@@ -159,7 +162,8 @@ flowchart TD
 
 | Component | Used on | Notes |
 |---|---|---|
-| **SOSButton** | M1 (top), X1 entry, S8-Offline, S9-NoAnswer, M7-Denied | Pill labelled "SOS". VoiceOver: "SOS. Get help with an urge now." Large hit area of 44 pt or more |
+| **GetHelpButton** | M1 (top, every variant; `compact` style on M1-Supporter, never hidden) | Pill labelled "Get help" with a lifebuoy icon, white text on a deep pink (#C2185B, ≥ 4.5:1 in light and dark mode). VoiceOver: "Get help. Support with an urge, right now." Large hit area of 44 pt or more. Added 2026-12-05 (Step 2); Step 3 may change the label when it unifies X1 |
+| **SOSButton** | X1 entry, S8-Offline, S9-NoAnswer, M7-Denied (M1 uses GetHelpButton since 2026-12-05) | Pill labelled "SOS". VoiceOver: "SOS. Get help with an urge now." Large hit area of 44 pt or more. Same deep pink as GetHelpButton. Step 3 removes the word "SOS" from the UI |
 | **ModuleRow** | M1, O4, P5 | Kind icon, name, LevelBadge, streak "12 d", protection dot, chevron. VoiceOver reads it as one element: "Gaming, Commit, streak 12 days, protected" |
 | **LevelBadge** | everywhere a level shows | See above |
 | **StatusBanner** | M1, M2, P1, T5 | Info, warning or error. Has an optional action button. VoiceOver announces it when it appears |
@@ -185,7 +189,7 @@ These screens are drawn so the flows are complete. {{APP}} controls only **when*
 
 ### SYS-Auth · Screen Time authorisation prompt
 - **Shown by:** `AuthorizationCenter.requestAuthorization(for: .individual)` from O2 (ON-2), and from T6 "Turn back on" (TA-7).
-- **{{APP}} controls:** nothing inside the box. The app explains beforehand on O1-Page3 and handles the result in O3 or O4.
+- **{{APP}} controls:** nothing inside the box. The app explains beforehand on `O2-PreAlert` and handles the result in M3 (approved), O3-Denied or O2-Error (2026-12-05).
 - **Phase 0:** replaced by `O2-Fake`.
 
 ```text
@@ -288,15 +292,15 @@ Apple's wording above is approximate (**UNVERIFIED**).
 
 ## 4. O · Onboarding
 
-All O screens are full-screen covers with no tab bar and no account. They make **no network calls** (ON-4).
+O1 is a full-screen cover shown once at first launch; it ends on Home (FL-01). O2, O3 and O6 are sheets over Home, reached only from the add-module flow (FL-01b). No O screen needs an account or makes a **network call** (ON-4).
 
 ### O1 · Why-first explainer
-- **Purpose:** explain what Screen Time access does, the privacy promise, and the honesty about switching it off. All of this comes **before** any Apple prompt.
+- **Purpose:** say what {{APP}} does and the privacy promise, in **2 pages**, then go to Home. No Apple prompt follows (ON-1, 2026-12-05). The honesty text moved to `O2-PreAlert`.
 - **Stories:** ON-1, ON-4, PR-3.
-- **Components:** page view with 3 pages and a page indicator, a symbol illustration, body text, a primary button, and a "Skip" text button.
-- **VoiceOver:** the page indicator reads "Page 1 of 3". Skip reads "Skip to the last page". The illustrations are decorative and hidden from VoiceOver.
+- **Components:** page view with 2 pages and a page indicator, a symbol illustration, body text, a primary button, and a "Skip" text button.
+- **VoiceOver:** the page indicator reads "Page 1 of 2". Skip reads "Skip to Home". The illustrations are decorative and hidden from VoiceOver.
 - **Empty, loading and error:** none (static content).
-- **⚙ Skip** jumps to Page 3, so the honesty page is never skipped.
+- **Skip** and "Continue" both end the intro: `onboardingComplete = true` and Home (`M1-Start`).
 
 #### O1-Page1 · what it does
 ```text
@@ -314,7 +318,7 @@ All O screens are full-screen covers with no tab bar and no account. They make *
 │   strict, separately for social,     │
 │   gaming, gambling and porn.         │
 │                                      │
-│               ● ○ ○                  │
+│                ● ○                   │
 │ [[            Next              ]]   │
 └──────────────────────────────────────┘
 ```
@@ -337,44 +341,46 @@ All O screens are full-screen covers with no tab bar and no account. They make *
 │   levels, streaks and states. No     │
 │   apps, no sites, no screenshots.    │
 │                                      │
-│               ○ ● ○                  │
-│ [[            Next              ]]   │
-└──────────────────────────────────────┘
-```
-
-#### O1-Page3 · honesty
-```text
-┌── O1-Page3 ──────────────────────────┐
-│ ‹                                    │
-│         ┌────────────┐               │
-│         │ handshake  │               │
-│         └────────────┘               │
-│   You can switch this off.           │
-│                                      │
-│   Apple lets you turn off Screen     │
-│   Time access in Settings at any     │
-│   time. {{APP}} can't stop that.     │
-│   If you have a partner, they'll     │
-│   be told. That's the deal.          │
-│                                      │
-│   Next, Apple asks you to allow      │
-│   Screen Time access with Face ID    │
-│   or your passcode.                  │
-│                                      │
-│               ○ ○ ●                  │
+│                ○ ●                   │
 │ [[          Continue            ]]   │
 └──────────────────────────────────────┘
 ```
 
+#### ~~O1-Page3 · honesty~~
+Retired 2026-12-05 (Step 2): its text is now `O2-PreAlert`.
+
 ### O2 · Screen Time request
-- **Purpose:** host Apple's `.individual` prompt and its result.
-- **Stories:** ON-2, NFR-6.
-- **Components:** a waiting view behind the system prompt, an error card, and a debug sheet (Simulator only).
+- **Purpose:** ask just in time (FL-01b): a pre-alert, then Apple's `.individual` prompt and its result. Never shown at first launch.
+- **Stories:** ON-1, ON-2, NFR-6.
+- **Components:** the pre-alert sheet (one button), a waiting view behind the system prompt, an error card, and a debug sheet (Simulator only).
 - **VoiceOver:** the waiting view says "Waiting for Apple's Screen Time prompt".
 - **States:**
   - Loading = O2-Requesting.
   - Error = O2-Error.
   - Denial goes to O3.
+
+#### O2-PreAlert
+```text
+┌── O2-PreAlert ───────────────────────┐
+│ ────────── (sheet) ───────────────   │
+│         ┌────────────┐               │
+│         │ handshake  │               │
+│         └────────────┘               │
+│   To block Gambling, Apple asks      │
+│   you to allow Screen Time access.   │
+│                                      │
+│   You can switch it off in Settings  │
+│   at any time. {{APP}} can't stop    │
+│   that. If you have a partner,       │
+│   they'll be told.                   │
+│                                      │
+│   Next, Apple asks for Face ID or    │
+│   your passcode.                     │
+│                                      │
+│ [[          Continue            ]]   │
+└──────────────────────────────────────┘
+```
+Exactly **one** button (HIG Privacy: "Include only one button", titled like "Continue", verified, accessed 2026-12-05). No close or cancel control; swiping the sheet down returns to Home with nothing saved (`.cancelled`). Whether swipe-dismiss fits the HIG is open ([[05 User Flows]] Q13). The module name in the first line is the one being set up.
 
 #### O2-Requesting
 ```text
@@ -409,7 +415,7 @@ All O screens are full-screen covers with no tab bar and no account. They make *
 │     Check your connection.")         │
 │                                      │
 │ [[          Try again           ]]   │
-│ [  Continue without blocking    ]    │
+│ [        Back to Home           ]    │
 └──────────────────────────────────────┘
 ```
 The reason text is mapped from the adapter's error enum. Unknown errors show "Something went wrong on Apple's side."
@@ -435,7 +441,7 @@ The reason text is mapped from the adapter's error enum. Unknown errors show "So
 It is never in a TestFlight or App Store build. A unit test asserts that the view is compiled out under the flag (⚙).
 
 ### O3 · Screen Time is off
-- **Purpose:** after a denial, say what still works and offer a retry.
+- **Purpose:** after a denial in FL-01b, say what still works and how to allow access later. Shown as a sheet; the module is already saved as "needs access".
 - **Stories:** ON-3, ON-4.
 - **Components:** an illustration, a list of what still works, a primary and a secondary button, and a help disclosure.
 - **VoiceOver:** the disclosure reads "How to turn it on in Settings, collapsed".
@@ -450,16 +456,17 @@ It is never in a TestFlight or App Store build. A unit test asserts that the vie
 │   anything in front of your apps.    │
 │                                      │
 │   Still works without it:            │
-│    • SOS and the urge timer          │
+│    • Get help and the urge timer     │
 │    • Your why note                   │
 │    • A partner and pings             │
 │                                      │
 │   ▸ How to turn it on in Settings    │
 │                                      │
 │ [[          Try again           ]]   │
-│ [  Continue without blocking    ]    │
+│ [        Back to Home           ]    │
 └──────────────────────────────────────┘
 ```
+"Back to Home" lands on `M1-NeedsAccess` (amber) with the module saved disabled. "Try again" may not bring Apple's prompt back after "Don't Allow" (**UNVERIFIED**, Step 2 device check 4); then the disclosure's Settings path is the way.
 The disclosure gives the iOS Settings path (**UNVERIFIED**: check the exact path on a device).
 
 #### O3-Resume
@@ -468,85 +475,19 @@ The disclosure gives the iOS Settings path (**UNVERIFIED**: check the exact path
 │   ✓ Screen Time access is on ✓       │
 │                                      │
 │   You turned it on in Settings.      │
-│   Let's pick what to block.          │
+│   Let's pick what Gambling blocks.   │
 │                                      │
-│ [[        Resume setup          ]]   │
+│ [[    Continue with Gambling    ]]   │
 │            Not now                   │
 └──────────────────────────────────────┘
 ```
-Detected within 1 s of returning to the foreground (ON-3). "Not now" goes back to M1-NoAccess.
+Detected within 1 s of returning to the foreground (ON-3). "Continue with {Module}" opens M3 for the waiting module; "Not now" (or a swipe) goes back to Home with the module still saved disabled. The module was saved disabled when O3-Denied first appeared, so it is never lost (review fix 2026-12-05). If O3 was already closed when access was turned on in Settings, Home shows the same offer as a success banner ("Screen Time access is on." · "You turned it on in Settings. Let's pick what {Module} blocks." · action "Continue with {Module}") while access is on and the module still waits; without a module name the copy falls back to "Let's pick what to block." / "Continue".
 
-### O4 · First module setup
-- **Purpose:** switch modules on, using the brief's default levels.
-- **Stories:** ON-6, MO-1, MO-2, LV-1, LV-12, WB-1, WB-2.
-- **Components:**
-  - ModuleRows, each with a toggle and a LevelBadge (default levels: Social Nudge, Gaming Commit, Gambling Lockdown, Porn Lockdown).
-  - A "Pick apps ›" link on each enabled row (opens M3).
-  - "+ Custom".
-  - A primary "Protect" button.
-- **VoiceOver:** each toggle reads "Gaming, Commit, off. Double-tap to turn on". "(i)" reads "About levels".
-- **Empty state:** no module on, so Protect is disabled and reads "Turn on at least one".
-- **Error:** an M3 save that went over the cap shows inline in the row.
-- **⚙ Porn and Gambling** start with their web filters on. Their app picks are optional ("Web filter on · 0 apps").
-
-#### O4-Default
-```text
-┌── O4-Default ────────────────────────┐
-│ ‹                               (i)  │
-│   What do you want help with?        │
-│   Levels are suggestions; change     │
-│   them any time.                     │
-├──────────────────────────────────────┤
-│ (●─) Social        NUDGE ◔           │
-│      12 apps picked      Edit ›      │
-│ (●─) Gaming        COMMIT ◑          │
-│      Pick apps ›                     │
-│ (─○) Gambling      LOCKDOWN ●        │
-│ (●─) Porn          LOCKDOWN ●        │
-│      Web filter on · 0 apps ›        │
-│ + Custom                             │
-├──────────────────────────────────────┤
-│ [[     Protect 3 modules        ]]   │
-└──────────────────────────────────────┘
-```
-
-#### O4-NeedsLockPeriod
-```text
-┌── O4-NeedsLockPeriod ────────────────┐
-│ (●─) Porn          LOCKDOWN ●        │
-│   ▲ Lockdown without a partner  ▲    │
-│   ▲ needs a lock period.        ▲    │
-│   [ Set lock period ]  [ Lower ]     │
-├──────────────────────────────────────┤
-│   Or add a partner later: they       │
-│   approve unlocks instead.           │
-├──────────────────────────────────────┤
-│ [[  Protect 3 modules (disabled) ]]  │
-└──────────────────────────────────────┘
-```
-"Set lock period" opens M6-Choose and "Lower" opens M4 (LV-12). Protect stays disabled until this is resolved.
-
-#### O4-NoAccess
-```text
-┌── O4-NoAccess ───────────────────────┐
-│   What do you want help with?        │
-├──────────────────────────────────────┤
-│  ▲ Needs Screen Time access.    ▲    │
-│  ▲ Levels can't be set yet.     ▲    │
-│  [ Turn on Screen Time access ]      │
-├──────────────────────────────────────┤
-│ (─○) Social        – needs access    │
-│ (─○) Gaming        – needs access    │
-│ (─○) Gambling      – needs access    │
-│ (─○) Porn          – needs access    │
-├──────────────────────────────────────┤
-│ [[          Continue            ]]   │
-└──────────────────────────────────────┘
-```
-The toggles are disabled and announced as "dimmed" (ON-3). Continue goes to O5, then to M1-NoAccess.
+### ~~O4 · First module setup~~
+Retired 2026-12-05 (Step 2). Modules are added one at a time from Home through the add-module flow (FL-01b): M4 (level) → `M4-NeedsLockPeriod` if Lockdown has no partner → `O2-PreAlert` if not approved → M3 → O6. `O4-NeedsLockPeriod` became `M4-NeedsLockPeriod`; `O4-NoAccess` became `M1-NeedsAccess`.
 
 ### O5 · Your why (optional)
-- **Purpose:** write a first "why" note, shown later on shields and in SOS.
+- **Purpose:** write a first "why" note, shown later in Get help. **Not on the first-run path** since 2026-12-05; the same editor is X4. Kept for reference.
 - **Stories:** SO-3, PR-2.
 - **Components:** a multi-line text field (1,000 characters maximum, with a counter), "Skip", and a primary button.
 - **VoiceOver:** the field reads "Your why. Stays on this phone."
@@ -589,7 +530,7 @@ The toggles are disabled and announced as "dimmed" (ON-3). Continue goes to O5, 
 ```
 
 ### O6 · Applying protection
-- **Purpose:** apply the shields, run the first self-check and report the result.
+- **Purpose:** apply the shields **of the module just set up**, run its self-check and report the result (the last step of every add-module flow, FL-01b).
 - **Stories:** ON-6, TA-5, NFR-7.
 - **Components:** progress rows (one per module), a result banner and a primary button.
 - **VoiceOver:** progress is announced per module ("Gaming protected").
@@ -618,14 +559,13 @@ The toggles are disabled and announced as "dimmed" (ON-3). Continue goes to O5, 
 │          ┌────────────┐              │
 │          │  ✓ shield  │              │
 │          └────────────┘              │
-│   You're protected.                  │
-│   3 modules are on. Try opening      │
-│   one of your picked apps to see     │
-│   the shield.                        │
+│   Gambling is protected.             │
+│   Try opening one of its apps to     │
+│   see the block screen.              │
 │                                      │
 │ [[          Go to Home          ]]   │
-│   Add a partner later in the         │
-│   Partner tab.                       │
+│   With a partner, Lockdown needs     │
+│   no lock period. Add one ›          │
 └──────────────────────────────────────┘
 ```
 
@@ -651,8 +591,8 @@ The toggles are disabled and announced as "dimmed" (ON-3). Continue goes to O5, 
 
 ### O7 · Notification pre-prompt
 - **Purpose:** a one-line reason shown before SYS-Notif. It is shown once per trigger, and only if permission is still `.notDetermined`.
-- **Stories:** ON-7. O7-ShieldHandoff is an ⚙ Flow proposal, [[05 User Flows]] Q2.
-- **Components:** a half sheet with a symbol, a title, a reason, "Turn on" (which opens SYS-Notif) and "Not now".
+- **Stories:** ON-7, ON-8. O7-ShieldHandoff is dropped (minimum iOS 26.5).
+- **Components:** a half sheet with a symbol, a title, a reason and exactly **one** button, "Continue", which opens SYS-Notif (HIG pre-alert rule, 2026-12-05). Swiping the sheet down skips the prompt for now; there is no "Not now" button.
 - **VoiceOver:** the symbol is hidden from VoiceOver.
 - **After the prompt:** if notifications are denied, nothing more is shown here. T4-Denied and P1-NotificationsOff carry the warning.
 
@@ -666,8 +606,7 @@ The toggles are disabled and announced as "dimmed" (ON-3). Continue goes to O5, 
 │   back on unlock requests right      │
 │   away.                              │
 │                                      │
-│ [[          Turn on             ]]   │
-│             Not now                  │
+│ [[          Continue            ]]   │
 └──────────────────────────────────────┘
 ```
 
@@ -681,10 +620,10 @@ The toggles are disabled and announced as "dimmed" (ON-3). Continue goes to O5, 
 │   only reach you in time with        │
 │   notifications on.                  │
 │                                      │
-│ [[          Turn on             ]]   │
-│             Not now                  │
+│ [[          Continue            ]]   │
 └──────────────────────────────────────┘
 ```
+Also the notification ask at the end of the supporter path (FL-09b), before `M1-Supporter`.
 
 #### O7-Allowance
 ```text
@@ -696,8 +635,7 @@ The toggles are disabled and announced as "dimmed" (ON-3). Continue goes to O5, 
 │   of your Gaming allowance are       │
 │   left.                              │
 │                                      │
-│ [[          Turn on             ]]   │
-│             Not now                  │
+│ [[          Continue            ]]   │
 └──────────────────────────────────────┘
 ```
 
@@ -727,45 +665,89 @@ The toggles are disabled and announced as "dimmed" (ON-3). Continue goes to O5, 
   - the SOS button, always visible;
   - the partner card;
   - the hand-off banner.
-- **Stories:** SO-1, MO-1, MO-7, TA-5, TA-7, ST-1, PA-4, ON-3, NFR-8.
+- **Stories:** SO-1, MO-1, MO-7, TA-5, TA-7, ST-1, PA-4, ON-3, ON-6, ON-8, NFR-8.
 - **Components:**
   - a large title "{{APP}}";
-  - SOSButton (the first element after the title);
+  - GetHelpButton (the first element after the title; was SOSButton until 2026-12-05);
   - StatusBanner;
   - ModuleRows;
   - PartnerCard;
   - an "Add module" row;
   - the tab bar.
 - **VoiceOver:**
-  - SOS reads "SOS. Get help with an urge now."
+  - Get help reads "Get help. Support with an urge, right now."
   - "(+)" reads "Add module".
   - Each row is one element (see ModuleRow).
   - A banner action reads its own label.
-- **Empty state:** M1-Empty.
+- **Empty state:** `M1-Start` (no modules, supporting nobody) or `M1-Supporter` (no modules, partner for ≥ 1 friend). `M1-Empty` is retired (2026-12-05).
+- **Variant order (first match wins, 2026-12-05):** approved before and now not → `M1-NoAccess` (red) · modules but never approved → `M1-NeedsAccess` (amber) · the protected / failing states · `M1-Supporter` · `M1-Start`. The "(+)" button and the help button show on **every** variant.
 - **Loading:** none. The data is on the device. Only the PartnerCard can show `⟳` while it refreshes.
-- **Error:** the banners in M1-NotProtected, M1-NeedsRepick and M1-NoAccess.
+- **Error:** the banners in M1-NotProtected, M1-NeedsRepick, M1-NeedsAccess and M1-NoAccess.
 - **Unpaired card:** M1-UnpairedCard (PA-5), shown once to whoever did not unpair.
 - **Order rule (⚙):** a failing module sorts to the top. Then Lockdown, Commit, Nudge, Off.
 
-#### M1-Empty
+#### M1-Start
 ```text
-┌── M1-Empty ──────────────────────────┐
+┌── M1-Start ──────────────────────────┐
 │ {{APP}}                         (+)  │
-│ [ SOS ]                              │
+│ [ Get help ]                         │
 ├──────────────────────────────────────┤
-│          ┌────────────┐              │
-│          │   shield   │              │
-│          └────────────┘              │
-│   Nothing is protected yet.          │
-│   Pick a vice to start with.         │
-│                                      │
-│ [[        Add a module          ]]   │
+│ ┌──────────────────────────────────┐ │
+│ │ Protect your first app           │ │
+│ │ Pick a vice and what to block.   │ │
+│ │ [[         Start              ]] │ │
+│ └──────────────────────────────────┘ │
+│ ┌──────────────────────────────────┐ │
+│ │ Add a partner                    │ │
+│ │ With a partner, Gambling and     │ │
+│ │ Porn need no lock period.     ›  │ │
+│ └──────────────────────────────────┘ │
+│   Supporting a friend?               │
+│   Enter a code ›                     │
+├──────────────────────────────────────┤
+│ ▣ Home    ○ Partner    ○ Settings    │
+└──────────────────────────────────────┘
+```
+Added 2026-12-05 (ON-1, ON-6; ✅ owner: Home first; option B **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**). No banner: Screen Time has not been asked yet. "Start" and "(+)" open the add-module flow (FL-01b); "Add a partner" opens P1; "Enter a code" opens `P4-Entry` (FL-09b). VoiceOver order: title, Get help, the three cards, "(+)". The help pill keeps its Step 1 destination (X1); Step 3 unifies its look.
+
+#### M1-Supporter
+```text
+┌── M1-Supporter ──────────────────────┐
+│ {{APP}}                         (+)  │
+│ [ Get help ]  (small)                │
+├──────────────────────────────────────┤
+│ YOU'RE SUPPORTING                    │
+│ Alex   ✓ ok   check-in 2 h ago   ›   │
+│   You're alerted if there's no       │
+│   check-in for 36 h                  │
+├──────────────────────────────────────┤
+│ ⟳ Request: Gaming 15 min ›           │
+├──────────────────────────────────────┤
+│   Want help for yourself too?        │
+│   Set up ›                           │
+├──────────────────────────────────────┤
+│ ▣ Home    ○ Partner    ○ Settings    │
+└──────────────────────────────────────┘
+```
+Added 2026-12-05 (ON-8). Friend rows use P5 data (name, ✓ ok / ! alert, last check-in, the fixed 36 h alert line as information) and open P5. The 36 h line describes the alert, never the phone's timing (TA-3b); while the friend has no module on, no alert is ever sent (TA-3, decision 3a), so the line reads "{name} hasn't turned on any modules yet." instead. Open requests open P6. No Screen Time banner and no module list. "Get help" has the same label and destination as everywhere and may be drawn smaller (`GetHelpButton` style), never hidden. "Set up ›" and "(+)" start FL-01b. Until Step 2D the friend data comes from the fake partner service.
+
+#### M1-NeedsAccess
+```text
+┌── M1-NeedsAccess ────────────────────┐
+│ {{APP}}                         (+)  │
+│ [ Get help ]                         │
+│ ▲ Blocking needs Screen Time    ▲    │
+│ ▲ access.                       ▲    │
+│ [ Allow… ]                           │
+├──────────────────────────────────────┤
+│ Gambling  LOCKDOWN ●  – needs access │
 ├──────────────────────────────────────┤
 │ Partner: none yet      Add ›         │
 ├──────────────────────────────────────┤
 │ ▣ Home    ○ Partner    ○ Settings    │
 └──────────────────────────────────────┘
 ```
+Added 2026-12-05 (ON-3). **Amber** (▲), not red: a module is saved but access was never approved. "Allow…" runs the FL-01b gate again (`O2-PreAlert`); if Apple does not show its prompt again, `O3-Denied` explains the Settings path. The final copy depends on Step 2 device check 4 (**UNVERIFIED**: whether a never-approved app appears in Settings › Screen Time). No tamper event.
 
 #### M1-Protected
 ```text
@@ -893,7 +875,7 @@ The banner disappears after 24 h, or when the user taps it ("Details ›" opens 
 │ ▣ Home    ○ Partner    ○ Settings    │
 └──────────────────────────────────────┘
 ```
-If the user never approved, "Turn back on" opens the ON-2 prompt (O2) and no tamper event is sent. If they approved once and then revoked, the app shows the T6 takeover instead (TA-7).
+Only for access that **was approved and is now off** (2026-12-05). Never approved → `M1-NeedsAccess` instead. "Turn back on" opens the ON-2 prompt; on launch the app shows the T6 takeover first (TA-7).
 
 ### M2 · Module detail
 - **Purpose:** everything about one module, on one screen.
@@ -1142,14 +1124,15 @@ Adding targets is immediate (LV-9). The self-check runs and updates the dot.
 ┌── M4-NeedsLockPeriod ────────────────┐
 │ ◉ LOCKDOWN ●                         │
 │ ▲ You have no partner, so       ▲    │
-│ ▲ Lockdown needs a lock period  ▲    │
-│ ▲ (1 day to 1 year).            ▲    │
+│ ▲ Lockdown needs a partner or a ▲    │
+│ ▲ lock period (1 day to 1 year).▲    │
 ├──────────────────────────────────────┤
-│ [[      Choose lock period      ]]   │
-│ [          Back                 ]    │
+│ [[     Add a partner first      ]]   │
+│ [      Set a lock period        ]    │
+│ [       Lower to Commit         ]    │
 └──────────────────────────────────────┘
 ```
-Opens M6-Choose. Saving Lockdown is blocked until a period is set (LV-12).
+Three choices (2026-12-05, Step 2): "Add a partner first" opens P1 and saves nothing; "Set a lock period" opens M6-Choose; "Lower to Commit" continues at Commit. Saving Lockdown is blocked until one is done (LV-12). With a partner this state never shows.
 
 #### M4-Weakening
 ```text
@@ -2172,6 +2155,8 @@ Every network-backed screen uses the loading, offline and error patterns from §
 └──────────────────────────────────────┘
 ```
 
+**Supporter variant** (2026-12-05, ON-8): when the user has no partner but supports someone, the top card reads "You're supporting Alex. Want a partner for yourself? Invite ›" and "I'M PARTNER FOR" lists Alex.
+
 #### P1-InvitePending
 ```text
 ┌── P1-InvitePending ──────────────────┐
@@ -2384,7 +2369,7 @@ The link domain is a placeholder. No domain has been bought (brief §4).
 ### P4 · Accept invite
 - **Purpose:** enter a code or open a link, then confirm.
 - **Stories:** PA-2, PA-6, PA-3.
-- **Components:** an 8-character code field (auto-uppercase, no ambiguous characters), a Confirm card and a primary button.
+- **Components:** an 8-character code field (trimmed, auto-uppercase, no ambiguous characters), a system **Paste** button (SwiftUI `PasteButton`; the pasteboard is never read on appear), "I don't have a code yet", a Confirm card and a primary button. Also the first screen of the supporter path (FL-09b, ON-8).
 - **VoiceOver:** the code field reads "Invite code, 8 characters".
 - **Loading:** the button shows ⟳.
 - **Error:**
@@ -2400,11 +2385,13 @@ The link domain is a placeholder. No domain has been bought (brief §4).
 │ Cancel   Enter a code                │
 ├──────────────────────────────────────┤
 │   Got a code from a friend?          │
-│ [ K7P2-XQ__                   ]      │
+│ [ K7P2-XQ__              ] [Paste]   │
+│   I don't have a code yet ›          │
 ├──────────────────────────────────────┤
 │ [[     Continue (disabled)      ]]   │
 └──────────────────────────────────────┘
 ```
+"I don't have a code yet" goes back to Home with the hint "Ask your friend to send you their code from {{APP}} › Partner". Whether SwiftUI `PasteButton` shows no paste alert is **UNVERIFIED** (Mac device check).
 
 #### P4-Confirm
 ```text
@@ -2470,7 +2457,7 @@ The same text covers an expired, used or unknown code, so codes cannot be enumer
 - **Purpose:** what a partner may see about their friend, and nothing more.
 - **Stories:** PA-4, ST-4, UR-6, TA-3, SO-4.
 - **Components:**
-  - a header (display name, last check-in, threshold);
+  - a header (display name, last check-in, and the fixed line "You're alerted if there's no check-in for 36 h" as information, nothing to change; hidden while the friend has no module on, because no alert is sent then; P5-Empty already says "{name} hasn't turned on any modules yet.");
   - rows per module kind (on/off, LevelBadge, lock end, streak and best);
   - an open request card (opens P6);
   - recent alerts (open P7);
@@ -2487,7 +2474,8 @@ The same text covers an expired, used or unknown code, so codes cannot be enumer
 │ ‹ Partner    Alex                    │
 ├──────────────────────────────────────┤
 │   Last check-in 2 h ago              │
-│   (alert after 36 h)                 │
+│   You're alerted if there's no       │
+│   check-in for 36 h                  │
 ├──────────────────────────────────────┤
 │ Gambling  LOCKDOWN ●  41 d (41)      │
 │           until 3 Mar 2027           │
@@ -2645,6 +2633,7 @@ The same text covers an expired, used or unknown code, so codes cannot be enumer
 │   [ Message Alex ]                   │
 └──────────────────────────────────────┘
 ```
+Not sent when Alex's newest check-in reported no blocking turned on (TA-3, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**). Before it, Alex's own phone shows the reminder "Open {{APP}} so Sam knows you're okay." at last check-in + 30 h (TA-3a; a local notification, no app or module name).
 
 #### P7-BackOnline
 ```text
@@ -3185,7 +3174,7 @@ Only the session **count** may be shared (ST-3).
 
 ### T1 · Settings home
 - **Purpose:** the entry to all settings.
-- **Stories:** PR-4, PR-6, TA-3, TA-5, PR-5. Squads is a stub ([[04 PRD]] §8).
+- **Stories:** PR-4, PR-6, TA-5, PR-5. Squads is a stub ([[04 PRD]] §8). The "Check-ins" row is removed (2026-12-05: fixed 36 h, no setting). TestFlight builds also have the hidden Debug row "Check-in reminder after 2 min" (`DEBUG_TESTFLIGHT` only).
 - **Components:** a grouped list, a disabled "Squads, coming soon" row, and the version footer.
 - **VoiceOver:** the Squads row reads "Squads, coming soon, dimmed".
 
@@ -3195,7 +3184,6 @@ Only the session **count** may be shared (ST-3).
 │ Settings                             │
 ├──────────────────────────────────────┤
 │ Account              Alex      ›     │
-│ Check-ins            36 h      ›     │
 │ Notifications        On        ›     │
 │ Protection status    ✓ OK      ›     │
 │ Your why                       ›     │
@@ -3285,35 +3273,8 @@ The bundle ID line is shown only in debug builds (⚙).
 └──────────────────────────────────────┘
 ```
 
-### T3 · Check-ins
-- **Purpose:** set the heartbeat threshold (default 36 h, brief D6).
-- **Stories:** TA-2, TA-3, PA-4.
-- **Components:** a segmented control (24, 36, 48, 72 h) and an explanation. No "overall state only" toggle in v1: the partner always sees per-module levels (brief D6).
-- **VoiceOver:** the segments read "36 hours, selected".
-
-#### T3-Default
-```text
-┌── T3-Default ────────────────────────┐
-│ ‹ Settings   Check-ins               │
-├──────────────────────────────────────┤
-│   Alert Sam if my phone is           │
-│   silent for:                        │
-│   ○ 24  ◉ 36  ○ 48  ○ 72 hours       │
-│   Sam can see this setting.          │
-└──────────────────────────────────────┘
-```
-
-#### T3-NoPartner
-```text
-┌── T3-NoPartner ──────────────────────┐
-│ ‹ Settings   Check-ins               │
-├──────────────────────────────────────┤
-│   Check-ins only matter when you     │
-│   have a partner. Nothing is sent    │
-│   until then.                        │
-│ [[       Add a partner          ]]   │
-└──────────────────────────────────────┘
-```
+### ~~T3 · Check-ins~~
+Retired 2026-12-05 (Step 2, ✅ owner): the check-in is fixed at 36 h with no setting (TA-3). The partner sees it as information on P5 and `M1-Supporter`.
 
 ### T4 · Notifications and discreet mode
 - **Purpose:** show the permission state and the Discreet notifications toggle.
@@ -3490,7 +3451,7 @@ The bundle ID line is shown only in debug builds (⚙).
 
 | Check | Where | Note |
 |---|---|---|
-| SOS reachable in one VoiceOver swipe from the top | M1 | SOSButton is the first element after the title |
+| Get help reachable in one VoiceOver swipe from the top | M1 | GetHelpButton is the first element after the title |
 | Level never shown by colour alone | LevelBadge everywhere | Text plus a shape (◔ ◑ ●) |
 | Dynamic Type up to AX5 | all app screens | Rows wrap. M10 grid becomes a list at AX sizes (⚙) |
 | Shields | S1–S4 | Only as far as iOS scales the template. Keep titles short |
@@ -3532,9 +3493,9 @@ These are wireframe-level questions. They come on top of flows Q1–Q12 in [[05 
 
 ## 13. Index of drawn screen and state IDs
 
-O1-Page1 · O1-Page2 · O1-Page3 · O2-Requesting · O2-Error · O2-Fake · O3-Denied · O3-Resume · O4-Default · O4-NeedsLockPeriod · O4-NoAccess · O5-Empty · O5-Filled · O6-Applying · O6-Protected · O6-Partial · O7-Pairing · O7-Partner · O7-Allowance · ~~O7-ShieldHandoff~~ (dropped)
+O1-Page1 · O1-Page2 · ~~O1-Page3~~ (retired) · O2-PreAlert · O2-Requesting · O2-Error · O2-Fake · O3-Denied · O3-Resume · ~~O4-*~~ (retired) · O5-Empty · O5-Filled · O6-Applying · O6-Protected · O6-Partial · O7-Pairing · O7-Partner · O7-Allowance · ~~O7-ShieldHandoff~~ (dropped)
 
-M1-Empty · M1-Protected · M1-InvitePending · M1-Repaired · M1-NotProtected · M1-NeedsRepick · M1-NoAccess · M1-UnpairedCard · M2-Empty · M2-Loaded · M2-Error · M2-Locked · M2-PendingChange · M2-RequestSent · M2-Off · M3-Picking · M3-NearCap · M3-OverCap · M3-Saved · M4-Default · M4-NeedsLockPeriod · M4-Weakening · M5-Always · M5-Windows · M5-Allowance · M5-OpenCap · M5-Invalid · M6-Choose · M6-Active · M6-Ended · M7-Nudge · M7-Commit · M7-LockdownChoice · M7-LockActive · M7-Sent · M7-Denied · M7-Expired · M8-Waiting · M8-Applied · M8-Cancelled · M8-Replaced · M9-Default · M9-ListCapped · M9-InvalidDomain · M9-NoAccess · M10-Empty · M10-Loaded
+M1-Start · M1-Supporter · M1-NeedsAccess · ~~M1-Empty~~ (retired) · M1-Protected · M1-InvitePending · M1-Repaired · M1-NotProtected · M1-NeedsRepick · M1-NoAccess · M1-UnpairedCard · M2-Empty · M2-Loaded · M2-Error · M2-Locked · M2-PendingChange · M2-RequestSent · M2-Off · M3-Picking · M3-NearCap · M3-OverCap · M3-Saved · M4-Default · M4-NeedsLockPeriod · M4-Weakening · M5-Always · M5-Windows · M5-Allowance · M5-OpenCap · M5-Invalid · M6-Choose · M6-Active · M6-Ended · M7-Nudge · M7-Commit · M7-LockdownChoice · M7-LockActive · M7-Sent · M7-Denied · M7-Expired · M8-Waiting · M8-Applied · M8-Cancelled · M8-Replaced · M9-Default · M9-ListCapped · M9-InvalidDomain · M9-NoAccess · M10-Empty · M10-Loaded
 
 S1-Default · S1-CapReached · S2-Default · S2-AllowanceUsed · S3-Locked · S3-LockedUntil · S3-RequestPending · S4-Filter · S4-Domain · S6-Cooling · S6-Entry · S6-TooShort · S6-Done · S6-AllowanceUsed · S8-Compose · S8-Sending · S8-LimitReached · S8-Offline · S8-Error · S9-Waiting · S9-Approved · S9-Active · S9-Ended · S9-Denied · S9-NoAnswer · S9-ApprovalStale · S10-Breathing · S10-Ready · S10-Done
 
@@ -3544,7 +3505,7 @@ P1-NoPartner · P1-InvitePending · P1-Paired · P1-Mutual · P1-NotificationsOf
 
 X1-Shield-Nudge · X1-Shield-CapReached · X1-Shield-Commit · X1-Shield-Lockdown-Paired · X1-Shield-Lockdown-Solo · X1-Shield-LockActive · X1-Shield-Open · X1-Shield-OpenToo · X1-Shield-Generic · X1-Paired · X1-Solo · X1-Gambling · X2-Running · X2-Resumed · X2-Done · X3-Ask · X3-Saved · X4-Empty · X4-View · X4-Edit · X5-Sent · X5-Queued · X5-Throttled · X6-Default
 
-T1-Default · T2-SignedOut · T2-SignedIn · T2-Exporting · T2-DeleteConfirm · T2-Deleted · T3-Default · T3-NoPartner · T4-Allowed · T4-Denied · T5-OK · T5-Repaired · T5-Failed · T5-Checking · T6-Revoked · T6-Restoring · T6-Restored · T7-Default
+T1-Default · T2-SignedOut · T2-SignedIn · T2-Exporting · T2-DeleteConfirm · T2-Deleted · ~~T3-*~~ (retired) · T4-Allowed · T4-Denied · T5-OK · T5-Repaired · T5-Failed · T5-Checking · T6-Revoked · T6-Restoring · T6-Restored · T7-Default
 
 System (no ID): SYS-Auth · SYS-Picker · SYS-Notif · SYS-SIWA · SYS-Share
 

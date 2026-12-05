@@ -45,7 +45,8 @@ struct M6LockPeriodView: View {
         isPresented: $store.isConfirming
       ) {
         Button(role: .destructive) {
-          Task { if await store.lock() { dismiss() } }
+          // Setup (FL-01b): the add-module flow moves on to its next sheet by itself.
+          Task { if await store.lock(), !store.isDraft { dismiss() } }
         } label: {
           Text("Lock")
         }
@@ -167,6 +168,12 @@ struct M6LockPeriodView: View {
   #Preview("M6-Choose") {
     let model = PreviewData.model(.soloSocial)
     M6LockPeriodView(store: LockPeriodStore(app: model, slot: .social, makesLockdown: true))
+  }
+
+  #Preview("M6-Choose-Setup") {
+    let model = PreviewData.model(.start)
+    M6LockPeriodView(
+      store: LockPeriodStore(app: model, draft: .withDefaults(.gambling)) { _ in })
   }
 
   #Preview("M6-Active") {

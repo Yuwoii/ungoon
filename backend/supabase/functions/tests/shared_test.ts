@@ -164,7 +164,7 @@ const ALL: Message[] = [
   { type: "weakening_approved", requestId: "r1", moduleKind: "gaming" },
   { type: "weakening_denied", requestId: "r1", moduleKind: "gaming" },
   { type: "weakening_expired", requestId: "r1", moduleKind: "gaming" },
-  { type: "threshold_raised", eventId: "e1", fromHours: 36, toHours: 72 },
+  { type: "threshold_raised", eventId: "e1", fromHours: 36, toHours: 72 }, // dormant since 2026-12-05 (fixed 36 h); shape kept
   { type: "sos", moduleKind: null },
   { type: "sos", moduleKind: "gambling" },
   { type: "back_online", eventId: "e1" },
@@ -211,10 +211,10 @@ Deno.test("UR-2: unlock request push carries the action category and minutes", (
   assertEquals(p.aps.alert["loc-args"], ["Alice", "15"]);
 });
 const ROW: OutboxRow = { id: 1, type: "heartbeat_missing", recipient_id: BOB, subject_id: ALICE, module_owner_id: ALICE,
-  module_kind: null, weaken_change: null, level_from: null, level_to: null, minutes: 48, hours_from: null, hours_to: null,
+  module_kind: null, weaken_change: null, level_from: null, level_to: null, minutes: 36, hours_from: null, hours_to: null,
   request_id: null, event_id: "e" };
 Deno.test("outbox rows map to messages; malformed rows map to nothing", () => {
-  assertEquals(outboxMessage(ROW), { type: "heartbeat_missing", eventId: "e", thresholdHours: 48 });
+  assertEquals(outboxMessage(ROW), { type: "heartbeat_missing", eventId: "e", thresholdHours: 36 }); // TA-3: fixed 36 h
   assertEquals(outboxMessage({ ...ROW, type: "selfcheck_mismatch" }), null);
   assertEquals(outboxMessage({ ...ROW, type: "module_weakened" }), null, "weakening without change kind");
   assertEquals(outboxMessage({ ...ROW, type: "sos", event_id: null }), { type: "sos", moduleKind: null });

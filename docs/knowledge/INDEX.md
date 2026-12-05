@@ -2,7 +2,7 @@
 
 Look things up here first, then read only the named section. Files are in `docs/specs/` (read-only mirror of the
 vault folder `05_Projects/Ungoon`, synced by `scripts/sync-specs.sh`). Line numbers drift; search for the heading or
-the ID. Maintained by the `spec-keeper` agent (last full update 2026-12-03: platform-fact pass, then the ID → heading → code map at the end, generated after the Phase 0 build; Improvement Round 1 Step 1 IDs added 2026-12-05).
+the ID. Maintained by the `spec-keeper` agent (last full update 2026-12-03: platform-fact pass, then the ID → heading → code map at the end, generated after the Phase 0 build; Improvement Round 1 Step 1 IDs added 2026-12-05; Step 2 IDs added 2026-12-05).
 
 ## Precedence
 `00 Product Brief.md` > `04 PRD.md` > `03 Tech Architecture.md` > `05 User Flows.md` > `06 Wireframes.md` >
@@ -70,11 +70,19 @@ the owner; proposed brief edits sit in platform-facts §9).
   reason in the app; S7 → redirect, merged into **X1 · Get help** (`X1-Shield-Nudge`, `-CapReached`, `-Commit`,
   `-Lockdown-Paired`, `-Lockdown-Solo`, `-LockActive`, `-Open`, `-Generic`); new **S10 · Nudge pause**; S1-Waiting/Ready and
   S2-Cooling/Ready parked (Step 1b). Plan: `07 Improvement Round 1.md` (`## Step 1 — Shield → app flow works`).
-- Flows: open questions Q1–Q12 in §13.
+- **Improvement Round 1 Step 2 (2026-12-05):** Home first. O1 = 2 pages (`O1-Page3` retired → `O2-PreAlert`, one
+  "Continue"); O4 retired (add-module flow from Home); O5 off the first-run path; O6 per module; O7 one "Continue"
+  (`O7-Partner` also ends the supporter path). M1: new `M1-Start`, `M1-Supporter`, `M1-NeedsAccess` (amber);
+  `M1-Empty` retired; `M1-NoAccess` only after a revoke. `M4-NeedsLockPeriod` = three choices. **T3 retired**
+  (check-in fixed at 36 h → PRD TA-3). New flows **FL-01b** (just-in-time Screen Time) and **FL-09b** (supporter
+  path); FL-07 adds the +30 h reminder (TA-3a), background check-in (TA-3b) and the zero-module skip. Plan:
+  `## Step 2 — Home first, partner-only path, fixed 36 h check-in`.
+- Flows: open questions Q1–Q13 in §13 (Q13 = may `O2-PreAlert` be swiped away, HIG).
 
 | Flow | Heading |
 |---|---|
 | FL-01 | `## 3. FL-01 Onboarding` |
+| FL-01b | `### FL-01b First protection (just in time)` (inside §3) |
 | FL-02 | `## 4. FL-02 Module setup` |
 | FL-03 | `## 5. FL-03 Nudge shield` |
 | FL-04 | `## 6. FL-04 Commit shield` |
@@ -83,6 +91,7 @@ the owner; proposed brief edits sit in platform-facts §9).
 | FL-07 | `## 9. FL-07 Tamper alert` |
 | FL-08 | `## 10. FL-08 SOS` |
 | FL-09 | `## 11. FL-09 Partner pairing and unpairing` |
+| FL-09b | `### FL-09b Supporter path (partner-only start)` (inside §11) |
 | FL-10 | `## 12. FL-10 Shield self-check` |
 
 ## Architecture (`03 Tech Architecture.md`)
@@ -96,7 +105,7 @@ the owner; proposed brief edits sit in platform-facts §9).
 | On-device data, backend tables (built + Planned) | `## 6.` (`### 6.1`, `### 6.3`) |
 | Privacy proof per column (PR-1) — mirrors `backend/privacy-allowlist.json` | `### 6.4` |
 | PA-5 unpaired Home card: `partner_notices` table, 30-day retention cron, `list_partner_notices` / `dismiss_partner_notice` (✅ 2026-12-04) | `### 6.3` (table row + Retention), `### 6.4`, `### 8.2`, `## 9.`; screen `#### M1-UnpairedCard` (06 Wireframes), FL-09 step 11a (05 User Flows) |
-| Unlock, tamper, heartbeat threshold, 24 h weakening | `## 7.` |
+| Unlock, tamper, heartbeat threshold (fixed 36 h since 2026-12-05; device reminder TA-3a, background check-in TA-3b, zero-module skip: `### 7.3`), 24 h weakening | `## 7.` |
 | Auth, RLS, push tokens, rate limits | `## 8.` |
 | Endpoints (built + Planned) | `## 9. Backend surface` |
 | Risks R-* / tests / hosting / PF impact / owner questions A1–A9 | `## 10.` … `## 14.` |
@@ -114,7 +123,7 @@ the owner; proposed brief edits sit in platform-facts §9).
 | Topic | File § |
 |---|---|
 | Platform risks (entitlement wait, API reliability → launch self-check, revocation, Android policy) | Brief §3 |
-| Open questions (name, heartbeat threshold, partner sees per-module level?) | Brief §4, PRD §9 |
+| Open questions (name, pricing; heartbeat threshold now fixed at 36 h, partner sees per-module level) | Brief §4, PRD §9 |
 | Competitors (social, porn, gambling, gaming, Swiss apps) | `02 Competitor Analysis.md` same-named `##` sections |
 | Swiss Spielsperre | `research/platform-facts.md` §7 (PF-23…PF-30); older summary in 02 |
 
@@ -146,6 +155,7 @@ Path prefixes: `Core/` = `apps/ios/Packages/UngoonCore/Sources/UngoonCore/`, `Co
 | ON-5 | `#### ON-5 Create an account when pairing` | §6.3, §8.1, §8.3 | `api/openapi.yaml`, `App/Features/Partner/PartnerStores.swift`, `App/Features/Settings/SettingsStores.swift`, `App/Model/AppModel.swift`, `App/Services/PartnerModels.swift`, `App/Services/PartnerService.swift`, `mig/20261203000100_core_schema.sql` | `AppTests/AppModelTests.swift`, `pgTAP/01_constraints.test.sql` |
 | ON-6 | `#### ON-6 First module setup from defaults` | — | `App/Features/Onboarding/OnboardingStore.swift`, `Core/Rules/Level.swift`, `Core/Rules/Module.swift` | `CoreTests/LevelAndModuleTests.swift` |
 | ON-7 | `#### ON-7 Just-in-time notification permission` | §8.3 | `api/openapi.yaml`, `App/Environment/LocalStateStorage.swift`, `App/Environment/NotificationPermissionClient.swift`, `App/Features/Onboarding/O7PrePromptView.swift`, `App/Features/Onboarding/PrePromptStore.swift`, `App/Features/Partner/PartnerStores.swift`, `App/Features/Settings/SettingsStores.swift`, `App/Features/Settings/SettingsViews.swift`, `App/Model/AppModel.swift` | — |
+| ON-8 | `#### ON-8 Supporter-only start` (added 2026-12-05) | — | `App/Features/Onboarding/SupporterOnboardingStore.swift`, `App/Features/Onboarding/SupporterOnboardingView.swift`, `App/Features/Modules/M1StartViews.swift`, `App/Features/Modules/HomeStore.swift`, `App/Model/AppModel.swift` | `AppTests/SupporterPathTests.swift`, `AppTests/CheckInReminderTests.swift` (`SupporterCheckInTests`) |
 | MO-1 | `#### MO-1 Preset modules plus Custom` | §4.4, §6.3, §14 | `api/openapi.yaml`, `App/Model/AppModel.swift`, `Core/Rules/Level.swift`, `Core/Rules/Module.swift`, `Core/Rules/RuleConstants.swift`, `Core/Rules/RuleError.swift`, `fn/_shared/validate.ts`, `mig/20261203000100_core_schema.sql`, `mig/20261203000300_functions.sql` | `CoreTests/LevelAndModuleTests.swift`, `fn/tests/shared_test.ts`, `pgTAP/01_constraints.test.sql` |
 | MO-2 | `#### MO-2 Pick targets with FamilyActivityPicker` | — | `App/Features/Modules/TargetPickerStore.swift`, `App/ScreenTime/FamilyActivityPickerHost.swift`, `Core/Rules/ChangePolicy.swift`, `Core/Rules/Module.swift`, `Core/ScreenTime/ShieldTargets.swift` | — |
 | MO-3 | `#### MO-3 Token cap warning` | §5.2 | `App/Features/Modules/M3TargetPickerView.swift`, `App/Features/Modules/TargetPickerStore.swift`, `Core/Rules/Module.swift`, `Core/ScreenTime/ShieldTargets.swift` | `CoreTests/LockPeriodAndLimitTests.swift` |
@@ -191,6 +201,8 @@ Path prefixes: `Core/` = `apps/ios/Packages/UngoonCore/Sources/UngoonCore/`, `Co
 | TA-1 | `#### TA-1 Detect revoked authorisation` | §6.3, §7.2, §9 | `api/openapi.yaml`, `App/Environment/LocalStateStorage.swift`, `App/Features/Partner/PartnerStores.swift`, `App/Features/Settings/SettingsStores.swift`, `App/Model/AppModel.swift`, `App/ScreenTime/FamilyControlsScreenTimeAdapter.swift`, `App/Services/PartnerModels.swift`, `App/Services/PartnerService.swift`, `Core/Privacy/Payloads.swift`, `Core/ScreenTime/ScreenTimeAdapter.swift`, `Core/ScreenTime/ShieldSelfCheck.swift`, `fn/_shared/push.ts`, `fn/_shared/validate.ts`, `fn/heartbeat/handler.ts`, `fn/tamper-report/handler.ts`, `mig/20261203000100_core_schema.sql`, `mig/20261203000300_functions.sql` | `AppTests/AppModelTests.swift`, `fn/tests/shared_test.ts`, `pgTAP/20_functions.test.sql` |
 | TA-2 | `#### TA-2 Heartbeat` | §7.2, §9 | `api/openapi.yaml`, `App/Environment/LocalStateStorage.swift`, `App/Features/Settings/SettingsStores.swift`, `App/Features/Settings/SettingsViews.swift`, `App/Model/AppModel.swift`, `App/Services/PartnerService.swift`, `Ext/DeviceActivityMonitor/DeviceActivityMonitorExtension.swift`, `Ext/Shared/ShieldSharedState.swift`, `Core/Privacy/Payloads.swift`, `Core/ScreenTime/ScreenTimeAdapter.swift`, `Core/ScreenTime/ShieldSelfCheck.swift`, `fn/_shared/validate.ts`, `fn/heartbeat/handler.ts`, `mig/20261203000100_core_schema.sql`, `mig/20261203000300_functions.sql` | `CoreTests/PayloadPrivacyTests.swift`, `fn/tests/shared_test.ts`, `pgTAP/01_constraints.test.sql`, `pgTAP/20_functions.test.sql` |
 | TA-3 | `#### TA-3 Silence watchdog` | §6.3, §7.2, §7.3, §9 | `api/openapi.yaml`, `App/Features/Partner/PartnerStores.swift`, `App/Features/Settings/SettingsStores.swift`, `App/Features/Settings/SettingsViews.swift`, `App/Services/PartnerModels.swift`, `App/Services/PartnerService.swift`, `Core/Privacy/Payloads.swift`, `Core/Rules/RuleConstants.swift`, `fn/_shared/push.ts`, `fn/heartbeat/handler.ts`, `fn/tamper-watchdog/handler.ts`, `mig/20261203000100_core_schema.sql`, `mig/20261203000300_functions.sql`, `mig/20261203000400_watchdog_cron.sql`, `backend/supabase/seed.sql` | `pgTAP/01_constraints.test.sql`, `pgTAP/20_functions.test.sql` |
+| TA-3a | `#### TA-3a Check-in reminder on the phone` (added 2026-12-05) | §7.3 | `App/Model/CheckInReminder.swift`, `App/Environment/SystemLocalNotificationScheduler.swift`, `App/Model/AppModel.swift` (`scheduleCheckInReminder`) | `AppTests/CheckInReminderTests.swift` |
+| TA-3b | `#### TA-3b Best-effort background check-in` (added 2026-12-05) | §7.3 | `App/Model/BackgroundCheckIn.swift`, `App/Environment/SystemBackgroundRefreshScheduler.swift`, `App/App/UngoonApp.swift`, `App/Model/AppModel.swift` (`backgroundCheckIn`) | `AppTests/CheckInReminderTests.swift` (`BackgroundCheckInTests`) |
 | TA-4 | `#### TA-4 Module weakened alert` | §6.3, §9 | `api/openapi.yaml`, `App/Features/Partner/PartnerStores.swift`, `App/Model/AppModel.swift`, `App/Services/PartnerModels.swift`, `App/Services/PartnerService.swift`, `Core/Privacy/Payloads.swift`, `Core/Rules/RuleError.swift`, `fn/_shared/push.ts`, `fn/_shared/validate.ts`, `fn/tamper-report/handler.ts`, `mig/20261203000100_core_schema.sql`, `mig/20261203000300_functions.sql` | `fn/tests/handlers_test.ts`, `fn/tests/shared_test.ts`, `pgTAP/01_constraints.test.sql`, `pgTAP/20_functions.test.sql` |
 | TA-5 | `#### TA-5 Shield self-check on every launch` | §4.1, §5.3, §6.3, §6.4, §9 | `api/openapi.yaml`, `App/Features/Modules/ModuleDetailStore.swift`, `App/Features/Onboarding/OnboardingStore.swift`, `App/Features/Settings/SettingsStores.swift`, `App/Model/AppModel.swift`, `App/Model/ProtectionStatus.swift`, `App/ScreenTime/FamilyControlsScreenTimeAdapter.swift`, `Core/Privacy/Payloads.swift`, `Core/ScreenTime/ScreenTimeAdapter.swift`, `Core/ScreenTime/ShieldSelfCheck.swift`, `fn/_shared/validate.ts`, `fn/tamper-report/handler.ts`, `mig/20261203000100_core_schema.sql`, `mig/20261203000300_functions.sql` | `AppTests/AppModelTests.swift`, `AppTests/FlowStoreTests.swift`, `CoreTests/SelfCheckAndAdapterTests.swift`, `pgTAP/20_functions.test.sql` |
 | TA-6 | `#### TA-6 Alert content and partner actions` | — | `api/openapi.yaml`, `App/Features/Partner/PartnerStores.swift`, `App/Model/AppModel.swift`, `App/Services/PartnerModels.swift`, `fn/_shared/push.ts`, `fn/tamper-report/handler.ts`, `mig/20261203000100_core_schema.sql`, `mig/20261203000200_rls.sql`, `mig/20261203000300_functions.sql` | `AppTests/AppModelTests.swift`, `fn/tests/shared_test.ts`, `pgTAP/10_rls.test.sql` |
@@ -233,7 +245,7 @@ Path prefixes: `Core/` = `apps/ios/Packages/UngoonCore/Sources/UngoonCore/`, `Co
 | O1 | Why-first explainer | `### O · Onboarding` | `### O1 · Why-first explainer` | FL-01 | `App/App/RootView.swift`, `App/Features/Onboarding/OnboardingFlowView.swift`, `App/Features/Onboarding/OnboardingStore.swift`, `App/Previews/PreviewData.swift` | — |
 | O2 | Screen Time request | `### O · Onboarding` | `### O2 · Screen Time request` | FL-01 | `App/App/RootView.swift`, `App/Environment/AppEnvironment.swift`, `App/Features/Modules/HomeStore.swift`, `App/Features/Onboarding/AuthorizationStore.swift`, `App/Features/Onboarding/O2AuthorizationView.swift`, `App/Features/Onboarding/OnboardingFlowView.swift`, `App/Features/Onboarding/OnboardingStore.swift`, `App/Model/AppModel.swift`, `App/Previews/PreviewData.swift`, `App/ScreenTime/FamilyControlsScreenTimeAdapter.swift` | — |
 | O3 | Screen Time is off | `### O · Onboarding` | `### O3 · Screen Time is off` | FL-01, FL-07 | `App/App/RootView.swift`, `App/Features/Onboarding/AuthorizationStore.swift`, `App/Features/Onboarding/OnboardingFlowView.swift`, `App/Features/Onboarding/OnboardingStore.swift`, `App/Previews/PreviewData.swift`, `App/ScreenTime/FamilyControlsScreenTimeAdapter.swift` | — |
-| O4 | First module setup | `### O · Onboarding` | `### O4 · First module setup` | FL-01 | `App/App/RootView.swift`, `App/Features/Modules/HomeStore.swift`, `App/Features/Modules/LockPeriodStore.swift`, `App/Features/Onboarding/OnboardingFlowView.swift`, `App/Features/Onboarding/OnboardingStore.swift`, `App/Model/AppModel.swift` | `AppTests/FlowStoreTests.swift` |
+| O4 | ~~First module setup~~ (retired 2026-12-05; add-module flow FL-01b) | `### O · Onboarding` | `### ~~O4 · First module setup~~` (retired note) | FL-01 | `App/App/RootView.swift`, `App/Features/Modules/HomeStore.swift`, `App/Features/Modules/LockPeriodStore.swift`, `App/Features/Onboarding/OnboardingFlowView.swift`, `App/Features/Onboarding/OnboardingStore.swift`, `App/Model/AppModel.swift` | `AppTests/FlowStoreTests.swift` |
 | O5 | Your why (optional) | `### O · Onboarding` | `### O5 · Your why (optional)` | FL-01 | `App/App/RootView.swift`, `App/Features/Onboarding/OnboardingFlowView.swift`, `App/Features/Onboarding/OnboardingStore.swift`, `App/Model/AppModel.swift` | — |
 | O6 | Applying protection | `### O · Onboarding` | `### O6 · Applying protection` | FL-01 | `App/App/RootView.swift`, `App/Features/Onboarding/OnboardingFlowView.swift`, `App/Features/Onboarding/OnboardingStore.swift`, `App/Model/AppModel.swift`, `App/Previews/PreviewData.swift` | `AppTests/FlowStoreTests.swift` |
 | O7 | Notification pre-prompt | `### O · Onboarding` | `### O7 · Notification pre-prompt` | FL-01, FL-02, FL-09 | `App/Environment/LocalStateStorage.swift`, `App/Environment/NotificationPermissionClient.swift`, `App/Features/Onboarding/O7PrePromptView.swift`, `App/Features/Onboarding/OnboardingStore.swift`, `App/Features/Onboarding/PrePromptStore.swift`, `App/Model/AppModel.swift` | — |
@@ -273,11 +285,22 @@ Path prefixes: `Core/` = `apps/ios/Packages/UngoonCore/Sources/UngoonCore/`, `Co
 | X6 | Helplines | `### X · SOS` | `### X6 · Gambling helplines` | FL-08 | `App/Features/SOS/SOSFlowView.swift`, `App/Features/SOS/SOSStore.swift` | — |
 | T1 | Settings | `### T · Settings` | `### T1 · Settings home` | — | `App/App/AppBrand.swift`, `App/App/RootView.swift`, `App/Environment/AppEnvironment.swift`, `App/Features/Settings/SettingsStores.swift`, `App/Features/Settings/SettingsViews.swift`, `App/Services/FakePartnerService.swift` | — |
 | T2 | Account | `### T · Settings` | `### T2 · Account` | FL-01, FL-09 | `App/Features/Settings/SettingsStores.swift`, `App/Features/Settings/SettingsViews.swift`, `App/Services/PartnerModels.swift`, `App/Services/PartnerService.swift` | `AppTests/FlowStoreTests.swift` |
-| T3 | Check-ins | `### T · Settings` | `### T3 · Check-ins` | FL-07, FL-09 | `App/Environment/LocalStateStorage.swift`, `App/Features/Settings/SettingsStores.swift`, `App/Features/Settings/SettingsViews.swift`, `App/Model/AppModel.swift`, `App/Services/PartnerModels.swift` | — |
+| T3 | ~~Check-ins~~ **retired 2026-12-05** (fixed 36 h, no setting) → see PRD `#### TA-3 Silence watchdog` | `### T · Settings` (struck row) | `### ~~T3 · Check-ins~~` (retired note) | — | deleted in Step 2 (`T3CheckInsView`, `CheckInsStore`, the T1 row and `setHeartbeatThreshold` are gone) | — |
 | T4 | Notifications | `### T · Settings` | `### T4 · Notifications and discreet mode` | FL-01, FL-02 | `App/Environment/LocalStateStorage.swift`, `App/Environment/NotificationPermissionClient.swift`, `App/Features/Settings/SettingsStores.swift`, `App/Features/Settings/SettingsViews.swift`, `App/Model/AppModel.swift`, `App/Services/PartnerService.swift` | — |
 | T5 | Protection status | `### T · Settings` | `### T5 · Protection status` | FL-01, FL-10 | `App/Environment/LocalStateStorage.swift`, `App/Features/Settings/SettingsStores.swift`, `App/Features/Settings/SettingsViews.swift`, `App/Model/ProtectionStatus.swift` | — |
 | T6 | Protection off | `### T · Settings` | `### T6 · Protection off takeover` | FL-01, FL-02, FL-07, FL-10 | `App/App/RootView.swift`, `App/Features/Modules/HomeStore.swift`, `App/Features/Settings/SettingsStores.swift`, `App/Features/Settings/SettingsViews.swift`, `App/Model/AppModel.swift` | `AppTests/FlowStoreTests.swift` |
 | T7 | Privacy and about | `### T · Settings` | `### T7 · Privacy and about` | — | `App/Features/Settings/SettingsStores.swift`, `App/Features/Settings/SettingsViews.swift`, `App/ScreenTime/FamilyControlsScreenTimeAdapter.swift` | — |
+
+### Round 1 Step 2 code (added 2026-12-05)
+
+| ID | What | Code | Tests |
+|---|---|---|---|
+| O2-PreAlert, O3-Denied (sheet), O3-Resume / FL-01b | Just-in-time Screen Time gate and the add-module flow (kind → M4 → gate → M3 → O6); "Don't Allow" saves the module disabled as soon as O3-Denied shows; Home offers O3-Resume when access was allowed later in Settings | `App/Features/Onboarding/ScreenTimeAccessGate.swift`, `App/Features/Onboarding/O2PreAlertView.swift`, `App/Features/Modules/AddModuleFlowStore.swift`, `App/Features/Modules/FirstProtectionApplyStore.swift`, `App/Features/Modules/FirstProtectionApplyView.swift`, `App/Features/Modules/HomeStore.swift` (`resumeModule`) | `AppTests/HomeFirstGateTests.swift`, `AppTests/FirstRunTests.swift` |
+| M1-Start, M1-Supporter, M1-NeedsAccess | Home variants; Get help on every variant (`GetHelpButton`, `.compact` on M1-Supporter) | `App/Features/Modules/M1StartViews.swift`, `App/Features/Modules/HomeStore.swift`, `App/Features/Modules/M1HomeView.swift`, `App/Components/GetHelpStyle.swift`, `App/Components/Controls.swift` | `AppTests/HomeFirstGateTests.swift` |
+| FL-09b | Supporter path (P4-Entry with Paste → P2 → P4-Confirm → O7-Partner → M1-Supporter) | `App/Features/Onboarding/SupporterOnboardingStore.swift`, `App/Features/Onboarding/SupporterOnboardingView.swift`, `App/Features/Partner/P2P3P4Views.swift` | `AppTests/SupporterPathTests.swift` |
+| TA-3a | Check-in reminder at last heartbeat + 30 h (not with 0 modules on) | `App/Model/CheckInReminder.swift`, `App/Environment/SystemLocalNotificationScheduler.swift` | `AppTests/CheckInReminderTests.swift` |
+| TA-3b | Best-effort background heartbeat `ch.phish.ungoon.heartbeat` | `App/Model/BackgroundCheckIn.swift`, `App/Environment/SystemBackgroundRefreshScheduler.swift`, `App/App/UngoonApp.swift` | `AppTests/CheckInReminderTests.swift` |
+| TA-3 (server) | Fixed 36 h: CHECK (= 36), column grants, guard trigger dropped, watchdog skips 0-module users (3a) | `mig/20261205000100_fixed_heartbeat_threshold.sql` | `pgTAP/40_fixed_threshold.test.sql` |
 
 ### Ground rules with code (`05 User Flows.md` §0, `| G<n> |`)
 

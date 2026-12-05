@@ -46,7 +46,12 @@ struct P5FriendOverviewView: View {
           message: String(localized: "The app may have been removed, or the phone is off."))
       }
       Text(store.lastCheckInText(overview))
-      Text("Alert after \(String(overview.thresholdHours)) h").foregroundStyle(.secondary)
+      // TA-3: the fixed 36 h alert, shown as information only (nothing to change, no timing promised). Hidden
+      // with no module on: then no alert is ever sent (decision 3a), and the section below says so.
+      if overview.hasEnabledModules {
+        Text("You're alerted if there's no check-in for \(String(overview.thresholdHours)) h")
+          .foregroundStyle(.secondary)
+      }
     }
     switch overview.sharing {
     case .overallOnly(let isProtected, let modulesOn, let best):

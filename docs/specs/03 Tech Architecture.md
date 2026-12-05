@@ -21,6 +21,9 @@ tags: [ungoon, architecture, ios, supabase, screen-time, privacy]
 > [!info] How platform facts changed the design
 > Boxes marked **⚑ PF-xx** below show where a verified or refuted platform fact changed a choice. The short list is in §13.
 
+> [!important] Improvement Round 1, Step 2 (2026-12-05): fixed 36 h check-in, Home first
+> Applied from [[07 Improvement Round 1#Step 2 — Home first, partner-only path, fixed 36 h check-in]] (slices 2A–2C). **✅ Decided 2026-12-05 (owner):** the check-in threshold is **fixed at 36 h**, not user-changeable, and the server rejects changes; Home first, Screen Time asked just in time. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: no silence alert while the newest heartbeat reports 0 enabled modules (3a); a device-side reminder at last heartbeat + 30 h and a best-effort background heartbeat (3b); real partner connection later (Step 2D). Backend changes are **new migrations, tested on the local stack only** (no hosted deploy in this step). Changed: AR-6, §6.3, §6.4, §7.2, §7.3, §8.2 grants, §9, R-6, A4, A9.
+
 **Related:** [[00 Product Brief]] · [[02 Competitor Analysis]] · [[04 PRD]] · [[05 User Flows]] · [[06 Wireframes]] · [[research/platform-facts]] · repo `~/ungoon` (`CLAUDE.md`, `apps/ios/README.md`, skill `screen-time-adapter`)
 
 ---
@@ -34,7 +37,7 @@ tags: [ungoon, architecture, ios, supabase, screen-time, privacy]
 | AR-3 | All rules (levels, cooldowns, caps, lock periods, weakening, streaks, unlock decisions, expected shield plan) are **pure functions in UngoonCore** over a persisted state value. App and extensions call the same functions | Proposed | NFR-5, PRD §5 |
 | AR-4 | Extensions share state with the app **only through the App Group container**: one snapshot written by the app, one append-only journal per process. **No networking and no Supabase client in extensions** | Proposed | ⚑ PF-17, NFR-1 |
 | AR-5 | One named `ManagedSettingsStore` per module, plus one web-filter store and one reserved guard store (≤ 12 stores of the 50 allowed) | Proposed | ⚑ PF-08 |
-| AR-6 | The **server heartbeat is the primary tamper signal**. Revocation is detected both on device and server-side (from the `auth_status` in the heartbeat) | Proposed | ⚑ PF-05, PF-06 |
+| AR-6 | The **server heartbeat is the primary tamper signal**. Revocation is detected both on device and server-side (from the `auth_status` in the heartbeat). The silence threshold is a **constant 36 h** (no setting; the server rejects changes); no silence alert while the newest heartbeat reports 0 enabled modules; the device reminds the user at last heartbeat + 30 h (TA-3a) and tries a background heartbeat (TA-3b) (§7.3) | Proposed; fixed 36 h ✅ Decided 2026-12-05 (owner); zero-module skip and reminder **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** | ⚑ PF-05, PF-06 |
 | AR-7 | Backend = **Supabase**: Auth (Sign in with Apple + email), Postgres with RLS on every table, Realtime, Edge Functions. **Local CLI stack only** until the owner approves a hosted project | brief D8 ✅ 2026-12-03 (hosted project needs a separate owner OK); local-only ✅ CLAUDE.md | NFR-2, NFR-10 |
 | AR-8 | Backend schema is on a **field allowlist** (§7.3). Only counts, levels, states, enums and timestamps cross the boundary. A CI check fails on any column outside the list | Proposed | brief D7, PR-1 |
 | AR-9 | Push goes through a **transactional outbox** (`notification_outbox`, written by the definer functions in the same transaction as the state change) drained by the Edge Functions' shared sender (`_shared/push.ts` + `_shared/apns.ts`, APNs token auth) and retried by the watchdog. Payloads carry display name, event type and module kind at most | Proposed | PR-5, NFR-3 |
@@ -446,10 +449,12 @@ enums (built)
   partner_view       = per_module | overall      -- v1 = per_module (brief D6); overall = dormant, later privacy option
   tamper_kind        = auth_revoked | heartbeat_missing | module_weakened | weakening_started | weakening_cancelled
                        | threshold_raised | selfcheck_mismatch
+                       -- threshold_raised is dormant since 2026-12-05 (fixed 36 h); the value stays (no DROP VALUE)
   notification_type  = unlock_requested | unlock_approved | unlock_denied | unlock_expired | weakening_requested
                        | weakening_approved | weakening_denied | weakening_expired | partner_paired | partner_unpaired
                        | auth_revoked | heartbeat_missing | back_online | protection_restored | module_weakened
                        | weakening_started | weakening_cancelled | threshold_raised | sos
+                       -- threshold_raised: dormant since 2026-12-05 (nothing writes it any more)
   apns_environment   = sandbox | production
   squad_role         = owner | member
 ```
@@ -458,7 +463,7 @@ Module identity everywhere is `module_kind` + `module_slot`: slot **0** for the 
 
 | Table | Columns (built) | Notes |
 |---|---|---|
-| `profiles` | `id uuid PK = auth.users.id`, `display_name text CHECK (1–30 chars after trim, single line)`, `heartbeat_threshold_hours smallint CHECK IN (24,36,48,72) DEFAULT 36`, `threshold_prev_hours smallint NULL`, `threshold_raised_at timestamptz NULL`, `discreet_notifications bool DEFAULT false`, `partner_view partner_view DEFAULT 'per_module'`, `created_at`, `updated_at` | display name is the only user-typed text (PR-2; 30 chars = PRD ON-5). `threshold_prev_*` are set by trigger `profiles_threshold_guard`, not by clients (raising the threshold is a weakening, TA-3) |
+| `profiles` | `id uuid PK = auth.users.id`, `display_name text CHECK (1–30 chars after trim, single line)`, `heartbeat_threshold_hours smallint CHECK (= 36) DEFAULT 36` (fixed since 2026-12-05; no client grant), `threshold_prev_hours smallint NULL` and `threshold_raised_at timestamptz NULL` (dormant, always null), `discreet_notifications bool DEFAULT false`, `partner_view partner_view DEFAULT 'per_module'`, `created_at`, `updated_at` | display name is the only user-typed text (PR-2; 30 chars = PRD ON-5). Since 2026-12-05 the threshold is a constant: the trigger `profiles_threshold_guard` and its function are dropped, `threshold_prev_*` are cleared and dormant, and `effective_threshold_hours()` returns 36 (same signature, so `watchdog_scan` and `partner_overview` compile unchanged) (TA-3) |
 | `device_tokens` | `user_id`, `device_id uuid` (opaque per-install UUID), `apns_token text CHECK hex 64–200`, `apns_env apns_environment`, `updated_at`; PK `(user_id, device_id)` | owner + service role only, never the partner (§8.3) |
 | `partnerships` | `id`, `requester_id` (protected user), `partner_id NULL` (until accepted), `status partnership_status`, `invite_code_sha256 text NULL CHECK hex 64`, `invite_expires_at NULL`, `mutual bool`, `created_at`, `accepted_at`, `ended_at`, `ended_by` | **one table for invites and pairings**: a `pending` row is the invite (hash of the 8-character code; the plain code is returned once and never stored). Unique: one pending and one active row per requester (PA-1, PA-6); mutual = two rows in opposite directions (PA-3); ≤ 5 users per partner checked in `accept_invite` |
 | `invite_attempts` | `id bigint`, `user_id`, `attempted_at`, `succeeded bool` | PA-2 rate limit (10 failures / h, global brake). Server-internal, no client grant |
@@ -493,7 +498,7 @@ Retention (*Proposed*): the watchdog's pass deletes `tamper_events` (closed epis
 | `profiles.display_name` | text, 1–30 chars, single line | **Exception 1.** User-chosen name, needed for pushes. A user could type an app name; that is their own disclosure, not app telemetry. Never filled by code |
 | `partner_notices.counterpart_name` | text, 1–30 chars, single line | **Exception 1a.** A copy of Exception 1 (the unpairing person's own display name at that moment), copied by `end_partnership`, never by a client; readable only by the recipient, deleted after 30 days |
 | `partner_notices.kind` | text, CHECK IN (`partner_unpaired`) | closed value set (one value); no module, level, app or site |
-| `profiles.heartbeat_threshold_hours`, `threshold_prev_hours`, `discreet_notifications`, `partner_view` | smallint in {24,36,48,72} / bool / enum | closed value sets |
+| `profiles.heartbeat_threshold_hours`, `threshold_prev_hours`, `discreet_notifications`, `partner_view` | smallint = 36 (constant since 2026-12-05; `threshold_prev_hours` dormant, null) / bool / enum | closed value sets |
 | `device_tokens.device_id`, `heartbeats.device_id` | uuid | random per-install UUID made by {{APP}}; not a hardware ID, says nothing about other apps |
 | `device_tokens.apns_token` | text, hex 64–200 | **Exception 2.** APNs routing token issued by Apple for {{APP}} itself; reveals nothing about other apps |
 | `device_tokens.apns_env` | enum | |
@@ -604,7 +609,7 @@ sequenceDiagram
   HB->>DB: finish_notifications(sent, retry)
 
   Cron->>WD: invoke with vault cron secret
-  WD->>DB: watchdog_scan: expire requests, open heartbeat_missing for users silent past the effective threshold, retention
+  WD->>DB: watchdog_scan: expire requests, open heartbeat_missing for users silent past 36 h whose newest heartbeat has ≥ 1 enabled module (or none since pairing), retention
   WD->>DB: claim_notifications(all), lease 5 min
   WD-->>P: APNs pushes
   WD->>DB: finish_notifications(sent, retry)
@@ -612,20 +617,22 @@ sequenceDiagram
 
 Not built yet: the server-side pre-alert background push at *threshold − 6 h* (§7.3) and the APNs `410` hint.
 
-### 7.3 Heartbeat threshold (brief D6, ✅ 2026-12-03)
+### 7.3 Heartbeat threshold (brief D6; fixed 36 h ✅ 2026-12-05)
 
 | Item | Design |
 |---|---|
-| Default threshold | **36 h** (brief D6, PRD TA-3): one expected daily check-in plus 12 h grace. ✅ Decided 2026-12-03 |
-| Allowed values | 24 / 36 / 48 / 72 h, set by the user, shown to the partner; **raising** it is a weakening: trigger `profiles_threshold_guard` records a `threshold_raised` event (hours from/to), alerts the partner and keeps the previous lower value in force for one new-threshold window (`effective_threshold_hours`), so a raise just before going silent does not delay the alert. Lowering is free |
-| Heartbeat sources | app launch; foreground (≤ 1 per 15 min); `BGAppRefreshTask` (earliest begin 6 h, not guaranteed, none after force-quit); response to the watchdog's background push |
-| Pre-alert, server side | at *threshold − 6 h* the watchdog sends one background push to the user's device; a living app answers with a heartbeat. Silent pushes are throttled by iOS, so this lowers false alarms but proves nothing |
-| Pre-alert, device side | each heartbeat reschedules a local notification for *last heartbeat + threshold − 6 h*: "Open {{APP}} so {partner} knows you're okay". Deleting the app removes its pending notifications, so a deleted app cannot remind anyone |
+| Threshold | **36 h, fixed** (brief D6, PRD TA-3; ✅ Decided 2026-12-05, owner, replacing the 24 / 36 / 48 / 72 h choice of 2026-12-03): one expected daily check-in plus 12 h grace. No setting in the app; the partner sees it as information ("You're alerted if there's no check-in for 36 h"; hidden while the friend has no module on, decision 3a) |
+| Server enforcement | migration `20261205000100_fixed_heartbeat_threshold.sql` (new, local stack only until a deploy is approved): every profile set to 36, `threshold_prev_hours` / `threshold_raised_at` cleared; CHECK replaced with `= 36` (default stays 36); `authenticated` loses insert/update on `profiles` and is re-granted **insert** (`id`, `display_name`, `discreet_notifications`, `partner_view`) and **update** (`display_name`, `discreet_notifications`, `partner_view`) only — `id` stays in the insert grant because the app creates its own profile row (closes the PostgREST path to 72 h that `20261203000200_rls.sql:75-77` opened); trigger `profiles_threshold_guard` and its function dropped; `effective_threshold_hours()` returns 36 with the same signature; enum value `threshold_raised` stays **dormant** (Postgres has no `DROP VALUE`, verified: https://www.postgresql.org/docs/current/sql-altertype.html, accessed 2026-12-05) |
+| No alert before protection | **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** (decision 3a): `watchdog_scan()` skips a user whose **newest** heartbeat reports 0 enabled modules (`enabled_nudge_count + enabled_commit_count + enabled_lockdown_count = 0`). A user who never sent a heartbeat after pairing is still alerted at 36 h. Weakening events (TA-4) still fire when modules are turned off; a pgTAP test checks both |
+| Heartbeat sources | app launch; foreground (≤ 1 per 15 min); `BGAppRefreshTask` `ch.phish.ungoon.heartbeat` (TA-3b: requested after each foreground with `earliestBeginDate` ≈ now + 8 h; Info.plist `UIBackgroundModes` `[fetch]` and `BGTaskSchedulerPermittedIdentifiers`; Apple guarantees only "won't begin sooner", verified, https://developer.apple.com/documentation/backgroundtasks/bgtaskrequest/earliestbegindate, accessed 2026-12-05; suppressed by Low Power Mode, force-quit or Background App Refresh off, **UNVERIFIED**); response to the watchdog's background push (not built). Supporters (no partner of their own) send none |
+| Pre-alert, device side (**built in Step 2**, TA-3a) | `App/Sources/Model/CheckInReminder.swift`: after each successful heartbeat the app **replaces** one pending local notification `ungoon.checkin-reminder` at *last heartbeat + 30 h* (= 36 h − 6 h): "Open {{APP}} so {partner} knows you're okay." No app or module name (D7). Only when paired and notifications are allowed; cancelled on unpair. Deleting the app removes its pending notifications, so a deleted app cannot remind anyone. TestFlight debug row: "Check-in reminder after 2 min" |
+| Pre-alert, server side | not built: at *36 h − 6 h* the watchdog would send one background push to the user's device; silent pushes are throttled by iOS, so this lowers false alarms but proves nothing |
 | Alert | one per silence episode, worded as *possible* ("may have been removed"), never certain; "back online" clears it |
 | APNs `410 Unregistered` | logged and shown to the partner as extra context only; its timing after an uninstall is **UNVERIFIED**, so it never triggers an alert by itself |
 | Streaks | silence alone does not reset streaks (ST-5) |
 | Server-side revocation | derived from `auth_status` in heartbeats, so revocation is caught even when the on-device publisher is silent (⚑ PF-05/06) |
-| Expected false-alarm cases | phone off or flat for > 36 h, no network abroad, user never opens the app and Background App Refresh is off. Onboarding asks the user to keep Background App Refresh on and explains the reminder |
+| Expected false-alarm cases | phone off or flat for > 36 h, no network abroad, user ignores the +30 h reminder (or notifications are off) and background refresh does not run. Copy never promises timing |
+| Agent-only test hook | a service-role SQL snippet moves one test user's newest heartbeat to 37 h ago and calls `watchdog_scan()`; local stack only, never shipped in the app |
 
 ### 7.4 Weakening at Lockdown with a 24 h delay (LV-11)
 
@@ -650,7 +657,7 @@ Helpers (security definer, `search_path = ''`): `ungoon_private.is_active_partne
 
 | Table | own | partner | writes |
 |---|---|---|---|
-| `profiles` | read, insert, update (`display_name`, `heartbeat_threshold_hours`, `discreet_notifications`, `partner_view`) | read active counterpart | direct; threshold raise → trigger; guard columns have no grant |
+| `profiles` | read, insert (`id`, `display_name`, `discreet_notifications`, `partner_view`), update (`display_name`, `discreet_notifications`, `partner_view`) only; since 2026-12-05 there is **no** grant on `heartbeat_threshold_hours`, so a change fails with 42501) | read active counterpart | direct; the threshold is the constant 36 (§7.3); dormant `threshold_prev_*` columns have no grant |
 | `partnerships` | rows where you are requester | active rows where you are partner | `pairing` function only |
 | `invite_attempts`, `notification_outbox` | none | none | definer functions; service role drains the outbox |
 | `partner_notices` | read own (recipient; also after the pairing ended) | none | `end_partnership` inserts; `dismiss_partner_notice` sets `dismissed_at`; cron deletes after 30 days |
@@ -707,7 +714,7 @@ Built (local Supabase stack, Phase 0). Edge Functions validate the body, call on
 | `POST /functions/v1/sos` | app | SO-4 one-tap ping (optional module kind) | `send_sos` |
 | `POST /functions/v1/tamper-watchdog` | `pg_cron` via `pg_net`, every 15 min (cron secret) | TA-3 silence alerts, UR-4 expiry, outbox retries, 90-day retention | `watchdog_scan`, `claim_notifications`, `finish_notifications` (service role only) |
 | `POST /rest/v1/rpc/list_partner_notices`, `/rpc/dismiss_partner_notice` | app (whoever did not unpair) | PA-5 M1-UnpairedCard: undismissed notices newest first (`id`, `kind`, `counterpart_name`, `occurred_at`); "Got it" (own rows only, idempotent, else `UG_NOT_FOUND`) | `list_partner_notices`, `dismiss_partner_notice` |
-| `GET/POST/PATCH /rest/v1/profiles` | app | own profile: display name, threshold, discreet notifications, partner view | RLS |
+| `GET/POST/PATCH /rest/v1/profiles` | app | own profile: display name, discreet notifications, partner view; `heartbeat_threshold_hours` is **read-only, always 36** (no column grant since 2026-12-05) | RLS + column grants |
 | `GET/POST/DELETE /rest/v1/device_tokens` | app | own APNs tokens | RLS |
 | `GET /rest/v1/partnerships`, `/unlock_requests`, `/tamper_events` | both apps | read own / counterpart rows (RLS; no direct writes) | RLS |
 | `GET/POST/PATCH /rest/v1/module_states`, `/streak_counts` | app | upserts of own module states and closed-day streaks (PA-4, ST-3) | RLS |
@@ -731,7 +738,7 @@ Built (local Supabase stack, Phase 0). Edge Functions validate the body, call on
 | R-3 | Tokens voided, expired or rotated (FB14111223) | ⚑ PF-09 | handles not tokens in the core; unknown-token generic shield; 26.5+ `TokenExpiryMessage` → `refresh`; "Re-pick apps" flow (MO-7); counts drop to 0 → self-check flags it |
 | R-4 | Monitor extension ~6 MB memory | ⚑ PF-17 | no network, no SwiftData, small snapshot (< 32 KB), streaming journal fold, optional `UngoonRules` split; memory check in the device test plan |
 | R-5 | `DeviceActivitySchedule` rejects short intervals (`intervalTooShort`, verified API); the **15-min** minimum is **UNVERIFIED** (forum 783153); re-calling `startMonitoring` on a live name reportedly breaks `intervalDidStart` (**UNVERIFIED**) | field reports; PF-18 | re-shield schedule `ungoon.reshield.<slot>` is one-off, **starts when the open ends**, ≥ 15 min long; `stopMonitoring` before `startMonitoring`; `intervalDidStart` re-applies (G11); safety net: self-check on every foreground. Step 1 device check 4 measures the delay (PF-18) |
-| R-6 | `BGAppRefreshTask` is not guaranteed | iOS behaviour | 36 h threshold, server pre-alert push, local reminder, "possible" wording |
+| R-6 | `BGAppRefreshTask` is not guaranteed | iOS behaviour | fixed 36 h threshold; device reminder at last heartbeat + 30 h (TA-3a, built in Step 2); best-effort background heartbeat (TA-3b); no alert while the newest heartbeat reports 0 modules; "possible" wording; server pre-alert push not built |
 | R-7 | Clock or time-zone tricks | SC-6 | trusted clock (§5.4) |
 | R-8 | App Group write races between processes | design | single writer per file, atomic rename, sequence numbers |
 | R-9 | Merge semantics between stores ("most restrictive wins") for web policies | ⚑ PF-08, PF-13 | single `ungoon.web` store |
@@ -805,12 +812,12 @@ Nothing in this document creates a hosted account, links a project or deploys a 
 | A1 | ~~Minimum iOS 26.0 or 26.5?~~ | **26.5** — **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** (§4.5) |
 | A2 | ~~Keep the DeviceActivityReport extension (5th entitlement request)?~~ | ✅ Decided 2026-12-03: yes, it is one of the 5 IDs in brief D1 |
 | A3 | `supabase-swift` in the app target, or a hand-written client? | `supabase-swift` for Auth + Realtime, app target only |
-| A4 | Heartbeat threshold default and pre-alert design | ✅ Threshold decided 2026-12-03 (brief D6): 36 h, 24/36/48/72 h. Pre-alert at threshold − 6 h stays Proposed (§7.3) |
+| A4 | Heartbeat threshold default and pre-alert design | ✅ Threshold **fixed at 36 h**, no setting (owner, 2026-12-05; was 24/36/48/72 h on 2026-12-03). Device pre-alert at +30 h: **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** (TA-3a, §7.3); server pre-alert push not built |
 | A5 | Retention for requests, events and pings | 90 days |
 | A6 | Max Custom modules | 3 (PRD MO-1; UngoonCore `RuleConstants.maxCustomModules`; DB slot 1–3) |
 | A7 | Gambling domain list size vs custom domains | 40 + 10 within the 50 cap |
 | A8 | Hosted region and plan when the beta starts | EU, paid plan if idle pausing applies (R-13) |
-| A9 | Raising the heartbeat threshold counts as weakening? | Yes |
+| A9 | ~~Raising the heartbeat threshold counts as weakening?~~ | **Moot** (2026-12-05): the threshold cannot be changed; `threshold_raised` is dormant |
 
 ---
 

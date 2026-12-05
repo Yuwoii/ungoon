@@ -37,13 +37,22 @@
       do {
         try await Self.requestIndividual()
       } catch {
-        // FamilyControlsError: .authorizationCanceled → O3 (denial), restricted/unavailable → O2-Error.
-        if let familyError = error as? FamilyControlsError, familyError == .authorizationCanceled {
-          throw .userCancelled
+        // FL-01b: never branch on `.denied` alone. "Don't Allow" may throw and leave the status `.notDetermined`
+        // (forum 747915, UNVERIFIED). Only real platform failures become an error (O2-Error); every other error
+        // returns the status as it is now, and `AuthorizationStore` turns any non-`.approved` answer into O3-Denied
+        // (the module is saved as "needs access"). Mac/device check: Step 2 on-device check 4.
+        if let familyError = error as? FamilyControlsError {
+          switch familyError {
+          case .authorizationCanceled:
+            throw .userCancelled
+          case .restricted, .unavailable, .networkError, .invalidAccountType,
+            .authenticationMethodUnavailable, .authorizationConflict:
+            throw .notAuthorized
+          default:
+            break
+          }
         }
-        let status = await Self.currentStatus()
-        if status == .denied { return .denied }
-        throw .notAuthorized
+        return await Self.currentStatus()
       }
       return await Self.currentStatus()
     }

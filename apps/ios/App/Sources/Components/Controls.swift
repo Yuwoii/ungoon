@@ -40,6 +40,12 @@ struct SecondaryButton: View {
   }
 }
 
+extension Color {
+  /// Get help / SOS fill: a deep pink (#C2185B) that keeps white text at 5.9:1 in light and dark mode (WCAG AA 4.5:1
+  /// for normal-size text; `.pink` is only about 3.5:1). Same colour for both buttons.
+  static let getHelp = Color(red: 194 / 255, green: 24 / 255, blue: 91 / 255)
+}
+
 /// SOSButton (wireframes §2.1): pill, first element after the title on M1 (NFR-8, SO-1).
 struct SOSButton: View {
   var fullWidth = false
@@ -60,8 +66,34 @@ struct SOSButton: View {
     }
     .buttonStyle(.borderedProminent)
     .buttonBorderShape(.capsule)
-    .tint(.pink)
+    .tint(.getHelp)
     .accessibilityLabel(Text("SOS. Get help with an urge now."))
+  }
+}
+
+/// GetHelpButton (SO-1, Round 1 Step 2): "Get help" on every M1 variant, same label and destination everywhere.
+/// `.compact` is drawn smaller (M1-Supporter), never hidden. Opens what `SOSButton` opens until Step 3 unifies X1.
+struct GetHelpButton: View {
+  var style: GetHelpStyle = .regular
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      Label {
+        Text("Get help")
+      } icon: {
+        Image(systemName: "lifepreserver")
+      }
+      .font(style == .compact ? .subheadline.weight(.semibold) : .headline)
+      // Explicit: inside a List row the row tint would otherwise colour the icon.
+      .foregroundStyle(.white)
+      .frame(maxWidth: style == .regular ? .infinity : nil, minHeight: 44)
+      .padding(.horizontal, 8)
+    }
+    .buttonStyle(.borderedProminent)
+    .buttonBorderShape(.capsule)
+    .tint(.getHelp)
+    .accessibilityLabel(Text("Get help. Support with an urge, right now."))
   }
 }
 

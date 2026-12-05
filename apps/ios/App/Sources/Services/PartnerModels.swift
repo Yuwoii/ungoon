@@ -91,7 +91,7 @@ nonisolated struct FriendModuleState: Sendable, Hashable, Identifiable {
 
 nonisolated enum FriendSharing: Sendable, Hashable {
   case perModule([FriendModuleState])
-  /// P5-OverallOnly (T3 toggle on the friend's phone).
+  /// P5-OverallOnly (kept for a later privacy option; not offered in v1).
   case overallOnly(isProtected: Bool, modulesOn: Int, bestStreak: Int)
 }
 
@@ -125,6 +125,16 @@ nonisolated struct FriendOverview: Sendable, Hashable {
   var openRequest: PartnerRequest?
   var counts30Days: UnlockCounts
   var sosSessions30Days: Int
+}
+
+extension FriendOverview {
+  /// Decision 3a (TA-3): the friend's 36 h silence alert is sent only while at least one module is on.
+  var hasEnabledModules: Bool {
+    switch sharing {
+    case .perModule(let rows): rows.contains(where: \.isEnabled)
+    case .overallOnly(_, let modulesOn, _): modulesOn > 0
+    }
+  }
 }
 
 /// P7 feed item kinds (TA-1, TA-3, TA-4, TA-6, TA-7, SO-4, PA-5).

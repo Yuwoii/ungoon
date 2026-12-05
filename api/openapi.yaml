@@ -256,7 +256,8 @@ paths:
         count and never pushed (TA-5). Events queued offline keep their original `detected_at` (up to 30 days old);
         an event from before the current pairing is stored but not pushed to the new partner. A second
         `auth_revoked` while one is open returns the open event and sends nothing. A failed push is retried by
-        the watchdog. `heartbeat_missing` and `threshold_raised` are server-only.
+        the watchdog. `heartbeat_missing` is server-only; `threshold_raised` is dormant since 2026-12-05 (the
+        threshold is fixed at 36 h, nothing writes it).
       requestBody:
         required: true
         content:
@@ -328,8 +329,9 @@ paths:
       description: |
         Called every 15 min by pg_cron/pg_net (migration `20261203000400`). No user JWT: the caller presents the
         vault-held cron secret, which the database verifies. Opens one `heartbeat_missing` episode per paired user
-        silent longer than their effective threshold (default 36 h, allowed 24/36/48/72 h, *Proposed*; after a
-        raise the lower value applies for one new-threshold window), expires stale requests, deletes data past
+        silent longer than the fixed 36 h threshold (TA-3, decided 2026-12-05; not user-changeable), except when the
+        user's newest heartbeat reports 0 enabled modules (no alert before any blocking is on; a user with no
+        heartbeat since pairing is still alerted), expires stale requests, deletes data past
         retention (tamper events, requests, SOS pings: 90 days; invite attempts: 1 h, *Proposed*), then sends every
         queued push not yet delivered (leased, so overlapping runs never send twice). Idempotent.
       security:
@@ -397,10 +399,11 @@ paths:
     patch:
       tags: [data]
       operationId: updateProfile
-      summary: Change display name, heartbeat threshold, discreet notifications or partner view (PR-2, TA-3, PR-5, PA-4)
+      summary: Change display name, discreet notifications or partner view (PR-2, PR-5, PA-4)
       description: |
-        Raising `heartbeat_threshold_hours` is a weakening: the backend records a `threshold_raised` event, alerts
-        the partner and keeps the previous (lower) value in force for one new-threshold window (TA-3).
+        `heartbeat_threshold_hours` cannot be changed: it is fixed at 36 h (TA-3, decided 2026-12-05) and
+        `authenticated` has no column grant on it, so a request that includes it fails (Postgres 42501, no
+        `threshold_raised` event).
       parameters:
         - $ref: '#/components/parameters/IdFilter'
       requestBody:
@@ -1072,6 +1075,7 @@ components:
     TamperKind:
       type: string
       enum: [auth_revoked, heartbeat_missing, module_weakened, weakening_started, weakening_cancelled, threshold_raised, selfcheck_mismatch]
+      description: '`threshold_raised` is dormant since 2026-12-05 (fixed 36 h threshold); kept because Postgres enum values cannot be dropped.'
     PartnerTamperEvent:
       type: object
       additionalProperties: false
@@ -1099,11 +1103,11 @@ components:
       properties:
         id: { type: string, format: uuid }
         display_name: { type: string, minLength: 1, maxLength: 30, description: 'The only user-typed text the backend stores (PR-2).' }
-        heartbeat_threshold_hours: { type: integer, enum: [24, 36, 48, 72], default: 36, description: 'TA-3 (*Proposed*).' }
+        heartbeat_threshold_hours: { type: integer, enum: [36], default: 36, readOnly: true, description: 'TA-3: fixed at 36 h since 2026-12-05; read-only, not user-changeable.' }
         discreet_notifications: { type: boolean, description: 'PR-5 — pushes about me say "a module" instead of the kind.' }
         partner_view: { $ref: '#/components/schemas/PartnerView' }
-        threshold_prev_hours: { type: [integer, 'null'], description: 'Server-managed (TA-3 raise guard); read-only.' }
-        threshold_raised_at: { type: [string, 'null'], format: date-time, description: 'Server-managed; read-only.' }
+        threshold_prev_hours: { type: [integer, 'null'], readOnly: true, description: 'Dormant since 2026-12-05 (fixed threshold); always null.' }
+        threshold_raised_at: { type: [string, 'null'], format: date-time, readOnly: true, description: 'Dormant since 2026-12-05; always null.' }
         created_at: { $ref: '#/components/schemas/Timestamp' }
         updated_at: { $ref: '#/components/schemas/Timestamp' }
     ProfileCreate:
@@ -1113,7 +1117,6 @@ components:
       properties:
         id: { type: string, format: uuid, description: 'Must equal auth.uid().' }
         display_name: { type: string, minLength: 1, maxLength: 30 }
-        heartbeat_threshold_hours: { type: integer, enum: [24, 36, 48, 72] }
         discreet_notifications: { type: boolean }
         partner_view: { $ref: '#/components/schemas/PartnerView' }
     ProfileUpdate:
@@ -1122,7 +1125,6 @@ components:
       minProperties: 1
       properties:
         display_name: { type: string, minLength: 1, maxLength: 30 }
-        heartbeat_threshold_hours: { type: integer, enum: [24, 36, 48, 72] }
         discreet_notifications: { type: boolean }
         partner_view: { $ref: '#/components/schemas/PartnerView' }
 
@@ -1203,8 +1205,8 @@ components:
           oneOf:
             - $ref: '#/components/schemas/AuthStatus'
             - type: 'null'
-        heartbeat_threshold_hours: { type: integer, enum: [24, 36, 48, 72], description: 'Effective threshold (a recent raise is not in force yet).' }
-        silent: { type: boolean, description: 'Last check-in older than the effective threshold.' }
+        heartbeat_threshold_hours: { type: integer, enum: [36], readOnly: true, description: 'Always 36 (TA-3, fixed since 2026-12-05); shown to the partner as information.' }
+        silent: { type: boolean, description: 'Last check-in older than 36 h.' }
         partner_view: { $ref: '#/components/schemas/PartnerView' }
         last_sos_at: { type: [string, 'null'], format: date-time, description: 'Last SO-4 ping in this pairing.' }
     UnlockCountRow:

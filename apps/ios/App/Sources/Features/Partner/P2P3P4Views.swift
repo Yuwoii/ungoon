@@ -241,13 +241,32 @@ struct P4AcceptInviteView: View {
     switch store.phase {
     case .entry, .checking, .failed:
       Text("Got a code from a friend?")
-      TextField(text: $store.code, prompt: Text(verbatim: "K7P2-XQ9M")) { Text("Invite code") }
-        .font(.title2.monospaced())
-        .textInputAutocapitalization(.characters)
-        .autocorrectionDisabled()
-        .textFieldStyle(.roundedBorder)
-        .accessibilityLabel(Text("Invite code, 8 characters"))
-        .onChange(of: store.code) { _, value in store.normaliseInput(value) }
+      ReflowRow {
+        TextField(text: $store.code, prompt: Text(verbatim: "K7P2-XQ9M")) { Text("Invite code") }
+          .font(.title2.monospaced())
+          .textInputAutocapitalization(.characters)
+          .autocorrectionDisabled()
+          .textFieldStyle(.roundedBorder)
+          .accessibilityLabel(Text("Invite code, 8 characters"))
+          .onChange(of: store.code) { _, value in store.normaliseInput(value) }
+      } trailing: {
+        // The system Paste button (ON-8): the pasteboard is read only on this tap, never on appear, so iOS shows
+        // no paste alert (verified for UIPasteControl; UNVERIFIED for SwiftUI, Mac device check).
+        // `onPaste` is a plain nonisolated closure that SwiftUI may call off the main thread after loading the
+        // Transferable values. Written as-is in a view body it would be inferred @MainActor and Swift 6 would trap
+        // on the isolation check, so it is explicitly @Sendable (nonisolated) and hops to the main actor inside.
+        let invite = store
+        PasteButton(payloadType: String.self) { @Sendable items in
+          Task { @MainActor in invite.paste(items) }
+        }
+        .buttonBorderShape(.capsule)
+        .frame(minHeight: 44)
+      }
+      if store.offersNoCode {
+        Button(action: store.noCodeTapped) {
+          Text("I don't have a code yet").frame(minHeight: 44)
+        }
+      }
       if case .failed = store.phase {
         StatusBanner(kind: .error, title: store.errorText)
       }
@@ -255,7 +274,7 @@ struct P4AcceptInviteView: View {
         title: String(localized: "Continue"), isEnabled: store.canContinue,
         isLoading: store.phase == .checking
       ) {
-        Task { await store.lookUp() }
+        Task { await store.continueTapped() }
       }
     case .confirm(let inviter), .accepting(let inviter):
       Text(

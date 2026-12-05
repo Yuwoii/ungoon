@@ -25,7 +25,20 @@ final class AuthorizationStore {
   }
 
   let app: AppModel
-  var phase: Phase
+  var phase: Phase {
+    didSet {
+      guard phase != oldValue else { return }
+      switch phase {
+      case .approved: onSettled?(.approved)
+      case .denied: onSettled?(.denied)
+      default: break
+      }
+    }
+  }
+  /// Called once per answer when the request settles: `.approved`, or `.denied` for every "not approved" result
+  /// (`.denied`, a status still `.notDetermined` after the prompt, or a cancelled sheet). Errors do not settle:
+  /// O2-Error stays until "Try again" or the host's way back. Used by `ScreenTimeAccessGate` (FL-01b).
+  @ObservationIgnored var onSettled: ((ScreenTimeAuthorization) -> Void)?
 
   init(app: AppModel, phase: Phase = .idle) {
     self.app = app

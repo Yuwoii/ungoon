@@ -15,7 +15,7 @@ tags: [ungoon, ux, user-flows, ios, v1]
 > [!important] Scope and authority
 > - Follows [[00 Product Brief]] (the single source of truth) and turns the stories of [[04 PRD]] into end-to-end flows. Where this note and the PRD disagree, the **PRD's value is used**; where the PRD and the brief disagree, **the brief wins**.
 > - Every story ID (ON-1 … NFR-13) is the PRD's. Every **screen ID** (O*, M*, S*, P*, X*, T*) is defined **once**, in [[#1. Canonical screen inventory]] below, and [[06 Wireframes]] uses the same IDs and state names.
-> - Numbers copied from the PRD keep its status: most are **Proposed — owner to confirm** (pause 8 s, cooldown 30 s doubling to 15 min, open cap 10, allowance 30 min, request limits). The heartbeat threshold **36 h** with allowed values 24 / 36 / 48 / 72 h is **✅ Decided 2026-12-03** (brief D6), and so is per-module partner visibility. Rules this note adds on top of the PRD are marked **⚙ Flow proposal** and listed in [[#13. Open questions]].
+> - Numbers copied from the PRD keep its status: most are **Proposed — owner to confirm** (pause 8 s, cooldown 30 s doubling to 15 min, open cap 10, allowance 30 min, request limits). The heartbeat threshold is **fixed at 36 h** with no setting (**✅ Decided 2026-12-05** by the owner, Round 1 Step 2; it replaces the 24 / 36 / 48 / 72 h choice of 2026-12-03, brief D6); per-module partner visibility is **✅ Decided 2026-12-03**. Rules this note adds on top of the PRD are marked **⚙ Flow proposal** and listed in [[#13. Open questions]].
 > - Technical mechanisms (App Group layout, named `ManagedSettingsStore`s, Edge Function names, monotonic clock) belong to [[03 Tech Architecture]]; this note only names the actor that does each step.
 
 > [!warning] Apple Developer account active since 2026-12-03 (brief D4)
@@ -30,6 +30,12 @@ tags: [ungoon, ux, user-flows, ios, v1]
 > - **English + German** for the friends beta (NFR-9).
 >
 > Also changed in this step: S7 is merged into **X1 · Get help** (states `X1-Shield-*`); the Nudge pause is the new screen **S10**; the on-shield two-tap pause (S1-Waiting / S1-Ready, S2-Cooling / S2-Ready) is **parked (Step 1b)**; FL-03's why excerpt on the block screen is **closed** (the why is one tap away in X1).
+
+> [!important] Improvement Round 1, Step 2 applied (2026-12-05): Home first, partner-only path, fixed 36 h
+> Source: [[07 Improvement Round 1#Step 2 — Home first, partner-only path, fixed 36 h check-in]] and [[research/round1/home-first]]. Slices 2A–2C only.
+> - **✅ Decided 2026-12-05 (owner):** Home first (no forced module, Screen Time prompt or lock-period timer at first launch; a short partner-only path) · check-in **fixed at 36 h**, no setting, the server rejects changes.
+> - **Decided 2026-12-05 (overnight, orchestrator — owner may overturn):** after the intro pages the app goes **straight to Home** (option B; no O0 question) · the real partner connection comes **later, as Step 2D** (until then pairing in TestFlight is the fake service) · both 36 h safety additions: **(a)** no silence alert before any blocking is on, **(b)** an on-phone reminder about 6 h before the alert.
+> - Changed here: O1 has 2 pages; new `O2-PreAlert`, `M1-Start`, `M1-Supporter`, `M1-NeedsAccess`, supporter story **ON-8** (the plan called it "ON-7", which is taken by the notification story; IDs are never reused); `O7-Partner` follows the one-button rule; `M1-Empty` and **T3** retired; `M1-NoAccess` only after a revoke; O4–O6 leave the first-run path. FL-01 rewritten, new **FL-01b**, FL-09 supporter variant, FL-07 fixed 36 h + reminder + background check-in + zero-module skip.
 
 **Related:** [[00 Product Brief]] · [[02 Competitor Analysis]] · [[03 Tech Architecture]] · [[04 PRD]] · [[06 Wireframes]] · [[07 Improvement Round 1]]
 
@@ -76,24 +82,24 @@ tags: [ungoon, ux, user-flows, ios, v1]
 
 | ID | Screen | Purpose | States |
 |---|---|---|---|
-| O1 | Why-first explainer | 3 pages before any Apple prompt: what Screen Time access does, that picks never leave the phone, that access can be switched off and a partner would be told (ON-1) | `O1-Page1` what it does · `O1-Page2` privacy · `O1-Page3` honesty + "Continue" |
-| O2 | Screen Time request | Hosts Apple's `.individual` authorisation prompt and its result (ON-2) | `O2-Requesting` (system prompt up) · `O2-Error` (request threw; plain-language reason + "Try again") · `O2-Fake` (Simulator only: approve / deny switch, NFR-6) |
+| O1 | Why-first explainer | **2 pages** at first launch, then Home (FL-01): what {{APP}} does and that picks never leave the phone. No Apple prompt follows them (ON-1). The old page 3 honesty text moved to `O2-PreAlert` (Step 2, 2026-12-05) | `O1-Page1` what it does · `O1-Page2` privacy + "Continue" (→ M1) · ~~`O1-Page3`~~ (retired 2026-12-05 → `O2-PreAlert`) |
+| O2 | Screen Time request | Asked **just in time** (FL-01b), the first time the user protects something, never at launch. Hosts the pre-alert, Apple's `.individual` authorisation prompt and its result (ON-2) | `O2-PreAlert` (sheet before Apple's prompt: the honesty text "you can switch this off in Settings; if you have a partner, they would be told" + exactly **one** button "Continue" (HIG Privacy, verified); swipe-dismiss is allowed and returns to Home with nothing saved; added 2026-12-05) · `O2-Requesting` (system prompt up) · `O2-Error` (request threw; plain-language reason + "Try again") · `O2-Fake` (Simulator only: approve / deny switch, NFR-6) |
 | — | Apple authorisation prompt `[system]` | Face ID / passcode confirmation | — |
-| O3 | Screen Time is off | Explains that shields cannot work; "Try again" / "Continue without blocking" (ON-3) | `O3-Denied` · `O3-Resume` (access detected as approved on foreground; "Resume setup") |
-| O4 | First module setup | Toggle Social / Gaming / Gambling / Porn / Custom with brief-default levels (ON-6) | `O4-Default` · `O4-NeedsLockPeriod` (Lockdown chosen with no partner) · `O4-NoAccess` (every module "Needs Screen Time access", levels disabled) |
-| O5 | Your why (optional) | First "why" note, skippable (SO-3) | `O5-Empty` · `O5-Filled` |
-| O6 | Applying protection | Applies shields, runs the first self-check, shows the result (ON-6, TA-5) | `O6-Applying` · `O6-Protected` · `O6-Partial` (some modules "Not protected", fix steps) |
-| O7 | Notification pre-prompt | One-line reason shown once before the system notification prompt (ON-7) | `O7-Pairing` · `O7-Partner` (became someone's partner) · `O7-Allowance` · ~~`O7-ShieldHandoff`~~ (dropped 2026-12-05: only needed below iOS 26.5, slice F; Q2) |
+| O3 | Screen Time is off | Explains that shields cannot work and how to allow it in iOS Settings; shown **as a sheet** over Home after "Don't Allow" in FL-01b (ON-3) | `O3-Denied` (sheet; the module is saved as "needs access" → `M1-NeedsAccess`) · `O3-Resume` (access detected as approved on foreground; "Continue with {Module}" continues the module that was waiting, "Not now" leaves it waiting; if O3 was already closed, Home shows the same offer as a banner until the module is set up) |
+| O4 | ~~First module setup~~ | **Retired 2026-12-05 (Step 2):** no multi-module setup at first launch. Modules are added one at a time from Home ("Protect your first app" or "+") through FL-01b / FL-02: kind → level → (Lockdown, no partner: `M4-NeedsLockPeriod`) → access gate → M3 → apply. ID not reused | ~~`O4-Default`~~ · ~~`O4-NeedsLockPeriod`~~ (→ `M4-NeedsLockPeriod`) · ~~`O4-NoAccess`~~ (→ `M1-NeedsAccess`) |
+| O5 | Your why (optional) | First "why" note, skippable (SO-3). **Not on the first-run path** since 2026-12-05 (Step 2); the why is written from X4 at any time. ID kept, currently unused | `O5-Empty` · `O5-Filled` |
+| O6 | Applying protection | Applies shields for **the module just set up**, runs its self-check, shows the result; the last step of FL-01b and of every add-module flow (ON-6, TA-5) | `O6-Applying` · `O6-Protected` · `O6-Partial` (some modules "Not protected", fix steps) |
+| O7 | Notification pre-prompt | One-line reason shown once before the system notification prompt, with exactly **one** button "Continue" (same rule as `O2-PreAlert`; swipe-dismiss returns without the prompt; 2026-12-05) (ON-7) | `O7-Pairing` · `O7-Partner` (became someone's partner, incl. the supporter path FL-09b: "{name} counts on you") · `O7-Allowance` · ~~`O7-ShieldHandoff`~~ (dropped 2026-12-05: only needed below iOS 26.5, slice F; Q2) |
 | — | Notification permission prompt `[system]` | — | — |
 
 ### M · Modules
 
 | ID | Screen | Purpose | States |
 |---|---|---|---|
-| M1 | Home | Module list with level, streak and protection state; SOS button always visible (SO-1); partner card | `M1-Empty` (no module on) · `M1-Protected` · `M1-Repaired` (banner "Protection repaired") · `M1-NotProtected` (module(s) failed re-apply) · `M1-NeedsRepick` (MO-7) · `M1-NoAccess` (Screen Time off; links to T6) · `M1-UnpairedCard` (one-time card for whoever did not unpair: "{name} unpaired from you on {date, time}. You no longer see their modules or alerts." + "Got it"; PA-5) |
+| M1 | Home | The first screen after the intro (FL-01). Module list with level, streak and protection state; "Get help" always visible on **every** variant (SO-1; on `M1-Supporter` it may be drawn smaller, never hidden); the **"+" button is always visible**; partner card. Variant order (first match wins): was approved and now not → `M1-NoAccess`; modules but never approved → `M1-NeedsAccess`; then the protected / failing states; else `M1-Supporter` or `M1-Start` | `M1-Start` (added 2026-12-05: no modules, supporting nobody; three cards: "Protect your first app" (top, → FL-01b), "Add a partner" with "With a partner, Gambling and Porn need no lock period" (→ P1), "Supporting a friend? Enter a code" (→ FL-09b)) · `M1-Supporter` (added 2026-12-05: no modules, partner for ≥ 1 friend; friend rows from P5 data, open requests, quiet link "Want help for yourself too? Set up ›" → FL-01b; no Screen Time banner, no module list) · `M1-NeedsAccess` (added 2026-12-05: **amber**; a module is saved but Screen Time was never approved; "Blocking needs Screen Time access" + "Allow…" → FL-01b gate) · ~~`M1-Empty`~~ (retired 2026-12-05 → `M1-Start`) · `M1-Protected` · `M1-Repaired` (banner "Protection repaired") · `M1-NotProtected` (module(s) failed re-apply) · `M1-NeedsRepick` (MO-7) · `M1-NoAccess` (red; **only** when access was approved before and is now off, i.e. revoked; links to T6; 2026-12-05) · `M1-UnpairedCard` (one-time card for whoever did not unpair: "{name} unpaired from you on {date, time}. You no longer see their modules or alerts." + "Got it"; PA-5) |
 | M2 | Module detail | Targets summary (counts + Apple `Label(token)`), level, schedule, allowance / open cap, lock period, web filter, streak; Custom label edit (MO-4) | `M2-Empty` (no targets) · `M2-Loaded` · `M2-Error` (needs re-picking or not protected) · `M2-Locked` (active lock period; weakening controls disabled with end date) · `M2-PendingChange` (a 24 h weakening is waiting) · `M2-RequestSent` (an "Ask partner" request is open: View · Withdraw request; ✅ Decided 2026-12-04) · `M2-Off` (module disabled, streak frozen) |
 | M3 | Target picker | Hosts `FamilyActivityPicker` `[system]` for one module; shows counts and the cap (MO-2, MO-3) | `M3-Picking` · `M3-NearCap` (≥ 40 tokens; suggest categories) · `M3-OverCap` (> 50; save blocked, "remove N") · `M3-Saved` |
-| M4 | Level picker | Nudge / Commit / Lockdown, one sentence each (LV-1) | `M4-Default` · `M4-NeedsLockPeriod` (Lockdown, no partner, LV-12) · `M4-Weakening` (a lower level picked; continues to M7) |
+| M4 | Level picker | Nudge / Commit / Lockdown, one sentence each (LV-1) | `M4-Default` · `M4-NeedsLockPeriod` (Lockdown, no partner, LV-12: three choices "Add a partner first" (→ P1, module not saved yet) / "Set a lock period" (→ M6) / "Lower to Commit"; skipped when a partner exists; 2026-12-05) · `M4-Weakening` (a lower level picked; continues to M7) |
 | M5 | Schedule and limits | Always / up to 4 windows (SC-1, SC-2); allowance for Commit (SC-3); open cap and pause for Nudge (LV-2, LV-3) | `M5-Always` · `M5-Windows` · `M5-Allowance` · `M5-OpenCap` · `M5-Invalid` (bad window, > 4 windows) |
 | M6 | Lock period | Choose 1 d / 7 d / 30 d / 90 d / 1 y / custom date (LV-8) | `M6-Choose` · `M6-Active` (extend only; no shorten / pause / end control) · `M6-Ended` (period over; module stays Lockdown) |
 | M7 | Weakening gate | The gate a weakening must pass, by current level (LV-10, LV-11) | `M7-Nudge` (pause + confirm) · `M7-Commit` (cooldown + typed reason) · `M7-LockdownChoice` ("Ask partner" / "Wait 24 h") · `M7-LockActive` (no weakening until the date) · `M7-Sent` (waiting for partner) · `M7-Denied` · `M7-Expired` |
@@ -120,12 +126,12 @@ tags: [ungoon, ux, user-flows, ios, v1]
 
 | ID | Screen | Purpose | States |
 |---|---|---|---|
-| P1 | Partner hub | "My partner" and "I'm partner for" (PA-3, PA-4, PA-6) | `P1-NoPartner` · `P1-InvitePending` · `P1-Paired` · `P1-Mutual` · `P1-NotificationsOff` (persistent warning, ON-7) |
+| P1 | Partner hub | "My partner" and "I'm partner for" (PA-3, PA-4, PA-6) | `P1-NoPartner` (supporter variant, 2026-12-05: "You're supporting {name}. Want a partner for yourself? Invite ›") · `P1-InvitePending` · `P1-Paired` · `P1-Mutual` · `P1-NotificationsOff` (persistent warning, ON-7) |
 | P2 | Sign in | Account creation at first pairing step: Apple or email magic link, then display name (ON-5) | `P2-Choose` · `P2-EmailSent` · `P2-LinkExpired` · `P2-DisplayName` (1–30 chars) · `P2-Error` |
 | — | Sign in with Apple sheet `[system]` | — | — |
 | P3 | Invite | 8-character code + universal link, 24 h, single use; share sheet (PA-1) | `P3-Creating` · `P3-Ready` (code, link, expiry) · `P3-Expired` · `P3-Offline` |
-| P4 | Accept invite | Enter a code or open a link; confirm the inviter's display name (PA-2) | `P4-Entry` · `P4-Confirm` · `P4-Error` (one generic message for expired / used / unknown) · `P4-RateLimited` · `P4-Self` · `P4-AlreadyPaired` (inviter already has a partner) · `P4-PartnerCap` (already partner for 5) |
-| P5 | Friend overview | What a partner may see: per module kind on/off, level, lock end, streaks, last check-in, open requests, recent alerts; **no** app, site, label, reason or minutes (PA-4, ST-4, UR-6) | `P5-Loaded` · `P5-Stale` (last update older than the threshold) · `P5-OverallOnly` (**not in v1**: reserved for a later "overall state only" privacy option; brief D6) · `P5-Empty` (friend has no module on) |
+| P4 | Accept invite | Enter a code or open a link; confirm the inviter's display name (PA-2). Also the start of the supporter path (FL-09b) | `P4-Entry` (code field + system **Paste** button (never reads the pasteboard on appear) + "I don't have a code yet" (→ M1, with a hint how to get one); the code is trimmed and upper-cased; 2026-12-05) · `P4-Confirm` · `P4-Error` (one generic message for expired / used / unknown) · `P4-RateLimited` · `P4-Self` · `P4-AlreadyPaired` (inviter already has a partner) · `P4-PartnerCap` (already partner for 5) |
+| P5 | Friend overview | What a partner may see: per module kind on/off, level, lock end, streaks, last check-in with the fixed line "You're alerted if there's no check-in for 36 h" (information, nothing to change, no timing promised; replaced by "{name} hasn't turned on any modules yet." while no module is on; 2026-12-05), open requests, recent alerts; **no** app, site, label, reason or minutes (PA-4, ST-4, UR-6) | `P5-Loaded` · `P5-Stale` (last update older than 36 h) · `P5-OverallOnly` (**not in v1**: reserved for a later "overall state only" privacy option; brief D6) · `P5-Empty` (friend has no module on) |
 | P6 | Request decision | Partner answers an unlock request or a Lockdown weakening request in the app (push actions do the same) (UR-2, LV-11) | `P6-Unlock` (Approve · Approve for… · Deny) · `P6-Weakening` ("Gambling: Lockdown → Commit"; Approve · Deny) · `P6-Answered` · `P6-Expired` |
 | P7 | Alerts | Tamper / SOS / status feed with "Message them" (TA-6) | `P7-Revoked` · `P7-Silent` · `P7-BackOnline` · `P7-Restored` · `P7-Weakened` · `P7-WeakeningStarted` · `P7-SOS` · `P7-Unpaired` (who and when only; ✅ Decided 2026-12-04: delivered as the Home card `M1-UnpairedCard`, not as a feed row) · `P7-Empty` |
 | P8 | Unpair | Confirm ending a pairing, always immediate for either side at every level (PA-5, ✅ Decided 2026-12-04) | `P8-Immediate` (plain confirm) · `P8-Lockdown` (plain confirm plus an info banner naming the Lockdown modules that stay at Lockdown) · `P8-Done` · `P8-Error` (offline / server error, nothing changed) |
@@ -147,7 +153,7 @@ tags: [ungoon, ux, user-flows, ios, v1]
 |---|---|---|---|
 | T1 | Settings | Entry to all settings, Squads "coming soon" stub ([[04 PRD]] §8) | `T1-Default` |
 | T2 | Account | Sign in, display name, export, delete (PR-4) | `T2-SignedOut` · `T2-SignedIn` · `T2-Exporting` · `T2-DeleteConfirm` · `T2-Deleted` |
-| T3 | Check-ins | Heartbeat threshold 24 / 36 / 48 / 72 h (default 36 h, visible to the partner) (TA-3). No "overall state only" toggle in v1: the partner always sees per-module levels (brief D6, PA-4) | `T3-Default` · `T3-NoPartner` (explains it only matters when paired) |
+| T3 | ~~Check-ins~~ | **Retired 2026-12-05 (Step 2, ✅ owner):** the check-in is fixed at 36 h with no setting (TA-3); the partner sees it as information on P5. ID not reused | ~~`T3-Default`~~ · ~~`T3-NoPartner`~~ |
 | T4 | Notifications | Permission state, *Discreet notifications* (PR-5) | `T4-Allowed` · `T4-Denied` (link to iOS Settings) |
 | T5 | Protection status | Last self-check, per-module result, repaired count (TA-5, NFR-7) | `T5-OK` · `T5-Repaired` · `T5-Failed` (fix steps) · `T5-Checking` |
 | T6 | Protection off | Full-screen takeover when authorisation is not `.approved` (TA-7) | `T6-Revoked` · `T6-Restoring` · `T6-Restored` |
@@ -159,8 +165,10 @@ tags: [ungoon, ux, user-flows, ios, v1]
 
 ```mermaid
 flowchart LR
-  FL01["FL-01 Onboarding"] --> FL02["FL-02 Module setup"]
+  FL01["FL-01 Onboarding<br/>2 pages → Home"] --> FL01B["FL-01b First protection<br/>(just in time)"]
+  FL01B --> FL02["FL-02 Module setup"]
   FL01 -.optional.-> FL09["FL-09 Partner pairing"]
+  FL01 -.supporter.-> FL09B["FL-09b Supporter path"]
   FL02 --> SH{"Target opened"}
   SH -->|Nudge| FL03["FL-03 Nudge shield"]
   SH -->|Commit| FL04["FL-04 Commit shield"]
@@ -176,7 +184,8 @@ flowchart LR
 
 | Flow | Stories covered |
 |---|---|
-| [[#3. FL-01 Onboarding]] | ON-1…ON-7, LV-12, TA-5, TA-7, NFR-6, NFR-13, PR-3 |
+| [[#3. FL-01 Onboarding]] | ON-1, ON-3, ON-4, ON-6, ON-7, TA-7, NFR-6, NFR-13, PR-3 |
+| [[#FL-01b First protection (just in time)]] | ON-2, ON-3, ON-6, LV-1, LV-12, MO-2, TA-5, NFR-6 |
 | [[#4. FL-02 Module setup]] | MO-1…MO-7, LV-1, LV-8, LV-9, LV-12, WB-1…WB-5, SC-1…SC-5, ON-7 |
 | [[#5. FL-03 Nudge shield]] | LV-2, LV-3, MO-6, SC-4, SC-6, ST-2, SO-1, UR-1 |
 | [[#6. FL-04 Commit shield]] | LV-4, LV-5, LV-6, SC-3, SC-4, SC-5, ST-2, PR-2 |
@@ -184,67 +193,90 @@ flowchart LR
 | [[#8. FL-06 Weakening a module]] | LV-10, LV-11, MO-5, WB-5, TA-4, SC-6 |
 | [[#9. FL-07 Tamper alert]] | TA-1, TA-2, TA-3, TA-4, TA-6, TA-7, ST-5, PR-5, NFR-3 |
 | [[#10. FL-08 SOS]] | SO-1…SO-5, PR-2 |
-| [[#11. FL-09 Partner pairing and unpairing]] | ON-5, ON-7, PA-1…PA-6, LV-12, PR-4 |
+| [[#11. FL-09 Partner pairing and unpairing]] (incl. FL-09b supporter path) | ON-5, ON-7, ON-8, PA-1…PA-6, LV-12, PR-4 |
 | [[#12. FL-10 Shield self-check]] | TA-5, TA-1, TA-7, MO-7, NFR-7, UR-3, LV-8 |
 
 ---
 
 ## 3. FL-01 Onboarding
 
-**Goal:** a new user goes from install to "Protected" in under 2 minutes (ON-6), understands why Apple asks for Screen Time access **before** the prompt, never needs an account unless they pair, and is never stuck when they say no.
-**Stories:** ON-1, ON-2, ON-3, ON-4, ON-5, ON-6, ON-7, LV-12, TA-5, TA-7, NFR-6.
+**Goal:** a new user reaches **Home in a few taps**. No Screen Time prompt, no module setup, no lock-period timer and no account is forced at first launch (✅ Decided 2026-12-05, owner: Home first). Screen Time access is asked just in time, the first time the user protects something (FL-01b); someone who only supports a friend takes the short path FL-09b and never sees Screen Time.
+**Stories:** ON-1, ON-2, ON-3, ON-4, ON-6, ON-7, TA-7, NFR-6.
+
+> [!info] Rewritten 2026-12-05 (Round 1, Step 2)
+> After the two intro pages the app goes **straight to Home** (option B; **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**). There is no "What brings you here?" question (O0 is not added). The old linear funnel (O1 3 pages → O2 → O4 → O5 → O7 → O6 → M1) is replaced by this flow plus FL-01b.
 
 ```mermaid
 flowchart TD
-  A(["First launch"]) --> O1["O1 Why-first explainer<br/>3 pages, no system prompt yet"]
-  O1 -->|Continue| O2["O2 Screen Time request<br/>requestAuthorization(.individual)"]
-  O2 --> SYS{"Apple prompt result"}
-  SYS -->|approved| O4["O4 First module setup<br/>brief-default levels"]
-  SYS -->|denied / cancelled| O3["O3-Denied<br/>Screen Time is off"]
-  SYS -->|throws| O2E["O2-Error<br/>plain reason + Try again"]
-  O2E -->|Try again| O2
-  O3 -->|Try again| O2
-  O3 -->|Continue without blocking| O4N["O4-NoAccess<br/>modules need access"]
-  O4N --> HOMEN["M1-NoAccess<br/>SOS, why note, pairing work"]
-  HOMEN -.->|"access turned on in iOS Settings,<br/>detected ≤ 1 s on foreground"| O3R["O3-Resume"] --> O4
-  O4 --> LP{"Lockdown module<br/>and no partner?"}
-  LP -->|yes| O4L["O4-NeedsLockPeriod<br/>M6 lock period or lower level"]
-  O4L --> O5
-  LP -->|no| O5["O5 Your why (optional)"]
-  O5 --> NP{"Allowance set?<br/>(Gaming at Commit)"}
-  NP -->|yes| O7["O7-Allowance pre-prompt<br/>→ system notification prompt"]
-  NP -->|no| O6
-  O7 --> O6["O6-Applying<br/>apply shields + self-check"]
-  O6 -->|all match| OK["O6-Protected → M1-Protected"]
-  O6 -->|some fail| PART["O6-Partial → M1-NotProtected"]
-  OK -.optional.-> PAIR[["FL-09 Pairing<br/>account created only here"]]
-  OK -.later, any time.-> REV{"Authorisation revoked<br/>in iOS Settings"}
+  A(["First launch"]) --> O1["O1 Why-first explainer<br/>2 pages, no system prompt"]
+  O1 -->|"Continue (or skip)"| DONE["onboardingComplete = true<br/>firstRunIntent stored on device"]
+  DONE --> M1S["M1-Start<br/>Get help · + · three cards"]
+  M1S -->|"Protect your first app / +"| FL01B[["FL-01b First protection<br/>(just in time)"]]
+  M1S -->|"Add a partner"| FL09[["FL-09 Partner pairing"]]
+  M1S -->|"Supporting a friend? Enter a code"| FL09B[["FL-09b Supporter path"]]
+  M1S -.later, any time.-> REV{"Authorisation revoked<br/>after it was approved"}
   REV --> T6["T6-Revoked takeover<br/>→ FL-07 tamper path"]
 ```
 
 | # | Actor | Screen | Step | Stories | Errors and edge branches |
 |---|---|---|---|---|---|
 | 1 | User | O1-Page1 | Opens {{APP}} for the first time. No network request to the backend is made at any point of FL-01 (verifiable in a proxy log). | ON-1, ON-4 | — |
-| 2 | User | O1-Page1 → O1-Page3 | Reads: what Screen Time access lets {{APP}} do; "the apps and sites you pick never leave your phone"; "you can switch this off in Settings at any time; if you have a partner, they would be told". | ON-1 | Swiping back is allowed; no prompt appears before "Continue" on O1-Page3. |
-| 3 | App | O2-Requesting | Calls `requestAuthorization(for: .individual)` through `ScreenTimeAdapter`. | ON-2, NFR-6 | Simulator: `O2-Fake` shows approve / deny switches instead. |
-| 4 | iOS | `[system]` | Apple's prompt; Face ID / passcode. | ON-2 | Prompt throws (no network for the passcode step, device restrictions) → `O2-Error` with the reason in plain words and "Try again"; never ignored. |
-| 5a | App | O4-Default | **Approved:** state stored locally; module setup opens with Social → Nudge, Gaming → Commit, Gambling → Lockdown, Porn → Lockdown, Custom off. | ON-2, ON-6 | — |
-| 5b | App | O3-Denied | **Denied:** explains that shields cannot work; "Try again" or "Continue without blocking". | ON-3 | "Try again" after a denial may not show Apple's prompt again (**UNVERIFIED**); if not, O3 explains the iOS Settings path. |
-| 6 | User | O4-NoAccess → M1-NoAccess | Continues without blocking: SOS, why note and pairing work; every module shows "Needs Screen Time access" and no level can be set. | ON-3 | When the app becomes active and finds `.approved`, it shows `O3-Resume` within 1 s and returns to O4. |
-| 7 | User | O4-Default → M3 | For each module turned on, picks targets (detail in FL-02 steps 3–6). Modules with no targets can be finished later (`M2-Empty`). Gambling's shipped domain list and Porn's adult filter need no picking (WB-1, WB-2). | ON-6, MO-2 | Token cap warning / block as in FL-02. |
-| 8 | Core | O4-NeedsLockPeriod | Gambling or Porn at Lockdown with no partner: requires a lock period (M6) or a lower level before finishing. | LV-12, ON-6 | User lowers the level → no lock period needed (lowering during first setup is not a weakening: nothing is applied yet, ⚙). |
-| 9 | User | O5-Empty / O5-Filled | Optionally writes the first "why" note (stored on device only). | SO-3, PR-2 | Skip → X4-Empty later. |
-| 10 | App | O7-Allowance | Only if an allowance was set (Gaming at Commit): one-line reason, then the system notification prompt, **once**. | ON-7, SC-5 | Denied → allowance warning (SC-5) silently not delivered; T4-Denied explains; block screens are unaffected (they open {{APP}} directly, G2). |
-| 11 | App + Core | O6-Applying | Applies shields, web filters and schedules for every enabled module, then runs the self-check (FL-10). | ON-6, TA-5 | — |
-| 12 | App | O6-Protected → M1-Protected | Home shows "Protected". No sign-in has been asked. | ON-4, ON-6 | Self-check mismatch that re-apply cannot fix → `O6-Partial` → `M1-NotProtected` with fix steps (T5-Failed). |
-| 13 | User | M1 → P1 | Optional: "Add a partner" starts FL-09, which creates the account (ON-5). | ON-4, ON-5 | — |
-| 14 | iOS → App | T6-Revoked | Later revocation in iOS Settings → on next launch / foreground the app shows the full-screen takeover and runs FL-07 (alert if paired). | TA-1, TA-7 | See FL-07. |
+| 2 | User | O1-Page1 → O1-Page2 | Reads what {{APP}} does and that "the apps and sites you pick never leave your phone". "Continue" on O1-Page2 goes to Home. No Apple prompt, no module and no timer follow. | ON-1 | Swiping back is allowed. |
+| 3 | App | — | **Every first-run exit** (finish the intro, skip it, start the supporter path) sets `onboardingComplete = true` and stores `firstRunIntent` on the device only, so a relaunch never shows the intro again. | ON-1, ON-4 | An old snapshot without these fields still decodes (treated as complete if modules exist). |
+| 4 | App | M1-Start | Home with "Get help", the "+" button and three cards: **"Protect your first app"** (top, → FL-01b), **"Add a partner"** with "With a partner, Gambling and Porn need no lock period" (→ FL-09), **"Supporting a friend? Enter a code"** (→ FL-09b). No red banner: Screen Time has not been asked yet. | ON-1, ON-6, SO-1 | The user may do nothing; Home stays `M1-Start` (activation is measured on the device only, D7). |
+| 5 | iOS → App | T6-Revoked | Only after access **was approved** and is later revoked in iOS Settings → on next launch / foreground the full-screen takeover and FL-07 (alert if paired). | TA-1, TA-7 | Never approved → no takeover, no tamper event (`M1-NeedsAccess` or `M1-Start`). |
 
 **Rules**
 
-1. **Why before prompt (ON-1).** The Apple prompt is triggered only by "Continue" on O1-Page3, never on launch.
-2. **No account in onboarding (ON-4, Q12).** Sign-in lives only in FL-09 step 2 and in T2.
-3. **Notification prompt is just-in-time (ON-7).** In onboarding it appears only when an allowance is set. Hand-off shields (G2) work without it but with weaker copy (G5); whether to also prompt when the first Commit or Lockdown module is enabled is open (Q2).
+1. **Why before prompt (ON-1).** Apple's Screen Time prompt is triggered only by "Continue" on `O2-PreAlert` (FL-01b), never on launch and never right after the intro.
+2. **No account in onboarding (ON-4, Q12).** Sign-in lives only in FL-09 / FL-09b step 2 and in T2.
+3. **Notification prompt is just-in-time (ON-7).** It appears at pairing (`O7-Pairing`, `O7-Partner`) or when an allowance is first set (`O7-Allowance`), each with one "Continue". Block screens never need it (minimum iOS 26.5, G2, G5).
+4. **Never stuck.** Every exit from the intro ends on Home, and every Home variant shows "Get help" and "+".
+
+### FL-01b First protection (just in time)
+
+**Goal:** ask for Screen Time access at the moment it is needed, explain it once, and never lose the user's choice when they say no. Added 2026-12-05 (Round 1, Step 2).
+**Stories:** ON-2, ON-3, ON-6, LV-1, LV-12, MO-2, TA-5, NFR-6.
+
+```mermaid
+flowchart TD
+  T(["Tap 'Protect your first app', '+',<br/>'Choose apps and sites' or 'Turn on'"]) --> K["Kind → level (brief default)"]
+  K --> LP{"Lockdown and<br/>no partner?"}
+  LP -->|yes| M4L["M4-NeedsLockPeriod<br/>Add a partner first · Set a lock period · Lower to Commit"]
+  LP -->|no| G
+  M4L -->|"lock period or Commit"| G{"Screen Time .approved?"}
+  M4L -->|"Add a partner first"| FL09[["FL-09 (module not saved)"]]
+  G -->|yes| M3
+  G -->|no| PRE["O2-PreAlert<br/>one button: Continue"]
+  PRE -->|swipe away| HOME(["Home, nothing saved (.cancelled)"])
+  PRE -->|Continue| SYS{"Apple prompt result<br/>(re-read status)"}
+  SYS -->|approved| M3["M3 Target picker"]
+  SYS -->|"not approved<br/>(.denied or still .notDetermined)"| O3["O3-Denied sheet<br/>module saved disabled:<br/>'needs access'"] --> NA["M1-NeedsAccess (amber)"]
+  SYS -->|throws| ERR["O2-Error<br/>plain reason + Try again"]
+  M3 -->|targets picked| O6["O6-Applying → apply + self-check<br/>for this module"]
+  O6 --> OK["M1-Protected"]
+  O6 -->|mismatch| PART["O6-Partial → M1-NotProtected"]
+  NA -.->|"Allow… / access found on foreground"| G
+```
+
+| # | Actor | Screen | Step | Stories | Errors and edge branches |
+|---|---|---|---|---|---|
+| 1 | User | M1 | Taps "Protect your first app", "+", a module's "Choose apps and sites" or "Turn on". | ON-6, MO-1 | — |
+| 2 | User | M4-Default | Picks the module kind, then its level (brief default: Social → Nudge, Gaming → Commit, Gambling → Lockdown, Porn → Lockdown; Custom has no preset, brief D5). | LV-1, ON-6 | — |
+| 3 | Core | M4-NeedsLockPeriod | Lockdown with no partner offers three choices: **"Add a partner first"** (→ FL-09; nothing saved), **"Set a lock period"** (→ M6), **"Lower to Commit"**. With a partner this step is skipped. | LV-12 | Lowering during setup is not a weakening (nothing is applied yet, ⚙). |
+| 4 | App | O2-PreAlert | Only if Screen Time is **not** approved: a sheet with the honesty text ("you can switch this off in Settings at any time; if you have a partner, they would be told") and exactly one button, "Continue". | ON-1, ON-2 | Swipe-dismiss → `.cancelled`, back to Home, nothing saved (see Q13). Already approved → this step and steps 5–6 are skipped. |
+| 5 | App → iOS | O2-Requesting / `[system]` | Calls `requestAuthorization(for: .individual)` through `ScreenTimeAdapter`; Face ID / passcode. | ON-2, NFR-6 | Simulator: `O2-Fake`. Throws → `O2-Error` with "Try again". |
+| 6a | App | M3-Picking | **Approved:** state stored locally (`everApprovedScreenTime = true`); the picker opens for this module. | ON-2, MO-2 | Gambling's shipped list and Porn's adult filter need no picking (WB-1, WB-2); the picker is still offered for apps. |
+| 6b | App | O3-Denied → M1-NeedsAccess | **Not approved:** O3-Denied as a sheet; the module is saved **disabled** as "needs access" **the moment O3-Denied appears** (not when it closes), so the choice survives iOS ending the app while the user is in Settings; Home shows the amber `M1-NeedsAccess`. The app never branches on `.denied` alone: "Don't Allow" may leave the status at `.notDetermined` (forum 747915, iOS 17 era, **UNVERIFIED**). | ON-3 | Whether a repeat request after "Don't Allow" shows Apple's prompt again is **UNVERIFIED**; if not, O3 explains the iOS Settings path (Step 2 device check 4). |
+| 7 | App | M3-Saved | The module is saved **only after targets are picked** (or, for Gambling / Porn, after the web filter is chosen). | MO-2 | Cancel in the picker → nothing saved. |
+| 8 | App + Core | O6-Applying | Applies this module's shields, web filter and schedules through the adapter (Step 1's `ShieldApplier`; the store never writes ManagedSettings itself), then runs the self-check (FL-10). | ON-6, TA-5 | Mismatch that re-apply cannot fix → `O6-Partial` → `M1-NotProtected`. |
+| 9 | App | M1-Protected | Home shows the module as protected. | ON-6 | — |
+
+**Rules**
+
+1. **One gate for every entry.** Every action that needs Screen Time (first card, "+", "Choose apps and sites", "Turn on", "Allow…" on `M1-NeedsAccess`) goes through the same gate. When access is approved the gate is invisible.
+2. **No notification ask here.** `O7-ShieldHandoff` is deleted (minimum iOS 26.5): protecting a module never asks for notifications, except `O7-Allowance` when an allowance is set (FL-02 step 10).
+3. **Supporters never reach this flow** unless they tap "Want help for yourself too? Set up ›" (ON-8).
 
 ---
 
@@ -267,7 +299,8 @@ flowchart TD
   M2 -->|Level| M4["M4 Level picker"]
   M4 --> DIR{"Stricter or weaker?"}
   DIR -->|stricter| LK{"Lockdown and<br/>no partner?"}
-  LK -->|yes| M6["M6 Lock period<br/>1 d – 1 y"]
+  LK -->|yes| M4L["M4-NeedsLockPeriod<br/>Add a partner first · Set a lock period · Lower to Commit"]
+  M4L -->|Set a lock period| M6["M6 Lock period<br/>1 d – 1 y"]
   LK -->|no| APPLY
   M6 --> APPLY["Apply now (LV-9)"]
   DIR -->|weaker| FL06
@@ -284,13 +317,13 @@ flowchart TD
 | # | Actor | Screen | Step | Stories | Errors and edge branches |
 |---|---|---|---|---|---|
 | 1 | User | M1 → M2 | Opens a preset module (Social, Gaming, Gambling, Porn) or "Add Custom" (up to 3). Custom gets a label (1–24 chars) stored on device; backend and partner see "Custom 1…3". | MO-1, MO-4 | 4th Custom → button disabled with "Up to 3 Custom modules". |
-| 2 | App | M2-Empty | Shows "No apps or sites yet" and "Choose apps and sites". | MO-2 | Screen Time off → M2 shows `M9-NoAccess`-style banner, links to T6. |
+| 2 | App | M2-Empty | Shows "No apps or sites yet" and "Choose apps and sites". | MO-2 | Screen Time never approved → "Choose apps and sites" goes through the FL-01b gate (`O2-PreAlert`); approved before and now revoked → banner linking to T6. |
 | 3 | iOS | M3-Picking | `FamilyActivityPicker` opens with the module's current selection. | MO-2 | User cancels → nothing changes. |
 | 4 | Core | M3-NearCap / M3-OverCap | Counts tokens **per type** (apps, categories, web domains) against the cap constant (**50 per type, verified**, PF-07): any type ≥ 40 warns; any type > 50 refuses to save and says how many of that type to remove. | MO-3 | Cap constant lives only in Core; tests 39/40/50/51 per type. Whether the cap is shared across stores is still **UNVERIFIED** (PF-07). |
 | 5 | App | M3-Saved → M2-Loaded | Selection stored **on device only** (App Group); M2 shows counts ("12 apps, 2 categories, 3 sites") and Apple's `Label(token)`; {{APP}} never reads or logs a name. | MO-2, PR-1 | — |
 | 6 | Core | — | Diff old vs new selection: only additions → apply now; any removal → FL-06. | MO-2, LV-9, LV-10 | Same token already in another module → allowed; the stricter level wins at shield time (MO-6). |
 | 7 | User | M4-Default | Picks Nudge / Commit / Lockdown. | LV-1 | Picking a lower level → `M4-Weakening` → FL-06. |
-| 8 | Core | M4-NeedsLockPeriod → M6-Choose | Lockdown with no partner → lock period required before saving: presets 1 d, 7 d, 30 d, 90 d, 1 y or a custom date (1–365 days); out-of-range rejected. | LV-8, LV-12 | Has a partner → lock period optional. |
+| 8 | Core | M4-NeedsLockPeriod → M6-Choose | Lockdown with no partner → three choices (2026-12-05): "Add a partner first" (→ FL-09, nothing saved), "Set a lock period" or "Lower to Commit". A lock period has presets 1 d, 7 d, 30 d, 90 d, 1 y or a custom date (1–365 days); out-of-range rejected. | LV-8, LV-12 | Has a partner → lock period optional. |
 | 9 | User | M5-Always / M5-Windows | Schedule: "Always" by default; up to 4 windows with days + start/end, crossing midnight allowed. | SC-1, SC-2 | 5th window / end = start → `M5-Invalid`. Narrowing a window or leaving "Always" for Gambling/Porn → FL-06. |
 | 10 | User | M5-Allowance / M5-OpenCap | Commit: allowance 0–480 min in 5-min steps (Gaming default 30). Nudge: open cap 1–50 (default 10) and pause 3–30 s (default 8). Lockdown: no allowance. | SC-3, LV-2, LV-3 | Raising allowance or cap, shortening pause → FL-06. First allowance set → O7-Allowance once (ON-7). |
 | 11 | User | M9-Default | Porn: adult filter on (`.auto`). Gambling: shipped list shown with version + date. Custom domains for Porn / Gambling / Custom (registrable domain, ≤ 253 chars). All stored on device only. | WB-1…WB-4 | Invalid → `M9-InvalidDomain`. The string-domain filter holds at most 50 (PF-13), split 40 gambling + 10 custom (WB-2, WB-4, **Proposed**) → `M9-ListCapped` "Top 40 gambling sites blocked"; an 11th custom domain is refused. |
@@ -508,7 +541,7 @@ flowchart TD
 ## 9. FL-07 Tamper alert
 
 **Goal:** the partner learns when protection is switched off, the device goes silent (app possibly deleted), or a module is weakened, with nothing more than name, event type, module kind and time. False alarms are worded as possibilities and cleared automatically.
-**Stories:** TA-1, TA-2, TA-3, TA-4, TA-6, TA-7, ST-5, PR-5, NFR-3.
+**Stories:** TA-1, TA-2, TA-3, TA-3a, TA-3b, TA-4, TA-6, TA-7, ST-5, PR-5, NFR-3.
 
 ```mermaid
 flowchart TD
@@ -518,13 +551,16 @@ flowchart TD
     AS -->|yes| HB
     REV --> HB["Heartbeat (paired only):<br/>ts, auth state, app version,<br/>enabled modules per level"]
     MON["Monitor ext observes status?<br/>(UNVERIFIED) → note for next launch"] -.-> L
+    HB --> REM["Replace local reminder<br/>ungoon.checkin-reminder<br/>at last heartbeat + 30 h"]
+    BG["BGAppRefresh ch.phish.ungoon.heartbeat<br/>(best effort, ≈ +8 h)"] -.-> L
   end
   HB -->|online| BE["Backend stores last heartbeat"]
   HB -->|offline| Q["Queued, sent later<br/>with original ts"] --> BE
   BE --> EV{"Event"}
   EV -->|"revoked (event or heartbeat state)"| PR["Push partner:<br/>'Ana's protection was switched off'"]
-  CRON["Edge Function cron<br/>every 15 min"] --> SIL{"Last heartbeat older<br/>than threshold (36 h)?"}
-  SIL -->|"yes, no alert yet this episode"| PS["Push partner: 'Ana's phone hasn't<br/>checked in for 36 h. The app may have been removed'"]
+  CRON["Edge Function cron<br/>every 15 min"] --> SIL{"Last heartbeat older<br/>than 36 h (fixed)?"}
+  SIL -->|"yes, but that heartbeat had<br/>0 enabled modules"| X
+  SIL -->|"yes, ≥ 1 module (or none sent<br/>since pairing), no alert yet"| PS["Push partner: 'Ana's phone hasn't<br/>checked in for 36 h. The app may have been removed'"]
   SIL -->|no| X(["nothing"])
   BE -->|"new heartbeat after silence alert"| BO["Push partner: 'Ana is back online'"]
   BE -->|"auth .approved again"| RS["Push partner: 'protection is back on'"]
@@ -534,12 +570,14 @@ flowchart TD
 | # | Actor | Screen | Step | Stories | Errors and edge branches |
 |---|---|---|---|---|---|
 | 1 | iOS | — | User turns Screen Time access off for {{APP}} in iOS Settings; iOS removes {{APP}}'s shields. | TA-1 | Uninstall: the app can't react; only the watchdog (step 6) notices. |
-| 2 | App | T6-Revoked | On launch / foreground the adapter reports not `.approved` while the last stored state was `.approved` → full-screen takeover "Protection is off" with "Turn back on"; a `tamper_event authorization_revoked` with timestamp is queued. | TA-1, TA-7 | Never approved before (user denied in onboarding) → no event, just O3 / M1-NoAccess. |
+| 2 | App | T6-Revoked | On launch / foreground the adapter reports not `.approved` while the last stored state was `.approved` → full-screen takeover "Protection is off" with "Turn back on"; a `tamper_event authorization_revoked` with timestamp is queued. | TA-1, TA-7 | Never approved before (user denied at the FL-01b gate) → no event, just O3 / `M1-NeedsAccess`. |
 | 3 | Core | — | Every enabled module's current streak resets to 0 for that day. | ST-5 | — |
 | 4 | App → Backend | — | Paired users: event sent; heartbeat also carries `auth state`, so a revocation seen only by `BGAppRefreshTask` still reaches the backend. | TA-1, TA-2 | Offline → queued with the original time; the partner's alert then says "at 09:12" (original time). |
 | 5 | Backend → Partner | P7-Revoked | Push within 10 s p95: "{name}'s protection was switched off". | TA-1, TA-6, NFR-3 | Discreet mode wording unchanged (no module involved). |
-| 6 | Backend (cron) | P7-Silent | Every 15 min: for each paired user, if the last heartbeat is older than their threshold (default **36 h**; 24 / 36 / 48 / 72 h, set in T3, visible to the partner) and no silence alert was sent in this episode → one push: "{name}'s phone hasn't checked in for 36 h. The app may have been removed". | TA-3 | Streaks are **not** reset by silence alone (ST-5). |
-| 7 | Backend → Partner | P7-BackOnline | Next heartbeat after a silence alert → "{name} is back online"; the episode closes. | TA-3 | **False-alarm handling:** the alert says *may*; the threshold is visible to both; "back online" clears it automatically; P5 shows the last check-in time; no streak penalty. |
+| 5a | App | — | **Check-in reminder (TA-3a, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**):** after each successful heartbeat the app replaces one pending local notification `ungoon.checkin-reminder` at **last heartbeat + 30 h**: "Open {{APP}} so {partner} knows you're okay." (no app or module name, G1). Only when paired and notifications are allowed; cancelled on unpair; opening the app moves it forward. | TA-3a, PR-5 | Notifications denied → no reminder (T4-Denied explains). TestFlight: debug row "Check-in reminder after 2 min". |
+| 5b | App (background) | — | **Best-effort background check-in (TA-3b):** after each foreground the app requests a `BGAppRefreshTask` `ch.phish.ungoon.heartbeat` with `earliestBeginDate` ≈ now + 8 h; when it runs, it sends a heartbeat. Apple guarantees only that it "won't begin sooner" (verified, BGTaskRequest docs, accessed 2026-12-05), so copy never promises timing. | TA-3b, TA-2 | Low Power Mode, force-quit or Background App Refresh off may suppress it (**UNVERIFIED**). |
+| 6 | Backend (cron) | P7-Silent | Every 15 min: for each paired user, if the last heartbeat is older than **36 h** (fixed, no setting; shown to the partner as information on P5; ✅ Decided 2026-12-05) and no silence alert was sent in this episode → one push: "{name}'s phone hasn't checked in for 36 h. The app may have been removed". **Skipped** when that newest heartbeat reported **0 enabled modules** (TA-3, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**, decision 3a); a user who never sent a heartbeat after pairing is still alerted at 36 h. | TA-3 | Streaks are **not** reset by silence alone (ST-5). A user who turns every module off and then deletes the app is not alerted; acceptable because turning modules off already alerts the partner (TA-4, step 9). |
+| 7 | Backend → Partner | P7-BackOnline | Next heartbeat after a silence alert → "{name} is back online"; the episode closes. | TA-3 | **False-alarm handling:** the alert says *may*; the fixed 36 h is visible to both; the user gets the +30 h reminder (step 5a); "back online" clears it automatically; P5 shows the last check-in time; no streak penalty. |
 | 8 | User | T6-Restoring → T6-Restored | "Turn back on" → ON-2 prompt; on approval FL-10 re-applies all shields; partner gets "{name}'s protection is back on" (`P7-Restored`). | TA-7 | Denied again → T6 stays; app still usable for SOS. |
 | 9 | Backend → Partner | P7-Weakened / P7-WeakeningStarted | Weakening applied or a 24 h weakening started (FL-06). | TA-4 | — |
 | 10 | Partner | P7 | Each alert: display name, event type, module kind (if any), level change (if any), time; "Message them" opens the system share sheet with a short prefilled note. | TA-6, PR-5 | No in-app chat in v1. |
@@ -621,13 +659,45 @@ flowchart TD
 | 4 | User | P3-Ready → share sheet `[system]` | Share message contains only code, link and display name. | PA-1, PR-1 | — |
 | 5 | Partner | P4-Entry → P4-Confirm | Friend opens the link (installs {{APP}} if needed; no Screen Time access required to be a partner) or types the code, signs in, sees "Be {name}'s partner?". | PA-2 | Expired / used / unknown → one generic `P4-Error`; 10 failures in 1 h → `P4-RateLimited` for 1 h. Own code → `P4-Self`. Inviter already paired → `P4-AlreadyPaired` (PA-6). Already partner for 5 users → `P4-PartnerCap`. |
 | 6 | Backend | P1-Paired | Pairing row; both see each other's display name; inviter pushed "{name} is now your partner". | PA-2 | — |
-| 7 | App | O7-Pairing / O7-Partner | Both sides get the notification pre-prompt once. | ON-7 | Partner denies → `P1-NotificationsOff` persistent warning: requests and alerts will not reach them in time. |
+| 7 | App | O7-Pairing / O7-Partner | Both sides get the notification pre-prompt once (one button "Continue", 2026-12-05). | ON-7 | Partner denies → `P1-NotificationsOff` persistent warning: requests and alerts will not reach them in time. |
 | 8 | Both | P1-Mutual | If the friend also invites back and the original user accepts, pairing is mutual; each direction has its own rules, alerts and unpairing. | PA-3 | — |
 | 9 | Partner | P5-Loaded | From now on the partner sees only states, per module (e.g. "Porn: Lockdown") (PA-4, brief D6). | PA-4, ST-4 | — |
 | 10 | Partner | P8-Immediate | **Partner unpairs:** ends at once; user gets the tamper-style alert "{name} unpaired from you. You no longer see their modules or alerts."; pending unlock and weakening requests cancelled; RLS removes the partner's access at once. | PA-5, NFR-10 | The user's Lockdown modules without a lock period keep working; the next edit requires a lock period or a lower level (LV-12); M1 shows a banner (⚙). |
 | 11 | User | P8-Immediate / P8-Lockdown → P8-Done | **User unpairs:** always immediate after a plain confirm, at every level and also during an active lock period (the lock period keeps running unchanged). With a Lockdown module, `P8-Lockdown` names it as information ("Porn stays at Lockdown."). The partner gets the tamper-style alert (name and time only); open requests are cleared and pending 24 h changes that are invalid without a partner are dropped (P8 says so). No P8-Gated, no M8-Waiting, no P7-WeakeningStarted for unpairing (✅ Decided 2026-12-04). | PA-5, LV-12 | Offline / server error → `P8-Error`, nothing changed. Afterwards the former partner reads it as `M1-UnpairedCard` (step 11a, ✅ Decided 2026-12-04). |
 | 11a | Other side | M1-UnpairedCard | **Whoever did not unpair** (user or partner role) sees a one-time card on Home the next time Home loads: "{name} unpaired from you on {date, time}. You no longer see their modules or alerts." "Got it" dismisses it for good. `P7-Unpaired` is delivered as this card, not as a feed row. The person who unpaired sees no card. The server keeps who, what and when only, readable by the recipient alone, deleted after 30 days. | PA-5, PR-1 | Several unpairings → newest card first, one at a time. Not dismissed within 30 days → the server deletes it and the card no longer shows. Offline → the card stays until "Got it" reaches the server. |
 | 12 | User | T2-DeleteConfirm | Account deletion is never blocked, even at Lockdown; the partner is told "{name} left {{APP}}" before data is removed. | PR-4 | — |
+
+### FL-09b Supporter path (partner-only start)
+
+**Goal:** someone who only wants to support a friend goes from install to a Supporter Home in about a minute and **never** sees Screen Time, blocking screens or T6 (ON-8, ✅ Decided 2026-12-05, owner). Added 2026-12-05 (Round 1, Step 2). **Until Step 2D** the partner service in TestFlight is the fake one, so this path can be walked on a device but pairs with nobody real (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: real partner connection later).
+
+```mermaid
+flowchart TD
+  H["M1-Start: 'Supporting a friend? Enter a code'"] --> P4["P4-Entry<br/>code field + Paste · 'I don't have a code yet'"]
+  P4 -->|"no code yet"| H
+  P4 -->|code| P2["P2 Sign in<br/>Apple or email → display name"]
+  P2 --> P4C["P4-Confirm 'Be Ana's partner?'"]
+  P4C --> PAIR["Pairing row created<br/>push Ana: 'Ben is now your partner'"]
+  PAIR --> O7["O7-Partner 'Ana counts on you'<br/>one button: Continue → system prompt"]
+  O7 --> SUP["M1-Supporter<br/>friend rows · open requests · Get help"]
+  SUP -.->|"Want help for yourself too? Set up ›"| FL01B[["FL-01b"]]
+```
+
+| # | Actor | Screen | Step | Stories | Errors and edge branches |
+|---|---|---|---|---|---|
+| 1 | User | M1-Start → P4-Entry | Taps "Supporting a friend? Enter a code". Types the code or taps the system **Paste** button (the pasteboard is never read on appear); the code is trimmed and upper-cased. "I don't have a code yet" returns to Home with a hint to ask the friend for one. | ON-8, PA-2 | Whether SwiftUI `PasteButton` avoids the paste alert is **UNVERIFIED** (verified only for UIKit `UIPasteControl`); Mac device check. |
+| 2 | User | P2-Choose → P2-DisplayName | Signs in (Apple or email link) and sets a display name. | ON-5 | As FL-09 step 2. |
+| 3 | User | P4-Confirm | "Be {name}'s partner?" → confirm. | PA-2 | All FL-09 step 5 errors apply (`P4-Error`, `P4-RateLimited`, `P4-Self`, `P4-AlreadyPaired`, `P4-PartnerCap`). |
+| 4 | Backend | — | Pairing row; the inviter is pushed "{name} is now your partner". | PA-2 | — |
+| 5 | App | O7-Partner | One-line reason ("{name} counts on you: requests and alerts reach you as notifications") + one button "Continue" → the system notification prompt. | ON-7 | Denied → `P1-NotificationsOff` warning stays. |
+| 6 | App | M1-Supporter | Home shows the friend (P5 summary: name, state, last check-in, "You're alerted if there's no check-in for 36 h" or, with no module on, "{name} hasn't turned on any modules yet."), open requests, "Get help" (may be drawn smaller, never hidden) and the quiet link "Want help for yourself too? Set up ›" (→ FL-01b). | ON-8, PA-4, SO-1 | — |
+
+**Rules**
+
+1. **No Screen Time for supporters.** FL-09b never calls `requestAuthorization`, never shows `O2-PreAlert`, module UI or T6; supporters send **no heartbeats** (only users with a partner of their own do, ON-4) (ON-8).
+2. **Codes, not links, for now.** Invites use the 8-character code (PA-1); links that open the app need a domain and associated-domains setup, so they come later (deferred deep links have no first-party path, research claim 8, **DISPUTED** in detail).
+3. **Becoming protected later** is FL-01b; mutual pairing (PA-3) keeps working.
+4. **Copy promise:** never tell supporters that protection "can't be switched off" (PF-04; the iOS 26.4 Screen Time passcode lock is parked as PF-35).
 
 ---
 
@@ -683,3 +753,4 @@ flowchart TD
 | Q10 | DeviceActivity minimum interval (15 min?) for short re-shield timers. | G11 | Answered by design in G11 (schedule starts when the open ends, ≥ 15 min; foreground self-check as safety net); the 15-min value stays **UNVERIFIED** until Step 1 device check 4 (PF-18) |
 | Q11 | Mixed edits (add and remove targets in one save). | FL-06 step 1 | Whole save treated as a weakening |
 | Q12 | Partner-initiated unpair leaves a user with Lockdown modules but no partner and no lock period. | FL-09 step 10 | Banner on M1; next edit of those modules requires a lock period or lower level (LV-12); shields keep working |
+| Q13 | May `O2-PreAlert` (and O7) be swiped away? The Step 2 plan allows it so a mis-tap never forces Apple's prompt. The HIG Privacy page, as quoted by the research verifier, says "don't provide a way for people to leave the screen or window without viewing the system alert — like offering an option to close or cancel" ([[research/round1/home-first]] claim 5, **DISPUTED**; https://developer.apple.com/design/human-interface-guidelines/privacy, accessed 2026-12-05). | FL-01b step 4, O7 | Keep swipe-dismiss as planned (one visible button, no close or cancel control) unless the owner prefers strict HIG; style risk, not a known review rule (**UNVERIFIED**) |

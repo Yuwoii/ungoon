@@ -125,6 +125,7 @@ Enforcement:
 | `20261204000100_retire_unpair_with_lockdown.sql` | PA-5: `unpair_with_lockdown` rejected in every `weaken_change` column |
 | `20261204000200_partner_notices.sql` | PA-5 Home card: `partner_notices` table (RLS forced, recipient SELECT only), `list_partner_notices()`, `dismiss_partner_notice(p_id)`, `ungoon_private.prune_partner_notices()` + daily cron `ungoon-partner-notices-retention` (03:17 UTC, deletes `created_at` < now() − 30 days) |
 | `20261204000300_end_partnership_notice.sql` | `end_partnership` also inserts one `partner_notices` row for the counterpart (never the caller) in the same transaction; otherwise unchanged |
+| `20261205000100_fixed_heartbeat_threshold.sql` | TA-3 fixed 36 h: every profile set to 36, CHECK `= 36`, `threshold_prev_*` cleared (dormant); `authenticated` re-granted insert (`id`, `display_name`, `discreet_notifications`, `partner_view`) / update (`display_name`, `discreet_notifications`, `partner_view`) only; trigger `profiles_threshold_guard` + function dropped; `effective_threshold_hours()` = 36 (same signature); `watchdog_scan()` skips users whose newest heartbeat reports 0 enabled modules (decision 3a). **Local only until a deploy is approved** |
 
 Tables: `profiles`, `device_tokens`, `partnerships`, `invite_attempts` (server-internal), `squads` +
 `squad_members` (v1.1 stub), `unlock_requests` (unlock + LV-11 weakening requests), `heartbeats`, `module_states`,
@@ -147,10 +148,10 @@ with `FOR UPDATE SKIP LOCKED`, so overlapping drainers never double-send; failed
 directly still alerts the partner (≤ 15 min later), and a revocation resolved before its push went out still yields
 both "protection switched off" and "back on".
 
-**Threshold raise (TA-3).** Raising `heartbeat_threshold_hours` is a weakening: trigger `profiles_threshold_guard`
-records a `threshold_raised` event (hours from/to), alerts the partner, and the previous lower value stays in force
-for one new-threshold window (`effective_threshold_hours`), so raising it right before going silent does not delay
-the alert. Lowering is free. There is **no** UPDATE grant on
+**Fixed threshold (TA-3, since 2026-12-05).** `heartbeat_threshold_hours` is the constant 36 (CHECK `= 36`, no
+client grant: a write fails with 42501). The old raise-guard trigger is dropped; `threshold_prev_hours`,
+`threshold_raised_at` and the enum value `threshold_raised` stay dormant (enum values cannot be dropped). There is
+**no** UPDATE grant on
 `unlock_requests`: the partner answers only through `respond_unlock_request`, which touches only `status`,
 `granted_minutes`, `responded_at`.
 
@@ -161,7 +162,7 @@ the alert. Lowering is free. There is **no** UPDATE grant on
 
 | Table | own | partner | other | anon | writes |
 |---|---|---|---|---|---|
-| profiles | read, insert, update (name, threshold, discreet, partner_view) | read (active counterpart either direction) | — | — | direct (threshold raise → trigger) |
+| profiles | read, insert (id, name, discreet, partner_view), update (name, discreet, partner_view); no threshold grant | read (active counterpart either direction) | — | — | direct |
 | device_tokens | read, insert, update, delete | — | — | — | direct |
 | partnerships | read all own (as requester) | read **active** rows where they are partner | — | — | `pairing` fn only |
 | invite_attempts | — | — | — | — | definer fn only |
@@ -175,7 +176,7 @@ the alert. Lowering is free. There is **no** UPDATE grant on
 | notification_outbox | — | — | — | — | definer fns; service role drains |
 | partner_notices | read own (recipient; also after unpairing) | — | — | — | `end_partnership` inserts; `dismiss_partner_notice` sets `dismissed_at`; cron deletes after 30 days |
 
-Read RPCs (partner = active partner only, else `UG_NOT_FOUND`): `partner_overview()` (PA-4; effective threshold,
+Read RPCs (partner = active partner only, else `UG_NOT_FOUND`): `partner_overview()` (PA-4; threshold, always 36,
 `partner_view`, `last_sos_at`), `partner_modules(p_user)` (PA-4/ST-4), `partner_tamper_events(p_user, p_limit)`
 (TA-6), `unlock_request_counts(p_user)` (UR-6; self = all history; partner = current pairing only). All honour
 `partner_view` and the current pairing's `accepted_at`. Own notices: `list_partner_notices()` (undismissed, newest
@@ -228,7 +229,7 @@ minutes), `push.unlock_denied.<kind>` (name), `push.unlock_expired.<kind>`, `pus
 module, change or event id; English copy "{name} unpaired from you. You no longer see their modules or alerts.",
 the same sentence as the app's P7-Unpaired row), `push.auth_revoked` (name), `push.heartbeat_missing` (name, hours),
 `push.module_weakened.<kind>.<change>`, `push.weakening_started.<kind>.<change>`,
-`push.weakening_cancelled.<kind>.<change>` (name), `push.threshold_raised` (name, from h, to h),
+`push.weakening_cancelled.<kind>.<change>` (name), `push.threshold_raised` (name, from h, to h; dormant),
 `push.back_online` (name), `push.protection_restored` (name), `push.sos.<kind|none>` (name; category `SOS`).
 Custom data: `ungoon.type` + `request_id` / `event_id` only.
 
@@ -243,20 +244,26 @@ job is a no-op. Manual run (local): `select ungoon_private.invoke_watchdog();` t
 `select status_code, content from net._http_response order by id desc limit 1;`.
 
 Silence rule: a paired user whose newest heartbeat (server receive time; pairing time if none ever arrived) is
-older than `profiles.heartbeat_threshold_hours` (default **36 h**, allowed 24/36/48/72, PRD TA-3 *Proposed*, brief
-§4 Q2) gets one `heartbeat_missing` episode, enforced by a partial unique index (idempotent); the next heartbeat
-resolves it and sends "back online" if the alert went out (an alert still queued is withdrawn instead). The
-threshold used is the *effective* one (a raise takes one new-threshold window to apply, see above).
+older than **36 h** (fixed, PRD TA-3, ✅ 2026-12-05) gets one `heartbeat_missing` episode, enforced by a partial
+unique index (idempotent); the next heartbeat resolves it and sends "back online" if the alert went out (an alert
+still queued is withdrawn instead). Users whose **newest** heartbeat reports 0 enabled modules are skipped
+(decision 3a: no alert before protection); a paired user who never sent a heartbeat is still alerted.
+
+Agent-only test hook (local stack only, never shipped): `supabase/snippets/move_heartbeat_37h.sql` moves one
+`@ungoon.test` user's newest heartbeat (and pairing baseline) to 37 h ago and runs `watchdog_scan()`; usage in its
+header.
 
 ## Tests
 
-- pgTAP (`supabase test db`): 5 files, **294 assertions** — privacy/grants scan incl. the pinned column allowlist
+- pgTAP (`supabase test db`): 6 files, **330 assertions** — privacy/grants scan incl. the pinned column allowlist
   (14), constraints (39), RLS matrix positive + negative incl. other user, anon, ex-partner after unpairing, the
   overall partner view and a NEW partner who must not see the earlier pairing's history (90), state machines,
-  outbox, threshold guard, SOS, weakening requests, invite brakes, retention and watchdog (106), partner notices
+  outbox, fixed threshold, SOS, weakening requests, invite brakes, retention and watchdog (105), partner notices
   (PA-5 Home card: recipient-only RLS incl. ex-partner after unpairing, one notice for the counterpart and none for
   the caller in both roles, none for a withdrawn invite, list/dismiss, name snapshot, shape checks, 30-day retention
-  + cron job, cascade on account deletion) (45).
+  + cron job, cascade on account deletion) (45), fixed 36 h threshold (CHECK, default, column grants, 42501 without
+  a threshold_raised event, own-profile insert, `partner_overview` = 36, watchdog skips zero-module users but alerts
+  never-checked-in ones, weakenings still notify, a no-module user can pair) (37).
 - Deno (`deno test`): **49 tests** — validation (unknown fields rejected, every weaken_change), error mapping, log
   sanitising (no module kinds), push payload allowlist + discreet / overall mode, outbox row mapping, APNs ES256
   token verified with a key generated at test time, sender status mapping, and every handler with fake deps

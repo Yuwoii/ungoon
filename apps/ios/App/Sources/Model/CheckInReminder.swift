@@ -1,0 +1,63 @@
+import Foundation
+import UngoonCore
+
+/// One local notification as the app needs it (TA-3a). No Apple types cross this seam, so the reminder logic is
+/// testable on fakes and type-checks on Linux.
+nonisolated struct LocalNotificationRequest: Sendable, Equatable {
+  /// Stable id: scheduling the same id again replaces the earlier request (never a second one).
+  var id: String
+  var body: String
+  /// Seconds from now. A time-interval trigger, so changing the device clock does not move it.
+  var delay: TimeInterval
+}
+
+/// Pending local notifications (UNUserNotificationCenter on the device, a fake in previews and tests).
+protocol LocalNotificationScheduler {
+  /// Replaces the pending request with the same id and removes an already delivered one with that id, so there
+  /// is at most one reminder, pending or shown.
+  func replace(_ request: LocalNotificationRequest) async
+  /// Removes the pending and the delivered request with this id.
+  func cancel(id: String) async
+}
+
+/// In-memory scheduler for previews and tests: keyed by id like the real notification center.
+final class FakeLocalNotificationScheduler: LocalNotificationScheduler {
+  private(set) var pending: [String: LocalNotificationRequest] = [:]
+  /// Every `replace` call, oldest first.
+  private(set) var replaced: [LocalNotificationRequest] = []
+  private(set) var cancelCount = 0
+
+  init() {}
+
+  func replace(_ request: LocalNotificationRequest) async {
+    pending[request.id] = request
+    replaced.append(request)
+  }
+
+  func cancel(id: String) async {
+    pending[id] = nil
+    cancelCount += 1
+  }
+}
+
+/// TA-3a · the check-in reminder on the phone (Improvement Round 1 Step 2; 03 Tech §7.3 "Pre-alert, device side").
+///
+/// After each successful heartbeat the app replaces one pending local notification, fired at last heartbeat +
+/// 30 h (the 36 h silence alert − 6 h): "Open Ungoon so {partner} knows you're okay." Only while paired and with
+/// notifications allowed; cancelled on unpair. The text names no app, site or module (brief D7, PR-5): only the
+/// product and the partner's display name, which the user chose to share with that partner.
+nonisolated enum CheckInReminder {
+  static let id = "ungoon.checkin-reminder"
+  /// Last heartbeat + 30 h (`RuleConstants.checkInReminderOffsetHours`).
+  static let delay = TimeInterval(RuleConstants.checkInReminderOffsetHours) * 3600
+  /// TestFlight debug row "Check-in reminder after 2 min" (TA-3a, device check 7).
+  static let debugDelay: TimeInterval = 2 * 60
+
+  static func body(partner: String) -> String {
+    String(localized: "Open \(AppBrand.name) so \(partner) knows you're okay.")
+  }
+
+  static func request(partner: String, delay: TimeInterval = delay) -> LocalNotificationRequest {
+    LocalNotificationRequest(id: id, body: body(partner: partner), delay: delay)
+  }
+}

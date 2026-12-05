@@ -128,7 +128,8 @@ struct M2ModuleDetailView: View {
           symbol: ModuleText.symbol(store.slot.kind),
           title: String(localized: "Nothing picked yet."),
           message: String(localized: "Pick apps or a whole category."),
-          actionTitle: String(localized: "Pick apps"), action: store.openPicker)
+          actionTitle: String(localized: "Pick apps"),
+          action: { Task { await store.openPicker() } })
       }
     case .error:
       Section {
@@ -136,7 +137,7 @@ struct M2ModuleDetailView: View {
           kind: .error, title: String(localized: "This module isn't protected."),
           message: String(localized: "Its picks may have changed."))
         Button {
-          store.openPicker()
+          Task { await store.openPicker() }
         } label: {
           Text("Re-pick apps")
         }
@@ -185,7 +186,9 @@ struct M2ModuleDetailView: View {
 
   private func targetsSection(_ module: Module) -> some View {
     Section {
-      Button(action: store.openPicker) {
+      Button {
+        Task { await store.openPicker() }
+      } label: {
         ReflowRow {
           Text(store.targetsLine)
         } trailing: {
@@ -311,6 +314,8 @@ struct M2ModuleDetailView: View {
           onWeakening: { request in store.showGate(request) },
           onChooseLockPeriod: { store.openLockPeriod(makesLockdown: true) })
       }
+    case .access:
+      ScreenTimeAccessGateView(gate: store.gate)
     case .picker:
       if let module = store.module {
         M3TargetPickerView(

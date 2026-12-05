@@ -7,12 +7,17 @@ import UngoonCore
   /// (Wed 3 Dec 2026, 14:02 Europe/Zurich). Names (Alex, Sam, Jo, Kim) are invented; no real data.
   enum PreviewData {
     enum Scenario: Hashable {
-      /// O1–O3: first launch, Screen Time not asked yet.
+      /// O1: first launch, intro not finished, Screen Time not asked.
       case fresh
-      /// O3-Resume … O6: approved, nothing set up yet.
-      case freshApproved
-      /// M1-Empty.
-      case empty
+      /// M1-Start: onboarded, no modules, supporting nobody, Screen Time never asked.
+      case start
+      /// M1-Supporter: no modules, account Alex, partner for Jo (open request) and Kim; Screen Time never
+      /// asked.
+      case supporter
+      /// M1-NeedsAccess: Gambling saved off at Lockdown ("needs access"), Screen Time never approved.
+      case needsAccess
+      /// M1-NoAccess without modules: approved once, revoked since (red only after a revoke).
+      case revokedStart
       /// Social Nudge, Gaming Commit, Gambling Lockdown (locked 30 d), Porn Lockdown; partner Sam.
       case protected
       case repaired
@@ -60,6 +65,25 @@ import UngoonCore
 
     static let samUnpairedNoticeID =
       UUID(uuidString: "6F1C2B9E-2D41-4D2A-9C8B-1A2B3C4D5E04") ?? UUID()
+
+    /// M1-Supporter: Jo (2 modules on) checked in 2 h ago and has an open 15-minute request; Kim's overview is the
+    /// fake default (no module on yet, so no 36 h alert line).
+    static var supporterOverviews: [UUID: FriendOverview] {
+      [
+        joID: FriendOverview(
+          friend: friendJo, lastCheckIn: clockNow - 2 * 3600,
+          thresholdHours: RuleConstants.heartbeatThresholdHours,
+          sharing: .perModule([
+            FriendModuleState(
+              id: .social, isEnabled: true, level: .nudge, lockedUntil: nil,
+              streak: StreakSummary(current: 12, best: 20)),
+            FriendModuleState(
+              id: .gaming, isEnabled: true, level: .commit, lockedUntil: nil,
+              streak: StreakSummary(current: 4, best: 9)),
+          ]), openRequest: unlockRequest,
+          counts30Days: UnlockCounts(requests: 1, approvals: 0, denials: 0), sosSessions30Days: 0)
+      ]
+    }
     /// Today 10:15 (the clock reads 14:02).
     static let samUnpairedNotice = PartnerNotice(
       id: samUnpairedNoticeID, counterpartName: "Sam", occurredAt: clockNow - (3 * 3600 + 47 * 60))
@@ -88,6 +112,7 @@ import UngoonCore
       service.partnerState = seed.partner
       service.friendList = seed.friends
       service.noticeRows = seed.notices.map { FakePartnerNoticeRow(notice: $0) }
+      service.overviews = seed.overviews
       let env = AppEnvironment.fake(
         screenTime: screenTime, partner: service,
         notifications: FakeNotificationPermissionClient(current: seed.notifications), clock: clock)
@@ -300,7 +325,7 @@ import UngoonCore
       return FriendOverview(
         friend: friendJo,
         lastCheckIn: variant == .stale ? clockNow - 40 * 3600 : clockNow - 2 * 3600,
-        thresholdHours: 36,
+        thresholdHours: RuleConstants.heartbeatThresholdHours,
         sharing: sharing, openRequest: variant == .loaded ? unlockRequest : nil,
         counts30Days: UnlockCounts(requests: 4, approvals: 3, denials: 1), sosSessions30Days: 2)
     }

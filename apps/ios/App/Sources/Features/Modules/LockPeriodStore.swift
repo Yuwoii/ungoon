@@ -19,7 +19,7 @@ final class LockPeriodStore {
 
   let app: AppModel
   let slot: ModuleSlot
-  /// From M4-NeedsLockPeriod / O4-NeedsLockPeriod: the module also moves to Lockdown.
+  /// From M4-NeedsLockPeriod: the module also moves to Lockdown.
   let makesLockdown: Bool
   var choice: Choice = .days(30)
   var extendChoice: Choice = .days(7)
@@ -28,14 +28,34 @@ final class LockPeriodStore {
   var isConfirming = false
   var errorText: String?
 
+  /// FL-01b setup: a module that is not saved yet. "Lock" then hands the locked draft to `onDraftLocked` and
+  /// saves nothing: the module is saved only after its targets are picked.
+  let draft: Module?
+  private let onDraftLocked: ((Module) async -> Void)?
+
   init(app: AppModel, slot: ModuleSlot, makesLockdown: Bool = false) {
     self.app = app
     self.slot = slot
     self.makesLockdown = makesLockdown
+    draft = nil
+    onDraftLocked = nil
     pickedDate = app.calendar.date(byAdding: .day, value: 30, to: app.now) ?? app.now
   }
 
-  var module: Module { app.modules[slot] ?? .withDefaults(slot) }
+  /// M4-NeedsLockPeriod "Set a lock period" during setup (FL-01b step 3).
+  init(app: AppModel, draft: Module, onDraftLocked: @escaping (Module) async -> Void) {
+    self.app = app
+    slot = draft.id
+    makesLockdown = true
+    self.draft = draft
+    self.onDraftLocked = onDraftLocked
+    pickedDate = app.calendar.date(byAdding: .day, value: 30, to: app.now) ?? app.now
+  }
+
+  /// True in setup: the host moves on by itself, the view does not close.
+  var isDraft: Bool { draft != nil }
+
+  var module: Module { draft ?? app.modules[slot] ?? .withDefaults(slot) }
   var name: String { ModuleText.name(module) }
   var activeLock: LockPeriod? { module.hasActiveLockPeriod(at: app.now) ? module.lockPeriod : nil }
 
@@ -122,6 +142,11 @@ final class LockPeriodStore {
     if makesLockdown {
       proposed.level = .lockdown
       proposed.isEnabled = true
+    }
+    if let onDraftLocked {
+      errorText = nil
+      await onDraftLocked(proposed)
+      return true
     }
     return await save(proposed)
   }

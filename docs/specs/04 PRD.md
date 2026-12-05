@@ -30,6 +30,9 @@ tags: [ungoon, prd, requirements, ios, v1]
 > [!important] Improvement Round 1, Step 1 (2026-12-05): shield → app flow
 > Applied from [[07 Improvement Round 1#Step 1 — Shield → app flow works]]. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: minimum iOS **26.5** (no notification hand-off) · "Get help" is the one secondary button on every block screen and also the way to open a Nudge or Commit target on purpose · the Commit wait runs in {{APP}} and counts only while it is in front · English + German (NFR-9). Changed stories: LV-2, LV-3, LV-4, LV-5, LV-6, LV-7, UR-1, SO-1, SO-3, PR-4, NFR-5, NFR-9. Rule constants (pause 8 s, cooldown curve, 15 characters, 10-min open, 5-min extension, open cap) are **unchanged**.
 
+> [!important] Improvement Round 1, Step 2 (2026-12-05): Home first, partner-only path, fixed 36 h
+> Applied from [[07 Improvement Round 1#Step 2 — Home first, partner-only path, fixed 36 h check-in]] (slices 2A–2C). **✅ Decided 2026-12-05 (owner):** Home first, no forced module or timer, a partner-only path; the check-in is **fixed at 36 h** with no setting. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: straight to Home after the intro (option B) · real partner connection **later (Step 2D)** · (a) no silence alert before any blocking is on, (b) an on-phone reminder at last check-in + 30 h. Changed stories: ON-1, ON-2, ON-3, ON-4, ON-6, ON-7, TA-2, TA-3, PA-4, ST-4, PR-1, Q2. New: **ON-8** Supporter-only start (the plan named it "ON-7", which is taken), **TA-3a** check-in reminder, **TA-3b** best-effort background check-in.
+
 ---
 
 ## 1. Summary
@@ -77,7 +80,7 @@ flowchart LR
 | **Lock period** | A user-set Lockdown duration from 1 day to 1 year that cannot be shortened |
 | **Weakening** | Any change that makes a module less strict (definition in LV-10) |
 | **Unlock request** | A request to the partner to lift a Lockdown shield for a set time |
-| **Tamper event** | Screen Time authorisation revoked, device silent past the heartbeat threshold, or a module weakened |
+| **Tamper event** | Screen Time authorisation revoked, device silent past the fixed 36 h heartbeat threshold, or a module weakened |
 | **Heartbeat** | A periodic check-in from the device to the backend: timestamp + authorisation state only |
 | **Clean day** | A local calendar day on which a module kept its rules (ST-2) |
 | **ScreenTimeAdapter** | The protocol that hides every Screen Time call (NFR-6) |
@@ -103,25 +106,29 @@ Every story names the component that **owns the rule** (where the logic lives an
 
 #### ON-1 Why-first explainer — v1 · iOS
 *As a new user, I want to understand why {{APP}} needs Screen Time access before Apple asks, so that I can grant it with confidence.*
-- **Given** a fresh install, **when** I open the app, **then** I see an explainer (max 3 screens) that says what Screen Time access lets {{APP}} do (shield apps and sites), and that **which apps or sites I pick never leave my phone** (brief D7), **before** any system prompt appears.
-- **Given** the explainer, **when** I tap "Continue", **then** and only then is `AuthorizationCenter.requestAuthorization(for: .individual)` called (via `ScreenTimeAdapter`).
-- **Given** the explainer, **then** it states honestly that Screen Time access can be switched off in Settings at any time and that a partner would be told (brief D6; avoids an implied guarantee).
+- **Given** a fresh install, **when** I open the app, **then** I see an explainer of **2 pages** that says what {{APP}} does (shield apps and sites) and that **which apps or sites I pick never leave my phone** (brief D7), and "Continue" takes me **straight to Home** (✅ Decided 2026-12-05, owner: Home first; option B **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**).
+- **Given** first launch, **then** **no authorisation request** is made: no Apple prompt, no module setup and no lock-period timer are forced (`requestAuthorization` call count = 0 until I protect something).
+- **Given** I tap "Protect your first app", "+", "Choose apps and sites" or "Turn on" while Screen Time is not approved, **then** a pre-alert (`O2-PreAlert`) with exactly **one** button "Continue" appears, and only that button calls `AuthorizationCenter.requestAuthorization(for: .individual)` (via `ScreenTimeAdapter`); swiping the sheet away returns to Home with nothing saved.
+- **Given** the pre-alert, **then** it states honestly that Screen Time access can be switched off in Settings at any time and that a partner would be told (brief D6; avoids an implied guarantee).
+- **Given** I finish or skip the intro, or start the supporter path, **then** `onboardingComplete = true` and my first-run choice are stored on the device, so the intro never shows again.
 
 #### ON-2 Request `.individual` authorisation — v1 · iOS
 *As a new user, I want to grant Screen Time access in one step, so that blocking can work.*
-- **Given** I tap "Continue" on ON-1, **when** I approve the system prompt, **then** the adapter reports `.approved`, the state is stored locally, and I move to module setup (ON-6).
+- **Given** I tap "Continue" on the pre-alert (ON-1), **when** I approve the system prompt, **then** the adapter reports `.approved`, the state is stored locally (including that access was approved once), and I continue with the module I was setting up: target picker, then apply and self-check (ON-6).
+- **Given** the prompt returns, **then** the app re-reads the status and treats anything other than `.approved` as "not approved"; it never branches on `.denied` alone ("Don't Allow" may leave `.notDetermined`, forum 747915, **UNVERIFIED**).
 - **Given** the request throws (e.g. no network for Apple's Face ID/passcode step, or restrictions on the device), **when** it fails, **then** the error is shown in plain language with "Try again" and is never silently ignored.
 - **Given** `FakeScreenTimeAdapter` is active (Simulator/tests), **then** the same flow runs with a fake approve/deny switch (NFR-6).
 
 #### ON-3 Handle denial — v1 · iOS
 *As a user who declined, I want to know what still works and how to try again, so that I am not stuck.*
-- **Given** I deny the prompt, **when** the app returns, **then** I see a "Screen Time is off" screen explaining that shields cannot work, with "Try again" and "Continue without blocking".
-- **Given** I continue without blocking, **then** SOS (F9), the "why" note and pairing still work, every module shows "Needs Screen Time access", and no module can be set to a level.
-- **Given** I later re-enable access, **when** the app becomes active, **then** it detects `.approved` within 1 s of foregrounding and offers to resume setup.
+- **Given** I deny the prompt, **when** the app returns, **then** a "Screen Time is off" sheet explains that shields cannot work and how to allow access in iOS Settings, and I land on Home.
+- **Given** I denied, **then** the module I was setting up is saved **disabled** as "needs access", Home shows an **amber** "Blocking needs Screen Time access" banner with "Allow…" (not the red revoked banner), and Get help (F9), the "why" note and pairing still work.
+- **Given** I later re-enable access, **when** the app becomes active, **then** it detects `.approved` within 1 s of foregrounding and offers to continue the waiting module: O3-Resume while the sheet is still up, otherwise a Home banner "Continue with {Module}" (shown while access is on and a module saved as "needs access" still waits; review fix 2026-12-05).
+- **Given** the O3 sheet, **then** the module is saved disabled as soon as O3-Denied appears, and "Not now" on O3-Resume or swiping the sheet away keeps it saved (never lose the user's choice).
 
 #### ON-4 Local-first start, no account needed — v1 · iOS · UngoonCore
 *As a solo user, I want to use {{APP}} without an account, so that nothing about me is stored on a server unless I want a partner.*
-- **Given** a fresh install, **when** I finish ON-1 to ON-6, **then** I have not been asked to sign in and **no network request to the backend** has been made (verifiable in a proxy log).
+- **Given** a fresh install, **when** I finish the intro and protect my first module (ON-1 to ON-6), **then** I have not been asked to sign in and **no network request to the backend** has been made (verifiable in a proxy log).
 - **Given** I never pair, **then** all features except F6, F7, partner tamper alerts (F8) and partner SOS pings (F9) work fully on device (brief D6 "without a partner").
 - *Proposed — owner to confirm:* account optional until pairing (the brief does not say when sign-in happens).
 
@@ -132,16 +139,27 @@ Every story names the component that **owns the rule** (where the logic lives an
 - **Given** a magic link, **then** it expires after 1 h and is single-use (**Proposed — owner to confirm**; Supabase default to verify).
 
 #### ON-6 First module setup from defaults — v1 · iOS · UngoonCore
-*As a new user, I want sensible defaults per vice, so that setup takes under 2 minutes.*
-- **Given** authorisation is approved, **when** I see module setup, **then** I can switch on any of Social, Gaming, Gambling, Porn and Custom, each pre-set to the brief's suggested level: Social → Nudge, Gaming → Commit, Gambling → Lockdown, Porn → Lockdown (brief D5).
-- **Given** I switch on Gambling or Porn at Lockdown without a partner, **then** setup asks for a lock period (LV-12) or lets me lower the level before finishing.
-- **Given** I finish setup, **then** the shields for every enabled module are applied and a self-check (TA-5) confirms them before the home screen shows "Protected".
+*As a new user, I want sensible defaults per vice, so that setting up my **first** module takes under 2 minutes.*
+- **Given** Home without modules, **then** "Protect your first app" is the top card, with "Add a partner" right under it ("With a partner, Gambling and Porn need no lock period").
+- **Given** I add a module (first card or "+"), **then** I pick its kind (Social, Gaming, Gambling, Porn or Custom), then its level, pre-set to the brief's suggested level: Social → Nudge, Gaming → Commit, Gambling → Lockdown, Porn → Lockdown (brief D5); then the Screen Time gate (ON-1, only if not approved), then the target picker.
+- **Given** I choose Lockdown without a partner, **then** I get three choices: "Add a partner first", "Set a lock period" (LV-12) or "Lower to Commit". With a partner, this step is skipped.
+- **Given** the add-module flow, **then** the module is saved **only after targets are picked** (on denial it is saved disabled as "needs access", ON-3); nothing is saved if I cancel.
+- **Given** I finish setting up a module, **then** its shields are applied through the adapter and a self-check (TA-5) confirms them before Home shows it as "Protected".
 
 #### ON-7 Just-in-time notification permission — v1 · iOS
 *As a user, I want to be asked for notifications only when they matter, so that the prompt makes sense.*
-- **Given** I have not paired and have no allowance, **then** no notification prompt is shown during onboarding.
-- **Given** I pair (PA-2), set an allowance (SC-3) or become someone's partner, **when** that step completes, **then** the system notification prompt appears once, after a one-line explanation.
+- **Given** I have not paired and have no allowance, **then** no notification prompt is shown during onboarding or while protecting a module (no notification is needed for block screens on iOS 26.5+, so the old shield hand-off ask is deleted).
+- **Given** I pair (PA-2), set an allowance (SC-3) or become someone's partner, **when** that step completes, **then** the system notification prompt appears once, after a one-line explanation with exactly **one** button "Continue" (2026-12-05).
 - **Given** I deny notifications as a partner, **then** the partner screen shows a persistent warning that unlock requests and tamper alerts will not reach me in time.
+
+#### ON-8 Supporter-only start — v1 · iOS · backend
+*As someone who only wants to support a friend, I want to get to my friend quickly, so that I am not walked through blocking I do not need.* (✅ Decided 2026-12-05, owner: partner-only path; added 2026-12-05.)
+- **Given** Home after the intro, **when** I tap "Supporting a friend? Enter a code", **then** I see a code field with a system **Paste** button and "I don't have a code yet"; the pasteboard is never read on appear; the code is trimmed and upper-cased.
+- **Given** a valid code, **then** the path is: sign in (ON-5) → "Be {name}'s partner?" (PA-2) → notification pre-prompt (ON-7, one "Continue") → Supporter Home showing my friend.
+- **Given** I am only a supporter, **then** I am **never** asked for Screen Time access, see no module UI and no Screen Time banner, send **no heartbeats** and never see the T6 takeover.
+- **Given** the Supporter Home, **then** "Get help" is shown (same label and destination as everywhere; it may be drawn smaller, never hidden) and a quiet link "Want help for yourself too? Set up ›" starts ON-6.
+- **Given** a user with no modules, **then** they can pair and read their friend's overview (backend test).
+- **Given** TestFlight before Step 2D, **then** pairing uses the fake partner service (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: real partner connection later); the build notes say so.
 
 ---
 
@@ -361,7 +379,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 
 #### PA-4 Partner view: states only — v1 · iOS · backend
 *As a partner, I want to see how my friend is doing without spying, so that trust is kept (brief D6).*
-- **Given** I am someone's partner, **then** I see per module kind: enabled or not, level, lock-period end time if any, current streak and best streak, and the last check-in time; plus open unlock requests and recent tamper events.
+- **Given** I am someone's partner, **then** I see per module kind: enabled or not, level, lock-period end time if any, current streak and best streak, and the last check-in time with the fixed line "You're alerted if there's no check-in for 36 h" (information only, nothing to change, no timing promised, TA-3b; when the friend has no module on, the line is replaced by "{name} hasn't turned on any modules yet.", because no alert is sent then, TA-3; 2026-12-05); plus open unlock requests and recent tamper events.
 - **Given** any partner screen, **then** there is **no** app name, site, domain, category, Custom label, reason text, usage minutes per app or screenshot (PR-1).
 - **Given** v1, **then** the partner always sees the level **per module** (e.g. "Porn: Lockdown"); this is not a user setting (brief D6, ✅ Decided 2026-12-03; closes Q3). The partner reads module data only through backend functions. *Later privacy option, not v1:* an "overall state only" view. The backend already supports it (`profiles.partner_view = overall`: aggregates without module kinds or levels, neutral push wording), but v1 always writes `per_module` and the app shows no toggle for it.
 - **Given** a new partner, **then** they see only events, requests and counts from the start of the **current** pairing, never an earlier partner's history, and are not pushed about events that happened before they paired.
@@ -437,14 +455,29 @@ Every story names the component that **owns the rule** (where the logic lives an
 
 #### TA-2 Heartbeat — v1 · iOS · extension · backend
 *As a partner, I want the device to check in regularly, so that silence can mean the app was deleted.*
-- **Given** a paired user, **then** a heartbeat is sent on app launch, on foreground (at most once per 15 min), from `BGAppRefreshTask` and, if the monitor extension can reach the network (**UNVERIFIED**), at each daily interval start.
+- **Given** a paired user, **then** a heartbeat is sent on app launch, on foreground (at most once per 15 min), from `BGAppRefreshTask` (best effort, TA-3b) and, if the monitor extension can reach the network (**UNVERIFIED**), at each daily interval start.
 - **Given** a heartbeat, **then** its payload is exactly: user id (from auth), an opaque per-install device id (a random UUID made by {{APP}}, not a hardware id; one row per device is kept and overwritten), timestamp, authorisation state (`approved | denied | notDetermined`), app version, a count of enabled modules per level, and the TA-5 self-check counts (shield entries expected and applied, numbers only). Nothing else (PR-1; columns in [[03 Tech Architecture]] §6.3).
 
 #### TA-3 Silence watchdog — v1 · backend
 *As a partner, I want an alert when the device goes quiet, so that deleting the app is not invisible (brief F8).*
-- **Given** an Edge Function cron runs every **15 min**, **when** a paired user's last heartbeat is older than the **heartbeat threshold**, **then** the partner gets one push "{name}'s phone hasn't checked in for 36 h. The app may have been removed", worded as possible, not certain.
-- **Given** the threshold, **then** the default is **36 h** (brief D6, ✅ Decided 2026-12-03; closes Q2): a daily check-in plus 12 h grace, chosen because iOS background refresh is not guaranteed and a shorter threshold would cause false alarms when the user simply does not open the app. Allowed values 24 / 36 / 48 / 72 h, set by the user and visible to the partner. **Raising** the threshold is a weakening: the partner is pushed "{name} raised the check-in window from 36 h to 72 h", and the previous lower value stays in force for one new-threshold window, so a raise just before going silent does not delay the alert. Lowering is free.
+- **Given** an Edge Function cron runs every **15 min**, **when** a paired user's last heartbeat is older than **36 h**, **then** the partner gets one push "{name}'s phone hasn't checked in for 36 h. The app may have been removed", worded as possible, not certain.
+- **Given** the threshold, **then** it is **fixed at 36 h** and **not user-changeable** (✅ Decided 2026-12-05, owner; replaces the 24 / 36 / 48 / 72 h choice of 2026-12-03, brief D6): a daily check-in plus 12 h grace, chosen because iOS background refresh is not guaranteed. There is no setting in the app, and **the server rejects any change** (the column only accepts 36 and signed-in users have no write grant on it). The partner sees it as information that describes the alert, not the phone's behaviour (TA-3b): "You're alerted if there's no check-in for 36 h" (review fix 2026-12-05; was "{name}'s phone checks in at least every 36 h", which promised timing). While the friend has 0 enabled modules (decision 3a below) the line is hidden or replaced by "{name} hasn't turned on any modules yet.". The old "raise is a weakening" rule and the `threshold_raised` alert are dormant.
+- **Given** a paired user whose **newest heartbeat reports 0 enabled modules**, **then** no silence alert is sent (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**, decision 3a: no "hasn't checked in" alert before any blocking is on). A user who has never sent a heartbeat since pairing is still alerted at 36 h. Turning modules off already alerts the partner (TA-4), and a test confirms those events still fire.
 - **Given** an alert was sent, **then** no further silence alert is sent until a new heartbeat arrives (one alert per silence episode); when it arrives, the partner gets "{name} is back online".
+
+#### TA-3a Check-in reminder on the phone — v1 · iOS
+*As a paired user, I want a nudge before my partner is alarmed, so that not opening the app for a day and a half does not send a false alarm.* (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**, decision 3b; added 2026-12-05.)
+- **Given** I am paired and notifications are allowed, **when** a heartbeat succeeds, **then** the app replaces one pending local notification (`ungoon.checkin-reminder`) at **last heartbeat + 30 h**: "Open {{APP}} so {partner} knows you're okay." It names no app or module (D7, PR-5).
+- **Given** the reminder, **then** it is replaced, never duplicated; none is scheduled when I am unpaired or notifications are denied; it is cancelled when I unpair.
+- **Given** my latest heartbeat reports **0 enabled modules**, **then** no reminder is scheduled and a pending one is cancelled: the watchdog never alerts my partner then (TA-3, decision 3a), so the reminder would be a false nag (review fix 2026-12-05).
+- **Given** a TestFlight build, **then** the hidden Debug row "Check-in reminder after 2 min" shortens it for the device check.
+
+#### TA-3b Best-effort background check-in — v1 · iOS
+*As a paired user, I want the phone to check in even when I do not open the app, so that false alarms are rarer.* (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**, decision 3b; added 2026-12-05.)
+- **Given** the app goes to the foreground, **then** it requests a `BGAppRefreshTask` (`ch.phish.ungoon.heartbeat`) with `earliestBeginDate` about now + 8 h; when it runs, it sends a heartbeat (TA-2) and requests the next run.
+- **Given** the task runs while the phone is locked and the stored state cannot be read (complete file protection), **then** nothing is sent, but the next run is still requested, so one locked run does not end the background check-ins (review fix 2026-12-05). The heartbeat from a cold background launch reports the last self-check counts kept on the device, not 0 / 0.
+- **Given** any copy about check-ins, **then** it never promises timing: Apple guarantees only that the task "won't begin sooner" (verified, https://developer.apple.com/documentation/backgroundtasks/bgtaskrequest/earliestbegindate, accessed 2026-12-05); Low Power Mode, force-quit or Background App Refresh off may stop it (**UNVERIFIED**).
+- **Given** I am only a supporter (ON-8), **then** no heartbeat and no background check-in are scheduled.
 
 #### TA-4 Module weakened alert — v1 · backend · iOS
 *As a partner, I want to know when my friend weakens a module, so that we can talk about it (brief D6).*
@@ -485,7 +518,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 
 #### SO-3 My "why" note — v1 · iOS · UngoonCore
 *As a user, I want to read my own reasons in the moment, so that I remember why I started.*
-- **Given** onboarding or settings, **then** I can write a "why" note (up to 1,000 characters) and optionally one per module.
+- **Given** Home, Get help or settings (no longer part of first launch since 2026-12-05), **then** I can write a "why" note (up to 1,000 characters) and optionally one per module.
 - **Given** SOS or Get help, **then** the note is one tap away ("Read my why"); the block screen itself shows **no** note (FL-03's why excerpt was closed 2026-12-05). It is stored on device only and is **never** uploaded (PR-2).
 
 #### SO-4 One-tap partner ping — v1 · iOS · backend
@@ -524,7 +557,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 
 #### ST-4 Partner sees streaks — v1 · iOS · backend
 *As a partner, I want to see streaks, so that I can cheer my friend on.*
-- **Given** the partner view, **then** each module kind shows its current and best streak and the last update time; if the last update is older than the heartbeat threshold it is shown as "stale".
+- **Given** the partner view, **then** each module kind shows its current and best streak and the last update time; if the last update is older than the fixed 36 h check-in it is shown as "stale".
 
 #### ST-5 Tamper breaks streaks — v1 · UngoonCore (**Proposed — owner to confirm**)
 *As a user, I want streaks to stay honest, so that they mean something.*
@@ -541,7 +574,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 
 #### PR-1 Backend field allowlist — v1 · backend · UngoonCore
 *As a user, I want the server to be unable to know which apps or sites are involved, so that a breach cannot expose my habits.*
-- **Given** the backend schema, **then** every table and column is on a documented allowlist: field-by-field in [[03 Tech Architecture]] §6.4 and machine-checked in `backend/privacy-allowlist.json` (every column with its type). In summary: accounts (auth id, display name, heartbeat threshold, notification style, partner view), pairings with hashed invite codes and invite attempts, unlock and weakening requests (module kind/slot, level, minutes, kind of change, preset reason code, status, timestamps), module states (enabled, level, lock end), tamper events (type enum, module kind/slot, kind of change, level from/to, counts, timestamps), heartbeats (device id, timestamp, authorisation state, app version, counts per level, self-check counts), streak counts (module kind/slot, current, best, date), SOS pings (timestamp, optional module kind), the notification outbox (enums, numbers, ids), APNs device tokens.
+- **Given** the backend schema, **then** every table and column is on a documented allowlist: field-by-field in [[03 Tech Architecture]] §6.4 and machine-checked in `backend/privacy-allowlist.json` (every column with its type). In summary: accounts (auth id, display name, heartbeat threshold (a constant 36, read-only since 2026-12-05), notification style, partner view), pairings with hashed invite codes and invite attempts, unlock and weakening requests (module kind/slot, level, minutes, kind of change, preset reason code, status, timestamps), module states (enabled, level, lock end), tamper events (type enum, module kind/slot, kind of change, level from/to, counts, timestamps), heartbeats (device id, timestamp, authorisation state, app version, counts per level, self-check counts), streak counts (module kind/slot, current, best, date), SOS pings (timestamp, optional module kind), the notification outbox (enums, numbers, ids), APNs device tokens.
 - **Given** any column that could hold app, site, domain, category or token identity (e.g. free `text`, `jsonb`, `bytea` holding a selection), **then** it is a **defect**; a database test fails if the live schema has any column (of any type) that is not in `backend/privacy-allowlist.json`, and `scripts/verify.sh` fails if that file and the test disagree.
 - **Given** UngoonCore, **then** every outbound payload is built only from typed, allowlisted fields (no free-form dictionaries), and unit tests assert that encoded payloads contain no token data.
 
@@ -630,14 +663,14 @@ Every story names the component that **owns the rule** (where the logic lives an
 
 | Brief feature | Stories |
 |---|---|
-| F1 Onboarding + Screen Time authorisation | ON-1, ON-2, ON-3, ON-4, ON-5, ON-6, ON-7 |
+| F1 Onboarding + Screen Time authorisation | ON-1, ON-2, ON-3, ON-4, ON-5, ON-6, ON-7, ON-8 |
 | F2 Modules + FamilyActivityPicker | MO-1, MO-2, MO-3, MO-4, MO-5, MO-6, MO-7 |
 | F3 Levels Nudge / Commit / Lockdown | LV-1, LV-2, LV-3, LV-4, LV-5, LV-6, LV-7, LV-8, LV-9, LV-10, LV-11, LV-12 |
 | F4 Web blocking for Porn + Gambling | WB-1, WB-2, WB-3, WB-4, WB-5 |
 | F5 Schedules and allowances | SC-1, SC-2, SC-3, SC-4, SC-5, SC-6 |
 | F6 Partner pairing | PA-1, PA-2, PA-3, PA-4, PA-5, PA-6 |
 | F7 Unlock requests | UR-1, UR-2, UR-3, UR-4, UR-5, UR-6 |
-| F8 Tamper alerts | TA-1, TA-2, TA-3, TA-4, TA-5, TA-6, TA-7 |
+| F8 Tamper alerts | TA-1, TA-2, TA-3, TA-3a, TA-3b, TA-4, TA-5, TA-6, TA-7 |
 | F9 SOS / urge mode | SO-1, SO-2, SO-3, SO-4, SO-5 |
 | F10 Streaks | ST-1, ST-2, ST-3, ST-4, ST-5, ST-6 |
 | D7 Privacy (cross-cutting) | PR-1, PR-2, PR-3, PR-4, PR-5, PR-6, plus UR-1, TA-2, ST-3, MO-4 |
@@ -675,7 +708,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 | # | Question | Source | Proposed default |
 |---|---|---|---|
 | Q1 | Final name, and a collision check before buying any domain | Brief §4 | Keep "Ungoon" for development; `{{APP}}` token everywhere |
-| Q2 | ~~Heartbeat threshold for the "app deleted" alert~~ **Decided 2026-12-03** (brief D6) | Brief D6 | **36 h** default, user-selectable 24/36/48/72 h (TA-3) |
+| Q2 | ~~Heartbeat threshold for the "app deleted" alert~~ **Decided 2026-12-03** (brief D6); **changed 2026-12-05 (✅ owner)** | Brief D6 | **Fixed 36 h**, not user-changeable, the server rejects changes; partner sees it as information (TA-3). The 24/36/48/72 h choice of 2026-12-03 is retired |
 | Q3 | ~~Does the partner see each module's level or only the overall state?~~ **Decided 2026-12-03** (brief D6) | Brief D6 | Per-module level in v1, not a setting; "overall state only" is a possible later privacy option (PA-4) |
 | Q4 | Family Controls distribution entitlement timing | Brief D4 | ✅ Resolved 2026-12-03: entitlement approved within minutes, account-wide (PF-02, PF-03); remaining: enable the capability on the 5 App IDs, refresh profiles |
 | Q5 | ~~Exact token cap per shield set~~ **Answered:** 50 per token type (PF-07). Still open: is the cap shared across stores, and how often do tokens rotate (PF-09)? | Brief F2, §3 | 50 per type in UngoonCore, warn at 40 (MO-3); assume shared until a device test |

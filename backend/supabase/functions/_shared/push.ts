@@ -30,7 +30,9 @@ export type Message =
   | ({ type: "module_weakened" } & Weak) // TA-4 → partner
   | ({ type: "weakening_started" } & Weak) // TA-4 / LV-11 → partner
   | ({ type: "weakening_cancelled" } & Weak) // LV-11 → partner
-  | { type: "threshold_raised"; eventId: string; fromHours: number; toHours: number } // TA-3 → partner
+  // TA-3: DORMANT since 2026-12-05 (threshold fixed at 36 h, migration 20261205000100) — nothing queues it any more;
+  // kept because the Postgres enum value cannot be dropped and an old outbox row must still map.
+  | { type: "threshold_raised"; eventId: string; fromHours: number; toHours: number }
   | { type: "sos"; moduleKind: ModuleKind | null }; // SO-4 → partner
 
 export interface Subject {

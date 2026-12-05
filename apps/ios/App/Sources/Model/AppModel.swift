@@ -42,7 +42,15 @@ final class AppModel {
   private(set) var weakeningRequests: [ModuleSlot: OpenWeakeningRequest] = [:]
   private(set) var streakDays: [ModuleSlot: [StreakDay]] = [:]
   private(set) var onboardingComplete = false
-  private(set) var everApproved = false
+  /// ON-3 / FL-01b: Screen Time access was `.approved` at least once on this install. Tells "never approved"
+  /// (M1-NeedsAccess, amber, no tamper event) from "approved, then revoked" (M1-NoAccess, T6, TA-1).
+  private(set) var everApprovedScreenTime = false
+  /// FL-01: how the first run ended (`.unknown` for installs from before Round 1 Step 2).
+  private(set) var firstRunIntent: FirstRunIntent = .unknown
+  /// FL-01b: modules saved off by "Don't Allow" that still wait for Screen Time access and their targets (an explicit
+  /// marker: "off with nothing picked" alone also describes build 1's Lockdown modules and modules switched off
+  /// early). Cleared when the module is turned on or gets targets, and when it is deleted.
+  private(set) var awaitingAccess: Set<ModuleSlot> = []
   private(set) var whyNote = ""
   private(set) var moduleWhy: [ModuleSlot: String] = [:]
   private(set) var urgeRecords: [UrgeRecord] = []
@@ -61,11 +69,17 @@ final class AppModel {
   // MARK: Live state
   private(set) var authorization: ScreenTimeAuthorization = .notDetermined
   private(set) var lastCheck: SelfCheckResult?
+  /// TA-2: the latest self-check's counts, kept in the snapshot so a heartbeat from a cold background launch (no
+  /// `lastCheck` in memory) reports them instead of 0 / 0.
+  private var storedShieldCounts: StoredShieldCounts?
   private(set) var isChecking = false
   private(set) var account: Account?
   private(set) var myPartner: MyPartnerState = .none
   private(set) var friends: [FriendSummary] = []
   private(set) var partnerSyncError: PartnerError?
+  /// True when the last `refreshPartner()` reached a verdict (signed out, or the backend answered). While it is
+  /// false (offline launch) "no partner" may just mean "not loaded yet", so TA-3a / TA-3b requests are kept.
+  private var isPartnerStateKnown = false
   /// PA-5 · M1-UnpairedCard (see `PartnerNoticeState`).
   let notices = PartnerNoticeState()
   private(set) var notificationPermission: NotificationPermission = .notDetermined
@@ -84,6 +98,8 @@ final class AppModel {
   /// True while the stored state file does not decode and no copy of it could be kept
   /// (`LocalStateLoad.damaged`): the app runs on an empty state in memory and does not save over the file.
   private(set) var isStoredStateDamaged = false
+  /// TA-3b: the heartbeat context last written (so `persist()` rewrites the small file only when it changed).
+  private var writtenHeartbeatContext: HeartbeatContext?
   /// PR-5: whether the server holds the current discreet flag (see `syncNotificationPrivacy`).
   private var notificationPrivacySynced = false
 
@@ -143,6 +159,8 @@ final class AppModel {
   // MARK: Derived
 
   var hasPartner: Bool { myPartner.partner != nil }
+  /// M1-Supporter (ON-8): this user is someone's partner (P1 "I'm partner for" is not empty).
+  var isSupportingSomeone: Bool { !friends.isEmpty }
   var partnerName: String? { myPartner.partner?.displayName }
   var isSignedIn: Bool { account != nil }
   var moduleList: [Module] { modules.values.sorted { $0.id < $1.id } }
@@ -221,7 +239,52 @@ final class AppModel {
     if onboardingComplete { await refreshWeakeningRequests() }
     await syncNotificationPrivacy()
     await sendHeartbeatIfPaired()
+    scheduleBackgroundCheckIn()
     persist()
+  }
+
+  /// TA-3b: the best-effort background check-in, run by `BGAppRefreshTask` `ch.phish.ungoon.heartbeat`
+  /// (`UngoonApp`). Only what a heartbeat needs: the stored state (for the device ID), authorisation, notification
+  /// permission and the partner state, then the heartbeat (which also moves the TA-3a reminder) and the next
+  /// request. No self-check, no takeover and no tamper report here: the next foreground does those (TA-1, TA-5);
+  /// the server derives a revocation from the heartbeat's `auth_status` (03 Tech §7.3).
+  func backgroundCheckIn() async {
+    if isStoredStateUnreadable || isStoredStateDamaged { loadStoredState() }
+    // Locked device: the snapshot has complete file protection and cannot be read, which is when iOS usually runs
+    // this task (overnight, in a pocket). The heartbeat then comes from the small heartbeat context file (readable
+    // after the first unlock; device ID, partner flag and counts only), and the snapshot is neither read nor written.
+    guard !isStoredStateUnreadable else {
+      await backgroundCheckInWhileLocked()
+      return
+    }
+    timeReference.observe(
+      deviceNow: env.clock.now, uptime: env.clock.uptime, bootID: env.clock.bootID)
+    authorization = await env.screenTime.authorizationStatus()
+    if authorization == .approved { everApprovedScreenTime = true }
+    notificationPermission = await env.notifications.status()
+    await refreshPartner()
+    await sendHeartbeatIfPaired()
+    scheduleBackgroundCheckIn()
+    persist()
+  }
+
+  /// TA-3b on a locked phone. Without a stored context the device ID is unknown, and a heartbeat with a new random
+  /// one would look like a second device: nothing is sent then. Either way the used-up request is asked for again
+  /// (otherwise one locked run ends the background check-ins until the app is opened), and nothing is cancelled
+  /// here: "no partner" read on a locked phone may only mean the session could not be read (Step 2D: the Keychain
+  /// item needs `kSecAttrAccessibleAfterFirstUnlock`). The next readable run or foreground cancels what is stale.
+  private func backgroundCheckInWhileLocked() async {
+    if let context = env.storage.loadHeartbeatContext(), context.hasPartner {
+      timeReference.observe(
+        deviceNow: env.clock.now, uptime: env.clock.uptime, bootID: env.clock.bootID)
+      authorization = await env.screenTime.authorizationStatus()
+      notificationPermission = await env.notifications.status()
+      await refreshPartner()
+      if hasPartner { await sendHeartbeat(context) }
+    }
+    env.backgroundRefresh.submit(
+      identifier: BackgroundCheckIn.taskIdentifier,
+      earliestBegin: env.clock.now.addingTimeInterval(BackgroundCheckIn.earliestDelay))
   }
 
   func noteBackgrounded() {
@@ -261,11 +324,11 @@ final class AppModel {
     let status = await env.screenTime.authorizationStatus()
     authorization = status
     if status == .approved {
-      everApproved = true
+      everApprovedScreenTime = true
       revokedAt = nil
       return
     }
-    guard everApproved, revokedAt == nil else { return }
+    guard everApprovedScreenTime, revokedAt == nil else { return }
     revokedAt = now
     for slot in runtimes.keys { runtimes[slot]?.noteAuthorizationRevoked() }
     await report(.authRevoked(at: now))
@@ -273,12 +336,17 @@ final class AppModel {
     isTakeoverPresented = onboardingComplete
   }
 
-  /// O2 / T6 / M1-NoAccess: Apple's `.individual` prompt via the adapter.
+  /// O2 / T6 / M1-NoAccess: Apple's `.individual` prompt via the adapter. The status is read again after the
+  /// prompt (FL-01b): callers treat anything but `.approved` as "not approved", never `.denied` alone, because
+  /// "Don't Allow" may leave it at `.notDetermined` (forum 747915, UNVERIFIED).
   func requestAuthorization() async throws(ScreenTimeError) -> ScreenTimeAuthorization {
-    let status = try await env.screenTime.requestAuthorization()
+    var status = try await env.screenTime.requestAuthorization()
+    if status != .approved, await env.screenTime.authorizationStatus() == .approved {
+      status = .approved
+    }
     authorization = status
     if status == .approved {
-      everApproved = true
+      everApprovedScreenTime = true
       revokedAt = nil
     }
     persist()
@@ -366,6 +434,7 @@ final class AppModel {
     )
     let check = SelfCheckResult(at: now, before: result.before, after: result.after)
     lastCheck = check
+    storedShieldCounts = StoredShieldCounts(result.after)
     let repaired = check.repairedSlots
     if reportRepairs, !repaired.isEmpty {
       repairNotice = RepairNotice(slots: repaired, at: now)
@@ -456,6 +525,7 @@ extension AppModel {
     await closeWeakeningRequest(module.id)
     let old = modules[module.id]
     modules[module.id] = module
+    noteNoLongerAwaitingAccess(module)
     pending.moduleEdited(module.id)
     var runtime = runtimes[module.id] ?? ModuleRuntime(module: module, now: now, calendar: calendar)
     runtime.noteModuleState(module)
@@ -474,15 +544,32 @@ extension AppModel {
     writeShieldSubtitles()
   }
 
-  /// O4: adds/updates modules without gates (onboarding: everything is new, so everything is a strengthening).
+  /// Adds/updates modules without gates (FL-01b: a new module is a strengthening; "needs access" saves it off).
   func setUpModules(_ list: [Module]) {
     for module in list {
       modules[module.id] = module
+      noteNoLongerAwaitingAccess(module)
       if runtimes[module.id] == nil {
         runtimes[module.id] = ModuleRuntime(module: module, now: now, calendar: calendar)
       }
     }
     persist()
+  }
+
+  /// FL-01b "Don't Allow": the chosen module is saved switched off and marked as waiting for access
+  /// (M1-NeedsAccess; O3-Resume and "Allow…" continue it in M3). A module that already exists is left as it is.
+  func saveAwaitingAccess(_ module: Module) {
+    guard modules[module.id] == nil else { return }
+    var disabled = module
+    disabled.isEnabled = false
+    setUpModules([disabled])
+    awaitingAccess.insert(module.id)
+    persist()
+  }
+
+  /// A module that is on, or has targets, no longer waits for access.
+  private func noteNoLongerAwaitingAccess(_ module: Module) {
+    if module.isEnabled || !module.targets.counts.isEmpty { awaitingAccess.remove(module.id) }
   }
 
   /// LV-11 "Wait 24 hours". Returns true when it replaced an older pending change (M8-Replaced).
@@ -652,6 +739,7 @@ extension AppModel {
   func deleteModule(_ slot: ModuleSlot) async {
     await closeWeakeningRequest(slot)
     modules.removeValue(forKey: slot)
+    awaitingAccess.remove(slot)
     runtimes.removeValue(forKey: slot)
     streakDays.removeValue(forKey: slot)
     moduleWhy.removeValue(forKey: slot)
@@ -668,8 +756,10 @@ extension AppModel {
     ModuleSlot.customSlots.first { modules[$0] == nil }
   }
 
-  func completeOnboarding() {
+  /// FL-01: every first-run exit (finish the intro, cut back, support, skip) ends onboarding and records how.
+  func completeOnboarding(intent: FirstRunIntent? = nil) {
     onboardingComplete = true
+    if let intent { firstRunIntent = intent }
     persist()
     // G2: a hand-off that arrived during onboarding is shown now (if it is still fresh).
     takeShieldHandoffsNow()
@@ -705,10 +795,11 @@ extension AppModel {
 
   /// Shows an O7 pre-prompt once per trigger, only while permission is undetermined.
   func offerPrePrompt(_ trigger: PrePromptTrigger) {
-    guard notificationPermission == .notDetermined, !shownPrePrompts.contains(trigger) else {
+    guard notificationPermission == .notDetermined, !shownPrePrompts.contains(trigger.shownKey)
+    else {
       return
     }
-    shownPrePrompts.insert(trigger)
+    shownPrePrompts.insert(trigger.shownKey)
     prePrompt = trigger
     persist()
   }
@@ -724,7 +815,8 @@ extension AppModel {
       offerPrePrompt(trigger)
       return
     }
-    guard notificationPermission == .notDetermined, !shownPrePrompts.contains(trigger) else {
+    guard notificationPermission == .notDetermined, !shownPrePrompts.contains(trigger.shownKey)
+    else {
       return
     }
     queuedPrePrompt = trigger
@@ -738,13 +830,7 @@ extension AppModel {
     offerPrePrompt(trigger)
   }
 
-  // MARK: Settings (T3, T4)
-
-  func setHeartbeatThreshold(_ hours: Int) {
-    guard RuleConstants.heartbeatThresholdOptionsHours.contains(hours) else { return }
-    settings.heartbeatThresholdHours = hours
-    persist()
-  }
+  // MARK: Settings (T4)
 
   func setOverallStateOnly(_ value: Bool) {
     settings.overallStateOnly = value
@@ -839,14 +925,17 @@ extension AppModel {
       myPartner = .none
       friends = []
       notices.forget()
+      isPartnerStateKnown = true
       return
     }
     do {
       myPartner = try await env.partner.myPartner()
       friends = try await env.partner.friends()
       partnerSyncError = nil
+      isPartnerStateKnown = true
     } catch {
       partnerSyncError = error
+      isPartnerStateKnown = false
     }
     await loadPartnerNotices()
   }
@@ -898,6 +987,7 @@ extension AppModel {
     let cancelled = pendingSlotsCancelledByUnpair
     try await env.partner.unpair()
     myPartner = .none
+    await stopCheckIns()
     weakeningRequests = [:]
     for slot in cancelled { try? pending.cancel(slot) }
     // A mutual pairing is no longer mutual in the other direction.
@@ -909,6 +999,7 @@ extension AppModel {
     await env.partner.signOut()
     account = nil
     myPartner = .none
+    await stopCheckIns()
     friends = []
     notices.forget()
     notificationPrivacySynced = false
@@ -1119,15 +1210,75 @@ extension AppModel {
 
   // MARK: Outbound (D7: typed payloads only)
 
+  /// TA-2: only people with a partner of their own check in; supporters (ON-8) never do. A successful heartbeat
+  /// moves the TA-3a reminder to last heartbeat + 30 h; a failed one leaves the earlier reminder in place (it is
+  /// still counted from the last heartbeat the server has).
   private func sendHeartbeatIfPaired() async {
-    guard hasPartner else { return }
+    guard hasPartner else {
+      // Unpaired on the other phone, or signed out: no reminder may stay behind. Not while the partner state
+      // could not be loaded (offline launch): the reminder is most useful exactly then.
+      if isPartnerStateKnown { await env.reminders.cancel(id: CheckInReminder.id) }
+      return
+    }
+    await sendHeartbeat(heartbeatContext)
+  }
+
+  /// TA-3b: what a heartbeat needs, from the live state (see `HeartbeatContext`).
+  var heartbeatContext: HeartbeatContext {
+    HeartbeatContext(
+      deviceID: deviceID, hasPartner: hasPartner, enabled: .enabled(in: moduleList),
+      shieldCounts: lastCheck.map { StoredShieldCounts($0.after) } ?? storedShieldCounts)
+  }
+
+  /// Sends one heartbeat built from `context` (paired is checked by the caller) and moves the TA-3a reminder.
+  private func sendHeartbeat(_ context: HeartbeatContext) async {
     let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1"
     guard
       let payload = try? HeartbeatPayload.make(
-        deviceID: deviceID, modules: moduleList, authorization: authorization,
-        selfCheck: lastCheck?.after, appVersion: version, now: now)
+        deviceID: context.deviceID, enabled: context.enabled, authorization: authorization,
+        selfCheck: context.shieldCounts?.report, appVersion: version, now: now)
     else { return }
-    try? await env.partner.sendHeartbeat(payload)
+    do {
+      try await env.partner.sendHeartbeat(payload)
+    } catch {
+      return
+    }
+    // TA-3a + decision 3a: with no module on, the watchdog never alerts the partner, so a reminder would be a
+    // false nag. Only then is it cancelled instead of moved.
+    guard context.hasEnabledModule else {
+      await env.reminders.cancel(id: CheckInReminder.id)
+      return
+    }
+    await scheduleCheckInReminder(delay: CheckInReminder.delay)
+  }
+
+  /// TA-3a: one pending reminder, replaced (never added) after each successful heartbeat. Only while paired and
+  /// with notifications allowed; otherwise a leftover one is removed.
+  private func scheduleCheckInReminder(delay: TimeInterval) async {
+    guard let partner = partnerName, notificationPermission == .allowed else {
+      await env.reminders.cancel(id: CheckInReminder.id)
+      return
+    }
+    await env.reminders.replace(CheckInReminder.request(partner: partner, delay: delay))
+  }
+
+  /// TA-3b: asks iOS for the next background check-in, no earlier than now + 8 h (wall clock: that is what
+  /// BGTaskScheduler compares against). Supporters and unpaired users ask for none.
+  private func scheduleBackgroundCheckIn() {
+    if hasPartner {
+      env.backgroundRefresh.submit(
+        identifier: BackgroundCheckIn.taskIdentifier,
+        earliestBegin: env.clock.now.addingTimeInterval(BackgroundCheckIn.earliestDelay))
+    } else if isPartnerStateKnown {
+      env.backgroundRefresh.cancel(identifier: BackgroundCheckIn.taskIdentifier)
+    }
+  }
+
+  /// PA-5 / sign-out: no partner means no reminder and no background check-in.
+  private func stopCheckIns() async {
+    await env.reminders.cancel(id: CheckInReminder.id)
+    env.backgroundRefresh.cancel(identifier: BackgroundCheckIn.taskIdentifier)
+    writeHeartbeatContext(partnerKnown: true)
   }
 
   /// Tamper events go out only while paired (TA-6). Offline queueing (NFR-4) is a TODO for the Supabase client.
@@ -1144,8 +1295,10 @@ extension AppModel {
     pending = snapshot.pending
     weakeningRequests = snapshot.weakeningRequests ?? [:]
     streakDays = snapshot.streakDays
-    onboardingComplete = snapshot.onboardingComplete
-    everApproved = snapshot.everApproved
+    onboardingComplete =
+      snapshot.onboardingComplete || Self.leftBuild1OnboardingMidway(snapshot)
+    everApprovedScreenTime = snapshot.everApproved
+    firstRunIntent = snapshot.firstRunIntent ?? .unknown
     whyNote = snapshot.whyNote
     moduleWhy = snapshot.moduleWhy
     timeReference = snapshot.timeReference
@@ -1153,25 +1306,41 @@ extension AppModel {
     urgeRecords = snapshot.urgeRecords
     unlockHistory = snapshot.unlockHistory
     commitReasons = snapshot.commitReasons ?? []
-    shownPrePrompts = snapshot.shownPrePrompts
+    shownPrePrompts = Set(snapshot.shownPrePrompts.compactMap(PrePromptTrigger.init(rawValue:)))
     settings = snapshot.settings
     repairNotice = snapshot.repairNotice
     repairsThisMonth = snapshot.repairsThisMonth
     revokedAt = snapshot.revokedAt
+    storedShieldCounts = snapshot.lastShieldCounts
+    awaitingAccess = (snapshot.awaitingAccessSlots ?? []).filter { modules[$0] != nil }
+  }
+
+  /// FL-01 step 3: a build-1 install closed somewhere in the old O2–O6 funnel stored `onboardingComplete = false`
+  /// next to the progress it had made (approval, modules, a why note). Those steps no longer exist, so such a user
+  /// lands on Home (M1-NeedsAccess, M1-Protected, …) with `firstRunIntent` `.unknown`. A Round 1 install cannot
+  /// have any of these before its intro is finished (no Screen Time prompt and no modules on the first run).
+  static func leftBuild1OnboardingMidway(_ snapshot: DeviceSnapshot) -> Bool {
+    !snapshot.onboardingComplete
+      && (snapshot.everApproved || !snapshot.modules.isEmpty || !snapshot.whyNote.isEmpty
+        || !snapshot.moduleWhy.isEmpty)
   }
 
   var snapshot: DeviceSnapshot {
     DeviceSnapshot(
       modules: moduleList, runtimes: runtimes, pending: pending, streakDays: streakDays,
-      onboardingComplete: onboardingComplete, everApproved: everApproved, whyNote: whyNote,
+      onboardingComplete: onboardingComplete, everApproved: everApprovedScreenTime,
+      firstRunIntent: firstRunIntent == .unknown ? nil : firstRunIntent, whyNote: whyNote,
       moduleWhy: moduleWhy, timeReference: timeReference, deviceID: deviceID,
       urgeRecords: urgeRecords,
-      unlockHistory: unlockHistory, shownPrePrompts: shownPrePrompts, settings: settings,
+      unlockHistory: unlockHistory, shownPrePrompts: Set(shownPrePrompts.map(\.rawValue)),
+      settings: settings,
       repairNotice: repairNotice,
       repairsThisMonth: repairsThisMonth,
       revokedAt: revokedAt,
       weakeningRequests: weakeningRequests.isEmpty ? nil : weakeningRequests,
-      commitReasons: commitReasons.isEmpty ? nil : commitReasons)
+      commitReasons: commitReasons.isEmpty ? nil : commitReasons,
+      lastShieldCounts: storedShieldCounts,
+      awaitingAccessSlots: awaitingAccess.isEmpty ? nil : awaitingAccess)
   }
 
   /// Reads the stored state. A file that exists but cannot be read is not a fresh install.
@@ -1199,6 +1368,21 @@ extension AppModel {
   private func persist() {
     guard !isStoredStateUnreadable, !isStoredStateDamaged else { return }
     env.storage.save(snapshot)
+    writeHeartbeatContext()
+  }
+
+  /// TA-3b: keeps the heartbeat context file next to the snapshot in step with it. Same guard as `persist()` (an
+  /// unread or damaged state would write a new device ID). While the partner state is not known (offline launch)
+  /// the last known "has a partner" is kept, so one offline foreground does not end the locked check-ins.
+  private func writeHeartbeatContext(partnerKnown: Bool = false) {
+    guard !isStoredStateUnreadable, !isStoredStateDamaged else { return }
+    var context = heartbeatContext
+    if !(isPartnerStateKnown || partnerKnown), !context.hasPartner {
+      let previous = writtenHeartbeatContext ?? env.storage.loadHeartbeatContext()
+      context.hasPartner = previous?.deviceID == deviceID && previous?.hasPartner == true
+    }
+    guard context != writtenHeartbeatContext else { return }
+    if env.storage.saveHeartbeatContext(context) { writtenHeartbeatContext = context }
   }
 }
 
@@ -1216,6 +1400,12 @@ extension AppModel {
       }
       persist()
       writeShieldSubtitles()
+    }
+
+    /// "Check-in reminder after 2 min" (TA-3a, device check 7): the same reminder, due in 2 min instead of 30 h,
+    /// under the same rules (paired, notifications allowed). The next successful heartbeat moves it back to 30 h.
+    func debugScheduleCheckInReminderSoon() async {
+      await scheduleCheckInReminder(delay: CheckInReminder.debugDelay)
     }
   }
 #endif

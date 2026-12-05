@@ -74,7 +74,8 @@ Changing a module to a *weaker* level is itself subject to that module's current
 - **Partner (1:1, can be mutual):**
   - Receives **unlock requests** (push notification → approve or deny, with an optional timer such as "15 min").
   - Receives **tamper alerts**: Screen Time authorisation revoked, app deleted (the device stops checking in for longer than the **heartbeat threshold**), or a module weakened.
-  - **Heartbeat threshold — ✅ Decided 2026-12-03:** default **36 h** (a daily check-in plus 12 h grace); the user can change it to **24, 36, 48 or 72 h**, and the partner can see the value.
+  - **Heartbeat threshold — ✅ Decided 2026-12-05 (owner; replaces the 2026-12-03 choice of 24 / 36 / 48 / 72 h):** **fixed at 36 h** (a daily check-in plus 12 h grace), **not user-changeable**; the server rejects changes. The partner sees it as information ("You're alerted if there's no check-in for 36 h"), not as a setting. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: no silence alert before the user has turned on any blocking, and the phone reminds the user about 6 h before the alert.
+  - **Partner-only path — ✅ Decided 2026-12-05 (owner):** someone who only supports a friend enters a code, signs in and confirms, and is never asked for Screen Time access.
   - Receives **SOS** pings.
   - **Sees each module's level — ✅ Decided 2026-12-03:** the partner sees the state **per module** (module kind, on/off, level, lock end, streaks), for example "Porn: Lockdown". This is the v1 behaviour, not a setting. An "overall state only" privacy option may come later; it is not part of v1.
   - **Never** sees which app or site, never browsing history, never screenshots, never Custom module names.
@@ -116,14 +117,14 @@ Friends beta: free. Store: honest pricing as the counter-position to QUITTR's ha
 
 | ID | Feature | Notes |
 |---|---|---|
-| F1 | Onboarding + Screen Time authorisation (`.individual`) | Explain *why* before Apple's system prompt; handle denial |
+| F1 | Onboarding + Screen Time authorisation (`.individual`) | **Home first** (✅ Decided 2026-12-05, owner): two intro pages, then Home; no module, Screen Time prompt or lock-period timer is forced. Screen Time is asked **just in time**, the first time the user protects something, with the *why* explained before Apple's system prompt; denial is handled. A short partner-only path for supporters (D6) |
 | F2 | Modules + FamilyActivityPicker per module | Tokens are opaque and capped at **50 per type** (apps, categories, web domains; documented). Assume the cap is shared across stores until tested; warn the user near the limit (PF-07). Tokens are **perishable**: they can expire (iOS 26.5+), are hit by a known rotation bug, and are voided when authorisation is revoked → the app needs a "re-pick apps" flow (PF-09) |
 | F3 | Levels Nudge / Commit / Lockdown | Shield extension + ShieldAction. The shield can show only an icon, a title, a subtitle, 2 buttons and ≤ 3 submenu items (since iOS 26.4; PF-12). Every block screen shows **"Close"** and **"Get help"**; "Get help" opens {{APP}} directly via `.openParentalControlsApp` (PF-10; minimum iOS **26.5**, no notification path). The **Nudge pause, the Commit wait and typed reason, and partner/unlock requests happen in the app**; "Get help" is also the way to open a Nudge or Commit target on purpose. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** ([[07 Improvement Round 1]] Step 1) |
 | F4 | Web blocking for Porn + Gambling | Strings work only in `webContent.blockedByFilter = .auto(≤ 50 domains, except: ≤ 50)`; `shield.webDomains` needs picker tokens (≤ 50) (PF-13). Adult filter + the curated gambling list (D9b), sharing the 50-domain budget with custom domains |
 | F5 | Schedules and allowances | DeviceActivity monitor extension. Callbacks can be dropped or arrive late (Apple-acknowledged FB13884981): reconcile on every foreground and never alert the partner on one missed event. The monitor extension has a memory limit of about 6 MB (field reports), so it stays minimal (PF-17, PF-18) |
 | F6 | Partner pairing (invite link/code) | Supabase |
 | F7 | Unlock requests | Push → approve → app removes the shield for a set time |
-| F8 | Tamper alerts | Detect authorisation revocation on launch and foreground via `requestAuthorization(for: .individual)` + a status read (the change publisher is unreliable; detection inside the monitor is unverified). The **server heartbeat is the primary tamper signal**: an Edge Function cron alerts the partner when a device is silent past the threshold (D6, default 36 h) (PF-05, PF-06) |
+| F8 | Tamper alerts | Detect authorisation revocation on launch and foreground via `requestAuthorization(for: .individual)` + a status read (the change publisher is unreliable; detection inside the monitor is unverified). The **server heartbeat is the primary tamper signal**: an Edge Function cron alerts the partner when a device is silent past the threshold (D6, **fixed 36 h**, not user-changeable) (PF-05, PF-06) |
 | F9 | SOS / urge mode | 10-minute urge-surfing timer, the user's own "why" note, one-tap ping to the partner |
 | F10 | Streaks | Kept per module; only counts are shared |
 
@@ -140,12 +141,13 @@ Friends beta: free. Store: honest pricing as the counter-position to QUITTR's ha
 - Final name, and a collision check before buying any domain.
 - Pricing (D10), before store launch.
 
-Resolved on 2026-12-03: the heartbeat threshold (36 h default, D6) and whether the partner sees each module's level (yes, per module, D6).
+Resolved on 2026-12-03: the heartbeat threshold (36 h default, D6) and whether the partner sees each module's level (yes, per module, D6). Changed on 2026-12-05: the threshold is **fixed at 36 h** with no setting; the partner sees it as information (D6).
 
 ---
 
 ## Changelog
 
+- **2026-12-05 (Improvement Round 1, Step 2):** Home first + partner-only path (F1, D6) and the check-in **fixed at 36 h**, not user-changeable, shown to the partner as information (D6, F8, §4): ✅ Decided 2026-12-05 by the owner. Straight to Home after the intro (no extra question), real partner connection later (Step 2D), no silence alert before any blocking is on, and an on-phone reminder about 6 h before the alert: **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**.
 - **2026-12-05 (Improvement Round 1, Step 1):** F3 and the Commit row updated: block screens show "Close" + "Get help", which opens the app directly; pause, wait, reason and requests happen in the app; minimum iOS 26.5; English + German for the friends beta. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**.
 - **2026-12-03 (third pass):** D4 + §3 risk 1 + D1 wording: the Family Controls (Distribution) entitlement was approved within minutes at **account level** (one button, no bundle-ID input), so the 5 per-ID requests and the 1–6 week wait are superseded; remaining step = enable the capability on the 5 App IDs and refresh profiles (PF-02, PF-03 observed 2026-12-03).
 - **2026-12-03 (second pass):** applied all 13 edits from [[research/platform-facts]] §9, approved by the owner: D4 (paid team required, Account Holder, 5 requests, 1–6 weeks), D1 (5 bundle IDs, ≤ 4 extensions), F2 (50 tokens per type, perishable tokens), F3 + D5 (shield limits, typed reason and requests in the app), F4 (string domains only in the web filter), D9(a) scope and process, D9(b) top-50 list instead of the full list on iOS v1, D9(c) helpline number, F8 (heartbeat is the primary tamper signal), F5 + risk 2 (unreliable callbacks, ~6 MB monitor), risk 4 (Android VpnService needs an Organization account), new risk 5 (list licence), D6 (never "tamper-proof", unshieldable system apps). Owner decisions: D1 prefix `ch.phish.ungoon` final; D4 account active; D6 partner sees per-module levels (no setting in v1) and heartbeat default 36 h (24/36/48/72 h); D7, D8 (Supabase; hosted project still needs a separate OK) and D9 decided; D10 stays Proposed. Open questions on the threshold and partner visibility closed.

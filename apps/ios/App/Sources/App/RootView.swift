@@ -15,7 +15,9 @@ final class RootScreens {
   private(set) lazy var takeover = TakeoverStore(app: app)
 }
 
-/// Root navigation: onboarding (O1–O6) until it is finished, then the three-tab bar (M1 · P1 · T1).
+/// Root navigation: the first run (O1, two intro pages; FL-01) until it is finished, then the three-tab bar
+/// (M1 · P1 · T1) on Home (M1-Start for a fresh user). Nothing here asks for Screen Time (ON-1): that happens just in
+/// time from Home (FL-01b, `ScreenTimeAccessGate`).
 /// T6 (protection off takeover) and X1 (Get help, the SOS hub until Step 3) are full-screen covers reachable from
 /// anywhere. X1 is one cover for every entry (`AppModel.helpPresentation`).
 struct RootView: View {

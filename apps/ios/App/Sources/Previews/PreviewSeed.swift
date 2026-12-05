@@ -16,6 +16,7 @@ import UngoonCore
     var account: Account?
     var friends: [FriendSummary] = []
     var notices: [PartnerNotice] = []
+    var overviews: [UUID: FriendOverview] = [:]
     var notifications: NotificationPermission = .allowed
     var modules: [Module] = []
     var applied: ShieldMap = PreviewSeed.fullyApplied
@@ -42,7 +43,8 @@ import UngoonCore
 
     mutating func apply(_ scenario: PreviewData.Scenario) {
       switch scenario {
-      case .fresh, .freshApproved, .empty, .soloSocial, .invitePending, .unpairedCard:
+      case .fresh, .start, .supporter, .needsAccess, .revokedStart, .soloSocial,
+        .invitePending, .unpairedCard:
         applyWithoutPartner(scenario)
       case .protected, .repaired, .notProtected, .needsRepick, .noAccess, .checking, .takeover:
         standard()
@@ -72,9 +74,26 @@ import UngoonCore
         snapshot.everApproved = false
         authorization = .notDetermined
         notifications = .notDetermined
-      case .freshApproved:
-        snapshot.onboardingComplete = false
+      case .start:
+        snapshot.everApproved = false
+        authorization = .notDetermined
         notifications = .notDetermined
+      case .supporter:
+        snapshot.everApproved = false
+        authorization = .notDetermined
+        account = PreviewData.alex
+        friends = [PreviewData.friendJo, PreviewData.kim]
+        overviews = PreviewData.supporterOverviews
+      case .needsAccess:
+        snapshot.everApproved = false
+        authorization = .notDetermined
+        var gambling = Module.withDefaults(.gambling)
+        gambling.isEnabled = false
+        modules = [gambling]
+        snapshot.awaitingAccessSlots = [.gambling]
+      case .revokedStart:
+        authorization = .denied
+        snapshot.revokedAt = now - 2 * 3600
       case .soloSocial:
         modules = socialOnly()
       case .invitePending:

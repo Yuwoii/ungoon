@@ -104,11 +104,15 @@ public enum RuleConstants {
   /// API); the 15-min figure is **UNVERIFIED** (forum 783153, accessed 2026-12-05).
   public static let reshieldMinimumIntervalSeconds: TimeInterval = 15 * 60
 
-  // MARK: Tamper (TA-3)
-  /// TA-3: default heartbeat threshold (**Proposed**, brief §4 Q2).
-  public static let heartbeatThresholdDefaultHours = 36
-  /// TA-3: allowed thresholds.
-  public static let heartbeatThresholdOptionsHours = [24, 36, 48, 72]
+  // MARK: Tamper (TA-3, TA-3a, TA-3b)
+  /// TA-3: the silence threshold. **Fixed at 36 h**, not user-changeable (✅ Decided 2026-12-05, owner; brief D6).
+  /// The server rejects any other value (CHECK `= 36`, no client grant); the partner sees it as information only.
+  public static let heartbeatThresholdHours = 36
+  /// TA-3a: the on-phone check-in reminder fires this long after the last successful heartbeat (36 h − 6 h).
+  public static let checkInReminderOffsetHours = 30
+  /// TA-3b: earliest start of the best-effort background check-in after a foreground. Apple guarantees only
+  /// "won't begin sooner" (verified, BGTaskRequest.earliestBeginDate), so copy never promises timing.
+  public static let backgroundHeartbeatEarliestHours = 8
 
   // MARK: Streaks (ST-6)
   /// ST-6: on-device calendar history length.

@@ -111,16 +111,15 @@ struct ShieldHandoffSimulationTests {
     #expect(harness.model.helpPresentation == nil)
   }
 
-  @Test("Not onboarded: the route waits until onboarding is finished")
-  func heldUntilOnboarding() async {
+  @Test("Build-1 install left mid-onboarding: it is on Home now, so the route is not held")
+  func build1MidOnboardingRoutesAtOnce() async {
     let clock = FixedClock()
     var snapshot = DeviceSnapshot()
     snapshot.everApproved = true
     snapshot.modules = PreviewData.standardModules(now: clock.now, calendar: clock.calendar)
     let harness = Harness(snapshot: snapshot)
+    #expect(harness.model.onboardingComplete)
     await SettingsStore(app: harness.model).simulateShieldHandoff(level: .nudge)
-    #expect(harness.model.helpPresentation == nil)
-    harness.model.completeOnboarding()
     #expect(harness.model.helpPresentation?.handoff?.slot == .social)
   }
 

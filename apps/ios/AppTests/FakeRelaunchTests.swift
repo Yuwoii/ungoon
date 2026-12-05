@@ -32,12 +32,14 @@ struct SimulatedInstall {
     return Launch(model: AppModel(environment: env), fake: adapter.fake, partner: partner)
   }
 
-  /// Onboards like O2–O6: approve, four standard modules, shields applied.
+  /// The intro (FL-01, no Screen Time request), then protection from Home (FL-01b): approve, four standard
+  /// modules, shields applied.
   func onboard(_ model: AppModel) async throws {
+    OnboardingStore(app: model).finishIntro()
+    #expect(await model.env.fakeScreenTime?.requestAuthorizationCallCount == 0)
     #expect(try await model.requestAuthorization() == .approved)
     model.setUpModules(PreviewData.standardModules(now: clock.now, calendar: clock.calendar))
     #expect(await model.applyShields().count == 4)
-    model.completeOnboarding()
     await model.refresh()
     #expect(model.activeRepairNotice == nil)
   }
@@ -53,6 +55,25 @@ struct FakeRelaunchTests {
     await first.model.launch()
     #expect(first.model.authorization == .notDetermined)
     #expect(!first.model.isTakeoverPresented)
+  }
+
+  @Test("After the intro a relaunch opens Home (M1-Start), still without a Screen Time request")
+  func relaunchAfterIntro() async throws {
+    let install = try SimulatedInstall()
+    let first = install.launch()
+    await first.model.launch()
+    let intro = OnboardingStore(app: first.model)
+    intro.next()
+    intro.next()
+    #expect(first.model.onboardingComplete)
+
+    let second = install.launch()
+    await second.model.launch()
+    #expect(second.model.onboardingComplete)
+    #expect(second.model.firstRunIntent == .cutBack)
+    #expect(HomeStore(app: second.model).variant == .start)
+    #expect(await second.fake.requestAuthorizationCallCount == 0)
+    #expect(second.model.authorization == .notDetermined)
   }
 
   @Test("A cold start after onboarding is not a revocation: no T6, no streak reset, no repair")

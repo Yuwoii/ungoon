@@ -23,15 +23,6 @@ struct T1SettingsView: View {
           }
         }
         NavigationLink {
-          T3CheckInsView(store: CheckInsStore(app: store.app))
-        } label: {
-          LabeledContent {
-            Text(store.checkInValue)
-          } label: {
-            Text("Check-ins")
-          }
-        }
-        NavigationLink {
           T4NotificationsView(store: NotificationsStore(app: store.app))
         } label: {
           LabeledContent {
@@ -101,10 +92,20 @@ struct T1SettingsView: View {
           Text(verbatim: "Opens left today = 0")
         }
         .disabled(!store.hasNudgeModule)
+        Button {
+          Task { await store.scheduleCheckInReminderSoon() }
+        } label: {
+          Text(verbatim: "Check-in reminder after 2 min")
+        }
+        .disabled(!store.canScheduleCheckInReminderSoon)
       } header: {
         Text(verbatim: "Debug")
       } footer: {
-        Text(verbatim: "TestFlight only. Uses up today's opens of every Nudge module.")
+        Text(
+          verbatim:
+            "TestFlight only. \"Opens left today = 0\" uses up today's opens of every Nudge module. "
+            + "\"Check-in reminder after 2 min\" needs a partner and notifications; leave Ungoon closed until it "
+            + "arrives (opening it checks in and moves the reminder back to 30 h).")
       }
     }
   #endif
@@ -286,53 +287,6 @@ struct T2AccountView: View {
         }
       }
     }
-  }
-}
-
-/// T3 · Check-ins (TA-2, TA-3, PA-4).
-struct T3CheckInsView: View {
-  @State private var store: CheckInsStore
-
-  init(store: CheckInsStore) {
-    _store = State(initialValue: store)
-  }
-
-  var body: some View {
-    List {
-      if let partner = store.partnerName {
-        Section {
-          Picker(selection: $store.threshold) {
-            ForEach(store.thresholdOptions, id: \.self) { hours in
-              Text(store.optionLabel(hours))
-                .accessibilityLabel(Text(store.optionAccessibilityLabel(hours)))
-                .tag(hours)
-            }
-          } label: {
-            Text("Alert \(partner) if my phone is silent for")
-          }
-          .pickerStyle(.segmented)
-        } header: {
-          Text("Alert \(partner) if my phone is silent for:")
-        } footer: {
-          Text("\(partner) can see this setting.")
-        }
-        if CheckInsStore.offersOverallOption {
-          Section {
-            SwitchRow(
-              isOn: $store.overallOnly, title: Text("Show \(partner) only an overall state"))
-          } footer: {
-            Text("Hides the level per module.")
-          }
-        }
-      } else {
-        Section {
-          Text("Check-ins only matter when you have a partner. Nothing is sent until then.")
-          PrimaryButton(title: String(localized: "Add a partner"), action: store.addPartner)
-        }
-      }
-    }
-    .navigationTitle(Text("Check-ins"))
-    .navigationBarTitleDisplayMode(.inline)
   }
 }
 
@@ -576,6 +530,9 @@ struct T7PrivacyView: View {
   #Preview("T1-Default") {
     NavigationStack { T1SettingsView(store: SettingsStore(app: PreviewData.model(.protected))) }
   }
+  #Preview("T1-NoPartner") {
+    NavigationStack { T1SettingsView(store: SettingsStore(app: PreviewData.model(.soloSocial))) }
+  }
   #Preview("T2-SignedOut") {
     NavigationStack { T2AccountView(store: AccountStore(app: PreviewData.model(.soloSocial))) }
   }
@@ -596,12 +553,6 @@ struct T7PrivacyView: View {
     NavigationStack {
       T2AccountView(store: AccountStore(app: PreviewData.model(.soloSocial), phase: .deleted))
     }
-  }
-  #Preview("T3-Default") {
-    NavigationStack { T3CheckInsView(store: CheckInsStore(app: PreviewData.model(.protected))) }
-  }
-  #Preview("T3-NoPartner") {
-    NavigationStack { T3CheckInsView(store: CheckInsStore(app: PreviewData.model(.soloSocial))) }
   }
   #Preview("T4-Allowed") {
     NavigationStack {
