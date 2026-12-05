@@ -8,6 +8,8 @@
 #   - Extensions/Shared (App Group state + selection coding) compiled into the app and all three extensions;
 #     Extensions/Shared/Localizable.xcstrings is the extensions' String Catalog (`String(localized:)` in an extension
 #     reads the extension's own bundle), excluded from the app target
+# Deployment target: iOS 26.5 for the app AND the three extensions, inherited from project.yml options.deploymentTarget
+# (no target here overrides it; ShieldAction relies on it for `.openParentalControlsApp`, PF-10).
 # All bundle IDs and the App Group are final (brief D1, 2026-12-03); each extension's App ID needs the Family Controls
 # (Distribution) capability enabled (brief D4).
 include:

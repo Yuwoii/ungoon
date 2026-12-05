@@ -2,7 +2,7 @@
 type: user-flows
 status: draft
 created: 2026-12-03
-updated: 2026-12-04
+updated: 2026-12-05
 project: Ungoon
 app_name_token: "{{APP}}"
 working_name: Ungoon
@@ -22,7 +22,16 @@ tags: [ungoon, ux, user-flows, ios, v1]
 > In the Simulator, every step whose actor is **Shield ext**, **Action ext** or **Monitor ext**, and every step that touches FamilyControls / ManagedSettings / DeviceActivity, runs **only** against `FakeScreenTimeAdapter` (NFR-6). The real adapter compiles only with the build flag `UNGOON_FAMILY_CONTROLS` (device builds). Behaviour marked **UNVERIFIED** must be confirmed on a real device, which is possible now that the paid team exists (brief D4).
 > Bundle IDs in this note use the final prefix `ch.phish.ungoon` (NFR-13; brief D1, ✅ 2026-12-03).
 
-**Related:** [[00 Product Brief]] · [[02 Competitor Analysis]] · [[03 Tech Architecture]] · [[04 PRD]] · [[06 Wireframes]]
+> [!important] Improvement Round 1, Step 1 applied (2026-12-05): shield → app flow
+> Source: [[07 Improvement Round 1#Step 1 — Shield → app flow works]] and [[research/round1/shield-flow]]. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**:
+> - **Minimum iOS 26.5.** The block screen opens {{APP}} directly (G2); the notification hand-off (S5, G5, `O7-ShieldHandoff`) is not used. It returns only as "slice F" if a tester cannot update or if `.openParentalControlsApp` fails under individual authorization.
+> - **"Get help" stays the one secondary button** on every block screen (S1–S3), and it is also the way to open a Nudge or Commit target on purpose: Get help → X1 → S10 (Nudge pause) or S6 (Commit wait + reason).
+> - **The Commit wait runs in {{APP}}** and counts only while {{APP}} is in front; away for more than 10 min restarts the step (LV-4).
+> - **English + German** for the friends beta (NFR-9).
+>
+> Also changed in this step: S7 is merged into **X1 · Get help** (states `X1-Shield-*`); the Nudge pause is the new screen **S10**; the on-shield two-tap pause (S1-Waiting / S1-Ready, S2-Cooling / S2-Ready) is **parked (Step 1b)**; FL-03's why excerpt on the block screen is **closed** (the why is one tap away in X1).
+
+**Related:** [[00 Product Brief]] · [[02 Competitor Analysis]] · [[03 Tech Architecture]] · [[04 PRD]] · [[06 Wireframes]] · [[07 Improvement Round 1]]
 
 ---
 
@@ -31,16 +40,16 @@ tags: [ungoon, ux, user-flows, ios, v1]
 | # | Rule | Source |
 |---|---|---|
 | G1 | **Privacy.** Nothing that leaves the device names an app, site, domain, category or token. Outbound data is only counts, levels, states, module kind (`social · gaming · gambling · porn · custom` + slot 1–3), enum codes and timestamps. Typed reasons, "why" notes, Custom labels, urge ratings and custom domains never leave the phone. | Brief D7; PR-1, PR-2, PR-5 |
-| G2 | **Getting from the shield into {{APP}} depends on the iOS version** (PF-10, verified). `ShieldActionDelegate` answers `.none` (stay), `.close` (close the target), `.defer` (ask the configuration extension for a fresh shield) and, on **iOS 26.5+**, `.openParentalControlsApp`. Any step that needs the app (typed reason, unlock request, SOS, help) first saves a **hand-off record** in the App Group (what the user wanted, which module, timestamp). **iOS 26.5+:** the Action ext answers `.openParentalControlsApp` and {{APP}} opens straight on the right screen. **Below 26.5:** the Action ext posts a **local notification** (S5) and answers `.close`; the user taps the notification, or opens {{APP}} from the Home Screen, which picks up the newest hand-off. The repo targets iOS 26.0, so both paths ship ([[03 Tech Architecture]] §4.5). | Brief §2 F3; PF-10; LV-5, UR-1, SO-1 |
-| G3 | **The shield is a static template** (icon, title, subtitle, a primary and an optional secondary button; colours; on **iOS 26.4+** the secondary button can open a submenu of **up to 3 items**). No live countdown, no text field, no third top-level button (**verified**, PF-12; PRD Q8 answered). Multi-step shields (pause, cooldown) are built as a **state machine**: the Action ext writes the next state + timestamps to the App Group and answers `.defer`; the Shield ext reads that state and renders the next template. Remaining waits are shown as text ("Ready at 14:03" or "Tap again in about 8 s"), never as a ticking timer. | PF-12; ⚙ Flow proposal (follows from G2 and G3 limits) |
+| G2 | **The block screen opens {{APP}} directly** (PF-10). Minimum iOS is **26.5** (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**; [[03 Tech Architecture]] §4.5), so there is one path. `ShieldActionDelegate` answers `.none` (stay), `.close` (close the target), `.defer` (ask the configuration extension for a fresh shield) and `.openParentalControlsApp`. On every block screen the secondary button **"Get help"** first writes a **hand-off record** to the App Group, synchronously (unique `id`, module slot or none, the opaque target token for on-device use only, timestamp), then answers `.openParentalControlsApp`; {{APP}} opens on **X1 · Get help** for that record. **Every hand-off record has a unique id; the app routes by id, never by slot**, so the same module twice presents twice. Records older than 10 min are ignored. A token that matches no module still hands off with no slot (→ `X1-Shield-Generic`, PF-09). The token never enters the snapshot or any outbound payload (G1). Whether `.openParentalControlsApp` works under **individual** authorization is **UNVERIFIED** until the Step 1 device check (one sec ships it, release notes v5.2.6, accessed 2026-12-05); if it fails, the notification path (slice F, S5) becomes mandatory. | Brief §2 F3; PF-10; LV-5, UR-1, SO-1; Step 1 |
+| G3 | **The shield is a static template** (icon, title, subtitle, a primary and an optional secondary button; colours; since **iOS 26.4** the secondary button can open a submenu of **up to 3 items**, PF-12 — corrected 2026-12-05: 26.4, not iOS 27). No live countdown, no text field, no third top-level button (**verified**, PF-12; PRD Q8 answered). {{APP}} uses **no submenu**: S1–S3 always show primary **"Close"** and secondary **"Get help"** (one constant, `ShieldCopy.getHelp`; the Action ext answers `.close` to any submenu case). Pauses and waits happen **in the app** (S10, S6). The subtitle may show app-written state read from the App Group (`shield.subtitleState.<slot>`, e.g. "No opens left today"); shield text can stay stale until iOS asks the Shield ext again (**UNVERIFIED**, forum 716340 / 766643), so numbers the user relies on live in X1. A multi-step on-shield pause using `.defer` is **parked (Step 1b)**. | PF-12; Step 1 |
 | G4 | **Extensions do no network I/O** until verified (PRD Q7, NFR-1). Anything that must reach the backend is done by the **app** (on launch, foreground, `BGAppRefreshTask`, notification action) from a queue in the App Group. | NFR-1, UR-1, TA-1, TA-2 |
-| G5 | **Hand-off below iOS 26.5 needs notification permission.** (On 26.5+ the shield opens {{APP}} directly, G2.) If local notifications are denied, shields that would hand off say so in their subtitle ("Open {{APP}} to ask your partner") and the app picks up the hand-off when opened. Partner-facing pushes still need the partner's permission (ON-7). | ⚙ Flow proposal; ON-7 |
+| G5 | ~~Hand-off below iOS 26.5 needs notification permission.~~ **Not used on 26.5+** (minimum iOS 26.5, G2): no block screen depends on notification permission. Kept only for slice F (if 26.0–26.4 support or a notification fallback is ever needed): the notification then carries **only the hand-off id**, and the Action ext waits for `add()` to finish before calling its completion handler. Partner-facing pushes still need the partner's permission (ON-7). | Step 1; ON-7 |
 | G6 | **Strengthening is immediate; weakening is gated by the module's current level** (Nudge pause, Commit cooldown + reason, Lockdown partner or 24 h; no weakening during an active lock period). | Brief D5; LV-9, LV-10, LV-11 |
 | G7 | **No auto-approve.** Silence from the partner or the backend never lifts a shield. | UR-5 |
 | G8 | **Offline first.** Shields, levels, cooldowns, allowances, lock periods, SOS timer and streaks work with no network; outbound events queue with their original timestamps. Only partner features fail, with a clear message. | NFR-2, NFR-4 |
 | G9 | **Time is judged by a monotonic reference** (last trusted server time if signed in, else the largest wall-clock time seen) for lock periods, cooldown resets, 24 h delays and daily resets. | LV-8, SC-6 |
 | G10 | **Pushes are discreet:** display name, event type, module kind at most ("Gaming", never an app name); "a module" when *Discreet notifications* is on. Push content is never trusted on its own; the app re-reads the backend before acting. | PR-5, UR-3 |
-| G11 | **Re-shield timers.** Temporary lifts (Nudge session, Commit extension, partner-approved unlock) are ended by a one-off `DeviceActivitySchedule` in the Monitor ext. DeviceActivity reportedly needs intervals of at least **15 min** (**UNVERIFIED**); for shorter lifts the interval is back-dated so that its **end** falls on the expiry time, and the app's self-check (FL-10) re-shields anything overdue on the next launch. | UR-3, LV-2; ⚙ Flow proposal |
+| G11 | **Re-shield timers.** An open (Nudge session, Commit open or 5-min extension, later a partner-approved unlock) lifts the block, and the block comes back by itself. Mechanism: when the app lifts, it starts a **one-off, non-repeating `DeviceActivitySchedule`** named `ungoon.reshield.<slot>` that **starts when the open ends** and is at least **15 min** long (DeviceActivity rejects short intervals with `intervalTooShort`, verified API; the 15-min figure is **UNVERIFIED**, forum 783153, accessed 2026-12-05). The Monitor ext's `intervalDidStart` for `ungoon.reshield.*` re-applies the slot through `ShieldApplier`, clears `shield.session.<slot>` and records a heartbeat. The app's self-check on **every foreground** (FL-10) re-applies any expired session as the safety net. **PF-18 reliability risk:** if the Monitor ext misses, an open stays open until the next {{APP}} foreground (Step 1 device check 4 measures the delay). | UR-3, LV-2; PF-18; Step 1 |
 
 **Actors used in the step tables**
 
@@ -74,7 +83,7 @@ tags: [ungoon, ux, user-flows, ios, v1]
 | O4 | First module setup | Toggle Social / Gaming / Gambling / Porn / Custom with brief-default levels (ON-6) | `O4-Default` · `O4-NeedsLockPeriod` (Lockdown chosen with no partner) · `O4-NoAccess` (every module "Needs Screen Time access", levels disabled) |
 | O5 | Your why (optional) | First "why" note, skippable (SO-3) | `O5-Empty` · `O5-Filled` |
 | O6 | Applying protection | Applies shields, runs the first self-check, shows the result (ON-6, TA-5) | `O6-Applying` · `O6-Protected` · `O6-Partial` (some modules "Not protected", fix steps) |
-| O7 | Notification pre-prompt | One-line reason shown once before the system notification prompt (ON-7) | `O7-Pairing` · `O7-Partner` (became someone's partner) · `O7-Allowance` · `O7-ShieldHandoff` (⚙ see Q2) |
+| O7 | Notification pre-prompt | One-line reason shown once before the system notification prompt (ON-7) | `O7-Pairing` · `O7-Partner` (became someone's partner) · `O7-Allowance` · ~~`O7-ShieldHandoff`~~ (dropped 2026-12-05: only needed below iOS 26.5, slice F; Q2) |
 | — | Notification permission prompt `[system]` | — | — |
 
 ### M · Modules
@@ -96,15 +105,16 @@ tags: [ungoon, ux, user-flows, ios, v1]
 
 | ID | Screen | Purpose | States |
 |---|---|---|---|
-| S1 | Nudge shield (Shield ext) | Pause, then "Close" or "Open anyway"; open cap (LV-2, LV-3) | `S1-Pause` (primary Close · secondary Open anyway → starts the pause) · `S1-Waiting` ("Tap again in about 8 s") · `S1-Ready` (Open anyway now lifts) · `S1-CapReached` (Close · Get help) |
-| S2 | Commit shield (Shield ext) | Growing cooldown, then hand-off for the typed reason; allowance state (LV-4…LV-6) | `S2-Start` ("Start 2 min wait") · `S2-Cooling` ("Ready at 14:03") · `S2-Ready` ("Type your reason" → hand-off) · `S2-AllowanceUsed` (same chain, grants a 5-min extension) |
-| S3 | Lockdown shield (Shield ext) | Hard shield: no open button (LV-7) | `S3-Locked` (Close · Get help) · `S3-LockedUntil` ("Locked until 3 Mar 2027, 14:00") · `S3-RequestPending` ("Request sent at 14:02") · `S3-NoNotifications` (iOS < 26.5 with notifications off; subtitle: "Open {{APP}} to ask your partner", G5) |
+| S1 | Nudge shield (Shield ext) | Block screen for a Nudge target: "Close" or "Get help". Opening on purpose goes Get help → X1-Shield-Nudge → S10 (LV-2, LV-3) | `S1-Default` (title "{Module}: pause first"; Close · Get help; was `S1-Pause`) · `S1-CapReached` (subtitle "No opens left today"; Close · Get help) · *parked (Step 1b):* `S1-Waiting`, `S1-Ready` |
+| S2 | Commit shield (Shield ext) | Block screen for a Commit target; the wait and the reason happen in the app (S6) (LV-4…LV-6) | `S2-Default` (title "{Module}: wait, then say why", never "Pause"; Close · Get help; was `S2-Start`) · `S2-AllowanceUsed` (subtitle "Today's minutes are used") · *parked (Step 1b):* `S2-Cooling`, `S2-Ready` |
+| S3 | Lockdown shield (Shield ext) | Hard block screen: no open button (LV-7) | `S3-Locked` (title "{Module} is locked"; Close · Get help) · `S3-LockedUntil` (subtitle "Locked until 3 Mar, 14:00") · `S3-RequestPending` (subtitle "Request sent at 14:02"; once S8 exists, Step 2D) · ~~`S3-NoNotifications`~~ (dropped 2026-12-05: minimum iOS 26.5) |
 | S4 | Web block | Blocked site in Safari / web views (WB-1, WB-2, WB-4) | `S4-Filter` (Apple's adult-filter page `[system]`, not stylable) · `S4-Domain` (a site **picked with `FamilyActivityPicker`**, i.e. a `WebDomainToken` in `shield.webDomains`; uses the S1–S3 template of its module's level). Shipped-list and custom domains are strings, which work only in `webContent.blockedByFilter`, so they always show **`S4-Filter`**, Apple's block page, never a template (PF-13) |
-| S5 | Hand-off notification | **iOS < 26.5 only** (on 26.5+ the shield opens {{APP}} directly, PF-10): local notification posted by the Action ext, its text matching the shield button pressed; the app takes the queue on every foreground and opens the right screen (G2) | `S5-Pause` (Nudge "Pause, then choose" → "Tap to pause, then choose to open or close"; opens the module, Q4 fallback) · `S5-Reason` ("Tap to type your reason"; opens the module until S6 exists) · `S5-Help` ("Tap to ask your partner or start SOS"; opens SOS until S7 exists, X1-Gambling from a Gambling shield) · `S5-Stale` (hand-off older than 10 min ignored, ⚙) |
-| S6 | Commit reason | In-app typed reason ≥ 15 characters; lifts the shield on submit (LV-5, LV-6) | `S6-Entry` · `S6-TooShort` · `S6-Expired` (hand-off stale; back to the shield) · `S6-Done` ("Open for 10 min" / "5-min extension") |
-| S7 | Shield help | In-app sheet reached from S5-Help or a module: Ask partner · SOS · my why (UR-5, SO-1) | `S7-Paired` · `S7-Solo` (no partner: SOS, why note, lock-period info, 24 h path) · `S7-LockActive` (24 h path hidden, shows end date) |
+| S5 | Hand-off notification | **Not used** (minimum iOS 26.5, G2, G5). ID reserved for slice F: a notification hand-off for iOS 26.0–26.4, or the fallback if `.openParentalControlsApp` fails under individual authorization. It would carry only the hand-off id | — (old `S5-Pause` · `S5-Reason` · `S5-Help` · `S5-Stale` retired; the 10-min stale rule now lives in G2) |
+| S6 | Commit wait + reason (in the app) | Reached from `X1-Shield-Commit`: runs the cooldown step in the app, then takes a typed reason of ≥ 15 characters; lifts the block on submit (LV-4, LV-5, LV-6) | `S6-Cooling` (live countdown and "Ready at 14:03"; counts only while {{APP}} is in front; LV-4 leave-and-return rule unchanged) · `S6-Entry` · `S6-TooShort` · `S6-Done` ("Open for 10 min") · `S6-AllowanceUsed` (same chain, grants a 5-min extension, LV-6) · ~~`S6-Expired`~~ (dropped 2026-12-05: the app owns the timer) |
+| S7 | ~~Shield help~~ → **merged into X1 · Get help** (2026-12-05) | Redirect only; never re-specified. `S7-Paired` → `X1-Shield-Lockdown-Paired` · `S7-Solo` → `X1-Shield-Lockdown-Solo` · `S7-LockActive` → `X1-Shield-LockActive` | — |
 | S8 | Unlock request | Pick 5 / 15 / 30 / 60 min (default 15) and an optional preset reason; send (UR-1, UR-4) | `S8-Compose` · `S8-Sending` · `S8-LimitReached` (6 in a rolling 24 h or 10-min gap; shows the next allowed time) · `S8-Offline` (cannot send; offers SOS) · `S8-Error` |
 | S9 | Unlock status | Lifecycle of the latest request (UR-2…UR-5) | `S9-Waiting` · `S9-Approved` (applying) · `S9-Active` ("Gaming open until 14:17") · `S9-Ended` ("Gaming is shielded again") · `S9-Denied` · `S9-NoAnswer` (expired after 30 min) · `S9-ApprovalStale` (approved but not applied within 10 min) |
+| S10 | Nudge pause (in the app) | Reached from `X1-Shield-Nudge`: a short breathing pause, then the user may open the target for 10 min (LV-2, LV-3) | `S10-Breathing` (8 s, breathing guide; "Open" disabled) · `S10-Ready` ("Open for 10 min · N opens left today") · `S10-Done` ("Open Social from your Home Screen. It stays open until 14:13.") |
 
 ### P · Partner
 
@@ -124,12 +134,12 @@ tags: [ungoon, ux, user-flows, ios, v1]
 
 | ID | Screen | Purpose | States |
 |---|---|---|---|
-| X1 | SOS hub | Start urge timer, read my why, ping partner, helplines for Gambling (SO-1, SO-5) | `X1-Paired` · `X1-Solo` · `X1-Gambling` (helpline row) |
+| X1 | **Get help** (was "SOS hub") | One help screen. From a block screen (G2 hand-off) it shows a **top card** that matches the block, built from `UnlockEngine.decide`; below it "Get through the urge (10 min)" → X2, "Read my why" → X4 and the helplines (X6 content) for **every** module. From Home it is still the SOS hub until Step 3 (SO-1, SO-5, LV-2…LV-7, UR-1) | Shield entry (Step 1): `X1-Shield-Nudge` ("Open {Module} after a pause · N opens left today" → S10) · `X1-Shield-CapReached` ("No opens left today. It resets at midnight."; no open) · `X1-Shield-Commit` ("Wait {n}, then write one sentence. Then it opens for 10 min." → S6) · `X1-Shield-Lockdown-Paired` ("Ask {partner} to open it", **disabled** with "Partner requests arrive in a later build" until Step 2D builds S8/S9) · `X1-Shield-Lockdown-Solo` (no partner, no lock period: no way to open; "Lower the level: 24 h wait" → FL-06) · `X1-Shield-LockActive` (active lock period: "Locked until 3 Mar, 14:00"; no way to open) · `X1-Shield-Open` ("Social is open until 14:13"; only when **this** target is open: the open lifts one target, so a second app or site of the same module is still blocked during it) · `X1-Shield-OpenToo` (added 2026-12-05, Step 1 review: the module has a live open but this hand-off's target is a different app or site, still blocked; "Open it too (until 14:13)" lifts it until the **same** time, counts no open and asks no pause, wait or reason; the open stays one per module) · `X1-Shield-Generic` (hand-off without a slot, PF-09: "This block needs a refresh. Re-pick its apps in {{APP}}.") · Home entry (Step 3 renames these `X1-Home-*`): `X1-Paired` · `X1-Solo` · `X1-Gambling` (helpline row) |
 | X2 | Urge timer | 10:00 countdown, breathing guide, prompt every 2 min; offline (SO-2) | `X2-Running` · `X2-Resumed` (returned after leaving) · `X2-Done` |
 | X3 | Urge check-out | "How's the urge now?" 1–5, stored on device only (SO-2) | `X3-Ask` · `X3-Saved` |
 | X4 | My why | View / edit the general note and per-module notes (SO-3) | `X4-Empty` · `X4-View` · `X4-Edit` |
 | X5 | Ping partner | One-tap ping result (SO-4) | `X5-Sent` · `X5-Queued` (offline; sends later) · `X5-Throttled` (1 per 10 min) |
-| X6 | Helplines | SOS-Spielsucht numbers and links, bundled data (SO-5) | `X6-Default` |
+| X6 | Helplines | SOS-Spielsucht numbers and links, bundled data (SO-5). From Step 1 its content is shown inside X1 for **every** module (Step 3 makes X6 the "Reach someone" block of X1) | `X6-Default` |
 
 ### T · Settings
 
@@ -155,7 +165,7 @@ flowchart LR
   SH -->|Nudge| FL03["FL-03 Nudge shield"]
   SH -->|Commit| FL04["FL-04 Commit shield"]
   SH -->|Lockdown| FL05["FL-05 Lockdown + unlock request"]
-  FL03 & FL04 & FL05 -->|Get help| FL08["FL-08 SOS"]
+  FL03 & FL04 & FL05 -->|"Get help → X1"| FL08["FL-08 SOS / Get help"]
   FL02 -->|less strict| FL06["FL-06 Weakening"]
   FL06 -->|Lockdown| FL09
   FL10["FL-10 Self-check<br/>every launch"] --> FL07["FL-07 Tamper alert"]
@@ -224,7 +234,7 @@ flowchart TD
 | 7 | User | O4-Default → M3 | For each module turned on, picks targets (detail in FL-02 steps 3–6). Modules with no targets can be finished later (`M2-Empty`). Gambling's shipped domain list and Porn's adult filter need no picking (WB-1, WB-2). | ON-6, MO-2 | Token cap warning / block as in FL-02. |
 | 8 | Core | O4-NeedsLockPeriod | Gambling or Porn at Lockdown with no partner: requires a lock period (M6) or a lower level before finishing. | LV-12, ON-6 | User lowers the level → no lock period needed (lowering during first setup is not a weakening: nothing is applied yet, ⚙). |
 | 9 | User | O5-Empty / O5-Filled | Optionally writes the first "why" note (stored on device only). | SO-3, PR-2 | Skip → X4-Empty later. |
-| 10 | App | O7-Allowance | Only if an allowance was set (Gaming at Commit): one-line reason, then the system notification prompt, **once**. | ON-7, SC-5 | Denied → allowance warning (SC-5) silently not delivered; T4-Denied explains; shields fall back to G5 copy. |
+| 10 | App | O7-Allowance | Only if an allowance was set (Gaming at Commit): one-line reason, then the system notification prompt, **once**. | ON-7, SC-5 | Denied → allowance warning (SC-5) silently not delivered; T4-Denied explains; block screens are unaffected (they open {{APP}} directly, G2). |
 | 11 | App + Core | O6-Applying | Applies shields, web filters and schedules for every enabled module, then runs the self-check (FL-10). | ON-6, TA-5 | — |
 | 12 | App | O6-Protected → M1-Protected | Home shows "Protected". No sign-in has been asked. | ON-4, ON-6 | Self-check mismatch that re-apply cannot fix → `O6-Partial` → `M1-NotProtected` with fix steps (T5-Failed). |
 | 13 | User | M1 → P1 | Optional: "Add a partner" starts FL-09, which creates the account (ON-5). | ON-4, ON-5 | — |
@@ -293,80 +303,84 @@ flowchart TD
 
 ## 5. FL-03 Nudge shield
 
-**Goal:** a short pause and a real choice ("Close" / "Open anyway"), with a daily cap (one sec, PNAS 2023: the choice mattered most).
-**Stories:** LV-2, LV-3, MO-6, SC-4, SC-6, ST-2, UR-1, SO-1.
+**Goal:** a short pause and a real choice, with a daily cap (one sec, PNAS 2023: the choice mattered most). The block screen offers "Close" or "Get help"; the pause and the open happen in {{APP}} (S10). **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: "Get help" is also the way to open on purpose; a pause on the block screen itself is **parked (Step 1b)**.
+**Stories:** LV-2, LV-3, MO-6, SC-4, SC-6, ST-2, UR-1, UR-3, SO-1.
 
 ```mermaid
 flowchart TD
-  T(["User opens a Nudge target"]) --> CFG["Shield ext reads App Group:<br/>level, opens today, pause state"]
-  CFG --> CAPQ{"Opens today < cap (10)?"}
-  CAPQ -->|no| CAPR["S1-CapReached<br/>Close · Get help"]
-  CAPQ -->|yes| P["S1-Pause<br/>Close · Open anyway"]
-  P -->|Close| CL["Action ext: .close<br/>count 'closed' on device"]
-  P -->|"Open anyway (1st tap)"| W["Action ext: store pause start,<br/>.defer → S1-Waiting<br/>'Tap again in about 8 s'"]
-  W -->|"tap before 8 s"| W
-  W -->|"tap after 8 s"| R["S1-Ready path:<br/>Action ext lifts shield for this target,<br/>open +1, schedule re-shield in 10 min"]
-  W -->|Close| CL
-  R --> OPEN(["Target opens"])
-  OPEN -->|"10-min session ends"| RS["Monitor ext re-applies shield"]
-  CAPR -->|Close| CL
-  CAPR -->|Get help| HO["Action ext: hand-off record,<br/>S5-Help notification, .close"]
-  HO --> S7["S7 Shield help<br/>Ask partner (FL-05 steps 6+) · SOS (FL-08)"]
+  T(["User opens a Nudge target"]) --> CFG["Shield ext reads App Group:<br/>level, subtitle state"]
+  CFG --> CAPQ{"Opens left today?<br/>(app-written state)"}
+  CAPQ -->|yes| P["S1-Default<br/>'Social: pause first'<br/>Close · Get help"]
+  CAPQ -->|no| CAPR["S1-CapReached<br/>'No opens left today'<br/>Close · Get help"]
+  P & CAPR -->|Close| CL["Action ext: .close<br/>count 'closed' on device"]
+  P & CAPR -->|Get help| HO["Action ext: hand-off record (id),<br/>.openParentalControlsApp"]
+  HO --> X1{"App: X1 · Get help<br/>top card from UnlockEngine"}
+  X1 -->|opens left| XN["X1-Shield-Nudge<br/>'Open Social after a pause<br/>· N opens left today'"]
+  X1 -->|cap reached| XC["X1-Shield-CapReached<br/>no open · urge timer · why · helplines"]
+  XN --> S10B["S10-Breathing (8 s)"] --> S10R["S10-Ready<br/>'Open for 10 min · N opens left today'"]
+  S10R -->|Open| LIFT["App: openSession<br/>lift this target, open +1,<br/>re-shield schedule (G11)"]
+  LIFT --> S10D["S10-Done<br/>'Open Social from your Home Screen.<br/>It stays open until 14:13.'"]
+  S10D --> OPEN(["User opens the target<br/>from the Home Screen"])
+  OPEN -->|"10-min open ends"| RS["Monitor ext re-applies the block (G11);<br/>FL-10 self-check is the safety net"]
 ```
 
 | # | Actor | Screen | Step | Stories | Errors and edge branches |
 |---|---|---|---|---|---|
-| 1 | Shield ext | S1-Pause | Target opened. Core picks the strictest level if the token is in several modules (MO-6) and names that module in the title ("Social · Pause"). Subtitle shows the user's why note excerpt if set (SO-3). | LV-2, MO-6 | Token in a Lockdown module too → FL-05 shield instead. |
-| 2 | User | S1-Pause | "Close" (primary) → Action ext answers `.close`; a "closed" count is kept on device. | LV-2 | — |
-| 3 | Action ext | S1-Waiting | "Open anyway" (secondary): stores the pause start time, answers `.defer`; the template now reads "Breathe. Tap again in about 8 s." | LV-2, G3 | ⚙ The pause is a two-tap pause because the template cannot count down (G3). |
-| 4 | Action ext | S1-Ready | Second tap after the pause → removes this target from the module's store, counts one open, starts a one-off re-shield schedule for 10 min (G11), then answers `.defer` so the now-unshielded target shows. | LV-2 | Can the Action ext edit `ManagedSettingsStore` and start DeviceActivity monitoring? **UNVERIFIED** (Q4). Fallback: S5 hand-off → app lifts the shield. If `.defer` does not reveal the target after lifting (**UNVERIFIED**), answer `.close` and the user reopens it. |
-| 5 | Monitor ext | — | Session end → shield re-applied within 1 min; if the extension did not run, FL-10 re-shields on next launch. | LV-2, UR-3 | — |
-| 6 | Core | S1-CapReached | 10th open used today → only "Close" and "Get help" (hand-off to S7: "Ask partner" if paired, SOS). | LV-3, UR-1, SO-1 | No partner → S7-Solo. Day is not clean (ST-2). |
-| 7 | Core | — | Local midnight (monotonic check, SC-6): opens reset to 0, day closed for streaks. Setting the clock back does not reset counts. | SC-4, SC-6, ST-2 | Time-zone change: the ending day keeps its counts. |
+| 1 | Shield ext | S1-Default | Target opened. Core picks the strictest level if the token is in several modules (MO-6). Title "{Module}: pause first" (module kind or Custom label, never the app name); primary "Close", secondary "Get help". **No why excerpt** on the block screen (closed 2026-12-05; the why is one tap away in X1). | LV-2, MO-6 | Token in a Lockdown module too → FL-05 shield instead. |
+| 2 | User | S1-Default | "Close" (primary) → Action ext answers `.close`; a "closed" count is kept on device. | LV-2 | — |
+| 3 | Action ext | — | "Get help" (secondary) → writes the hand-off record synchronously (G2), then answers `.openParentalControlsApp`. Submenu cases (unused, G3) answer `.close`. | LV-2, SO-1, G2 | `.openParentalControlsApp` under individual authorization is **UNVERIFIED** until the device check. Token in no module → hand-off with no slot → `X1-Shield-Generic` (PF-09). |
+| 4 | App | X1-Shield-Nudge | Opens on X1 for that hand-off id, before any network call. Top card "Open Social after a pause · N opens left today" (N from the daily cap in `RuleConstants`). Below: urge timer, my why, helplines. | LV-2, LV-3, UR-1, SO-1 | Hand-off older than 10 min → ignored, Home shows. Same module twice → X1 presents twice. Onboarding not finished → the route waits until it is. |
+| 5 | App | S10-Breathing → S10-Ready | 8 s breathing pause; "Open for 10 min" stays disabled until it ends. | LV-2 | ⚙ Leaving S10 before the end counts nothing; the next attempt starts the pause again. |
+| 6 | App | S10-Done | "Open" → `openSession`: lifts the block **only for the tapped target**, counts one open, writes `shield.session.<slot>`, starts the re-shield schedule (G11). Done screen: "Open Social from your Home Screen. It stays open until 14:13." iPhone does not let {{APP}} jump back into the target. | LV-2, UR-3 | Block came from a category → the whole category opens (iOS only gives the category token). Token no longer usable (expiry, PF-07 / PF-09) → lift the whole module's store. **Another target of the same module during the open** (e.g. TikTok while Instagram is open) → its "Get help" shows `X1-Shield-OpenToo`, not `X1-Shield-Open`: "Open it too (until 14:13)" lifts that target until the same time, no open counted (same for Commit opens, FL-04). |
+| 7 | Monitor ext | — | Open ends → the block comes back by itself (G11); if the extension did not run, FL-10 re-applies it on the next foreground. | LV-2, UR-3 | Delay measured on device (PF-18). |
+| 8 | Core | S1-CapReached / X1-Shield-CapReached | Daily cap used → the block screen subtitle reads "No opens left today"; X1 says "No opens left today. It resets at midnight." and has no open button. "Ask partner" joins this card once S8 exists (Step 2D). | LV-3, UR-1, SO-1 | Day is not clean (ST-2). |
+| 9 | Core | — | Local midnight (monotonic check, SC-6): opens reset to 0, day closed for streaks. Setting the clock back does not reset counts. | SC-4, SC-6, ST-2 | Time-zone change: the ending day keeps its counts. |
 
 ---
 
 ## 6. FL-04 Commit shield
 
-**Goal:** each open costs more waiting (30 s, 1, 2, 4, 8, 15, 15 … min) plus a typed reason; after the allowance, only 5-min extensions that break the clean day.
-**Stories:** LV-4, LV-5, LV-6, SC-3, SC-4, SC-5, ST-2, PR-2.
+**Goal:** each open costs more waiting (30 s, 1, 2, 4, 8, 15, 15 … min) plus a typed reason; after the allowance, only 5-min extensions that break the clean day. The wait and the reason happen **in {{APP}}** (S6). **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: the wait counts only while {{APP}} is in front; away for more than 10 min restarts the step.
+**Stories:** LV-4, LV-5, LV-6, SC-3, SC-4, SC-5, ST-2, PR-2, UR-3.
 
 ```mermaid
 flowchart TD
   T(["User opens a Commit target"]) --> A{"Allowance left?"}
-  A -->|"yes, inside allowance"| FREE["No shield while allowance runs<br/>(monitor counts minutes)"]
+  A -->|"yes, inside allowance"| FREE["No block while allowance runs<br/>(monitor counts minutes)"]
   FREE -->|"5 min left"| WARN["SC-5 local notification"]
-  FREE -->|"threshold reached"| SH["Monitor ext applies shield ≤ 1 min"]
+  FREE -->|"threshold reached"| SH["Monitor ext applies the block ≤ 1 min"]
   A -->|"no / outside allowance"| SH
-  SH --> S2["S2-Start or S2-AllowanceUsed<br/>'Start 2 min wait' · Close"]
+  SH --> S2["S2-Default or S2-AllowanceUsed<br/>'Gaming: wait, then say why'<br/>Close · Get help"]
   S2 -->|Close| CL[".close"]
-  S2 -->|Start wait| CD["Action ext stores start,<br/>.defer → S2-Cooling 'Ready at 14:03'"]
-  CD -->|"tap before ready"| CD
-  CD -->|"left > 10 min"| RST["wait restarts at same step"] --> S2
-  CD -->|"tap after ready"| RD["S2-Ready 'Type your reason'"]
-  RD --> HO["Action ext: hand-off,<br/>S5-Reason notification, .close"]
-  HO --> S6["S6 Commit reason (app)<br/>≥ 15 chars, stored on device"]
-  S6 -->|"submit"| LIFT["App lifts shield:<br/>10 min, or 5-min extension<br/>if allowance used; step +1"]
-  S6 -->|"hand-off > 10 min old"| EXP["S6-Expired → wait again"]
-  LIFT --> RE["Re-shield at expiry (G11)"]
+  S2 -->|Get help| HO["Action ext: hand-off record (id),<br/>.openParentalControlsApp"]
+  HO --> X1["X1-Shield-Commit<br/>'Wait 2 min, then write one sentence.<br/>Then it opens for 10 min.'"]
+  X1 -->|Start the wait| CD["S6-Cooling 'Ready at 14:03'<br/>counts only while the app is in front"]
+  CD -->|"away ≤ 10 min"| CD
+  CD -->|"away > 10 min"| RST["wait restarts at the same step"] --> CD
+  CD -->|"wait over"| EN["S6-Entry ≥ 15 characters<br/>(on device only)"]
+  EN -->|too short| TS["S6-TooShort"] --> EN
+  EN -->|submit| LIFT["App: openSession<br/>10 min, or 5-min extension (S6-AllowanceUsed);<br/>step +1; re-shield schedule (G11)"]
+  LIFT --> DONE["S6-Done<br/>'Open Gaming from your Home Screen.'"]
 ```
 
 | # | Actor | Screen | Step | Stories | Errors and edge branches |
 |---|---|---|---|---|---|
-| 1 | Monitor ext | — | Inside the allowance, the target is not shielded; usage is counted by the DeviceActivity threshold event. 5 min left → local notification naming the module. | SC-3, SC-5 | Notifications off → no warning. |
-| 2 | Monitor ext | S2-AllowanceUsed | Threshold reached → shield within 1 min. Allowance 0 → shielded all window long, `S2-Start`. | SC-3, LV-6 | — |
-| 3 | Shield ext | S2-Start | Title "Gaming · Wait 2 min" (the current step from `cooldown(forOpenIndex:)`). Primary "Close", secondary "Start wait". | LV-4 | — |
-| 4 | Action ext | S2-Cooling | Stores start time, answers `.defer`; template shows "Ready at 14:03". Tapping before then re-renders the same state. | LV-4, G3 | User leaves and returns within 10 min → the wait continues; after 10 min → restarts at the same step. |
-| 5 | Action ext | S2-Ready → S5-Reason | "Type your reason" → hand-off record; **iOS 26.5+** answers `.openParentalControlsApp` (straight to S6); **below 26.5** posts the local notification "Tap to type your reason" and answers `.close`. | LV-5, G2, PF-10 | Notifications denied → subtitle "Open {{APP}} to type your reason" (G5). |
-| 6 | App | S6-Entry | Opens on the hand-off; reason ≥ 15 characters; stored with timestamp **on device only**. | LV-5, PR-2 | < 15 chars → `S6-TooShort`. Hand-off older than 10 min → `S6-Expired` (⚙), user goes back through the wait. |
-| 7 | App | S6-Done | Lifts the shield: 10-min session (⚙ same as Nudge, Q5) or a **5-min extension** if the allowance is used; cooldown step +1; re-shield scheduled (G11). | LV-4, LV-6 | An extension makes the day not clean (ST-2). |
-| 8 | Core | — | Local midnight: step and used allowance reset (monotonic, SC-6). | SC-4, SC-6 | — |
+| 1 | Monitor ext | — | Inside the allowance, the target is not blocked; usage is counted by the DeviceActivity threshold event. 5 min left → local notification naming the module. | SC-3, SC-5 | Notifications off → no warning. |
+| 2 | Monitor ext | S2-AllowanceUsed | Threshold reached → block within 1 min; subtitle "Today's minutes are used". Allowance 0 → blocked all window long, `S2-Default`. | SC-3, LV-6 | — |
+| 3 | Shield ext | S2-Default | Title "Gaming: wait, then say why" (never "Pause" on Commit). Primary "Close", secondary "Get help". | LV-4 | — |
+| 4 | Action ext | — | "Get help" → hand-off record, then `.openParentalControlsApp` (G2). | LV-5, G2, PF-10 | Same edges as FL-03 step 3. |
+| 5 | App | X1-Shield-Commit | Top card "Wait {n}, then write one sentence. Then it opens for 10 min."; n is `cooldown(forOpenIndex:)` for today's next open. | LV-4 | — |
+| 6 | App | S6-Cooling | "Start the wait" → the cooldown runs in the app, persisted per slot, with a live countdown and "Ready at 14:03". It counts **only while {{APP}} is in front**; going to the background pauses the count. | LV-4 | Back within 10 min → the wait continues; after more than 10 min away → restarts at the same step (LV-4). |
+| 7 | App | S6-Entry / S6-TooShort | Text field with a live character count; ≥ 15 trimmed characters; stored with a timestamp **on device only** (private journal, PR-2, PR-4). | LV-5, PR-2 | Fewer than 15 → `S6-TooShort`. |
+| 8 | App | S6-Done / S6-AllowanceUsed | Submit → `openSession`: lifts the block for **10 min** (Q5, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**), or a **5-min extension** if the allowance is used; cooldown step +1; re-shield (G11). "Open Gaming from your Home Screen. It stays open until 14:15." | LV-4, LV-6, UR-3 | An extension makes the day not clean (ST-2). |
+| 9 | Core | — | Local midnight: step and used allowance reset (monotonic, SC-6). | SC-4, SC-6 | — |
 
 ---
 
 ## 7. FL-05 Lockdown shield and unlock request
 
 **Goal:** a hard shield whose only exits are the partner's approval (for a set time) or the end of a lock period. The request is made **from the app** (G2, G4); the partner answers from the push.
+> [!info] Step 1 (2026-12-05): "Get help" opens X1 directly (G2). Until Step 2D builds S8/S9, the paired top card "Ask {partner} to open it" is shown **disabled** ("Partner requests arrive in a later build"); the request steps below (4–13) describe the target behaviour.
 **Stories:** LV-7, LV-8, LV-12, UR-1, UR-2, UR-3, UR-4, UR-5, UR-6, ST-2, PR-1, PR-5, NFR-3.
 
 ```mermaid
@@ -381,10 +395,10 @@ sequenceDiagram
   U->>SH: opens Lockdown target
   SH-->>U: S3-Locked / S3-LockedUntil (Close · Get help)
   U->>SH: Get help
-  SH->>SH: hand-off record in App Group
-  SH-->>U: S5-Help local notification, .close
-  U->>APP: taps notification
-  APP-->>U: S7-Paired
+  SH->>SH: hand-off record (id) in App Group
+  SH->>APP: .openParentalControlsApp
+  APP-->>U: X1-Shield-Lockdown-Paired
+  Note over APP: "Ask partner" disabled until Step 2D (S8/S9)
   U->>APP: Ask partner → S8 (15 min, "Work")
   APP->>APP: Core pre-check (1 pending/module, 6/day, 10 min gap)
   APP->>BE: unlock_request {module kind/slot, minutes, reason code, ts}
@@ -412,9 +426,10 @@ sequenceDiagram
 ```mermaid
 flowchart TD
   S3["S3 Lockdown shield"] -->|Close| CL[".close"]
-  S3 -->|Get help| S7{"Partner?"}
-  S7 -->|yes| S7P["S7-Paired"] --> S8["S8-Compose"]
-  S7 -->|no| S7S["S7-Solo<br/>SOS · why · 'Locked until …'<br/>or 24 h path if no lock period"]
+  S3 -->|Get help| XH{"X1 · Get help<br/>partner? lock period?"}
+  XH -->|partner| XP["X1-Shield-Lockdown-Paired<br/>(card disabled until Step 2D)"] --> S8["S8-Compose"]
+  XH -->|"no partner, no lock period"| XS["X1-Shield-Lockdown-Solo<br/>urge timer · why · helplines<br/>24 h path"]
+  XH -->|"active lock period"| XL["X1-Shield-LockActive<br/>'Locked until …'"]
   S8 --> LIM{"Limits ok?"}
   LIM -->|no| S8L["S8-LimitReached<br/>next allowed time"]
   LIM -->|offline| S8O["S8-Offline → SOS"]
@@ -423,14 +438,14 @@ flowchart TD
   S9A -->|"not applied in 10 min"| STALE["S9-ApprovalStale"]
   S9A -->|expiry| S9E["S9-Ended, shield back"]
   S9W -->|denied| S9D["S9-Denied"]
-  S9W -->|"30 min"| S9N["S9-NoAnswer → S7 (SOS / 24 h)"]
+  S9W -->|"30 min"| S9N["S9-NoAnswer → X1 (urge timer / 24 h)"]
 ```
 
 | # | Actor | Screen | Step | Stories | Errors and edge branches |
 |---|---|---|---|---|---|
-| 1 | Shield ext | S3-Locked / S3-LockedUntil | No open button. Primary "Close", secondary "Get help". With a lock period: "Locked until 3 Mar 2027, 14:00". With a pending request: `S3-RequestPending`. | LV-7, LV-8 | Brief says Close, Ask partner and SOS; the template has 2 buttons (G3), so "Get help" leads to both (⚙, Q3). |
-| 2 | Action ext | S5-Help | "Get help" → hand-off record (module kind/slot, never the token); **iOS 26.5+** `.openParentalControlsApp` (straight to S7); **below 26.5** notification + `.close`. | UR-1, SO-1, G2, PF-10 | Below 26.5 with notifications denied → `S3-NoNotifications` subtitle. |
-| 3 | App | S7-Paired / S7-Solo | Opens on the hand-off. Paired: Ask partner · SOS · my why. Solo (LV-12): SOS · my why · lock-period end; no request button. | UR-1, UR-5, LV-12 | Active lock period: the partner can still approve a **timed unlock** (brief D5 "partner approval **or** lock period ends"); only *weakening* is impossible during a lock (LV-11). |
+| 1 | Shield ext | S3-Locked / S3-LockedUntil | Title "{Module} is locked". No open button. Primary "Close", secondary "Get help". With a lock period the subtitle reads "Locked until 3 Mar, 14:00". With a pending request: `S3-RequestPending` ("Request sent at 14:02", once S8 exists). | LV-7, LV-8 | Brief says Close, Ask partner and SOS; the template has 2 buttons (G3), so "Get help" leads to X1, which offers both (Q3 answered 2026-12-05). |
+| 2 | Action ext | — | "Get help" → hand-off record (G2), then `.openParentalControlsApp`. | UR-1, SO-1, G2, PF-10 | Same edges as FL-03 step 3. |
+| 3 | App | X1-Shield-Lockdown-Paired / X1-Shield-Lockdown-Solo / X1-Shield-LockActive | Opens on X1 for the hand-off. Paired: top card "Ask {partner} to open it" (**disabled** until Step 2D). Solo with no lock period (LV-12): no way to open; "Lower the level: 24 h wait" (FL-06). Active lock period: "Locked until 3 Mar, 14:00". Below every card: urge timer, my why, helplines (SOS Spielsucht visible). | UR-1, UR-5, LV-12, SO-1 | Active lock period: the partner can still approve a **timed unlock** (brief D5 "partner approval **or** lock period ends"); only *weakening* is impossible during a lock (LV-11). |
 | 4 | User | S8-Compose | Duration 5 / 15 / 30 / 60 min (default 15); optional preset reason Work / Talking to someone / Other. No free text. | UR-1, PR-2 | — |
 | 5 | Core | S8-LimitReached | Pre-checks: 1 pending per module (a new one replaces it), 6 in a rolling 24 h, 10 min apart (same window as the backend). | UR-4 | Backend is authoritative; if it rejects, same state. |
 | 6 | App → Backend | S8-Sending | Sends `{module kind/slot, minutes, reason code, created_at}`. | UR-1, PR-1 | Offline / backend down → `S8-Offline`: "Your partner can't be reached right now", SOS offered; not queued (a stale request is useless, ⚙). |
@@ -541,8 +556,8 @@ flowchart TD
 ```mermaid
 flowchart TD
   E1["M1 SOS button"] --> X1
-  E2["Any shield → Get help<br/>→ S5-Help → S7 → SOS"] --> X1
-  X1["X1 SOS hub"] -->|Start urge timer| X2["X2-Running 10:00<br/>breathing, prompt every 2 min"]
+  E2["Any shield → Get help<br/>→ X1-Shield-* (G2)"] --> X1
+  X1["X1 · Get help"] -->|Start urge timer| X2["X2-Running 10:00<br/>breathing, prompt every 2 min"]
   X2 -->|"leave app and return"| X2R["X2-Resumed (end time kept)"] --> X2
   X2 -->|"0:00"| X3["X3 How's the urge now? 1–5<br/>(on device only)"]
   X1 -->|My why| X4["X4 My why"]
@@ -556,7 +571,7 @@ flowchart TD
 
 | # | Actor | Screen | Step | Stories | Errors and edge branches |
 |---|---|---|---|---|---|
-| 1 | User | M1 / S7 | Taps SOS on home (always visible, one VoiceOver swipe from the top) or "Get help" on a shield (via S5 hand-off, G2). | SO-1, NFR-8 | From a Gambling shield → `X1-Gambling`. |
+| 1 | User | M1 / X1-Shield-* | Taps SOS on home (always visible, one VoiceOver swipe from the top) or "Get help" on a block screen (opens X1 directly, G2). | SO-1, NFR-8 | From any block screen the helplines are shown for **every** module (Step 1); from Home, Gambling → `X1-Gambling`. |
 | 2 | User | X2-Running | 10:00 countdown with breathing guide; prompt every 2 min; works offline. | SO-2 | Leaving the app keeps the end time; return → `X2-Resumed`. |
 | 3 | User | X3-Ask → X3-Saved | Urge rating 1–5 stored on device; only the **count** of completed sessions may be shared. | SO-2, PR-2 | Skipped → no rating, session still counted. |
 | 4 | User | X4-View | Reads the general "why" note and the module note (≤ 1,000 chars, never uploaded). | SO-3 | Empty → `X4-Empty` with "Write one". |
@@ -643,7 +658,7 @@ flowchart TD
 | 1 | App | — | Runs on launch and on becoming active (and after FL-02 / FL-06 changes). Simulator: same logic against `FakeScreenTimeAdapter`, which can inject mismatches for tests. | TA-5, NFR-6 | — |
 | 2 | App | T6-Revoked | Not `.approved` → FL-07; the rest of the check is skipped. | TA-1, TA-7 | — |
 | 3 | Core | — | Builds the expected state for "now" (monotonic time, G9): shielded modules inside their windows, allowance state, unlocks still active, lock periods, web filters. | TA-5, LV-8 | Clock changed backwards / forwards → judged by the monotonic reference. |
-| 4 | App | — | Overdue lifts (Nudge session, Commit extension, partner unlock) whose Monitor ext callback did not run → re-shielded now; a due 24 h change is applied. | UR-3, LV-11, G11 | — |
+| 4 | App | — | On every foreground: any `shield.session.<slot>` past its end (Nudge session, Commit open or extension, later a partner unlock) whose Monitor ext callback did not run → re-applied now through `ShieldApplier`, and the session key is cleared; a due 24 h change is applied. Re-applying never touches the `ungoon.web` store (adult filter, gambling list, own sites). | UR-3, LV-11, G11 | — |
 | 5 | App | — | Reads the applied state from each module's `ManagedSettingsStore` and compares, within 1 s. | TA-5 | Whether the store's read-back reflects what iOS enforces is **UNVERIFIED** (Q9). |
 | 6 | App | M1-NeedsRepick / M2-Error | A stored selection is empty or no longer applies (rotated tokens) → "Needs re-picking", one tap to M3. | MO-7 | — |
 | 7 | App | M1-Repaired / T5-Repaired | Mismatch → re-apply → re-read; match → "Protection repaired", local diagnostic count +1. | TA-5, NFR-7 | Beta gate: > 5 % of launches repaired without a known cause blocks a release (NFR-7). |
@@ -657,14 +672,14 @@ flowchart TD
 | # | Question | Where | Proposed default (**⚙ Flow proposal**) |
 |---|---|---|---|
 | Q1 | ~~Can a shield template show a live countdown or take text input?~~ **Answered: no** (PF-12) | G3, FL-03, FL-04 | Two-tap pause, "Ready at" text, reason typed in the app (S6) |
-| Q2 | Ask for notification permission when the first Commit/Lockdown module is enabled, since shield hand-off below iOS 26.5 (G2) relies on local notifications? ON-7 only names pairing, allowance and becoming a partner. | FL-01 step 10, O7-ShieldHandoff | Yes: add `O7-ShieldHandoff` at O6 when any enabled module is Commit or Lockdown; owner to confirm against ON-7 |
-| Q3 | Lockdown shield has room for 2 buttons, the PRD lists Close, Ask partner and SOS. | FL-05 step 1 | Close + "Get help" → S7 offers Ask partner and SOS. On iOS 26.4+ "Get help" may instead be a submenu (Ask partner · SOS · My why; PF-12) — decide with the wireframes |
-| Q4 | Can the Action ext edit `ManagedSettingsStore` and start a `DeviceActivity` schedule itself (Nudge "Open anyway" without opening the app)? | FL-03 step 4 | Spike on device; fallback is an S5 hand-off and the app lifts |
-| Q5 | How long does a Commit open (after reason) last when the allowance is not used up? The PRD fixes 5 min only for extensions. | FL-04 step 7 | 10 min, same as the Nudge session |
+| Q2 | ~~Ask for notification permission when the first Commit/Lockdown module is enabled?~~ **Moot** (minimum iOS 26.5, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**): the block screen opens {{APP}} directly; `O7-ShieldHandoff` dropped | FL-01 step 10 | Returns only with slice F |
+| Q3 | ~~Lockdown shield has room for 2 buttons, the PRD lists Close, Ask partner and SOS.~~ **Answered 2026-12-05:** Close + "Get help" → X1 (ask partner, urge timer, why, helplines); no submenu (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**) | FL-05 step 1 | — |
+| Q4 | Can the Action ext edit `ManagedSettingsStore` and start a `DeviceActivity` schedule itself (Nudge pause on the block screen without opening the app)? **Parked (Step 1b)** | FL-03 | Step 1b spike after Step 1's device test; v1 pauses in the app (S10) |
+| Q5 | ~~How long does a Commit open (after reason) last when the allowance is not used up?~~ **10 min**, same as the Nudge session (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**) | FL-04 step 8 | — |
 | Q6 | Expiry for a partner weakening request (PRD gives 30 min for unlock requests only). | FL-06 step 4 | 24 h; the user can start "Wait 24 h" at any time instead |
 | Q7 | Queued SOS ping sent hours later can alarm a partner needlessly. | FL-08 step 5 | Drop if older than 1 h; tell the user it was not sent |
 | Q8 | ~~User unpairing during an active lock period.~~ **Moot** (✅ Decided 2026-12-04: unpairing is always immediate, PA-5) | FL-09 step 11 | Allowed at once; the lock period itself keeps running unchanged |
 | Q9 | Does `ManagedSettingsStore` read-back reflect actual enforcement (brief §3 risk 2)? | FL-10 step 5 | Verify on device; add a test-target probe in the beta if not |
-| Q10 | DeviceActivity minimum interval (15 min?) for short re-shield timers. | G11 | Back-dated interval start; FL-10 as the safety net |
+| Q10 | DeviceActivity minimum interval (15 min?) for short re-shield timers. | G11 | Answered by design in G11 (schedule starts when the open ends, ≥ 15 min; foreground self-check as safety net); the 15-min value stays **UNVERIFIED** until Step 1 device check 4 (PF-18) |
 | Q11 | Mixed edits (add and remove targets in one save). | FL-06 step 1 | Whole save treated as a weakening |
 | Q12 | Partner-initiated unpair leaves a user with Lockdown modules but no partner and no lock period. | FL-09 step 10 | Banner on M1; next edit of those modules requires a lock period or lower level (LV-12); shields keep working |

@@ -3,7 +3,8 @@
 //
 // Mapping (architecture §4.4):
 // - one named ManagedSettingsStore per module slot ("ungoon.module.<slot raw value>", e.g. "ungoon.module.custom_1")
-//   holding `shield.*` only, so clearing one module never touches another;
+//   holding `shield.*` only, so clearing one module never touches another. It is written ONLY through `ShieldApplier`
+//   (Extensions/Shared), which the Monitor extension's re-shield uses too (G11);
 // - ONE shared store "ungoon.web" holding `webContent.blockedByFilter` (PF-13, R-9). Its plan is computed by
 //   UngoonCore's `WebFilterPlanner` from the web filters of every module currently applied (persisted on the device
 //   so a relaunch never loses another module's contribution): Porn on → `.auto(…)`, otherwise `.specific(…)`; 40
@@ -13,12 +14,15 @@
 // - the shield extensions learn each module's level and selection from the App Group (`ShieldSharedState`), never
 //   from the network.
 // UNVERIFIED on a device (Mac/Phase 1 checks): ManagedSettingsStore read-back reflects enforcement (flows Q9),
-// AuthorizationCenter actor isolation in the iOS 26 SDK, `.auto` web filter semantics with extra domains.
+// AuthorizationCenter actor isolation in the iOS 26 SDK, `.auto` web filter semantics with extra domains, the
+// one-off re-shield monitor (G11, Step 1 check 4) and lifting a single token that came back from the App Group.
 #if UNGOON_FAMILY_CONTROLS
+  import DeviceActivity
   import FamilyControls
   import Foundation
   import ManagedSettings
   import UngoonCore
+  import os
 
   actor FamilyControlsScreenTimeAdapter: ScreenTimeAdapter {
     init() {}
@@ -69,14 +73,7 @@
       let plan = try Self.webPlan(filters)
 
       let selection = FamilyActivitySelectionCoding.decode(request.targets.opaque)
-      let store = ManagedSettingsStore(named: Self.storeName(request.slot))
-      store.shield.applications =
-        selection.applicationTokens.isEmpty ? nil : selection.applicationTokens
-      store.shield.applicationCategories =
-        selection.categoryTokens.isEmpty ? nil : .specific(selection.categoryTokens)
-      store.shield.webDomains = selection.webDomainTokens.isEmpty ? nil : selection.webDomainTokens
-      store.shield.webDomainCategories =
-        selection.categoryTokens.isEmpty ? nil : .specific(selection.categoryTokens)
+      ShieldApplier.apply(selection, to: request.slot)
 
       Self.write(plan)
       WebFilterLedger.save(filters)
@@ -86,7 +83,8 @@
 
     func clearShield(for slot: ModuleSlot) async throws(ScreenTimeError) {
       guard await Self.currentStatus() == .approved else { throw .notAuthorized }
-      ManagedSettingsStore(named: Self.storeName(slot)).clearAllSettings()
+      ManagedSettingsStore(named: ShieldApplier.storeName(slot)).clearAllSettings()
+      ShieldSharedState.removeSession(for: slot)
       var filters = WebFilterLedger.load()
       filters.removeValue(forKey: slot)
       // Removing a module can only shrink the plan, so it always fits the cap.
@@ -103,7 +101,7 @@
       let filters = WebFilterLedger.load()
       var result: [ModuleSlot: AppliedShield] = [:]
       for slot in ModuleSlot.allCases {
-        let store = ManagedSettingsStore(named: Self.storeName(slot))
+        let store = ManagedSettingsStore(named: ShieldApplier.storeName(slot))
         let applications = store.shield.applications?.count ?? 0
         var categories = 0
         if case .specific(let tokens, _) = store.shield.applicationCategories {
@@ -118,6 +116,57 @@
         }
       }
       return result
+    }
+
+    // MARK: Opens (Improvement Round 1 Step 1, G11). Per-slot store only (`ShieldApplier`): the shared web store
+    // is never touched here.
+
+    /// LV-2 / LV-4 / LV-6: lifts the hand-off's target in the module's per-slot store (only that token; the whole
+    /// store with no usable token, a category or a category-covered match, `ShieldLiftScope`), records
+    /// `shield.session.<slot>`, then starts the one-off re-shield monitor `ungoon.reshield.<slot>` (G11). Monitor
+    /// errors are logged, never thrown to the UI: the app's self-check ends the open on the next foreground anyway
+    /// (PF-18 safety net).
+    func openSession(_ request: SessionRequest) async throws(ScreenTimeError) {
+      guard await Self.currentStatus() == .approved else { throw .notAuthorized }
+      let scope = ShieldApplier.lift(ShieldTargetToken.decode(request.target), from: request.slot)
+      ShieldSharedState.writeSession(request)
+      Self.log.info(
+        "open \(request.slot.rawValue, privacy: .public) scope \(String(describing: scope), privacy: .public)"
+      )
+      Self.startReshieldMonitor(request.reshieldSchedule)
+    }
+
+    /// G11: re-applies the slot's stored selection (if the module is still applied), clears its session key and
+    /// stops its re-shield monitor. No-op without a session.
+    func endSession(for slot: ModuleSlot) async {
+      guard ShieldSharedState.session(for: slot) != nil else { return }
+      ShieldApplier.reapplyStoredSelection(for: slot)
+      ShieldSharedState.removeSession(for: slot)
+      DeviceActivityCenter().stopMonitoring([DeviceActivityName(ReshieldSchedule.name(for: slot))])
+    }
+
+    func openSessions() async -> [ModuleSlot: SessionRequest] { ShieldSharedState.sessions() }
+
+    /// `stopMonitoring` first (a forum report says re-starting a live name breaks `intervalDidStart`, UNVERIFIED),
+    /// then a non-repeating schedule from `until`, at least 15 min long (`ReshieldSchedule`; DeviceActivity rejects
+    /// shorter intervals with `intervalTooShort`, 15 min UNVERIFIED). Date components are read in the device's current
+    /// calendar and time zone (UNVERIFIED: whether DeviceActivity honours the `.second` component).
+    private static func startReshieldMonitor(_ schedule: ReshieldSchedule) {
+      let center = DeviceActivityCenter()
+      let name = DeviceActivityName(schedule.name)
+      center.stopMonitoring([name])
+      let components = schedule.components(in: Calendar.current)
+      do {
+        try center.startMonitoring(
+          name,
+          during: DeviceActivitySchedule(
+            intervalStart: components.start, intervalEnd: components.end, repeats: false))
+      } catch {
+        // Errors carry no token or app identity; the slot raw value is a module ID (D7-safe).
+        log.error(
+          "re-shield monitor \(schedule.slot.rawValue, privacy: .public) failed: \(String(describing: error), privacy: .public)"
+        )
+      }
     }
 
     // MARK: Shared web store (PF-13)
@@ -151,8 +200,10 @@
       ManagedSettingsStore.Name("ungoon.web")
     }
 
-    nonisolated static func storeName(_ slot: ModuleSlot) -> ManagedSettingsStore.Name {
-      ManagedSettingsStore.Name("ungoon.module.\(slot.rawValue)")
+    // Computed, like `webStoreName`: a stored static `Logger` would need a Sendable check per SDK. Never logs a
+    // token or a selection (D7).
+    nonisolated static var log: Logger {
+      Logger(subsystem: "ch.phish.ungoon", category: "screentime")
     }
   }
 

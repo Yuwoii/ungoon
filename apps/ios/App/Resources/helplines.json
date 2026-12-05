@@ -23,6 +23,24 @@
           "language": "fr",
           "languageName": "Français"
         }
+      ],
+      "gamblingOnly": true
+    },
+    {
+      "id": "dargebotene-hand-143",
+      "name": "Die Dargebotene Hand",
+      "phone": "143",
+      "phoneDisplay": "143",
+      "allDay": true,
+      "free": false,
+      "anonymous": true,
+      "websites": [
+        {
+          "host": "143.ch",
+          "url": "https://www.143.ch/de/",
+          "language": "de",
+          "languageName": "Deutsch"
+        }
       ]
     }
   ]

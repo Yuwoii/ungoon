@@ -17,7 +17,7 @@
     private static func selectionKey(_ slot: ModuleSlot) -> String {
       "shield.selection.\(slot.rawValue)"
     }
-    private static let handoffKey = "shield.handoffs"
+    private static let handoffKey = ShieldAppGroupKeys.handoffs
     private static let heartbeatKey = "monitor.heartbeat"
 
     static func write(slot: ModuleSlot, level: Level, selection: Data) {
@@ -45,41 +45,73 @@
         .max { (level(for: $0) ?? .nudge) < (level(for: $1) ?? .nudge) }
     }
 
-    // MARK: Hand-off (flows FL-05): the action extension records, the app picks it up.
+    // MARK: Hand-off v2 (05 User Flows G2; architecture §6.1): the action extension records, the app picks it up.
 
-    nonisolated enum HandoffKind: String, Codable, Sendable {
-      /// S1 Nudge "Pause, then choose": the app runs the pause and lifts (flows Q4 fallback).
-      case nudgePause
-      /// S6: type the Commit reason in the app.
-      case commitReason
-      /// S7: Ask partner / SOS / my why (S1-CapReached, S3 "Get help").
-      case help
-    }
-
-    nonisolated struct Handoff: Codable, Sendable, Equatable {
-      var slot: ModuleSlot
-      var kind: HandoffKind
-      var at: Date
-    }
+    /// One kind since Step 1 (`.getHelp`); v1 raw values (`nudgePause`, `commitReason`, `help`) decode to it.
+    typealias HandoffKind = ShieldHandoffRecord.Kind
+    /// `{id, slot?, kind, target?, at}`; v1 records (no id) decode with a new id. `target` = opaque token bytes,
+    /// App Group only (D7).
+    typealias Handoff = ShieldHandoffRecord
 
     static func appendHandoff(_ handoff: Handoff) {
       var list = handoffs()
       list.append(handoff)
-      if let data = try? JSONEncoder().encode(Array(list.suffix(20))) {
+      if let data = ShieldHandoffRecord.encodeQueue(list) {
         defaults?.set(data, forKey: handoffKey)
       }
     }
 
     static func handoffs() -> [Handoff] {
       guard let data = defaults?.data(forKey: handoffKey) else { return [] }
-      return (try? JSONDecoder().decode([Handoff].self, from: data)) ?? []
+      return ShieldHandoffRecord.decodeQueue(data)
     }
 
-    /// The app takes the queue when it opens (S5).
+    /// The app takes the queue when it opens (G2).
     static func takeHandoffs() -> [Handoff] {
       let list = handoffs()
       defaults?.removeObject(forKey: handoffKey)
       return list
+    }
+
+    // MARK: Open sessions `shield.session.<slot>` (G11): written by the app's adapter, cleared at re-shield.
+
+    static func writeSession(_ request: SessionRequest) {
+      guard let data = try? JSONEncoder().encode(request) else { return }
+      defaults?.set(data, forKey: ShieldAppGroupKeys.session(request.slot))
+    }
+
+    static func session(for slot: ModuleSlot) -> SessionRequest? {
+      guard let data = defaults?.data(forKey: ShieldAppGroupKeys.session(slot)) else { return nil }
+      return try? JSONDecoder().decode(SessionRequest.self, from: data)
+    }
+
+    static func sessions() -> [ModuleSlot: SessionRequest] {
+      var result: [ModuleSlot: SessionRequest] = [:]
+      for slot in ModuleSlot.allCases {
+        if let request = session(for: slot) { result[slot] = request }
+      }
+      return result
+    }
+
+    static func removeSession(for slot: ModuleSlot) {
+      defaults?.removeObject(forKey: ShieldAppGroupKeys.session(slot))
+    }
+
+    // MARK: Block-screen subtitle `shield.subtitleState.<slot>`: the app writes, ShieldConfiguration reads only.
+
+    static func writeSubtitleState(_ state: ShieldSubtitleState, for slot: ModuleSlot) {
+      guard state != .plain, let data = try? JSONEncoder().encode(state) else {
+        defaults?.removeObject(forKey: ShieldAppGroupKeys.subtitleState(slot))
+        return
+      }
+      defaults?.set(data, forKey: ShieldAppGroupKeys.subtitleState(slot))
+    }
+
+    static func subtitleState(for slot: ModuleSlot) -> ShieldSubtitleState {
+      guard let data = defaults?.data(forKey: ShieldAppGroupKeys.subtitleState(slot)) else {
+        return .plain
+      }
+      return (try? JSONDecoder().decode(ShieldSubtitleState.self, from: data)) ?? .plain
     }
 
     // MARK: Heartbeat (TA-2): the monitor writes, the app relays.

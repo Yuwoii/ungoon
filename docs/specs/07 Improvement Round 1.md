@@ -13,6 +13,16 @@ tags: [ungoon, roadmap, improvement-round-1]
 > Every step is **planned**: nothing is built, and no spec other than this note has been changed. Specs change only after the owner answers that step's questions.
 > Claims are marked **verified** (with a source) or **UNVERIFIED**. Platform facts that are still open are collected in [Disputed / unverified platform facts](#disputed--unverified-platform-facts). [[research/platform-facts]] is **not** edited by this plan; the proposed PF additions and corrections are listed there.
 
+> [!warning] Overnight decisions (orchestrator, 2026-12-05 night) — owner may overturn any of these in the morning
+> The owner was asleep and asked for autonomous progress. Recommended options were taken **except** where they would override an explicit owner wish.
+> - **Step 1:** EN + DE · keep "Get help" as the way to open on purpose · Commit wait requires staying in Ungoon · minimum iOS 26.5 (slice F dropped).
+> - **Step 2:** (B) straight to Home · real partner connection = **later (Step 2D)** — needs the owner's Sign in with Apple key and a hosted deploy, so not doable overnight · 36 h safety additions (a) and (b) = yes.
+> - **Step 3:** yes/no outcome replaces the 1–5 score · all listed helplines.
+> - **Step 4:** **local VPN question NOT decided** (owner explicitly asked for it; plan recommends against) — only the VPN-independent parts are built (gambling list (A) Swiss legal first, M9 screen, picker explanation). Account type still to be checked by the owner.
+> - **Step 5:** style **not picked** (owner's choice) — only the A/B/C picture board and the debug block-screen switch are prepared. Lockdown not red = yes. Mascot = nowhere.
+> - **Step 6:** recommendations as written in the step.
+> - The Mac was offline overnight: SwiftUI views are written on the NUC and type-checked only where Linux can; **Mac build + tests pending** for everything on branch `round1`.
+
 ## How this round works
 
 1. **One step at a time.** The owner sees only the questions for the step that comes next. Each step has **at most 3 questions**; everything else is written as "we will do X unless you say otherwise".
@@ -30,7 +40,7 @@ tags: [ungoon, roadmap, improvement-round-1]
 
 | # | Step | Goal (one line) | Covers feedback | Size | Depends on | Status |
 |---|---|---|---|---|---|---|
-| 1 | **Shield → app flow works** | "Get help" on every block screen opens Ungoon on the right screen; Nudge pause and Commit wait + reason happen in the app; opening lifts the block for 10 min and the block comes back by itself | 3 (+ part of 1, 6) | M (L if iOS 26.0–26.4 is kept) | — | planned |
+| 1 | **Shield → app flow works** | "Get help" on every block screen opens Ungoon on the right screen; Nudge pause and Commit wait + reason happen in the app; opening lifts the block for 10 min and the block comes back by itself | 3 (+ part of 1, 6) | M (L if iOS 26.0–26.4 is kept) | — | **built on NUC — Mac build pending** (specs applied; code committed on branch `round1`, 2026-12-05; Linux gate green: UngoonCore 250 tests, app typecheck 228 tests, `verify.sh`); Mac build/tests + TestFlight + device checks pending — log `docs/log/2026-12-05-round1-step1.md` |
 | 1b | *Optional:* on-shield pause spike | Test whether "Open anyway" can work on the block screen itself (`.defer`, two taps) | 3 | S (spike) | 1 (run after Step 1's device test) | planned |
 | 2 | **Home first, partner-only path, fixed 36 h** | New users reach Home without being forced through modules or a timer; supporters get a short path; Screen Time is asked only when first needed; check-in fixed at 36 h with no setting | 10, 12 | L (2A S · 2B M · 2C S/M) | 1 | planned |
 | 2D | *Conditional:* real partner connection | Real pairing, partner screens, 36 h alert, push, unlock requests (S8/S9) on two real phones | 10, 12, 13 (partner parts) | L | 2 | planned — only if Step 2 question 2 = "later" |

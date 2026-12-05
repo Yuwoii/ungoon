@@ -2,7 +2,7 @@
 type: tech-architecture
 status: draft
 created: 2026-12-03
-updated: 2026-12-04
+updated: 2026-12-05
 project: Ungoon
 app_name_token: "{{APP}}"
 working_name: Ungoon
@@ -38,7 +38,7 @@ tags: [ungoon, architecture, ios, supabase, screen-time, privacy]
 | AR-7 | Backend = **Supabase**: Auth (Sign in with Apple + email), Postgres with RLS on every table, Realtime, Edge Functions. **Local CLI stack only** until the owner approves a hosted project | brief D8 ✅ 2026-12-03 (hosted project needs a separate owner OK); local-only ✅ CLAUDE.md | NFR-2, NFR-10 |
 | AR-8 | Backend schema is on a **field allowlist** (§7.3). Only counts, levels, states, enums and timestamps cross the boundary. A CI check fails on any column outside the list | Proposed | brief D7, PR-1 |
 | AR-9 | Push goes through a **transactional outbox** (`notification_outbox`, written by the definer functions in the same transaction as the state change) drained by the Edge Functions' shared sender (`_shared/push.ts` + `_shared/apns.ts`, APNs token auth) and retried by the watchdog. Payloads carry display name, event type and module kind at most | Proposed | PR-5, NFR-3 |
-| AR-10 | Typed reasons, unlock requests and SOS happen **in the app**, reached from the shield via `.openParentalControlsApp` (iOS 26.5+) or a local notification (older iOS) | Proposed | ⚑ PF-10, PF-12 |
+| AR-10 | Typed reasons, waits, unlock requests and SOS happen **in the app**. Every block screen's secondary button "Get help" writes a hand-off record (with a unique id) and answers `.openParentalControlsApp`; the app routes by id to **X1 · Get help**. Minimum iOS **26.5**, so there is no notification path | **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** (Step 1) | ⚑ PF-10, PF-12 |
 | AR-11 | No network content filter in iOS v1. Web blocking = Apple adult filter + a curated list of ≤ 40 gambling domains + picker tokens | Proposed | ⚑ PF-13, PF-14, PF-15, PF-16, brief D9(b) |
 | AR-12 | Time-based rules use a **trusted clock** (monotonic uptime within a boot, server time when online) so clock changes neither shorten a lock nor reset a day | Proposed | LV-8, SC-6 |
 
@@ -227,6 +227,12 @@ public protocol ScreenTimeAdapter: Sendable {
   func startMonitoring(_ schedules: [MonitorSchedule]) async throws(ScreenTimeError)
   func stopMonitoring(_ names: Set<MonitorName>) async
   func activeMonitors() async -> Set<MonitorName>
+
+  // Opens (Step 1, 2026-12-05): lift one target (or the module) for a while, and end that again.
+  // The real adapter removes only that token from the slot's store (no token → clears the module's store),
+  // writes `shield.session.<slot>` and starts the one-off re-shield monitor `ungoon.reshield.<slot>` (G11).
+  func openSession(_ request: SessionRequest) async throws(ScreenTimeError)
+  func endSession(for slot: ModuleSlot) async      // re-applies the slot via ShieldApplier, clears the session key
 }
 
 public enum ScreenTimeError: Error, Sendable {
@@ -234,6 +240,9 @@ public enum ScreenTimeError: Error, Sendable {
        intervalTooShort, storeFailure(String)
 }
 ```
+
+> [!info] ADR note (2026-12-05, Improvement Round 1 Step 1): the seam gains `openSession` / `endSession`
+> `SessionRequest` (UngoonCore) carries the module slot, an optional opaque target reference (the token bytes stay in the App Group and never reach UngoonCore's outbound types, brief D7), the start and the end time. `FakeScreenTimeAdapter` records sessions for tests. App, Monitor ext re-shield and self-check all apply shields through one helper, `ShieldApplier` (`Extensions/Shared`). `ShieldApplier`, `openSession` and `endSession` touch **only the per-slot stores** (applications, categories, web domains), **never** `ungoon.web`; a test checks that re-shielding leaves `webContent.blockedByFilter` unchanged.
 
 `ShieldPlan` is computed by UngoonCore (§5.3): per module a store name, which handle to shield, per-target exceptions (`TargetRef` with an expiry, for Nudge sessions), and one web-filter policy. The picker (`FamilyActivityPicker`) is a SwiftUI view, so it lives in the app behind a small `TargetPicker` view protocol; it returns a `TargetSetHandle` and `TargetCounts`, never tokens.
 
@@ -275,7 +284,7 @@ The `repo-guard` hook keeps the flag and the entitlement out of `project.yml` wh
 | `ungoon.web` | `webContent.blockedByFilter` (adult filter + string domains) for **all** modules | web plan only |
 | `ungoon.guard` | reserved: SOS "lock everything for 1 h" (Proposed), future cross-module settings | its own plan |
 
-"The most restrictive setting wins" across stores, so overlapping targets in two modules (MO-6) are shielded while either module shields them; the shield extension picks the stricter module's presentation. On iOS 26.5+ an approved unlock sets `isActive = false` on that module's store instead of clearing it, so nothing has to be re-written at expiry. Below 26.5 the store is cleared and re-applied from the plan.
+"The most restrictive setting wins" across stores, so overlapping targets in two modules (MO-6) are shielded while either module shields them; the shield extension picks the stricter module's presentation. An **open** (Nudge session, Commit open or extension; Step 1) removes only the tapped token from that module's store (no usable token → the module's store is cleared) and `ShieldApplier` re-applies the slot when the open ends (G11). For partner-approved unlocks (Step 2D), `isActive = false` on the module's store (26.5+, PF-08) remains an option so nothing has to be re-written at expiry. Opens never touch `ungoon.web`.
 
 > [!info] ⚑ PF-13: one web store
 > `WebDomain(domain:)` strings work only inside `webContent.blockedByFilter` (`.auto(…)` = adult filter plus extra domains, or `.specific(…)`, max 50), while `shield.webDomains` needs picker tokens. Because the merge rule between an `.auto` policy in one store and a `.specific` policy in another is **UNVERIFIED**, all string-based web blocking lives in **one** store, computed by UngoonCore: Porn on → `.auto(gamblingDomains + customDomains)`; only Gambling on → `.specific(gamblingDomains + customDomains)`. The 50-domain cap is shared, so the curated gambling list is capped at **40** and custom domains (WB-4) at **10** across all modules. *Proposed.*
@@ -284,7 +293,7 @@ The `repo-guard` hook keeps the flag and the entitlement out of `project.yml` wh
 
 ### 4.5 Deployment target
 
-The repo targets iOS 26.0. Three things get simpler on **26.5+**: opening the app from a shield (PF-10), `isActive` on stores (PF-08) and token-expiry messages (PF-09). The adapter supports both with `#available(iOS 26.5, *)`. Raising the minimum to 26.5 would remove the local-notification fallback paths. **Owner decision; Proposed default: keep 26.0 for the friends beta, revisit before store launch.**
+**Minimum iOS 26.5** for the app and all three extensions, in **both** XcodeGen specs (`project.yml`, `project.screentime.yml`). **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**; this answers A1. On 26.5+ the block screen opens {{APP}} directly (PF-10), stores have `isActive` (PF-08) and tokens report expiry (`TokenExpiryMessage`, PF-07 / PF-09, backlog B1). The local-notification fallback paths (S5, G5, `O7-ShieldHandoff`) are therefore not built. They come back only as "slice F" if a tester cannot update, or if `.openParentalControlsApp` turns out not to work under **individual** authorization (**UNVERIFIED** until the Step 1 device check; one sec ships it, release notes v5.2.6, accessed 2026-12-05). The owner's test phone runs iOS 27.
 
 ---
 
@@ -377,9 +386,9 @@ Each extension is a thin shell (< 150 lines target) around one engine call:
 
 | Extension | Trigger | Engine call | Side effects it may do |
 |---|---|---|---|
-| ShieldConfiguration | iOS shows a shield for a token | map token → `ModuleID` (adapter lookup in encoded selections; strictest on overlap; `nil` if unknown) → `decide(.present(module, target), state, now)` | none (read-only). Returns icon, title, subtitle, ≤ 2 buttons (⚑ PF-12) |
-| ShieldAction | user taps a shield button or a submenu item | `decide(.button(kind, module, target), state, now)` | append journal event; apply `expectedShieldPlan` after a session grant; `.openParentalControlsApp` (26.5+) or local notification + `.close` (older) to reach the app for reason / unlock / SOS (⚑ PF-10) |
-| DeviceActivityMonitor | `intervalDidStart/End`, `eventDidReachThreshold`, warnings | record callback timestamp; `expectedShieldPlan(state, now)` | apply plan; append journal; schedule a local notification (allowance warning SC-5, names the module only) |
+| ShieldConfiguration | iOS shows a shield for a token | map token → `ModuleID` (adapter lookup in encoded selections; strictest on overlap; `nil` if unknown) → `decide(.present(module, target), state, now)` | none (read-only; writes from this extension are reportedly dropped, **UNVERIFIED**). Returns icon (code-drawn, `.alwaysOriginal`), title, subtitle, primary "Close" and secondary `ShieldCopy.getHelp` on every level (⚑ PF-12); the subtitle may read `shield.subtitleState.<slot>` |
+| ShieldAction | user taps a shield button (submenu cases are unused and answer `.close`) | `ShieldButtonPolicy.outcome(for:directOpenAvailable:)` (UngoonCore, pure) | primary → `.close`; secondary → write the hand-off record (v2, with id) synchronously, then `.openParentalControlsApp` (⚑ PF-10; minimum iOS 26.5). A token in no module still hands off with `slot = nil`. No notification, no shield lifting here (an on-shield pause is parked, Step 1b) |
+| DeviceActivityMonitor | `intervalDidStart/End`, `eventDidReachThreshold`, warnings | record callback timestamp; `expectedShieldPlan(state, now)` | apply plan; on `intervalDidStart` for `ungoon.reshield.<slot>` re-apply that slot through `ShieldApplier`, clear `shield.session.<slot>`, record a heartbeat (G11); append journal; schedule a local notification (allowance warning SC-5, names the module only) |
 | DeviceActivityReport | the app shows a report view | none (display only) | none; the data stays in Apple's sandbox |
 
 Extensions never write the snapshot, never open a network connection and never hold the auth session.
@@ -396,8 +405,11 @@ Extensions never write the snapshot, never open a network connection and never h
 | Journals (opens, closes, cooldown starts, threshold hits, interval starts/ends, button presses) | App Group `journal/<process>.jsonl` | append-only, one file per process | that process only | app (folds and compacts), extensions (fold since snapshot seq) | **No** |
 | Selections (`FamilyActivitySelection` per `TargetSetHandle`) | App Group `selections/<uuid>.plist` | `PropertyListEncoder` of the selection, opaque bytes | app (picker) | real adapter in app + extensions | **No**, not even hashed. `isExcludedFromBackup = true` (tokens are device-bound) |
 | `TargetRef` salt | App Group `selections/.salt` | 32 random bytes | app | adapter | **No** |
+| Hand-offs `shield.handoffs` (**v2**, 2026-12-05) | App Group `UserDefaults` | list of records `{id: UUID, slot: ModuleSlot?, kind: .getHelp, target: Data?, createdAt}`; v1 records (no id) decode with a generated id; old kind values decode to `.getHelp` | ShieldAction ext | app (routes by `id`, ignores records > 10 min old) | **No**. `target` is the opaque token, App Group only: never in the snapshot or any `Outbound*` type |
+| Open sessions `shield.session.<slot>` | App Group `UserDefaults` | `{until, target?: Data, kind}` per slot | app (`openSession`) | Monitor ext (clears at re-shield), app self-check (re-applies if expired) | **No** |
+| Block-screen subtitle state `shield.subtitleState.<slot>` | App Group `UserDefaults` | small enum + values ("No opens left today" and "Today's minutes are used", each with the end of its local day; lock end; request time). Self-expiring: the extension shows a day-bound state past its day, or a passed lock end, as plain (it cannot rewrite the key) | app | ShieldConfiguration ext (read only) | **No** |
 | Outbox (queued backend payloads with original timestamps, NFR-4) | App Group `outbox/` | allowlisted `Outbound*` types only | app; ShieldAction may enqueue an *intent* (e.g. "user wants to ask partner"), never a payload | app | Yes, **only allowlisted fields** (§7) |
-| History (reasons LV-5, "why" notes SO-3, urge ratings SO-2, Custom labels MO-4, custom domains WB-4, 90-day day log ST-6) | app sandbox (not the App Group) | SwiftData store (app only) | app | app | **No** (PR-2) |
+| History (reasons LV-5, part of the private on-device journal (PRD PR-4), "why" notes SO-3, urge ratings SO-2, Custom labels MO-4, custom domains WB-4, 90-day day log ST-6) | app sandbox (not the App Group) | SwiftData store (app only) | app | app | **No** (PR-2) |
 | Auth session (access + refresh token) | Keychain, app-only access group | Supabase session | app | app | to Supabase only |
 | Bundled data (gambling domains ≤ 40, helplines) | app bundle | JSON | release build | app → plan | **No** |
 
@@ -535,16 +547,12 @@ sequenceDiagram
   participant P as Partner's app
   participant DAM as Monitor ext
 
-  U->>SA: taps Ask partner on a Lockdown shield
-  SA->>Core: decide(button askPartner, module, state, now)
-  Core-->>SA: openApp(route unlock, module)
-  SA->>AG: append intent (module slot, no target)
-  alt iOS 26.5 or later
-    SA-->>U: openParentalControlsApp
-  else older iOS
-    SA-->>U: close + local notification Tap to ask your partner
-  end
-  U->>App: opens unlock screen, picks 15 min + preset reason
+  U->>SA: taps Get help on a Lockdown shield
+  SA->>Core: ShieldButtonPolicy.outcome(secondary)
+  Core-->>SA: openApp
+  SA->>AG: write hand-off record (id, module slot)
+  SA-->>U: openParentalControlsApp (minimum iOS 26.5)
+  U->>App: X1 Get help, Ask partner (Step 2D), picks 15 min + preset reason
   App->>Core: unlockAllowed(module, history, now)
   Core-->>App: allowed
   App->>EF: POST unlock-request (kind, module kind and slot, minutes, reason code)
@@ -722,13 +730,13 @@ Built (local Supabase stack, Phase 0). Edge Functions validate the body, call on
 | R-2 | DeviceActivity callbacks dropped or late (Apple-acknowledged FB13884981, FB13556935) | ⚑ PF-18 | callback ledger, reconcile on foreground / BG refresh, plan is re-applied idempotently; never alert the partner on one miss; Fake has drop and delay modes |
 | R-3 | Tokens voided, expired or rotated (FB14111223) | ⚑ PF-09 | handles not tokens in the core; unknown-token generic shield; 26.5+ `TokenExpiryMessage` → `refresh`; "Re-pick apps" flow (MO-7); counts drop to 0 → self-check flags it |
 | R-4 | Monitor extension ~6 MB memory | ⚑ PF-17 | no network, no SwiftData, small snapshot (< 32 KB), streaming journal fold, optional `UngoonRules` split; memory check in the device test plan |
-| R-5 | `DeviceActivitySchedule` reportedly needs an interval ≥ 15 min (**UNVERIFIED**, not in platform-facts) while Nudge sessions are 10 min and unlocks can be 5 min | field knowledge | re-shield schedule = interval from *expiry − 15 min* to *expiry* (start may lie in the past), `intervalDidEnd` re-applies; fallback: self-check on foreground. Verify on device first in Phase 1 |
+| R-5 | `DeviceActivitySchedule` rejects short intervals (`intervalTooShort`, verified API); the **15-min** minimum is **UNVERIFIED** (forum 783153); re-calling `startMonitoring` on a live name reportedly breaks `intervalDidStart` (**UNVERIFIED**) | field reports; PF-18 | re-shield schedule `ungoon.reshield.<slot>` is one-off, **starts when the open ends**, ≥ 15 min long; `stopMonitoring` before `startMonitoring`; `intervalDidStart` re-applies (G11); safety net: self-check on every foreground. Step 1 device check 4 measures the delay (PF-18) |
 | R-6 | `BGAppRefreshTask` is not guaranteed | iOS behaviour | 36 h threshold, server pre-alert push, local reminder, "possible" wording |
 | R-7 | Clock or time-zone tricks | SC-6 | trusted clock (§5.4) |
 | R-8 | App Group write races between processes | design | single writer per file, atomic rename, sequence numbers |
 | R-9 | Merge semantics between stores ("most restrictive wins") for web policies | ⚑ PF-08, PF-13 | single `ungoon.web` store |
 | R-10 | Some system apps cannot be shielded (Phone, Settings, Messages, Safari app, Find My …) | ⚑ PF-11 | the picker shows them but the UI explains they cannot be blocked; Safari pages are still covered by the web filter; copy never says "tamper-proof" (⚑ PF-04) |
-| R-11 | Shield UI cannot take text or show a live countdown | ⚑ PF-12 | shield shows "Open available at 14:32"; reason and unlock UI in the app; whether `.defer` redraws the shield with a fresh configuration is **UNVERIFIED** |
+| R-11 | Shield UI cannot take text or show a live countdown; shield text can be stale until iOS asks again (**UNVERIFIED**, forum 716340 / 766643) | ⚑ PF-12 | block screens show only "Close" + "Get help"; waits, reasons and unlock UI are in the app (X1, S6, S10), where the numbers the user relies on live; on-shield `.defer` pause parked (Step 1b) |
 | R-12 | Backend down or partner unreachable | NFR-2, UR-5 | blocking is local; requests expire, no auto-approve; SOS and the 24 h path remain |
 | R-13 | Supabase free tier pauses idle projects (**UNVERIFIED**, check before hosting) | D8 | a paused backend means no unlocks; budget for a paid plan or keep-alive before real users (owner decision) |
 
@@ -777,9 +785,9 @@ Nothing in this document creates a hosted account, links a project or deploys a 
 | PF-07 50 tokens per type | global cap validated in UngoonCore and Fake (§5.2) |
 | PF-08 50 named stores | one store per module + web + guard; `isActive` for unlocks on 26.5+ (§4.4) |
 | PF-09 perishable tokens | handles, unknown-token shield, re-pick flow (§4.1, R-3) |
-| PF-10 open app from shield on 26.5+ | `.openParentalControlsApp` with notification fallback (§5.5) |
+| PF-10 open app from shield on 26.5+ | `.openParentalControlsApp` only; minimum iOS 26.5, no notification fallback (§4.5, §5.5; 2026-12-05) |
 | PF-11 unshieldable system apps | UI explanation, web filter covers Safari pages (R-10) |
-| PF-12 fixed shield template | reason and unlock UI in the app (AR-10) |
+| PF-12 fixed shield template (submenus since iOS 26.4) | "Close" + "Get help" on every block screen, no submenu; reason, waits and unlock UI in the app (AR-10) |
 | PF-13 string domains only in `webContent` | single web store, 40 gambling + 10 custom domains (§4.4) |
 | PF-14/15/16 no network filter | no Network Extension in v1; `NEURLFilter` is a post-v1 spike (AR-11) |
 | PF-17 ~6 MB extension memory | no network or SwiftData in extensions, small snapshot (AR-4) |
@@ -794,7 +802,7 @@ Nothing in this document creates a hosted account, links a project or deploys a 
 
 | # | Question | Proposed default |
 |---|---|---|
-| A1 | Minimum iOS 26.0 or 26.5? | 26.0 for the beta, revisit before launch (§4.5) |
+| A1 | ~~Minimum iOS 26.0 or 26.5?~~ | **26.5** — **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** (§4.5) |
 | A2 | ~~Keep the DeviceActivityReport extension (5th entitlement request)?~~ | ✅ Decided 2026-12-03: yes, it is one of the 5 IDs in brief D1 |
 | A3 | `supabase-swift` in the app target, or a hand-written client? | `supabase-swift` for Auth + Realtime, app target only |
 | A4 | Heartbeat threshold default and pre-alert design | ✅ Threshold decided 2026-12-03 (brief D6): 36 h, 24/36/48/72 h. Pre-alert at threshold − 6 h stays Proposed (§7.3) |

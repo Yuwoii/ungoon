@@ -97,6 +97,13 @@ public enum RuleConstants {
   /// UR-4: at least 10 min between requests (**Proposed**).
   public static let unlockRequestMinimumGapSeconds: TimeInterval = 10 * 60
 
+  // MARK: Shield → app flow (Improvement Round 1 Step 1; 05 User Flows G2, G11)
+  /// G2: a hand-off record older than this is ignored (was S5-Stale, **Proposed**).
+  public static let shieldHandoffStaleSeconds: TimeInterval = 10 * 60
+  /// G11: shortest re-shield monitor interval. DeviceActivity rejects short intervals (`intervalTooShort`, verified
+  /// API); the 15-min figure is **UNVERIFIED** (forum 783153, accessed 2026-12-05).
+  public static let reshieldMinimumIntervalSeconds: TimeInterval = 15 * 60
+
   // MARK: Tamper (TA-3)
   /// TA-3: default heartbeat threshold (**Proposed**, brief §4 Q2).
   public static let heartbeatThresholdDefaultHours = 36

@@ -2,7 +2,7 @@
 
 Look things up here first, then read only the named section. Files are in `docs/specs/` (read-only mirror of the
 vault folder `05_Projects/Ungoon`, synced by `scripts/sync-specs.sh`). Line numbers drift; search for the heading or
-the ID. Maintained by the `spec-keeper` agent (last full update 2026-12-03: platform-fact pass, then the ID → heading → code map at the end, generated after the Phase 0 build).
+the ID. Maintained by the `spec-keeper` agent (last full update 2026-12-03: platform-fact pass, then the ID → heading → code map at the end, generated after the Phase 0 build; Improvement Round 1 Step 1 IDs added 2026-12-05).
 
 ## Precedence
 `00 Product Brief.md` > `04 PRD.md` > `03 Tech Architecture.md` > `05 User Flows.md` > `06 Wireframes.md` >
@@ -62,10 +62,14 @@ the owner; proposed brief edits sit in platform-facts §9).
 - Traceability brief ↔ stories: PRD §7. Out of scope: §8. Open questions Q1–Q14: §9.
 
 ## Screens and flows (`05 User Flows.md`)
-- Ground rules G1–G11: §0 table (`| G2 |` …). G2 = how the shield reaches the app (26.5+ direct, below: notification).
-- **Canonical screen inventory: §1** (`## 1. Canonical screen inventory`). Screen IDs O1–O7, M1–M10, S1–S9,
+- Ground rules G1–G11: §0 table (`| G2 |` …). G2 = "Get help" writes a hand-off record (unique id) and opens the app directly (`.openParentalControlsApp`; minimum iOS 26.5 since 2026-12-05, no notification path). G11 = re-shield (`ungoon.reshield.<slot>`, ≥ 15 min, starts when the open ends).
+- **Canonical screen inventory: §1** (`## 1. Canonical screen inventory`). Screen IDs O1–O7, M1–M10, S1–S10,
   P1–P8, X1–X6, T1–T7; states are `<ID>-<State>` (e.g. `S8-LimitReached`). 06 Wireframes uses the same IDs, one
   `#### <ID>-<State>` heading each.
+- **Improvement Round 1 Step 1 (2026-12-05):** S5 not used (minimum iOS 26.5; reserved for "slice F"); S6 = Commit wait +
+  reason in the app; S7 → redirect, merged into **X1 · Get help** (`X1-Shield-Nudge`, `-CapReached`, `-Commit`,
+  `-Lockdown-Paired`, `-Lockdown-Solo`, `-LockActive`, `-Open`, `-Generic`); new **S10 · Nudge pause**; S1-Waiting/Ready and
+  S2-Cooling/Ready parked (Step 1b). Plan: `07 Improvement Round 1.md` (`## Step 1 — Shield → app flow works`).
 - Flows: open questions Q1–Q12 in §13.
 
 | Flow | Heading |
@@ -150,7 +154,7 @@ Path prefixes: `Core/` = `apps/ios/Packages/UngoonCore/Sources/UngoonCore/`, `Co
 | MO-6 | `#### MO-6 Overlapping targets` | §4.4 | `Ext/Shared/ShieldSharedState.swift`, `Core/Rules/Level.swift`, `Core/Rules/UnlockDecision.swift` | — |
 | MO-7 | `#### MO-7 Recover from rotated or empty tokens` | §5.2, §10 | `App/Features/Modules/HomeStore.swift`, `App/Features/Settings/SettingsStores.swift`, `Core/ScreenTime/ScreenTimeAdapter.swift`, `Core/ScreenTime/ShieldSelfCheck.swift` | — |
 | LV-1 | `#### LV-1 Choose a level per module` | §5.2 | `Core/Rules/Level.swift`, `fn/_shared/validate.ts`, `mig/20261203000100_core_schema.sql` | `CoreTests/LevelAndModuleTests.swift` |
-| LV-2 | `#### LV-2 Nudge: pause screen with a choice` | §5.2 | `Core/Rules/ChangePolicy.swift`, `Core/Rules/Level.swift`, `Core/Rules/Module.swift`, `Core/Rules/ModuleRuntime.swift`, `Core/Rules/RuleConstants.swift`, `Core/Rules/RuleError.swift`, `Core/Rules/UnlockDecision.swift`, `Core/ScreenTime/ShieldSelfCheck.swift` | `CoreTests/UnlockDecisionTests.swift` |
+| LV-2 | `#### LV-2 Nudge: pause, then a choice (in the app)` | §5.2 | `Core/Rules/ChangePolicy.swift`, `Core/Rules/Level.swift`, `Core/Rules/Module.swift`, `Core/Rules/ModuleRuntime.swift`, `Core/Rules/RuleConstants.swift`, `Core/Rules/RuleError.swift`, `Core/Rules/UnlockDecision.swift`, `Core/ScreenTime/ShieldSelfCheck.swift` | `CoreTests/UnlockDecisionTests.swift` |
 | LV-3 | `#### LV-3 Nudge: daily open cap` | §5.2 | `Core/Rules/Level.swift`, `Core/Rules/Module.swift`, `Core/Rules/ModuleRuntime.swift`, `Core/Rules/RuleConstants.swift`, `Core/Rules/RuleError.swift`, `Core/Rules/UnlockDecision.swift` | `CoreTests/UnlockDecisionTests.swift` |
 | LV-4 | `#### LV-4 Commit: growing cooldown` | §5.1, §5.2 | `App/Features/Modules/ModuleDetailStore.swift`, `Core/Rules/ChangePolicy.swift`, `Core/Rules/Cooldown.swift`, `Core/Rules/Level.swift`, `Core/Rules/Module.swift`, `Core/Rules/ModuleRuntime.swift`, `Core/Rules/RuleConstants.swift`, `Core/Rules/RuleError.swift`, `Core/Rules/UnlockDecision.swift`, `Core/ScreenTime/ShieldSelfCheck.swift` | `CoreTests/CooldownTests.swift`, `CoreTests/UnlockDecisionTests.swift` |
 | LV-5 | `#### LV-5 Commit: typed reason` | §5.2, §6.1, §6.4 | `api/openapi.yaml`, `Core/Rules/ChangePolicy.swift`, `Core/Rules/Level.swift`, `Core/Rules/ModuleRuntime.swift`, `Core/Rules/RuleConstants.swift`, `Core/Rules/RuleError.swift`, `Core/Rules/UnlockDecision.swift`, `mig/20261203000100_core_schema.sql` | `CoreTests/UnlockDecisionTests.swift` |
@@ -247,11 +251,12 @@ Path prefixes: `Core/` = `apps/ios/Packages/UngoonCore/Sources/UngoonCore/`, `Co
 | S2 | Commit shield (Shield ext) | `### S · Shields and unlocks` | `### S2 · Commit shield` | FL-04 | `App/Model/ShieldHandoff.swift`, `Ext/ShieldAction/ShieldActionExtension.swift`, `Ext/ShieldConfiguration/ShieldConfigurationExtension.swift` | — |
 | S3 | Lockdown shield (Shield ext) | `### S · Shields and unlocks` | `### S3 · Lockdown shield` | FL-05 | `App/Model/ShieldHandoff.swift`, `Ext/Shared/ShieldSharedState.swift`, `Ext/ShieldAction/ShieldActionExtension.swift`, `Ext/ShieldConfiguration/ShieldConfigurationExtension.swift` | — |
 | S4 | Web block | `### S · Shields and unlocks` | `### S4 · Web block` | — | — | — |
-| S5 | Hand-off notification | `### S · Shields and unlocks` | `### S5 · Hand-off notification` | FL-03, FL-04, FL-05, FL-08 | `App/Environment/AppEnvironment.swift`, `App/Features/Modules/HomeStore.swift`, `App/Model/AppModel.swift`, `App/Model/ShieldHandoff.swift`, `Ext/Shared/ShieldSharedState.swift`, `Ext/ShieldAction/ShieldActionExtension.swift` | `AppTests/AppModelTests.swift` |
-| S6 | Commit reason | `### S · Shields and unlocks` | `### S6 · Commit reason` | FL-04 | `App/Features/Modules/HomeStore.swift`, `App/Model/AppModel.swift`, `App/Model/ShieldHandoff.swift`, `Ext/Shared/ShieldSharedState.swift`, `Ext/ShieldAction/ShieldActionExtension.swift` | — |
-| S7 | Shield help | `### S · Shields and unlocks` | `### S7 · Shield help sheet` | FL-03, FL-05, FL-08 | `App/Model/AppModel.swift`, `App/Model/ShieldHandoff.swift`, `Ext/Shared/ShieldSharedState.swift`, `Ext/ShieldAction/ShieldActionExtension.swift` | — |
+| S5 | Hand-off notification (not used since 2026-12-05) | `### S · Shields and unlocks` | `### S5 · Hand-off notification` | — | `App/Environment/AppEnvironment.swift`, `App/Features/Modules/HomeStore.swift`, `App/Model/AppModel.swift`, `App/Model/ShieldHandoff.swift`, `Ext/Shared/ShieldSharedState.swift`, `Ext/ShieldAction/ShieldActionExtension.swift` | `AppTests/AppModelTests.swift` |
+| S6 | Commit wait + reason (in the app) | `### S · Shields and unlocks` | `### S6 · Commit wait + reason` | FL-04 | `App/Features/Help/CommitReasonView.swift`, `App/Features/Help/CommitReasonStore.swift`, `App/Features/Help/GetHelpStore.swift`, `App/Model/AppModel.swift`, `App/Model/OpenSession.swift`, `Core/Rules/Cooldown.swift`, `Core/Rules/ModuleRuntime.swift`, `Core/ScreenTime/SessionRequest.swift` | `AppTests/CommitReasonStoreTests.swift`, `AppTests/JournalPrivacyTests.swift`, `CoreTests/CooldownRunForegroundTests.swift`, `CoreTests/CooldownTests.swift`, `CoreTests/PayloadPrivacyTests.swift` |
+| S7 | → merged into X1 · Get help (2026-12-05) | `### S · Shields and unlocks` | `### S7 · Shield help sheet → merged into X1 · Get help` | — | `App/Model/AppModel.swift`, `App/Model/ShieldHandoff.swift`, `Ext/Shared/ShieldSharedState.swift`, `Ext/ShieldAction/ShieldActionExtension.swift` | — |
 | S8 | Unlock request | `### S · Shields and unlocks` | `### S8 · Unlock request composer` | FL-05 | `App/Services/PartnerService.swift` | — |
 | S9 | Unlock status | `### S · Shields and unlocks` | `### S9 · Unlock status` | FL-05 | — | — |
+| S10 | Nudge pause (in the app; new 2026-12-05) | `### S · Shields and unlocks` | `### S10 · Nudge pause` | FL-03 | `App/Features/Help/NudgePauseView.swift`, `App/Features/Help/NudgePauseStore.swift`, `App/Features/Help/GetHelpStore.swift`, `App/Model/AppModel.swift`, `App/Model/OpenSession.swift`, `Core/ScreenTime/SessionRequest.swift` | `AppTests/NudgePauseStoreTests.swift`, `AppTests/SessionSafetyNetTests.swift` |
 | P1 | Partner hub | `### P · Partner` | `### P1 · Partner hub` | FL-01, FL-05, FL-09 | `App/App/RootView.swift`, `App/Features/Partner/P1PartnerHubView.swift`, `App/Features/Partner/PartnerStores.swift`, `App/Features/Settings/SettingsStores.swift`, `App/Model/AppModel.swift`, `App/Services/PartnerModels.swift`, `App/Services/PartnerService.swift` | — |
 | P2 | Sign in | `### P · Partner` | `### P2 · Sign in at pairing` | FL-09 | `App/Features/Partner/P2P3P4Views.swift`, `App/Features/Partner/PartnerStores.swift`, `App/Model/AppModel.swift`, `App/Services/PartnerModels.swift`, `App/Services/PartnerService.swift` | — |
 | P3 | Invite | `### P · Partner` | `### P3 · Invite` | FL-09 | `App/Features/Partner/P2P3P4Views.swift`, `App/Features/Partner/PartnerStores.swift`, `App/Features/Settings/SettingsStores.swift`, `App/Services/PartnerModels.swift`, `App/Services/PartnerService.swift` | — |
@@ -260,7 +265,7 @@ Path prefixes: `Core/` = `apps/ios/Packages/UngoonCore/Sources/UngoonCore/`, `Co
 | P6 | Request decision | `### P · Partner` | `### P6 · Request decision` | FL-05, FL-06 | `App/Features/Partner/P5P6P7P8Views.swift`, `App/Features/Partner/PartnerStores.swift`, `App/Services/PartnerModels.swift`, `App/Services/PartnerService.swift` | `AppTests/FlowStoreTests.swift` |
 | P7 | Alerts | `### P · Partner` | `### P7 · Alerts feed` | FL-06, FL-07, FL-08, FL-09 | `App/Features/Partner/P5P6P7P8Views.swift`, `App/Features/Partner/PartnerStores.swift`, `App/Services/PartnerModels.swift`, `App/Services/PartnerService.swift` | `AppTests/UnpairTests.swift` |
 | P8 | Unpair | `### P · Partner` | `### P8 · Unpair` | FL-06, FL-09 | `App/Features/Partner/P5P6P7P8Views.swift`, `App/Features/Partner/PartnerStores.swift`, `App/Services/PartnerModels.swift`, `App/Services/PartnerService.swift` | `AppTests/FlowStoreTests.swift`, `AppTests/UnpairTests.swift`, `AppTests/UnpairLeftoverTests.swift` |
-| X1 | SOS hub | `### X · SOS` | `### X1 · SOS hub` | FL-08 | `App/App/RootView.swift`, `App/Features/SOS/SOSFlowView.swift`, `App/Features/SOS/SOSStore.swift`, `App/Model/AppModel.swift` | `AppTests/AppModelTests.swift`, `AppTests/FlowStoreTests.swift` |
+| X1 | Get help (was SOS hub; `X1-Shield-*` states incl. `X1-Shield-OpenToo`) | `### X · SOS` | `### X1 · Get help` | FL-03, FL-04, FL-05, FL-08 | `App/Features/Help/GetHelpView.swift`, `App/Features/Help/GetHelpStore.swift`, `App/App/RootView.swift`, `App/Model/AppModel.swift`, `App/Model/ShieldHandoff.swift`, `App/Model/OpenSession.swift`, `Core/Rules/ShieldTopCard.swift`, `Core/Rules/UnlockDecision.swift`, `App/Features/SOS/SOSFlowView.swift`, `App/Features/SOS/SOSStore.swift` | `AppTests/GetHelpStoreTests.swift`, `AppTests/AppModelTests.swift`, `AppTests/FlowStoreTests.swift`, `AppTests/ShieldHandoffSimulationTests.swift`, `CoreTests/UnlockDecisionTests.swift` |
 | X2 | Urge timer | `### X · SOS` | `### X2 · 10-minute urge timer` | FL-08 | `App/Features/SOS/SOSFlowView.swift`, `App/Features/SOS/SOSStore.swift`, `App/Model/AppModel.swift` | `AppTests/FlowStoreTests.swift` |
 | X3 | Urge check-out | `### X · SOS` | `### X3 · Urge check-out` | FL-08 | `App/Environment/LocalStateStorage.swift`, `App/Features/SOS/SOSFlowView.swift`, `App/Features/SOS/SOSStore.swift`, `App/Model/AppModel.swift` | — |
 | X4 | My why | `### X · SOS` | `### X4 · My why` | FL-01, FL-08 | `App/Features/SOS/SOSFlowView.swift`, `App/Features/SOS/SOSStore.swift`, `App/Model/AppModel.swift` | — |
@@ -273,5 +278,12 @@ Path prefixes: `Core/` = `apps/ios/Packages/UngoonCore/Sources/UngoonCore/`, `Co
 | T5 | Protection status | `### T · Settings` | `### T5 · Protection status` | FL-01, FL-10 | `App/Environment/LocalStateStorage.swift`, `App/Features/Settings/SettingsStores.swift`, `App/Features/Settings/SettingsViews.swift`, `App/Model/ProtectionStatus.swift` | — |
 | T6 | Protection off | `### T · Settings` | `### T6 · Protection off takeover` | FL-01, FL-02, FL-07, FL-10 | `App/App/RootView.swift`, `App/Features/Modules/HomeStore.swift`, `App/Features/Settings/SettingsStores.swift`, `App/Features/Settings/SettingsViews.swift`, `App/Model/AppModel.swift` | `AppTests/FlowStoreTests.swift` |
 | T7 | Privacy and about | `### T · Settings` | `### T7 · Privacy and about` | — | `App/Features/Settings/SettingsStores.swift`, `App/Features/Settings/SettingsViews.swift`, `App/ScreenTime/FamilyControlsScreenTimeAdapter.swift` | — |
+
+### Ground rules with code (`05 User Flows.md` §0, `| G<n> |`)
+
+| ID | Topic | Code | Tests |
+|---|---|---|---|
+| G2 | "Get help" hand-off record v2 (id, optional slot, opaque target) → `.openParentalControlsApp` → X1 | `Core/ScreenTime/ShieldButtonPolicy.swift`, `Core/ScreenTime/ShieldHandoffRecord.swift`, `Ext/Shared/ShieldSharedState.swift`, `Ext/Shared/ShieldCopy.swift`, `Ext/ShieldAction/ShieldActionExtension.swift`, `Ext/ShieldConfiguration/ShieldConfigurationExtension.swift`, `App/Model/ShieldHandoff.swift`, `App/Model/AppModel.swift` (`takeShieldHandoffsNow`), `App/App/RootView.swift` | `CoreTests/ShieldButtonPolicyTests.swift`, `CoreTests/ShieldHandoffRecordTests.swift`, `AppTests/ShieldHandoffSimulationTests.swift`, `AppTests/AppModelTests.swift` |
+| G11 | Opens lift one target; re-shield `ungoon.reshield.<slot>`; self-check safety net | `Core/ScreenTime/SessionRequest.swift` (`ReshieldSchedule`), `Core/ScreenTime/ShieldLiftRules.swift`, `Core/ScreenTime/ShieldSelfCheck.swift`, `Core/ScreenTime/ShieldSubtitleRules.swift`, `Core/ScreenTime/ScreenTimeAdapter.swift` (`openSession` / `endSession`), `Ext/Shared/ShieldApplier.swift` (`ShieldOnlyStore`), `Ext/DeviceActivityMonitor/DeviceActivityMonitorExtension.swift`, `App/ScreenTime/FamilyControlsScreenTimeAdapter.swift`, `App/Model/OpenSession.swift` (`LiftedTargets`), `App/Model/AppModel.swift` | `CoreTests/ShieldLiftRulesTests.swift`, `CoreTests/ShieldSubtitleRulesTests.swift`, `CoreTests/SelfCheckAndAdapterTests.swift`, `AppTests/SessionSafetyNetTests.swift`, `AppTests/GetHelpStoreTests.swift` |
 
 No repo reference yet: stories ON-1, NFR-1, NFR-2, NFR-5, NFR-10, NFR-11, NFR-12; screens M5, M9, M10, S4, S9.

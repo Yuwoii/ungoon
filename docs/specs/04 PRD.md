@@ -2,7 +2,7 @@
 type: prd
 status: draft
 created: 2026-12-03
-updated: 2026-12-04
+updated: 2026-12-05
 project: Ungoon
 app_name_token: "{{APP}}"
 working_name: Ungoon
@@ -26,6 +26,9 @@ tags: [ungoon, prd, requirements, ios, v1]
 
 > [!info] Platform-fact pass (2026-12-03, after the first draft)
 > [[research/platform-facts]] (PF-01 … PF-31) answered several items this PRD first marked UNVERIFIED. Stories that changed cite the PF ID: MO-3 (PF-07), LV-5 / UR-1 / SO-1 (PF-10, PF-12), WB-2 / WB-4 (PF-13), §8 (PF-14), Q5 / Q6 / Q8. The owner approved the brief edits proposed in [[research/platform-facts]] §9 and they were applied to the brief on 2026-12-03.
+
+> [!important] Improvement Round 1, Step 1 (2026-12-05): shield → app flow
+> Applied from [[07 Improvement Round 1#Step 1 — Shield → app flow works]]. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: minimum iOS **26.5** (no notification hand-off) · "Get help" is the one secondary button on every block screen and also the way to open a Nudge or Commit target on purpose · the Commit wait runs in {{APP}} and counts only while it is in front · English + German (NFR-9). Changed stories: LV-2, LV-3, LV-4, LV-5, LV-6, LV-7, UR-1, SO-1, SO-3, PR-4, NFR-5, NFR-9. Rule constants (pause 8 s, cooldown curve, 15 characters, 10-min open, 5-min extension, open cap) are **unchanged**.
 
 ---
 
@@ -190,41 +193,42 @@ Every story names the component that **owns the rule** (where the logic lives an
 - **Given** a module, **then** I can pick one of the three levels, each described in one sentence with the brief's behaviour (brief D5).
 - **Given** I pick a stricter level, **then** it applies immediately (LV-9); a weaker level follows LV-10 / LV-11.
 
-#### LV-2 Nudge: pause screen with a choice — v1 · extension · UngoonCore
+#### LV-2 Nudge: pause, then a choice (in the app) — v1 · iOS · extension · UngoonCore
 *As a user at Nudge, I want a short pause and a real choice, so that I open the app only when I mean to (one sec PNAS 2023: the dismiss choice mattered most).*
-- **Given** a Nudge target is opened, **when** the shield appears, **then** it shows a pause of **8 s** (**Proposed — owner to confirm**; range 3–30 s, setting per module) before the buttons become active.
-- **Given** the pause ended, **then** the shield offers **"Close"** (primary) and **"Open anyway"** (secondary).
-- **Given** I tap "Open anyway", **then** the shield is lifted for that target for a **session of 10 min** (**Proposed**), one open is counted on device, and the shield returns when the session ends.
+- **Given** a Nudge target is opened, **then** the block screen shows "{Module}: pause first" with **"Close"** (primary) and **"Get help"** (secondary) ([[05 User Flows]] G3).
+- **Given** I tap "Get help", **then** {{APP}} opens on Get help (X1-Shield-Nudge) with the top card "Open {Module} after a pause · N opens left today". "Get help" is also the way to open on purpose (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**).
+- **Given** I start the pause, **then** {{APP}} shows a breathing pause of **8 s** (S10; **Proposed — owner to confirm**; range 3–30 s, setting per module); "Open for 10 min" stays disabled until it ends. The pause happens in {{APP}}; a pause on the block screen itself is parked (Step 1b).
+- **Given** I tap "Open for 10 min", **then** the block is lifted **only for the tapped target** (the whole category if the block came from a category) for a **session of 10 min** (**Proposed**), one open is counted on device, and the block returns by itself when the session ends ([[05 User Flows]] G11). I then open the target from my Home Screen; {{APP}} cannot switch to it for me.
 - **Given** I tap "Close", **then** the target closes and a "closed" count is kept on device (for ST and the home screen).
 
 #### LV-3 Nudge: daily open cap — v1 · UngoonCore · extension
 *As a user at Nudge, I want a limit on opens per day, so that "Open anyway" is not unlimited.*
 - **Given** a Nudge module, **then** it has an open cap of **10 per local day** by default (**Proposed**; range 1–50).
-- **Given** I have used all opens, **when** I open a target, **then** the shield shows "Daily limit reached" with **only "Close"** and "Ask partner" (UR-1) if paired.
+- **Given** I have used all opens, **when** I open a target, **then** the block screen subtitle reads "No opens left today" (still "Close" · "Get help"), and Get help says "No opens left today. It resets at midnight." with **no open button**; "Ask partner" (UR-1) joins that card once partner requests exist (Step 2D).
 - **Given** local midnight passes, **then** the count resets to 0 (SC-4).
 
 #### LV-4 Commit: growing cooldown — v1 · UngoonCore · extension
 *As a user at Commit, I want each open to cost more waiting, so that repeated opens get harder.*
-- **Given** a Commit target, **when** I ask to open it, **then** a cooldown runs before "Open" activates: **30 s for the first open of the local day, doubled for each further open, capped at 15 min** (30 s, 1 min, 2 min, 4 min, 8 min, 15 min, 15 min …) (**Proposed — owner to confirm**; brief D5 says only "grows each time").
-- **Given** I leave the shield during a cooldown, **when** I come back within 10 min, **then** the remaining cooldown continues; after 10 min it restarts at the same step.
+- **Given** a Commit target, **when** I ask to open it (block screen "Get help" → "Start the wait" in {{APP}}, S6), **then** a cooldown runs in {{APP}} before the reason field appears: **30 s for the first open of the local day, doubled for each further open, capped at 15 min** (30 s, 1 min, 2 min, 4 min, 8 min, 15 min, 15 min …) (**Proposed — owner to confirm**; brief D5 says only "grows each time").
+- **Given** a cooldown is running, **then** it counts **only while {{APP}} is in front** (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**); **when** I leave {{APP}} and come back within 10 min, **then** the remaining cooldown continues; after more than 10 min away it restarts at the same step.
 - **Given** local midnight, **then** the step resets to the first one.
 - **Given** UngoonCore, **then** `cooldown(forOpenIndex:)` is a pure function with tests for indices 0–8.
 
 #### LV-5 Commit: typed reason — v1 · UngoonCore · extension · iOS
 *As a user at Commit, I want to type why I am opening, so that I notice what I am doing.*
 - **Given** the cooldown ended, **when** I tap "Open", **then** I must type a reason of at least **15 characters** (**Proposed**) before the target opens.
-- **Given** the shield UI cannot take text input (fixed template: icon, title, subtitle, 2 buttons, ≤ 3 submenu items on iOS 26.4+; **verified**, PF-12), **then** the reason is typed in {{APP}}: on **iOS 26.5+** "Type your reason" opens {{APP}} directly (`.openParentalControlsApp`, **verified**, PF-10); **below 26.5** the shield hands off through a local notification that opens the reason field ([[05 User Flows]] G2). The app lifts the shield after the reason is entered.
-- **Given** a reason, **then** it is stored **on device only** with a timestamp, shown back to me in history, and never uploaded (PR-2).
+- **Given** the shield UI cannot take text input (fixed template: icon, title, subtitle, 2 buttons, ≤ 3 submenu items since iOS 26.4; **verified**, PF-12), **then** the reason is typed in {{APP}} on **S6**, after the wait: "Get help" opens {{APP}} directly (`.openParentalControlsApp`, PF-10; minimum iOS 26.5, so there is no notification path). The text field shows a live character count; fewer than 15 trimmed characters is refused. On submit {{APP}} lifts the block for 10 min.
+- **Given** a reason, **then** it is stored **on device only** with a timestamp, shown back to me in history, and never uploaded (PR-2); it is part of the **private on-device journal** (PR-4).
 
 #### LV-6 Commit: after the allowance is used — v1 · UngoonCore · extension
 *As a user at Commit, I want my daily minutes to be a real limit, so that "just one more" costs something.*
-- **Given** the module's daily allowance (SC-3) is used up, **when** I open a target, **then** the shield says "Allowance used" and the only way in is cooldown (LV-4) + reason (LV-5), which grants a **5-min extension** (**Proposed**).
+- **Given** the module's daily allowance (SC-3) is used up, **when** I open a target, **then** the block screen subtitle says "Today's minutes are used" and the only way in is "Get help" → cooldown (LV-4) + reason (LV-5) in {{APP}} (S6-AllowanceUsed), which grants a **5-min extension** (**Proposed**).
 - **Given** I use an extension, **then** the day is not a clean day for that module (ST-2).
 
 #### LV-7 Lockdown: hard shield — v1 · extension · UngoonCore
 *As a user at Lockdown, I want a shield with no "open anyway", so that the vice is truly off.*
-- **Given** a Lockdown target, **when** it is opened, **then** the shield shows no open button; it offers "Close", "Ask partner" (UR-1, if paired) and "SOS" (SO-1).
-- **Given** an active lock period, **then** the shield shows the end date and time ("Locked until 3 Mar 2027, 14:00").
+- **Given** a Lockdown target, **when** it is opened, **then** the block screen "{Module} is locked" shows no open button; it offers "Close" and "Get help". Get help holds "Ask partner" (UR-1, if paired) and the urge tools and helplines (SO-1).
+- **Given** an active lock period, **then** the block screen subtitle and Get help show the end date and time ("Locked until 3 Mar, 14:00").
 - **Given** neither partner approval nor lock-period end has happened, **then** there is **no** in-app path that removes the shield (brief D5).
 
 #### LV-8 Lockdown: lock period 1 day to 1 year, non-shortenable — v1 · UngoonCore · iOS · extension
@@ -389,9 +393,9 @@ Every story names the component that **owns the rule** (where the logic lives an
 
 #### UR-1 Send an unlock request — v1 · iOS · extension · backend
 *As a user at Lockdown, I want to ask my partner to open a target for a short time, so that I have a legitimate way in.*
-- **Given** a Lockdown shield (or a Nudge cap / Commit "allowance used" shield) and a partner, **when** I tap "Ask partner", **then** I pick a duration (**5, 15, 30 or 60 min**; default 15) and an optional **preset** reason ("Work", "Talking to someone", "Other") (**Proposed**), and the request is sent.
+- **Given** a Lockdown shield (or a Nudge cap / Commit "allowance used" shield) and a partner, **when** I tap "Get help" and then "Ask {partner} to open it" on Get help (X1-Shield-Lockdown-Paired; shown disabled with "Partner requests arrive in a later build" until S8/S9 are built, Step 2D), **then** I pick a duration (**5, 15, 30 or 60 min**; default 15) and an optional **preset** reason ("Work", "Talking to someone", "Other") (**Proposed**), and the request is sent.
 - **Given** the request, **then** its payload is only: module kind or slot, requested minutes, preset reason code and timestamps. **No target, app, site or free text** (PR-1, PR-2).
-- **Given** the shield action extension cannot make network calls (**UNVERIFIED**, Q7), **then** the request is always sent by {{APP}}: on **iOS 26.5+** "Ask partner" opens {{APP}} directly (PF-10); **below 26.5** it hands off through a local notification ([[05 User Flows]] G2).
+- **Given** the shield action extension cannot make network calls (**UNVERIFIED**, Q7), **then** the request is always sent by {{APP}}, which the block screen opens directly through "Get help" (PF-10, minimum iOS 26.5; [[05 User Flows]] G2).
 
 #### UR-2 Partner approves or denies — v1 · backend · iOS
 *As a partner, I want to answer from the notification, so that it takes seconds.*
@@ -414,7 +418,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 
 #### UR-5 Partner unreachable — v1 · iOS
 *As a user, I want to know what to do when my partner does not answer, so that I am not left guessing.*
-- **Given** a request expired or the device is offline, **then** the shield offers SOS (SO-1) and, if no lock period is active, the 24 h weakening path (LV-11). There is **no** auto-approve.
+- **Given** a request expired or the device is offline, **then** Get help (X1) offers the urge tools (SO-1) and, if no lock period is active, the 24 h weakening path (LV-11). There is **no** auto-approve.
 
 #### UR-6 Unlock history as counts — v1 · UngoonCore · backend · iOS
 *As a user and partner, we want to see how often unlocks happen, so that we can talk about patterns.*
@@ -470,7 +474,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 #### SO-1 SOS entry points — v1 · iOS · extension
 *As a user in a strong urge, I want SOS one tap away, so that I reach for it instead of the app.*
 - **Given** the home screen, **then** an SOS button is always visible.
-- **Given** any shield, **then** it shows "SOS" (a button or a submenu item, PF-12); tapping it opens {{APP}} on the SOS screen directly on iOS 26.5+ (PF-10), or through a local-notification hand-off below 26.5.
+- **Given** any block screen at **any level**, **then** its secondary button is the same **"Get help"** (one label, no submenu; PF-12); tapping it opens {{APP}} directly on Get help (X1, PF-10; minimum iOS 26.5), which offers the urge timer, my why and helplines for every module below a top card that matches the block (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: keep the label "Get help").
 - *Later:* Home Screen / Lock Screen widget and Control Center control.
 
 #### SO-2 10-minute urge-surfing timer — v1 · iOS · UngoonCore
@@ -482,7 +486,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 #### SO-3 My "why" note — v1 · iOS · UngoonCore
 *As a user, I want to read my own reasons in the moment, so that I remember why I started.*
 - **Given** onboarding or settings, **then** I can write a "why" note (up to 1,000 characters) and optionally one per module.
-- **Given** SOS or a shield, **then** the note is shown; it is stored on device only and is **never** uploaded (PR-2).
+- **Given** SOS or Get help, **then** the note is one tap away ("Read my why"); the block screen itself shows **no** note (FL-03's why excerpt was closed 2026-12-05). It is stored on device only and is **never** uploaded (PR-2).
 
 #### SO-4 One-tap partner ping — v1 · iOS · backend
 *As a user, I want to tell my partner I'm struggling with one tap, so that I don't have to explain.*
@@ -556,6 +560,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 - **Given** Settings, **when** I tap "Delete account" and confirm, **then** all my rows (account, pairings, requests, events, heartbeats, streak snapshots, device tokens) are deleted within **24 h**, my partner(s) are told "{name} left {{APP}}", and Sign in with Apple tokens are revoked.
 - **Given** "Export my data", **then** I get a JSON file of everything the backend holds about me.
 - **Given** normal use, **then** unlock and weakening requests, tamper events and SOS pings are deleted after **90 days** and failed invite attempts after 1 h (**Proposed**); UR-6 (7/30-day counts) and TA-6 fit inside that.
+- **Given** the **private on-device journal**, **then** it is one defined set that stays on the device and never reaches the backend (brief D7, PR-2): the "why" text (SO-3), Commit reasons (LV-5; from Step 1), and later why photos and videos (Step 6) and urge answers (Step 3). One erase function covers all of it (built in Step 6). *Defined 2026-12-05 ([[07 Improvement Round 1]] shared conventions).*
 - **Given** deletion of a Lockdown user, **then** it is **not** blocked (a user can always leave), but the partner is told before the data is removed. *Proposed — owner to confirm.*
 
 #### PR-5 Push payloads carry no identity — v1 · backend
@@ -589,6 +594,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 #### NFR-5 Code quality and toolchain — v1 · all
 - **Given** the project, **then** it uses Swift 6 language mode with strict concurrency, SwiftUI + Observation, XcodeGen, Swift Testing and a String Catalog, like Rootframe (brief D3).
 - **Given** UngoonCore, **then** it imports no Apple-only UI frameworks and its tests pass on Linux (Swift 6.4.2 on the NUC).
+- **Given** the app and all its extensions, **then** the deployment target is **iOS 26.5** (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**; [[03 Tech Architecture]] §4.5). Below 26.5 is not supported; a notification hand-off ("slice F") is added only if a tester cannot update.
 - **Given** every rule marked "UngoonCore" in this PRD, **then** it has at least one Swift Testing test.
 
 #### NFR-6 ScreenTimeAdapter seam — v1 · iOS · UngoonCore
@@ -602,7 +608,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 - **Given** all screens including shields, **then** they support Dynamic Type up to AX5 (shields within the template's limits), VoiceOver labels, and contrast ≥ 4.5:1; the SOS button is reachable in one VoiceOver swipe from the top of home.
 
 #### NFR-9 Localisation — v1 · iOS
-- **Given** v1, **then** English and German strings ship in the String Catalog; the product name is always `{{APP}}` in source copy (brief D1). *Proposed — owner to confirm German in v1.*
+- **Given** v1 (from the friends beta on), **then** English and German strings ship in the String Catalog; every new screen needs German text that the owner reads once; the product name is always `{{APP}}` in source copy (brief D1). **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: **English + German**.
 
 #### NFR-10 Security — v1 · backend
 - **Given** Postgres, **then** RLS is on for every table; a partner can read only rows of users currently paired to them, a user only their own; RLS tests cover pair, unpair and deletion.
@@ -675,7 +681,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 | Q5 | ~~Exact token cap per shield set~~ **Answered:** 50 per token type (PF-07). Still open: is the cap shared across stores, and how often do tokens rotate (PF-09)? | Brief F2, §3 | 50 per type in UngoonCore, warn at 40 (MO-3); assume shared until a device test |
 | Q6 | ~~Can `WebDomain` be built from strings?~~ **Answered:** only inside `webContent.blockedByFilter`, max 50 (PF-13) | Brief F4 | 40 gambling + 10 custom domains in one shared filter (WB-2, WB-4) |
 | Q7 | Can the shield action / monitor extensions make network calls and observe authorisation changes? | This PRD (UR-1, TA-1, TA-2) | Assume **no**; route through the app until verified |
-| Q8 | ~~Can the shield UI accept text input?~~ **Answered:** no; 2 buttons plus ≤ 3 submenu items on 26.4+ (PF-12). The shield can open {{APP}} on 26.5+ (PF-10) | This PRD (LV-5) | Reason typed in the app; opened directly on 26.5+, notification hand-off below |
+| Q8 | ~~Can the shield UI accept text input?~~ **Answered:** no; 2 buttons plus ≤ 3 submenu items since 26.4 (PF-12). The shield can open {{APP}} on 26.5+ (PF-10) | This PRD (LV-5) | Reason typed in the app (S6), opened directly through "Get help"; minimum iOS 26.5 (2026-12-05) |
 | Q9 | Cooldown curve, Nudge pause, open cap and allowance defaults | This PRD (LV-2…LV-6, SC-3) | 30 s doubling to 15 min; 8 s pause; 10 opens; 30 min |
 | Q10 | Does a partner-approved unlock break a Lockdown streak? | This PRD (ST-2) | No, shown as "assisted" |
 | Q11 | Unlock request limits | This PRD (UR-4) | 1 pending per module, 6 per rolling 24 h, 10 min apart, 30 min expiry |

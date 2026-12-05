@@ -65,7 +65,7 @@ final class SOSStore {
     close()
   }
 
-  func close() { app.sosPresentation = nil }
+  func close() { app.closeHelp() }
 
   // MARK: X2
 

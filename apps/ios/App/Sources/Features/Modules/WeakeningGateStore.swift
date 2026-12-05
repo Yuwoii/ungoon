@@ -64,6 +64,19 @@ final class WeakeningGateStore {
     }
   }
 
+  /// LV-4: Ungoon is in front again. Going to the background paused the cooldown (`AppModel.noteBackgrounded`), so
+  /// M7 resumes it (back within 10 min it continues, after that it restarts at the same step) and moves its
+  /// "ready at" with the run.
+  func sceneBecameActive() {
+    guard didStart, case .commit = phase else { return }
+    let slot = request.current.id
+    app.startWeakeningCooldown(slot)
+    if let run = app.runtime(for: slot).cooldown {
+      let now = app.now
+      phase = .commit(readyAt: now.addingTimeInterval(TimeInterval(run.remainingSeconds(at: now))))
+    }
+  }
+
   private static func openRequest(
     _ app: AppModel, _ request: WeakeningRequest
   ) -> OpenWeakeningRequest? {

@@ -59,9 +59,4 @@ struct O7PrePromptView: View {
     O7PrePromptView(
       store: PrePromptStore(trigger: .allowance, app: PreviewData.model(.protected)))
   }
-
-  #Preview("O7-ShieldHandoff") {
-    O7PrePromptView(
-      store: PrePromptStore(trigger: .shieldHandoff, app: PreviewData.model(.protected)))
-  }
 #endif

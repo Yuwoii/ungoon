@@ -187,6 +187,80 @@ import UngoonCore
       return WeakeningGateStore(app: model, request: request)
     }
 
+    /// X1-Shield-*: Get help for a fresh "Get help" hand-off from `slot`'s block screen (nil = no slot, PF-09).
+    /// `capReached` lowers the Nudge module's daily cap to today's opens (X1-Shield-CapReached).
+    static func getHelpStore(
+      _ scenario: Scenario, slot: ModuleSlot?, capReached: Bool = false, openToo: Bool = false
+    ) -> GetHelpStore {
+      let model = model(scenario)
+      if capReached, let slot, var module = model.modules[slot] {
+        module.nudge.openCap = max(1, model.runtime(for: slot).usage.nudgeOpens)
+        model.setUpModules([module])
+      }
+      // X1-Shield-OpenToo: another app of the module was opened; this hand-off's app is still blocked.
+      if openToo, let slot { model.debugSeedNudgeOpen(slot, target: Data([0x01])) }
+      let handoff = ShieldHandoff(slot: slot, target: openToo ? Data([0x02]) : nil, at: model.now)
+      return GetHelpStore(app: model, context: HelpContext(origin: .shield(handoff)))
+    }
+
+    enum NudgePauseState: Hashable { case breathing, ready, done }
+
+    /// S10 for Social (Nudge) in the protected scenario. `.ready` moves the preview clock past the pause.
+    static func nudgePauseStore(_ state: NudgePauseState) -> NudgePauseStore {
+      let model = model(.protected)
+      let handoff = ShieldHandoff(slot: .social, at: model.now)
+      switch state {
+      case .breathing:
+        return NudgePauseStore(app: model, handoff: handoff)
+      case .ready:
+        let store = NudgePauseStore(app: model, handoff: handoff)
+        (model.env.clock as? FixedClock)?.advance(by: TimeInterval(store.pauseSeconds))
+        return store
+      case .done:
+        let session = OpenedSession(
+          slot: .social, kind: .nudge,
+          until: model.now + TimeInterval(RuleConstants.nudgeSessionMinutes * 60))
+        return NudgePauseStore(app: model, handoff: handoff, phase: .done(session))
+      }
+    }
+
+    enum CommitReasonState: Hashable { case cooling, entry, tooShort, done, allowanceUsed }
+
+    /// S6 for Gaming (Commit) in the protected scenario. The wait is started (and, past S6-Cooling, over).
+    static func commitReasonStore(_ state: CommitReasonState) -> CommitReasonStore {
+      let model = model(.protected)
+      let handoff = ShieldHandoff(slot: .gaming, at: model.now)
+      model.startCommitWait(.gaming)
+      let clock = model.env.clock as? FixedClock
+      func waitOut() {
+        let left = model.runtime(for: .gaming).cooldown?.remainingSeconds(at: model.now) ?? 0
+        clock?.advance(by: TimeInterval(left))
+      }
+      switch state {
+      case .cooling:
+        clock?.advance(by: 12)
+        return CommitReasonStore(app: model, handoff: handoff)
+      case .entry:
+        waitOut()
+        return CommitReasonStore(
+          app: model, handoff: handoff, reason: "ranked match with Tim, then bed")
+      case .tooShort:
+        waitOut()
+        let store = CommitReasonStore(app: model, handoff: handoff, reason: "bored")
+        // S6-TooShort shows only after the field lost focus (never while typing).
+        store.reasonFieldLostFocus()
+        return store
+      case .done, .allowanceUsed:
+        let extended = state == .allowanceUsed
+        let minutes =
+          extended ? RuleConstants.commitExtensionMinutes : RuleConstants.commitSessionMaxMinutes
+        let session = OpenedSession(
+          slot: .gaming, kind: .commit, until: model.now + TimeInterval(minutes * 60),
+          isExtension: extended)
+        return CommitReasonStore(app: model, handoff: handoff, phase: .done(session))
+      }
+    }
+
   }
 
   // MARK: Partner side

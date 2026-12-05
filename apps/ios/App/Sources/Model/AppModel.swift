@@ -47,6 +47,8 @@ final class AppModel {
   private(set) var moduleWhy: [ModuleSlot: String] = [:]
   private(set) var urgeRecords: [UrgeRecord] = []
   private(set) var unlockHistory: [UnlockRequestRecord] = []
+  /// LV-5 / PR-4: Commit reasons typed in S6 (private on-device journal; never uploaded, PR-2).
+  private(set) var commitReasons: [CommitReasonRecord] = []
   private(set) var shownPrePrompts: Set<PrePromptTrigger> = []
   private(set) var settings = UserSettings()
   private(set) var repairNotice: RepairNotice?
@@ -71,8 +73,11 @@ final class AppModel {
   private(set) var sosTimerResumed = false
   /// M8-Applied: weakenings applied since launch, by slot.
   private(set) var appliedChanges: [ModuleSlot: PendingChange] = [:]
-  /// S5: the module whose shield hand-off (Commit reason / Nudge pause) the user tapped; Home opens its M2.
-  private(set) var handoffSlot: ModuleSlot?
+  /// G2: the newest fresh shield hand-off taken while onboarding was not finished (or before the stored state could
+  /// be read); presented once `onboardingComplete` (see `takeShieldHandoffsNow`).
+  private var heldHandoff: ShieldHandoff?
+  /// G11 / FL-03: the targets each module's live open has lifted (tokens, in memory only; see `LiftedTargets`).
+  private(set) var liftedTargets: [ModuleSlot: LiftedTargets] = [:]
   private var wasBackgrounded = false
   /// True while a stored state file exists but could not be read (see `LocalStateLoad.unreadable`).
   private(set) var isStoredStateUnreadable = false
@@ -86,7 +91,9 @@ final class AppModel {
   var selectedTab: AppTab = .home
   var isTakeoverPresented = false
   private(set) var takeoverPhase: TakeoverPhase = .revoked
-  var sosPresentation: SOSContext?
+  /// The root's one help cover (X1 · Get help, and the SOS hub until Step 3). A shield hand-off is identified by its
+  /// id, so a newer one replaces what is shown and the same module twice presents twice.
+  var helpPresentation: HelpContext?
   var prePrompt: PrePromptTrigger?
   /// An O7 pre-prompt whose trigger fired inside a sheet (P3, P4). It is offered when that sheet has closed:
   /// the root presents O7, and it cannot present while another sheet of the same window is up or animating
@@ -181,6 +188,8 @@ final class AppModel {
 
   /// First launch of the process.
   func launch() async {
+    // G2: a "Get help" tap that started the app is routed before the first await (and before any network call).
+    takeShieldHandoffsNow()
     await refresh()
   }
 
@@ -196,25 +205,39 @@ final class AppModel {
     timeReference.observe(
       deviceNow: env.clock.now, uptime: env.clock.uptime, bootID: env.clock.bootID)
     rollOverDays()
+    // G2: before any network call, so a slow or hanging backend never delays X1 · Get help.
+    takeShieldHandoffsNow()
     if wasBackgrounded, sosTimerStart != nil { sosTimerResumed = true }
     wasBackgrounded = false
     notificationPermission = await env.notifications.status()
     await checkAuthorization()
     if onboardingComplete {
       await applyMaturedChanges()
+      // G11 safety net: ends every expired open (`endSession` re-applies its per-slot store) before comparing.
       await runSelfCheck(reportRepairs: true)
+      writeShieldSubtitles()
     }
     await refreshPartner()
     if onboardingComplete { await refreshWeakeningRequests() }
     await syncNotificationPrivacy()
     await sendHeartbeatIfPaired()
-    takeShieldHandoffs()
     persist()
   }
 
   func noteBackgrounded() {
     wasBackgrounded = true
+    // LV-4: a Commit wait counts only while Ungoon is in front. Pausing every running wait here (not only from S6)
+    // closes "start the wait, leave S6, go back to the game, come back later". S6 and M7 resume it when they are
+    // on screen again (continue within 10 min, restart at the same step after that).
+    pauseAllCommitWaits()
     persist()
+  }
+
+  /// LV-4: stops every running Commit wait (S6 and the M7 weakening gate share one run per module).
+  func pauseAllCommitWaits() {
+    for slot in runtimes.keys.sorted() where runtimes[slot]?.cooldown?.isRunning == true {
+      runtimes[slot]?.leaveCommitCooldown(now: now)
+    }
   }
 
   private func rollOverDays() {
@@ -302,8 +325,11 @@ final class AppModel {
         result[slot] = false
       }
     }
+    // A slot with a live open (S10 / S6, G11) is lifted on purpose and left out of `expected`. Clearing it would
+    // wipe its whole store, session key, level and selection, so the re-shield monitor could not bring it back.
+    let live = ShieldSelfCheck.liveSessions(await env.screenTime.openSessions(), now: now)
     let applied = await env.screenTime.appliedShields()
-    for slot in applied.keys.sorted() where expected[slot] == nil {
+    for slot in applied.keys.sorted() where expected[slot] == nil && !live.contains(slot) {
       try? await env.screenTime.clearShield(for: slot)
     }
     return result
@@ -321,6 +347,9 @@ final class AppModel {
         return false
       }
     }
+    // A live open (G11) is lifted on purpose: never cleared here (see `applyShields`).
+    let live = ShieldSelfCheck.liveSessions(await env.screenTime.openSessions(), now: now)
+    if live.contains(slot) { return true }
     do {
       try await env.screenTime.clearShield(for: slot)
       return true
@@ -393,7 +422,11 @@ extension AppModel {
   }
 
   /// LV-10: the Commit weakening gate starts (or resumes) the module's real cooldown run.
-  func startWeakeningCooldown(_ slot: ModuleSlot) {
+  func startWeakeningCooldown(_ slot: ModuleSlot) { startCommitWait(slot) }
+
+  /// LV-4: X1-Shield-Commit "Start the wait" starts (or resumes) the cooldown for today's next Commit open (S6).
+  /// The same run the weakening gate uses: one cooldown per module and step.
+  func startCommitWait(_ slot: ModuleSlot) {
     guard let module = modules[slot], module.level == .commit else { return }
     var runtime = runtime(for: slot)
     runtime.startCommitCooldown(module: module, now: now)
@@ -438,6 +471,7 @@ extension AppModel {
     persist()
     await applyShields()
     await runSelfCheck(reportRepairs: false)
+    writeShieldSubtitles()
   }
 
   /// O4: adds/updates modules without gates (onboarding: everything is new, so everything is a strengthening).
@@ -621,8 +655,11 @@ extension AppModel {
     runtimes.removeValue(forKey: slot)
     streakDays.removeValue(forKey: slot)
     moduleWhy.removeValue(forKey: slot)
+    // PR-4: the module's Commit reasons (private journal) go with it; nothing else shows or keeps them.
+    commitReasons.removeAll { $0.slot == slot }
     pending.moduleEdited(slot)
     try? await env.screenTime.clearShield(for: slot)
+    env.shieldSubtitles.write(.plain, for: slot)
     persist()
   }
 
@@ -634,6 +671,8 @@ extension AppModel {
   func completeOnboarding() {
     onboardingComplete = true
     persist()
+    // G2: a hand-off that arrived during onboarding is shown now (if it is still fresh).
+    takeShieldHandoffsNow()
   }
 
   // MARK: Notes (SO-3, PR-2: never uploaded)
@@ -742,7 +781,16 @@ extension AppModel {
   // MARK: SOS (SO-1 … SO-5)
 
   func openSOS(fromGambling: Bool = false) {
-    sosPresentation = SOSContext(fromGambling: fromGambling)
+    helpPresentation = HelpContext(origin: .sos(SOSContext(fromGambling: fromGambling)))
+  }
+
+  /// Closes the help cover (X1 · Get help or the SOS hub). A Commit wait started from X1 stops counting when Get
+  /// help closes (LV-4): it resumes from X1 / S6 next time (within 10 min it continues, after that it restarts).
+  func closeHelp() {
+    if case .shield(let handoff) = helpPresentation?.origin, let slot = handoff.slot {
+      pauseCommitWait(slot)
+    }
+    helpPresentation = nil
   }
 
   func startUrgeTimer() {
@@ -877,28 +925,197 @@ extension AppModel {
     env.storage.removeSetAsideCopies()
   }
 
-  // MARK: Shield hand-offs (S5, flows FL-03 / FL-04 / FL-05)
+  // MARK: Shield hand-offs (G2, flows FL-03 / FL-04 / FL-05)
 
-  /// Takes what the Shield Action extension queued in the App Group and routes the newest fresh one. Older than
-  /// 10 min = S5-Stale, ignored.
-  private func takeShieldHandoffs() {
-    let fresh = env.handoffs.take().filter {
-      let age = now.timeIntervalSince($0.at)
-      return age >= -60 && age < ShieldHandoff.staleAfterSeconds
+  /// G2 (Improvement Round 1 Step 1, slice B): takes what the Shield Action extension queued in the App Group and
+  /// routes the newest fresh record to X1 · Get help, by its id (never by slot). Records older than 10 min are
+  /// ignored (was S5-Stale).
+  ///
+  /// It reads the App Group queue, never the snapshot, so it works while the device is locked and the snapshot is
+  /// unreadable. `launch()` calls it before its first await and `refresh()` before any network call. Until
+  /// onboarding is finished (or known to be, once the stored state is read) the newest record is held and
+  /// presented as soon as `onboardingComplete` is true, if it is still fresh then.
+  func takeShieldHandoffsNow() {
+    let fresh = env.handoffs.take().filter(isFresh)
+    if let latest = fresh.max(by: { $0.at < $1.at }),
+      heldHandoff.map({ $0.at <= latest.at }) ?? true
+    {
+      heldHandoff = latest
     }
-    guard let latest = fresh.max(by: { $0.at < $1.at }) else { return }
-    switch latest.kind {
-    case .help:
-      // S7 is not built yet; SOS (X1) is its core. From a Gambling shield → X1-Gambling (SO-5).
-      openSOS(fromGambling: latest.slot.kind == .gambling)
-    case .commitReason, .nudgePause:
-      // S6 (typed reason) and the Nudge pause fallback (flows Q4) start from the module's M2 for now.
-      selectedTab = .home
-      handoffSlot = latest.slot
+    guard onboardingComplete, let handoff = heldHandoff else { return }
+    heldHandoff = nil
+    guard isFresh(handoff) else { return }
+    helpPresentation = HelpContext(origin: .shield(handoff))
+  }
+
+  // MARK: Opens from Get help (S10 / S6; LV-2 … LV-6, G11)
+
+  /// S10 "Open for 10 min" (LV-2, LV-3): counts one Nudge open today and lifts the block through the adapter for
+  /// `RuleConstants.nudgeSessionMinutes`, for the hand-off's target (its opaque token; nil = the whole module's
+  /// per-slot store). The adapter writes `shield.session.<slot>` and starts the re-shield schedule (G11).
+  ///
+  /// Nothing is counted when the lift fails. The session's end is kept in the module's runtime
+  /// (`sessionUntil`), so Get help shows "open until" (X1-Shield-Open); the token itself never enters the snapshot.
+  @discardableResult
+  func openNudgeSession(route: ShieldHandoff) async throws(OpenSessionError) -> OpenedSession {
+    guard let slot = route.slot, let module = modules[slot], module.level == .nudge else {
+      throw .notAvailable
+    }
+    let openedAt = now
+    var trial = runtime(for: slot)
+    do {
+      try trial.recordNudgeOpen(module: module, now: openedAt)
+    } catch {
+      if error == .dailyOpenCapReached {
+        // The cap flag is part of today's record (ST-2) and of the block screen's subtitle.
+        runtimes[slot] = trial
+        persist()
+        writeShieldSubtitles()
+        throw .capReached
+      }
+      throw .notAvailable
+    }
+    guard let until = trial.sessionUntil else { throw .notAvailable }
+    let request = SessionRequest(slot: slot, target: route.target, until: until, kind: .nudge)
+    do {
+      try await env.screenTime.openSession(request)
+    } catch {
+      throw .liftFailed
+    }
+    // Counted on the current runtime (a refresh may have run during the platform call).
+    var current = runtime(for: slot)
+    try? current.recordNudgeOpen(module: module, now: openedAt)
+    runtimes[slot] = current
+    recordLift(route.target, slot: slot, until: current.sessionUntil ?? until)
+    persist()
+    writeShieldSubtitles()
+    return OpenedSession(slot: slot, kind: .nudge, until: current.sessionUntil ?? until)
+  }
+
+  /// S6 submit (LV-4, LV-5, LV-6): the wait must be over and the reason at least 15 trimmed characters. Opens for
+  /// `min(allowance left, 10 min)`, or the 5-min extension once today's allowance is used (S6-AllowanceUsed), and
+  /// counts the open (the next wait grows). The reason goes into the private on-device journal only (PR-2, PR-4):
+  /// never into a payload, a backend call or the App Group.
+  @discardableResult
+  func openCommitSession(
+    route: ShieldHandoff, reason: String
+  ) async throws(OpenSessionError) -> OpenedSession {
+    guard let slot = route.slot, let module = modules[slot], module.level == .commit else {
+      throw .notAvailable
+    }
+    let openedAt = now
+    var trial = runtime(for: slot)
+    let extensionsBefore = trial.usage.commitExtensions
+    do {
+      try trial.completeCommitOpen(module: module, reason: reason, now: openedAt)
+    } catch {
+      throw Self.openError(error)
+    }
+    guard let until = trial.sessionUntil else { throw .notAvailable }
+    let request = SessionRequest(slot: slot, target: route.target, until: until, kind: .commit)
+    do {
+      try await env.screenTime.openSession(request)
+    } catch {
+      throw .liftFailed
+    }
+    var current = runtime(for: slot)
+    if (try? current.completeCommitOpen(module: module, reason: reason, now: openedAt)) == nil {
+      // The wait changed during the platform call (day rollover): the computed result still holds.
+      current = trial
+    }
+    runtimes[slot] = current
+    recordLift(route.target, slot: slot, until: current.sessionUntil ?? until)
+    let isExtension = current.usage.commitExtensions > extensionsBefore
+    commitReasons.append(
+      CommitReasonRecord(
+        slot: slot, text: reason.trimmingCharacters(in: .whitespacesAndNewlines), at: openedAt,
+        isExtension: isExtension))
+    persist()
+    writeShieldSubtitles()
+    return OpenedSession(
+      slot: slot, kind: .commit, until: current.sessionUntil ?? until, isExtension: isExtension)
+  }
+
+  /// Whether the hand-off's target is already open: the module has a live open (`sessionUntil`) and that open
+  /// lifted this target (or the whole module). False for a second app or site of the same module, which stays
+  /// blocked until it is opened too (X1-Shield-OpenToo, `openTargetToo`).
+  func isTargetOpen(_ route: ShieldHandoff) -> Bool {
+    guard let slot = route.slot, let until = runtime(for: slot).sessionUntil, now < until else {
+      return false
+    }
+    return liftedTargets[slot]?.covers(route.target, until: until) ?? false
+  }
+
+  /// X1-Shield-OpenToo (G11, FL-03 step 6): the module already has a live open, but the hand-off's target is a
+  /// different app or site, still blocked. Lifts that target too, **until the same time**: no open is counted, no
+  /// wait or reason is asked and `sessionUntil` does not change (the open is one per module). The adapter lifts one
+  /// more token from the per-slot store, overwrites `shield.session.<slot>` (any target; `endSession` re-applies the
+  /// whole selection) and restarts the re-shield monitor with the same `until`.
+  @discardableResult
+  func openTargetToo(route: ShieldHandoff) async throws(OpenSessionError) -> OpenedSession {
+    guard let slot = route.slot, let module = modules[slot],
+      module.level == .nudge || module.level == .commit,
+      let until = runtime(for: slot).sessionUntil, now < until
+    else { throw .notAvailable }
+    let kind: SessionKind = module.level == .commit ? .commit : .nudge
+    let request = SessionRequest(slot: slot, target: route.target, until: until, kind: kind)
+    do {
+      try await env.screenTime.openSession(request)
+    } catch {
+      throw .liftFailed
+    }
+    recordLift(route.target, slot: slot, until: until)
+    return OpenedSession(slot: slot, kind: kind, until: until)
+  }
+
+  private func recordLift(_ target: Data?, slot: ModuleSlot, until: Date) {
+    var lifted = liftedTargets[slot].flatMap { $0.until == until ? $0 : nil } ?? LiftedTargets(until: until)
+    lifted.insert(target)
+    liftedTargets[slot] = lifted
+  }
+
+  private static func openError(_ error: RuleError) -> OpenSessionError {
+    switch error {
+    case .cooldownNotFinished(let remaining): .waitNotOver(remainingSeconds: remaining)
+    case .cooldownNotStarted: .waitNotOver(remainingSeconds: 0)
+    case .reasonTooShort: .reasonTooShort
+    case .dailyOpenCapReached: .capReached
+    default: .notAvailable
     }
   }
 
-  func clearHandoff() { handoffSlot = nil }
+  /// S6-Cooling: Ungoon left the front (background), so the wait stops counting (LV-4).
+  func pauseCommitWait(_ slot: ModuleSlot) {
+    guard var runtime = runtimes[slot], runtime.cooldown?.isRunning == true else { return }
+    runtime.leaveCommitCooldown(now: now)
+    runtimes[slot] = runtime
+    persist()
+  }
+
+  /// S6-Cooling: Ungoon is in front again. Back within 10 min the wait continues; after more than 10 min it restarts
+  /// at the same step (LV-4). Starts the wait if none runs for today's step.
+  func resumeCommitWait(_ slot: ModuleSlot) { startCommitWait(slot) }
+
+  /// S1 / S3 subtitles: writes `shield.subtitleState.<slot>` for every slot ("No opens left today", "Locked until …";
+  /// "Request sent at …" once S8 exists in Step 2D). Slots without a module get `.plain` (the key is removed).
+  func writeShieldSubtitles() {
+    let context = DecisionContext(now: now, calendar: calendar, hasPartner: hasPartner)
+    for slot in ModuleSlot.allCases {
+      guard let module = modules[slot] else {
+        env.shieldSubtitles.write(.plain, for: slot)
+        continue
+      }
+      env.shieldSubtitles.write(
+        ShieldSubtitleState.current(module: module, runtime: runtime(for: slot), context: context),
+        for: slot)
+    }
+  }
+
+  /// G2: younger than 10 min (a minute of clock skew ahead is tolerated).
+  private func isFresh(_ handoff: ShieldHandoff) -> Bool {
+    let age = now.timeIntervalSince(handoff.at)
+    return age >= -60 && age < ShieldHandoff.staleAfterSeconds
+  }
 
   // MARK: Outbound (D7: typed payloads only)
 
@@ -935,6 +1152,7 @@ extension AppModel {
     deviceID = snapshot.deviceID ?? deviceID
     urgeRecords = snapshot.urgeRecords
     unlockHistory = snapshot.unlockHistory
+    commitReasons = snapshot.commitReasons ?? []
     shownPrePrompts = snapshot.shownPrePrompts
     settings = snapshot.settings
     repairNotice = snapshot.repairNotice
@@ -952,7 +1170,8 @@ extension AppModel {
       repairNotice: repairNotice,
       repairsThisMonth: repairsThisMonth,
       revokedAt: revokedAt,
-      weakeningRequests: weakeningRequests.isEmpty ? nil : weakeningRequests)
+      weakeningRequests: weakeningRequests.isEmpty ? nil : weakeningRequests,
+      commitReasons: commitReasons.isEmpty ? nil : commitReasons)
   }
 
   /// Reads the stored state. A file that exists but cannot be read is not a fresh install.
@@ -983,6 +1202,24 @@ extension AppModel {
   }
 }
 
+// TestFlight debug row "Opens left today = 0" (Improvement Round 1, shared conventions). Compiled only into DEBUG
+// builds and the TestFlight configuration (`DEBUG_TESTFLIGHT`), never into an App Store build.
+#if DEBUG || DEBUG_TESTFLIGHT
+  extension AppModel {
+    /// Uses up today's opens of every Nudge module, so X1-Shield-CapReached and S1-CapReached can be checked on a
+    /// real phone. Nothing is opened.
+    func debugUseAllNudgeOpensToday() {
+      for module in moduleList where module.level == .nudge {
+        var runtime = runtime(for: module.id)
+        runtime.useAllNudgeOpens(module: module)
+        runtimes[module.id] = runtime
+      }
+      persist()
+      writeShieldSubtitles()
+    }
+  }
+#endif
+
 // Previews and tests only: seed the live (non-persisted) state synchronously. Lives in this file because the
 // setters are `private(set)`. DEBUG-only like PreviewData (every #Preview is wrapped in `#if DEBUG` too).
 #if DEBUG
@@ -1009,6 +1246,17 @@ extension AppModel {
       self.isChecking = isChecking
       if let weakeningRequest { weakeningRequests[weakeningRequest.slot] = weakeningRequest }
       if let partnerNotices { notices.seed(partnerNotices) }
+    }
+
+    /// X1-Shield-Open / X1-Shield-OpenToo previews: a live Nudge open of `slot` that lifted `target` (no adapter call).
+    func debugSeedNudgeOpen(_ slot: ModuleSlot, target: Data?) {
+      guard let module = modules[slot] else { return }
+      var runtime = runtime(for: slot)
+      guard (try? runtime.recordNudgeOpen(module: module, now: now)) != nil,
+        let until = runtime.sessionUntil
+      else { return }
+      runtimes[slot] = runtime
+      recordLift(target, slot: slot, until: until)
     }
   }
 #endif

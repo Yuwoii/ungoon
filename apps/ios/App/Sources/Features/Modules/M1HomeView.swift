@@ -76,9 +76,6 @@ struct M1HomeView: View {
       }
     }
     .task { await store.load() }
-    .navigationDestination(item: $store.handoffDetail) { item in
-      M2ModuleDetailView(store: ModuleDetailStore(app: store.app, slot: item.slot))
-    }
     .sheet(isPresented: $store.isAddPresented) {
       AddModuleSheet(store: AddModuleStore(app: store.app))
     }

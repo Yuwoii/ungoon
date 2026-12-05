@@ -70,13 +70,16 @@ final class SettingsStore {
     canSimulateShieldHandoff && app.enabledModules.contains { $0.id.kind == .gambling }
   }
 
-  /// S5: queues what the Shield Action extension would queue (slot + kind + time only, D7) for the first
-  /// enabled module, or for the Gambling module, then refreshes like a foreground.
-  func simulateShieldHandoff(kind: ShieldHandoff.Kind, fromGambling: Bool = false) async {
+  /// G2: queues what the Shield Action extension would queue ("Get help", no target token) for the first enabled
+  /// module, the first enabled module at `level`, or the Gambling module, then refreshes like a foreground.
+  func simulateShieldHandoff(level: Level? = nil, fromGambling: Bool = false) async {
     let modules = app.enabledModules
-    let target = fromGambling ? modules.first { $0.id.kind == .gambling } : modules.first
+    let target =
+      fromGambling
+      ? modules.first { $0.id.kind == .gambling }
+      : modules.first { level == nil || $0.level == level }
     guard let inbox = app.env.fakeHandoffs, let slot = target?.id else { return }
-    inbox.queued.append(ShieldHandoff(slot: slot, kind: kind, at: app.now))
+    inbox.queued.append(ShieldHandoff(slot: slot, at: app.now))
     await app.refresh()
   }
 }
@@ -392,3 +395,14 @@ final class NotificationsStore {
 enum PrivacyFacts {
   static var outboundFields: [String] { OutboundPayloadKeys.allowlist.sorted() }
 }
+
+#if DEBUG || DEBUG_TESTFLIGHT
+  // TestFlight debug row (Improvement Round 1, shared conventions): never in an App Store build.
+  extension SettingsStore {
+    /// Settings > Debug is useful only with a Nudge module.
+    var hasNudgeModule: Bool { app.enabledModules.contains { $0.level == .nudge } }
+
+    /// "Opens left today = 0": uses up today's Nudge opens (X1-Shield-CapReached, S1-CapReached on the phone).
+    func useAllNudgeOpensToday() { app.debugUseAllNudgeOpensToday() }
+  }
+#endif

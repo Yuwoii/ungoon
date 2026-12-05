@@ -141,6 +141,36 @@ struct PayloadPrivacyTests {
     }
   }
 
+  /// D7 / Step 1: the hand-off target and the session token stay in the App Group. No outbound payload has a field
+  /// that could hold them, and their bytes never show up in what is sent.
+  @Test func handoffTargetAndSessionTokenNeverLeave() throws {
+    let token = Data("TOKEN-BYTES-0xC0FFEE".utf8)
+    let handoff = ShieldHandoffRecord(slot: .social, target: token, at: TS.now)
+    let session = SessionRequest(slot: .social, target: token, until: TS.now + 600, kind: .nudge)
+    #expect(handoff.target == token)
+    #expect(session.target == token)
+    let needles = [
+      token.base64EncodedString(), String(decoding: token, as: UTF8.self),
+      token.map { String(format: "%02x", $0) }.joined(),
+    ]
+    for (name, payload) in try Self.samplePayloads() {
+      let (object, text) = try Self.json(payload)
+      for needle in needles { #expect(!text.contains(needle), "\(name)") }
+      for key in Self.keys(in: object) {
+        let words = Set(key.lowercased().split(separator: "_").map(String.init))
+        #expect(
+          words.isDisjoint(with: ["target", "token", "handoff", "session"]), "\(name): \(key)")
+      }
+      // No stored property of a payload is raw bytes or an optional of raw bytes.
+      for child in Mirror(reflecting: payload).children {
+        let type = String(describing: Swift.type(of: child.value))
+        #expect(!type.contains("Data"), "\(name): \(child.label ?? "?") is \(type)")
+        let label = (child.label ?? "").lowercased()
+        #expect(!label.contains("target") && !label.contains("token"), "\(name): \(label)")
+      }
+    }
+  }
+
   @Test func customLabelAndDomainsNeverLeave() throws {
     for (name, payload) in try Self.samplePayloads() {
       let (_, text) = try Self.json(payload)

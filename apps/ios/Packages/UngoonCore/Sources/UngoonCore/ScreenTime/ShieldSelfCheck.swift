@@ -117,8 +117,27 @@ public enum ShieldSelfCheck {
       discrepancies: issues, expectedShieldCount: expected.count, appliedShieldCount: matching)
   }
 
+  /// G11 safety net: the slots whose open session is over at `now` (sorted). Their block must come back.
+  public static func expiredSessions(_ sessions: [ModuleSlot: SessionRequest], now: Date)
+    -> [ModuleSlot]
+  {
+    sessions.filter { $0.value.isExpired(at: now) }.keys.sorted()
+  }
+
+  /// The slots whose open session still runs at `now` (sorted). Their per-slot store is lifted on purpose.
+  public static func liveSessions(_ sessions: [ModuleSlot: SessionRequest], now: Date)
+    -> Set<ModuleSlot>
+  {
+    Set(sessions.filter { !$0.value.isExpired(at: now) }.keys)
+  }
+
   /// TA-5 end to end against an adapter: check, re-apply what is repairable, check again.
   /// Returns (before, after). Never throws: failures show up as remaining discrepancies ("Not protected").
+  ///
+  /// Sessions (G11, FL-10): first every **expired** open session is ended (`endSession` re-applies that slot's
+  /// per-slot store; it never touches `ungoon.web`), so a missed Monitor-extension re-shield is repaired on the next
+  /// foreground. A slot with a **live** session is lifted on purpose: it is left out of the comparison, so it is
+  /// neither re-applied nor cleared while the open runs.
   public static func run(
     adapter: any ScreenTimeAdapter,
     modules: [Module],
@@ -126,11 +145,17 @@ public enum ShieldSelfCheck {
     now: Date,
     calendar: Calendar
   ) async -> (before: SelfCheckReport, after: SelfCheckReport) {
+    let sessions = await adapter.openSessions()
+    for slot in expiredSessions(sessions, now: now) { await adapter.endSession(for: slot) }
+    let live = liveSessions(sessions, now: now)
     let expected = expectedShields(
-      modules: modules, runtimes: runtimes, now: now, calendar: calendar)
+      modules: modules, runtimes: runtimes, now: now, calendar: calendar
+    ).filter { !live.contains($0.key) }
+    func appliedNow() async -> [ModuleSlot: AppliedShield] {
+      await adapter.appliedShields().filter { !live.contains($0.key) }
+    }
     let status = await adapter.authorizationStatus()
-    let before = check(
-      expected: expected, applied: await adapter.appliedShields(), authorization: status)
+    let before = check(expected: expected, applied: await appliedNow(), authorization: status)
     guard before.needsRepair, status == .approved else { return (before, before) }
     for issue in before.discrepancies {
       switch issue {
@@ -144,7 +169,7 @@ public enum ShieldSelfCheck {
       }
     }
     let after = check(
-      expected: expected, applied: await adapter.appliedShields(),
+      expected: expected, applied: await appliedNow(),
       authorization: await adapter.authorizationStatus())
     return (before, after)
   }

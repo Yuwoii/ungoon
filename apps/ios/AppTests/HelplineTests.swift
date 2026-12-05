@@ -46,8 +46,9 @@ struct HelplineTests {
     let file = try HelplineFile.decode(Self.repoFile())
     #expect(file.version == HelplineFile.supportedVersion)
     #expect(file.checked == "2026-12-03")
-    #expect(file.helplines.count == 1)
+    #expect(file.helplines.map(\.id) == ["sos-spielsucht", "dargebotene-hand-143"])
     let line = try #require(file.helplines.first)
+    #expect(line.isGamblingOnly)
     #expect(line.name == "SOS Spielsucht")
     #expect(line.phone == "0800040080")
     #expect(line.phoneDisplay == "0800 040 080")
@@ -60,6 +61,33 @@ struct HelplineTests {
       #expect(site.url.scheme == "https")
       #expect(HelplineFile.isValid(site))
     }
+  }
+
+  @Test("143 is for everyone: 24 h and anonymous, not promised free (connection fees may apply)")
+  func dargeboteneHand() throws {
+    let file = try HelplineFile.decode(Self.repoFile())
+    let line = try #require(file.helplines.last)
+    #expect(line.name == "Die Dargebotene Hand")
+    #expect(line.callURL?.absoluteString == "tel:143")
+    #expect(!line.isGamblingOnly)
+    #expect(line.allDay && line.anonymous && !line.free)
+    #expect(line.websites.map(\.url.absoluteString) == ["https://www.143.ch/de/"])
+  }
+
+  @Test("Outside Gambling only the lines for everyone show, and no Spielsperre note")
+  func notGambling() throws {
+    let store = HelplinesStore(
+      links: FakeExternalLinkClient(), fromGambling: false, data: try Self.repoFile())
+    #expect(store.helplines.map(\.id) == ["dargebotene-hand-143"])
+    #expect(!store.isGambling)
+    let gambling = try Self.store()
+    #expect(gambling.helplines.map(\.id) == ["sos-spielsucht", "dargebotene-hand-143"])
+    #expect(gambling.isGambling)
+    // A line that is not free never says "The call is free."
+    let notFree = HelplinesStore(
+      links: FakeExternalLinkClient(), fromGambling: false, data: try Self.repoFile(),
+      notice: store.helplines.first.map { .cannotCall($0) })
+    #expect(notFree.noticeMessage == "Dial 143 from a phone.")
   }
 
   @Test("Numbers: digits only, 3 to 15 of them")

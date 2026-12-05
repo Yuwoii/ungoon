@@ -153,12 +153,6 @@ final class HomeStore {
 
   func openSOS() { app.openSOS() }
 
-  /// S5: a Commit-reason / Nudge-pause hand-off opens that module's M2 (S6 builds on it in Phase 1).
-  var handoffDetail: SlotItem? {
-    get { app.handoffSlot.map(SlotItem.init) }
-    set { if newValue == nil { app.clearHandoff() } }
-  }
-
   func dismissRepairBanner() { app.dismissRepairNotice() }
 
   /// M1-NoAccess "Turn back on": never approved → O2 prompt (no tamper event); revoked → T6 (TA-7).

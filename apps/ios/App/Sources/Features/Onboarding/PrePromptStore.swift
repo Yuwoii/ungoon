@@ -23,6 +23,7 @@ final class PrePromptStore {
     case .pairing: String(localized: "Know when \(partner) answers")
     case .partner: String(localized: "\(newestFriend) counts on you")
     case .allowance: String(localized: "Get a heads-up")
+    // Unreachable on iOS 26.5+ (O7-ShieldHandoff dropped 2026-12-05): kept only for Round 1 slice F (26.0–26.4).
     case .shieldHandoff: String(localized: "Shields need a way back here")
     }
   }

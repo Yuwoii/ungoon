@@ -82,9 +82,32 @@ struct T1SettingsView: View {
       #if DEBUG
         if store.hasFakes { debugSection }
       #endif
+      #if DEBUG || DEBUG_TESTFLIGHT
+        testFlightDebugSection
+      #endif
     }
     .navigationTitle(Text("Settings"))
   }
+
+  #if DEBUG || DEBUG_TESTFLIGHT
+    /// Settings > Debug (Improvement Round 1, shared conventions "TestFlight debug row"): compiled only into DEBUG
+    /// builds and the TestFlight configuration (`DEBUG_TESTFLIGHT`), never into an App Store build. Owner testing
+    /// only, so not translated.
+    private var testFlightDebugSection: some View {
+      Section {
+        Button {
+          store.useAllNudgeOpensToday()
+        } label: {
+          Text(verbatim: "Opens left today = 0")
+        }
+        .disabled(!store.hasNudgeModule)
+      } header: {
+        Text(verbatim: "Debug")
+      } footer: {
+        Text(verbatim: "TestFlight only. Uses up today's opens of every Nudge module.")
+      }
+    }
+  #endif
 
   #if DEBUG
     /// Simulator scripting for the fakes (NFR-6). Never in release builds.
@@ -113,25 +136,25 @@ struct T1SettingsView: View {
         .disabled(!store.canSimulatePartnerUnpaired)
         if store.canSimulateShieldHandoff {
           Button {
-            Task { await store.simulateShieldHandoff(kind: .help) }
+            Task { await store.simulateShieldHandoff() }
           } label: {
-            Text(verbatim: "Simulate: shield Help")
+            Text(verbatim: "Simulate: shield Get help")
           }
           Button {
-            Task { await store.simulateShieldHandoff(kind: .help, fromGambling: true) }
+            Task { await store.simulateShieldHandoff(fromGambling: true) }
           } label: {
-            Text(verbatim: "Simulate: shield Help (Gambling)")
+            Text(verbatim: "Simulate: shield Get help (Gambling)")
           }
           .disabled(!store.canSimulateGamblingHelp)
           Button {
-            Task { await store.simulateShieldHandoff(kind: .commitReason) }
+            Task { await store.simulateShieldHandoff(level: .commit) }
           } label: {
-            Text(verbatim: "Simulate: shield Commit reason")
+            Text(verbatim: "Simulate: shield Get help (Commit)")
           }
           Button {
-            Task { await store.simulateShieldHandoff(kind: .nudgePause) }
+            Task { await store.simulateShieldHandoff(level: .nudge) }
           } label: {
-            Text(verbatim: "Simulate: shield Nudge pause")
+            Text(verbatim: "Simulate: shield Get help (Nudge)")
           }
         }
         SwitchRow(isOn: $store.isFakeOffline, title: Text(verbatim: "Fake backend offline"))

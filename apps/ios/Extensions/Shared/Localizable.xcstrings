@@ -1,12 +1,162 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ is locked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is locked"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist gesperrt"
+          }
+        }
+      }
+    },
+    "%@: pause first": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: pause first"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: erst eine Pause"
+          }
+        }
+      }
+    },
+    "%@: wait, then say why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: wait, then say why"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: erst warten"
+          }
+        }
+      }
+    },
+    "Blocked by %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocked by %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von %@ gesperrt"
+          }
+        }
+      }
+    },
     "Close": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Close"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schliessen"
+          }
+        }
+      }
+    },
+    "Custom 1": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom 1"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigenes 1"
+          }
+        }
+      }
+    },
+    "Custom 2": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom 2"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigenes 2"
+          }
+        }
+      }
+    },
+    "Custom 3": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom 3"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigenes 3"
+          }
+        }
+      }
+    },
+    "Gambling": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gambling"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glücksspiel"
+          }
+        }
+      }
+    },
+    "Gaming": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gaming"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gaming"
           }
         }
       }
@@ -18,145 +168,155 @@
             "state": "translated",
             "value": "Get help"
           }
-        }
-      }
-    },
-    "Is this what you want right now?": {
-      "localizations": {
-        "en": {
+        },
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Is this what you want right now?"
+            "value": "Hilfe holen"
           }
         }
       }
     },
-    "Locked": {
+    "Get help has tools for the urge.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Locked"
+            "value": "Get help has tools for the urge."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unter «Hilfe holen» findest du Hilfe gegen den Drang."
           }
         }
       }
     },
-    "Only your partner or the end of your lock period opens this.": {
+    "Get help starts the wait in %@.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Only your partner or the end of your lock period opens this."
+            "value": "Get help starts the wait in %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«Hilfe holen» startet die Wartezeit in %@. Danach ein Satz, warum."
           }
         }
       }
     },
-    "Pause, then choose": {
+    "Locked until %@.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pause, then choose"
+            "value": "Locked until %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesperrt bis %@."
           }
         }
       }
     },
-    "Ready when you are": {
+    "No opens left today.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ready when you are"
+            "value": "No opens left today."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heute keine Öffnungen mehr übrig."
           }
         }
       }
     },
-    "Start the wait": {
+    "Porn": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start the wait"
+            "value": "Porn"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pornos"
           }
         }
       }
     },
-    "Start the wait, then give a reason in the app.": {
+    "Request sent at %@.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start the wait, then give a reason in the app."
+            "value": "Request sent at %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfrage um %@ gesendet."
           }
         }
       }
     },
-    "Take a breath": {
+    "Social": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Take a breath"
+            "value": "Social"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Social Media"
           }
         }
       }
     },
-    "Take your pause": {
+    "Take a moment. Get help opens a pause in %@.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Take your pause"
+            "value": "Take a moment. Get help opens a pause in %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nimm dir einen Moment. «Hilfe holen» startet eine Pause in %@."
           }
         }
       }
     },
-    "Tap for help: your partner, SOS, your why.": {
+    "Today's minutes are used.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap for help: your partner, SOS, your why."
+            "value": "Today's minutes are used."
           }
-        }
-      }
-    },
-    "Tap to give your reason.": {
-      "localizations": {
-        "en": {
+        },
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap to give your reason."
-          }
-        }
-      }
-    },
-    "Tap to pause, then choose to open or close.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tap to pause, then choose to open or close."
-          }
-        }
-      }
-    },
-    "Wait first": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wait first"
-          }
-        }
-      }
-    },
-    "You're not alone": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You're not alone"
+            "value": "Die Minuten für heute sind aufgebraucht."
           }
         }
       }

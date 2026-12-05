@@ -16,7 +16,8 @@ final class RootScreens {
 }
 
 /// Root navigation: onboarding (O1–O6) until it is finished, then the three-tab bar (M1 · P1 · T1).
-/// T6 (protection off takeover) and X1 (SOS) are full-screen covers reachable from anywhere.
+/// T6 (protection off takeover) and X1 (Get help, the SOS hub until Step 3) are full-screen covers reachable from
+/// anywhere. X1 is one cover for every entry (`AppModel.helpPresentation`).
 struct RootView: View {
   @Bindable private var model: AppModel
   @State private var screens: RootScreens
@@ -38,8 +39,13 @@ struct RootView: View {
     .fullScreenCover(isPresented: $model.isTakeoverPresented) {
       T6TakeoverView(store: screens.takeover)
     }
-    .fullScreenCover(item: $model.sosPresentation) { context in
-      SOSFlowView(store: SOSStore(app: model, context: context))
+    .fullScreenCover(item: $model.helpPresentation) { context in
+      switch context.origin {
+      case .shield:
+        GetHelpView(store: GetHelpStore(app: model, context: context))
+      case .sos(let sos):
+        SOSFlowView(store: SOSStore(app: model, context: sos))
+      }
     }
     .sheet(item: $model.prePrompt) { trigger in
       O7PrePromptView(store: PrePromptStore(trigger: trigger, app: model))

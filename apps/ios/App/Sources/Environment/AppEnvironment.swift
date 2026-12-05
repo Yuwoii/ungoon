@@ -19,6 +19,10 @@ struct AppEnvironment {
   var fakeHandoffs: FakeShieldHandoffInbox?
   /// X6: opens `tel:` and `https:` helpline links on the device (SO-5).
   var links: any ExternalLinkClient
+  /// S1 / S3: the block-screen subtitle state `shield.subtitleState.<slot>` (App Group in the Screen Time build).
+  var shieldSubtitles: any ShieldSubtitleWriter
+  /// Non-nil while the subtitle state is faked (no Screen Time build, previews, tests).
+  var fakeShieldSubtitles: FakeShieldSubtitleWriter?
 
   /// The real app. Phase 0: fake Screen Time unless the build flag is set; the backend is always the fake until
   /// the Supabase client lands (no network yet).
@@ -28,6 +32,8 @@ struct AppEnvironment {
       let fake: FakeScreenTimeAdapter? = nil
       let handoffs: any ShieldHandoffInbox = AppGroupShieldHandoffInbox()
       let fakeHandoffs: FakeShieldHandoffInbox? = nil
+      let subtitles: any ShieldSubtitleWriter = AppGroupShieldSubtitleWriter()
+      let fakeSubtitles: FakeShieldSubtitleWriter? = nil
     #else
       #if DEBUG
         // The fake remembers its authorisation and shields across launches, like the real system does.
@@ -41,6 +47,8 @@ struct AppEnvironment {
       #endif
       let fakeHandoffs = FakeShieldHandoffInbox()
       let handoffs: any ShieldHandoffInbox = fakeHandoffs
+      let fakeSubtitles = FakeShieldSubtitleWriter()
+      let subtitles: any ShieldSubtitleWriter = fakeSubtitles
     #endif
     // The fakes' memory files exist only in the DEBUG build without Screen Time (the Simulator build). A Screen
     // Time build or a Release build never reads or writes them: a fake pairing must not outlive the process there.
@@ -59,7 +67,9 @@ struct AppEnvironment {
       storage: FileLocalStateStorage(),
       handoffs: handoffs,
       fakeHandoffs: fakeHandoffs,
-      links: SystemExternalLinkClient())
+      links: SystemExternalLinkClient(),
+      shieldSubtitles: subtitles,
+      fakeShieldSubtitles: fakeSubtitles)
   }
 
   /// Previews and tests: everything fake, nothing persisted.
@@ -69,7 +79,8 @@ struct AppEnvironment {
     notifications: FakeNotificationPermissionClient = FakeNotificationPermissionClient(),
     clock: FixedClock = FixedClock(),
     handoffs: FakeShieldHandoffInbox = FakeShieldHandoffInbox(),
-    links: FakeExternalLinkClient = FakeExternalLinkClient()
+    links: FakeExternalLinkClient = FakeExternalLinkClient(),
+    shieldSubtitles: FakeShieldSubtitleWriter = FakeShieldSubtitleWriter()
   ) -> AppEnvironment {
     partner.clock = { [clock] in clock.now }
     return AppEnvironment(
@@ -82,6 +93,8 @@ struct AppEnvironment {
       storage: InMemoryLocalStateStorage(),
       handoffs: handoffs,
       fakeHandoffs: handoffs,
-      links: links)
+      links: links,
+      shieldSubtitles: shieldSubtitles,
+      fakeShieldSubtitles: shieldSubtitles)
   }
 }

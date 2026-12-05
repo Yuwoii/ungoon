@@ -123,4 +123,12 @@ actor GatedScreenTimeAdapter: ScreenTimeAdapter {
   }
 
   func appliedShields() async -> [ModuleSlot: AppliedShield] { await fake.appliedShields() }
+
+  func openSession(_ request: SessionRequest) async throws(ScreenTimeError) {
+    try await fake.openSession(request)
+  }
+
+  func endSession(for slot: ModuleSlot) async { await fake.endSession(for: slot) }
+
+  func openSessions() async -> [ModuleSlot: SessionRequest] { await fake.openSessions() }
 }

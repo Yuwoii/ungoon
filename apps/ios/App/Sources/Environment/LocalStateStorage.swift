@@ -26,6 +26,19 @@ nonisolated struct DeviceSnapshot: Codable, Sendable, Equatable {
   /// LV-11: open "Ask partner" requests by module (nil when there are none, and in snapshots written before it
   /// existed).
   var weakeningRequests: [ModuleSlot: OpenWeakeningRequest]?
+  /// LV-5 / PR-4: the Commit reasons typed in S6, part of the private on-device journal (never uploaded, PR-2; nil
+  /// when there are none, and in snapshots written before it existed).
+  var commitReasons: [CommitReasonRecord]?
+}
+
+/// S6: one typed Commit reason (LV-5). Private journal (PR-4): it stays in the local snapshot only and is never part
+/// of an outbound payload or a backend call (brief D7, PR-2). No target token is kept with it, only the module.
+nonisolated struct CommitReasonRecord: Codable, Sendable, Equatable {
+  var slot: ModuleSlot
+  var text: String
+  var at: Date
+  /// LV-6: the open was a 5-min extension after the allowance was used.
+  var isExtension = false
 }
 
 /// T3 / T4 settings.
@@ -48,6 +61,8 @@ nonisolated struct RepairNotice: Codable, Sendable, Equatable {
 }
 
 /// O7 variants: each pre-prompt is shown at most once (ON-7).
+/// `shieldHandoff` is never offered on iOS 26.5+ (O7-ShieldHandoff dropped); it stays so stored "already shown"
+/// records still decode, and for Round 1 slice F (26.0–26.4) only.
 nonisolated enum PrePromptTrigger: String, Codable, Sendable, Hashable, CaseIterable, Identifiable {
   case pairing, partner, allowance, shieldHandoff
   var id: Self { self }

@@ -1,21 +1,33 @@
 # XcodeGen spec — the source of truth for the Xcode project (Ungoon.xcodeproj is generated and gitignored).
 # Simulator spec (every phase): no entitlements, no extensions, FakeScreenTimeAdapter. Device builds: project.screentime.yml.
 # The Screen Time build is project.screentime.yml (includes this file). See README.md + skill screen-time-adapter.
-# Proposed — owner to confirm: iOS 26 minimum, Xcode 27.x, Swift 6 (same as Rootframe).
+# Minimum iOS 26.5 for the app and all three extensions (decided 2026-12-05 overnight, architecture §4.5; owner may
+# overturn). No target overrides it (project.screentime.yml inherits options.deploymentTarget). Xcode 27.x, Swift 6.
 name: Ungoon
 options:
   bundleIdPrefix: ch.phish.ungoon   # final (brief D1, 2026-12-03)
   deploymentTarget:
-    iOS: "26.0"
+    iOS: "26.5"
   createIntermediateGroups: true
+# Build configurations. "TestFlight" is a Release build with one extra flag, DEBUG_TESTFLIGHT, which compiles the
+# hidden Settings > Debug rows (Improvement Round 1, shared conventions "TestFlight debug row"). Archive TestFlight
+# uploads with the "Ungoon TestFlight" scheme; an App Store archive uses the "Ungoon" scheme (Release, no flag).
+# The rows (and this configuration) are removed before the first App Store build.
+configs:
+  Debug: debug
+  Release: release
+  TestFlight: release
 settings:
+  configs:
+    TestFlight:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DEBUG_TESTFLIGHT"
   base:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
     SWIFT_APPROACHABLE_CONCURRENCY: YES
     TARGETED_DEVICE_FAMILY: "1"
     MARKETING_VERSION: "1.0"        # CFBundleShortVersionString of the app and every extension
-    CURRENT_PROJECT_VERSION: "1"    # CFBundleVersion: raise for every TestFlight upload
+    CURRENT_PROJECT_VERSION: "2"    # CFBundleVersion: raise for every TestFlight upload
     DEVELOPMENT_TEAM: ""          # set on the Mac at generate/build time (APPLE-ACCOUNT-DAY.md step 10); never commit a team ID
     CODE_SIGN_STYLE: Automatic
 packages:
@@ -62,3 +74,13 @@ schemes:
         Ungoon: all
     test:
       targets: [UngoonTests]
+    archive:
+      config: Release
+  Ungoon TestFlight:   # TestFlight uploads only (DEBUG_TESTFLIGHT debug rows); never for the App Store
+    build:
+      targets:
+        Ungoon: all
+    run:
+      config: TestFlight
+    archive:
+      config: TestFlight

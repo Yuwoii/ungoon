@@ -46,6 +46,8 @@ struct OnboardingStoreTests {
     #expect(store.resultVariantID == "O6-Protected")
     store.finish()
     #expect(model.onboardingComplete)
+    // O7-ShieldHandoff is dropped on iOS 26.5+: a Commit module no longer triggers a notification pre-prompt.
+    #expect(model.prePrompt == nil)
     #expect(model.whyNote == "Evenings back.")
     #expect(model.modules[.social]?.level == .nudge)
     #expect(model.modules[.gaming]?.level == .commit)
@@ -365,7 +367,7 @@ struct SOSStoreTests {
     model.openSOS()
     SOSStore(app: model).addPartner()
     #expect(model.selectedTab == .partner)
-    #expect(model.sosPresentation == nil)
+    #expect(model.helpPresentation == nil)
   }
 }
 

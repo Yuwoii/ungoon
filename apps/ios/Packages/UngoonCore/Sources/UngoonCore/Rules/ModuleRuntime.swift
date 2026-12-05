@@ -133,6 +133,14 @@ public struct ModuleRuntime: Sendable, Codable, Hashable {
     sessionUntil = now.addingTimeInterval(TimeInterval(RuleConstants.nudgeSessionMinutes) * 60)
   }
 
+  /// TestFlight debug row "Opens left today = 0" (Improvement Round 1, shared conventions): marks today's Nudge
+  /// opens as used up without opening anything (no session). Only for owner testing builds; the row is removed
+  /// before the first App Store build.
+  public mutating func useAllNudgeOpens(module: Module) {
+    usage.nudgeOpens = max(usage.nudgeOpens, module.nudge.openCap)
+    usage.nudgeCapReached = true
+  }
+
   /// LV-4: start (or resume) the cooldown for the next Commit open.
   public mutating func startCommitCooldown(module: Module, now: Date) {
     let step = usage.commitOpens

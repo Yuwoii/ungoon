@@ -101,7 +101,42 @@ final class FakePartnerService: PartnerService {
 
   // MARK: Account
 
-  func currentAccount() async -> Account? { account }
+  func currentAccount() async -> Account? {
+    await waitWhileHeld()
+    return account
+  }
+
+  // MARK: Held calls (tests: a backend that does not answer yet)
+
+  /// Tests: while true, `currentAccount()` (the first backend call of every refresh) waits until
+  /// `releaseHeldCalls()`, like a request that hangs.
+  var holdsCalls = false
+  private var heldCalls: [CheckedContinuation<Void, Never>] = []
+  private var heldWatchers: [CheckedContinuation<Void, Never>] = []
+
+  /// Returns once a call is being held.
+  func waitUntilHeld() async {
+    guard heldCalls.isEmpty else { return }
+    await withCheckedContinuation { heldWatchers.append($0) }
+  }
+
+  /// Lets every held call go on and stops holding new ones.
+  func releaseHeldCalls() {
+    holdsCalls = false
+    let calls = heldCalls
+    heldCalls = []
+    for call in calls { call.resume() }
+  }
+
+  private func waitWhileHeld() async {
+    guard holdsCalls else { return }
+    await withCheckedContinuation { continuation in
+      heldCalls.append(continuation)
+      let watchers = heldWatchers
+      heldWatchers = []
+      for watcher in watchers { watcher.resume() }
+    }
+  }
 
   func signInWithApple() async throws(PartnerError) -> Account {
     try gate()

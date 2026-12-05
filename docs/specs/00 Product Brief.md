@@ -2,7 +2,7 @@
 type: product-brief
 status: decided
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-05
 project: Ungoon
 working_name: Ungoon
 tags: [ungoon, product, brief, source-of-truth]
@@ -62,7 +62,7 @@ Each **module** has its own targets, schedule and **level**:
 | Level | Behaviour | Suggested default |
 |---|---|---|
 | **Nudge** | A pause screen, then "Open anyway" or "Close", plus a limit on opens per day. Evidence: one sec (PNAS 2023) found that having the dismiss *choice* mattered most; a reflective message alone did nothing. | Social |
-| **Commit** | A cooldown that grows each time, a typed reason, and a daily allowance in minutes. The typed reason is entered **in the app**, not on the shield (see F3). | Gaming |
+| **Commit** | A cooldown that grows each time, a typed reason, and a daily allowance in minutes. The wait and the typed reason happen **in the app**, not on the shield (see F3). | Gaming |
 | **Lockdown** | Hard shield. It unlocks **only** through partner approval (D6) or when a lock period the user set ends (1 day to 1 year, cannot be shortened). | Gambling, Porn |
 
 Modules for v1: **Social, Gaming, Gambling, Porn**, plus **Custom** (anything the user picks).
@@ -118,7 +118,7 @@ Friends beta: free. Store: honest pricing as the counter-position to QUITTR's ha
 |---|---|---|
 | F1 | Onboarding + Screen Time authorisation (`.individual`) | Explain *why* before Apple's system prompt; handle denial |
 | F2 | Modules + FamilyActivityPicker per module | Tokens are opaque and capped at **50 per type** (apps, categories, web domains; documented). Assume the cap is shared across stores until tested; warn the user near the limit (PF-07). Tokens are **perishable**: they can expire (iOS 26.5+), are hit by a known rotation bug, and are voided when authorisation is revoked → the app needs a "re-pick apps" flow (PF-09) |
-| F3 | Levels Nudge / Commit / Lockdown | Shield extension + ShieldAction. The shield can show only an icon, a title, a subtitle, 2 buttons and ≤ 3 submenu items (PF-12), so the Nudge pause and the Commit cooldown are shown on the shield, but the **typed reason (Commit) and partner/unlock requests happen in the app**, reached via `.openParentalControlsApp` on iOS 26.5+ or a local notification on older iOS (PF-10) |
+| F3 | Levels Nudge / Commit / Lockdown | Shield extension + ShieldAction. The shield can show only an icon, a title, a subtitle, 2 buttons and ≤ 3 submenu items (since iOS 26.4; PF-12). Every block screen shows **"Close"** and **"Get help"**; "Get help" opens {{APP}} directly via `.openParentalControlsApp` (PF-10; minimum iOS **26.5**, no notification path). The **Nudge pause, the Commit wait and typed reason, and partner/unlock requests happen in the app**; "Get help" is also the way to open a Nudge or Commit target on purpose. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** ([[07 Improvement Round 1]] Step 1) |
 | F4 | Web blocking for Porn + Gambling | Strings work only in `webContent.blockedByFilter = .auto(≤ 50 domains, except: ≤ 50)`; `shield.webDomains` needs picker tokens (≤ 50) (PF-13). Adult filter + the curated gambling list (D9b), sharing the 50-domain budget with custom domains |
 | F5 | Schedules and allowances | DeviceActivity monitor extension. Callbacks can be dropped or arrive late (Apple-acknowledged FB13884981): reconcile on every foreground and never alert the partner on one missed event. The monitor extension has a memory limit of about 6 MB (field reports), so it stays minimal (PF-17, PF-18) |
 | F6 | Partner pairing (invite link/code) | Supabase |
@@ -146,6 +146,7 @@ Resolved on 2026-12-03: the heartbeat threshold (36 h default, D6) and whether t
 
 ## Changelog
 
+- **2026-12-05 (Improvement Round 1, Step 1):** F3 and the Commit row updated: block screens show "Close" + "Get help", which opens the app directly; pause, wait, reason and requests happen in the app; minimum iOS 26.5; English + German for the friends beta. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**.
 - **2026-12-03 (third pass):** D4 + §3 risk 1 + D1 wording: the Family Controls (Distribution) entitlement was approved within minutes at **account level** (one button, no bundle-ID input), so the 5 per-ID requests and the 1–6 week wait are superseded; remaining step = enable the capability on the 5 App IDs and refresh profiles (PF-02, PF-03 observed 2026-12-03).
 - **2026-12-03 (second pass):** applied all 13 edits from [[research/platform-facts]] §9, approved by the owner: D4 (paid team required, Account Holder, 5 requests, 1–6 weeks), D1 (5 bundle IDs, ≤ 4 extensions), F2 (50 tokens per type, perishable tokens), F3 + D5 (shield limits, typed reason and requests in the app), F4 (string domains only in the web filter), D9(a) scope and process, D9(b) top-50 list instead of the full list on iOS v1, D9(c) helpline number, F8 (heartbeat is the primary tamper signal), F5 + risk 2 (unreliable callbacks, ~6 MB monitor), risk 4 (Android VpnService needs an Organization account), new risk 5 (list licence), D6 (never "tamper-proof", unshieldable system apps). Owner decisions: D1 prefix `ch.phish.ungoon` final; D4 account active; D6 partner sees per-module levels (no setting in v1) and heartbeat default 36 h (24/36/48/72 h); D7, D8 (Supabase; hosted project still needs a separate OK) and D9 decided; D10 stays Proposed. Open questions on the threshold and partner visibility closed.
 - **2026-12-03 (first pass):** brief written from the brainstorm and research pass.

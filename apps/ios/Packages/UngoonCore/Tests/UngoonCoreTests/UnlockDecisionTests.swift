@@ -420,3 +420,126 @@ struct UnlockDecisionTests {
     #expect(result?.decision == .dailyLimitReached(canRequestPartner: true))
   }
 }
+
+// MARK: X1-Shield top cards (Improvement Round 1 Step 1)
+
+extension UnlockDecisionTests {
+  func card(
+    _ module: Module?, _ runtime: ModuleRuntime? = nil, at now: Date = TS.now, partner: Bool = false
+  ) -> ShieldTopCard {
+    UnlockEngine.topCard(module: module, runtime: runtime, context: context(now, partner: partner))
+  }
+
+  @Test func shieldNudgeShowsOpensLeft() throws {
+    var module = TS.module(.social)
+    module.nudge.openCap = 3
+    var runtime = ModuleRuntime(module: module, now: TS.now, calendar: TS.cal)
+    #expect(card(module, runtime) == .nudge(pauseSeconds: 8, opensRemaining: 3))
+    try runtime.recordNudgeOpen(module: module, now: TS.now - TS.hours(1))
+    #expect(card(module, runtime) == .nudge(pauseSeconds: 8, opensRemaining: 2))
+    #expect(card(module, runtime).stateID == "X1-Shield-Nudge")
+    #expect(card(module, runtime).canOpen)
+  }
+
+  @Test(arguments: [false, true])
+  func shieldCapReachedHasNoOpen(partner: Bool) throws {
+    var module = TS.module(.social)
+    module.nudge.openCap = 1
+    var runtime = ModuleRuntime(module: module, now: TS.now, calendar: TS.cal)
+    try runtime.recordNudgeOpen(module: module, now: TS.now - TS.hours(1))
+    let result = card(module, runtime, partner: partner)
+    #expect(result == .capReached)
+    #expect(result.stateID == "X1-Shield-CapReached")
+    #expect(!result.canOpen)
+  }
+
+  @Test func shieldCommitCarriesTheWait() throws {
+    var module = TS.module(.gaming)
+    module.commit.allowanceMinutes = 15
+    var runtime = ModuleRuntime(module: module, now: TS.now, calendar: TS.cal)
+    #expect(card(module, runtime) == .commit(waitSeconds: 30, allowanceRemainingMinutes: 15))
+    runtime.startCommitCooldown(module: module, now: TS.now)
+    #expect(
+      card(module, runtime, at: TS.now + 10)
+        == .commit(waitSeconds: 20, allowanceRemainingMinutes: 15))
+    // Wait done → S6-Entry (wait 0).
+    #expect(
+      card(module, runtime, at: TS.now + 30)
+        == .commit(waitSeconds: 0, allowanceRemainingMinutes: 15))
+    try runtime.completeCommitOpen(
+      module: module, reason: "Playing with my brother", now: TS.now + 30)
+    // Second open of the day: 1 min.
+    let later = TS.now + 30 + TS.minutes(10)
+    #expect(
+      card(module, runtime, at: later) == .commit(waitSeconds: 60, allowanceRemainingMinutes: 15))
+    #expect(card(module, runtime, at: later).stateID == "X1-Shield-Commit")
+    // Allowance used → the next open is an extension (allowance 0).
+    runtime.recordAllowanceUsed(minutes: 15)
+    #expect(
+      card(module, runtime, at: later) == .commit(waitSeconds: 60, allowanceRemainingMinutes: 0))
+  }
+
+  @Test func shieldLockdownPairedIsItsOwnCard() {
+    let lock = TS.lock(days: 30)
+    let module = TS.module(.gambling, lock: lock)
+    #expect(card(module, partner: true) == .lockdownPaired(lockedUntil: lock.end))
+    let noLock = TS.module(.gambling)
+    #expect(card(noLock, partner: true) == .lockdownPaired(lockedUntil: nil))
+    #expect(card(noLock, partner: true).stateID == "X1-Shield-Lockdown-Paired")
+    #expect(!card(noLock, partner: true).canOpen)
+  }
+
+  @Test func shieldLockdownSoloAndLockActive() {
+    let solo = TS.module(.porn)
+    #expect(solo.level == .lockdown)
+    #expect(card(solo) == .lockdownSolo)
+    #expect(card(solo).stateID == "X1-Shield-Lockdown-Solo")
+    let lock = TS.lock(days: 7)
+    let locked = TS.module(.porn, lock: lock)
+    #expect(card(locked) == .lockActive(until: lock.end))
+    #expect(card(locked).stateID == "X1-Shield-LockActive")
+    #expect(!card(locked).canOpen)
+  }
+
+  @Test func shieldOpenShowsUntil() throws {
+    let module = TS.module(.social)
+    var runtime = ModuleRuntime(module: module, now: TS.now, calendar: TS.cal)
+    try runtime.recordNudgeOpen(module: module, now: TS.now)
+    #expect(card(module, runtime, at: TS.now + 60) == .open(until: TS.now + TS.minutes(10)))
+    #expect(card(module, runtime, at: TS.now + 60).stateID == "X1-Shield-Open")
+    var off = module
+    off.isEnabled = false
+    #expect(card(off) == .open(until: nil))
+  }
+
+  @Test func shieldGenericForANilSlot() {
+    #expect(card(nil) == .generic)
+    #expect(ShieldTopCard(nil) == .generic)
+    #expect(card(nil).stateID == "X1-Shield-Generic")
+  }
+
+  @Test func everyShieldStateHasItsOwnCard() throws {
+    var nudge = TS.module(.social)
+    nudge.nudge.openCap = 1
+    var capped = ModuleRuntime(module: nudge, now: TS.now, calendar: TS.cal)
+    try capped.recordNudgeOpen(module: nudge, now: TS.now - TS.hours(2))
+    var open = ModuleRuntime(module: TS.module(.social), now: TS.now, calendar: TS.cal)
+    try open.recordNudgeOpen(module: TS.module(.social), now: TS.now)
+    let cards = [
+      card(TS.module(.social)),
+      card(nudge, capped),
+      card(TS.module(.gaming)),
+      card(TS.module(.gambling), partner: true),
+      card(TS.module(.gambling)),
+      card(TS.module(.gambling, lock: TS.lock(days: 3))),
+      card(TS.module(.social), open, at: TS.now + 1),
+      card(nil),
+    ]
+    #expect(
+      cards.map(\.stateID) == [
+        "X1-Shield-Nudge", "X1-Shield-CapReached", "X1-Shield-Commit", "X1-Shield-Lockdown-Paired",
+        "X1-Shield-Lockdown-Solo", "X1-Shield-LockActive", "X1-Shield-Open", "X1-Shield-Generic",
+      ])
+    #expect(Set(cards.map(\.stateID)).count == cards.count)
+  }
+}

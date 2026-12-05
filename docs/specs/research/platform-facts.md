@@ -2,7 +2,7 @@
 type: research
 status: fact-check
 created: 2026-12-03
-updated: 2026-12-04
+updated: 2026-12-05
 project: Ungoon
 app_name_token: "{{APP}}"
 working_name: Ungoon
@@ -156,11 +156,13 @@ tags: [ungoon, research, platform, ios, screen-time, android, play-policy, spiel
 ### PF-09 Tokens rotate / expire: verified
 - (a) Revoking authorisation voids all tokens. (b) iOS 26.5: `ManagedSettingsStore.TokenExpiryMessage` via NotificationCenter + static `refresh(_:)` overloads. (c) Bug since 17.5.1: extensions received tokens not matching the picker's (FB14111223, DTS: no code workaround; user must re-pick). Duplicate FB14082790 shown as "Resolved: iOS 26.4" on OpenRadar (community, not Apple-confirmed). Expiry timing undocumented.
 - **Design impact:** tokens are perishable: 26.5+ expiry handler → `refresh`; generic shield for unknown tokens, never crash; "re-pick your apps" recovery flow; authorisation-revoked state. Tokens stay on device, never a long-term key, never sent to the backend.
+- **Step 1 note (2026-12-05):** token expiry (PF-07 / backlog B1) is a likely cause of the "slot == nil" case (a shielded token that matches no module). The block screen now hands off with no slot (→ `X1-Shield-Generic`, "re-pick its apps") instead of closing silently ([[07 Improvement Round 1]] Step 1).
 - Sources: [FamilyActivitySelection](https://developer.apple.com/tutorials/data/documentation/familycontrols/familyactivityselection.json), [TokenExpiryMessage](https://developer.apple.com/tutorials/data/documentation/managedsettings/managedsettingsstore/tokenexpirymessage.json), [refresh(_:)](https://developer.apple.com/tutorials/data/documentation/managedsettings/managedsettingsstore/refresh(_:)-65mti.json), [forum 758325](https://developer.apple.com/forums/thread/758325), [OpenRadar FB14082790](http://openradar.me/FB14082790), [riedel.wtf 2024](https://riedel.wtf/state-of-the-screen-time-api-2024/)
 
 ### PF-10 ShieldAction can open the app on iOS 26.5+: refuted
 - `ShieldActionResponse`: `.close`, `.defer`, `.none`, and **`.openParentalControlsApp`** (iOS/iPadOS/Mac Catalyst 26.5+). `ShieldAction` cases: `primaryButtonPressed`, `secondaryButtonPressed`, plus `first/second/thirdSecondarySubmenuItemPressed` (26.4+). Before 26.5: local-notification workaround only.
 - **Design impact:** shield buttons such as "Talk to my partner" / urge check open {{APP}} directly behind `#available(iOS 26.5, *)`; older iOS → `.defer`/`.close` + local notification. Adapter models all 4 responses + 3 submenu actions. `@unknown default` returns `.close`, never `fatalError`.
+- **Step 1 update (2026-12-05):** minimum iOS raised to **26.5** (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**), so {{APP}} uses only `.openParentalControlsApp` (no notification fallback). That it works for an app with **individual** authorization (not a parent app) is **UNVERIFIED**; one sec ships it (App Store release notes v5.2.6, accessed 2026-12-05). Device-verified on iOS 27 with individual authorization: **pending** (Step 1 on-device check 2).
 - Sources: [ShieldActionResponse](https://developer.apple.com/documentation/managedsettings/shieldactionresponse), [openParentalControlsApp](https://developer.apple.com/tutorials/data/documentation/managedsettings/shieldactionresponse/openparentalcontrolsapp.json), [submenu item](https://developer.apple.com/tutorials/data/documentation/managedsettings/shieldaction/firstsecondarysubmenuitempressed.json), [ShieldActionDelegate](https://developer.apple.com/tutorials/data/documentation/managedsettings/shieldactiondelegate.json), [StackOverflow 74429234](https://stackoverflow.com/questions/74429234/open-parent-app-from-shieldaction-extension-in-ios)
 
 ### PF-11 Some system apps cannot be shielded: partly-true
@@ -170,6 +172,7 @@ tags: [ungoon, research, platform, ios, screen-time, android, play-policy, spiel
 
 ### PF-12 Shield UI is fixed: verified
 - `ShieldConfiguration` fields: `backgroundBlurStyle`, `backgroundColor`, `icon` (UIImage), `title`, `subtitle` (Label = text + colour), `primaryButtonLabel`, `primaryButtonBackgroundColor`, `secondaryButtonLabel`, `secondaryButtonSubmenuItems` (26.4+, max 3 usable). No SwiftUI, no text input, no web content. Delegates get a token, not the app name.
+- **Correction (2026-12-05):** submenu items (`secondaryButtonSubmenuItems`, `first/second/thirdSecondarySubmenuItemPressed`) are **iOS 26.4**, not iOS 27 as a code comment and some plan drafts said (verified, DocC, accessed 2026-12-05). {{APP}} does **not** use the submenu: block screens show "Close" + "Get help" ([[05 User Flows]] G3).
 - **Design impact:** a typed reason (Commit level), breathing exercise or partner request **cannot** live in the shield; they happen in the app (via PF-10 or a notification). Shield copy uses `{{APP}}` in the String Catalog. The shield extension never sends the shielded app's identity anywhere.
 - Sources: [ShieldConfiguration](https://developer.apple.com/tutorials/data/documentation/managedsettingsui/shieldconfiguration.json), [Label](https://developer.apple.com/tutorials/data/documentation/managedsettingsui/shieldconfiguration/label.json), [ShieldActionDelegate](https://developer.apple.com/tutorials/data/documentation/managedsettings/shieldactiondelegate.json)
 

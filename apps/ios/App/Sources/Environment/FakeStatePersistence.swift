@@ -92,6 +92,20 @@ actor PersistingFakeScreenTimeAdapter: ScreenTimeAdapter {
     return await fake.appliedShields()
   }
 
+  /// Sessions are not written down: after a relaunch an open is simply over and the self-check re-applies the
+  /// module if it was lifted (G11 safety net).
+  func openSession(_ request: SessionRequest) async throws(ScreenTimeError) {
+    await restoreShields()
+    try await fake.openSession(request)
+  }
+
+  func endSession(for slot: ModuleSlot) async {
+    await restoreShields()
+    await fake.endSession(for: slot)
+  }
+
+  func openSessions() async -> [ModuleSlot: SessionRequest] { await fake.openSessions() }
+
   /// Once per launch: puts back the shields that were applied when the app last ran (ManagedSettings keeps them
   /// across launches on a real device). Every call waits for the same replay.
   private func restoreShields() async {

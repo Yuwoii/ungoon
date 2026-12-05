@@ -4,6 +4,19 @@ import UngoonCore
 /// X1–X3, X5 · SOS (full-screen cover). X4 and X6 are pushed. Works offline (SO-2).
 struct SOSFlowView: View {
   @State private var store: SOSStore
+
+  init(store: SOSStore) {
+    _store = State(initialValue: store)
+  }
+
+  var body: some View {
+    NavigationStack { SOSFlowContent(store: store) }
+  }
+}
+
+/// The SOS flow without a navigation stack of its own, so X1 · Get help can push it ("Get through the urge" → X2).
+struct SOSFlowContent: View {
+  @State private var store: SOSStore
   @Environment(\.dismiss) private var dismiss
 
   init(store: SOSStore) {
@@ -11,33 +24,31 @@ struct SOSFlowView: View {
   }
 
   var body: some View {
-    NavigationStack {
-      ScrollView {
-        VStack(alignment: .leading, spacing: 16) {
-          switch store.phase {
-          case .hub: hub
-          case .timer: X2UrgeTimerView(store: store)
-          case .checkOut: checkOut
-          case .saved: saved
-          case .ping: pingResult
-          }
+    ScrollView {
+      VStack(alignment: .leading, spacing: 16) {
+        switch store.phase {
+        case .hub: hub
+        case .timer: X2UrgeTimerView(store: store)
+        case .checkOut: checkOut
+        case .saved: saved
+        case .ping: pingResult
         }
-        .padding()
       }
-      .toolbar {
-        if store.phase != .checkOut {
-          ToolbarItem(placement: .cancellationAction) {
-            Button {
-              if store.phase == .timer {
-                store.finishTimer()
-              } else {
-                close()
-              }
-            } label: {
-              Image(systemName: "xmark")
+      .padding()
+    }
+    .toolbar {
+      if store.phase != .checkOut {
+        ToolbarItem(placement: .cancellationAction) {
+          Button {
+            if store.phase == .timer {
+              store.finishTimer()
+            } else {
+              close()
             }
-            .accessibilityLabel(store.phase == .timer ? Text("End timer") : Text("Close SOS"))
+          } label: {
+            Image(systemName: "xmark")
           }
+          .accessibilityLabel(store.phase == .timer ? Text("End timer") : Text("Close SOS"))
         }
       }
     }
@@ -77,7 +88,9 @@ struct SOSFlowView: View {
     }
     if store.showsHelplines {
       NavigationLink {
-        X6HelplinesView(store: HelplinesStore(links: store.app.env.links))
+        X6HelplinesView(
+          store: HelplinesStore(
+            links: store.app.env.links, fromGambling: store.context.fromGambling))
       } label: {
         Text("Talk to someone (helplines)").frame(maxWidth: .infinity, minHeight: 44)
       }

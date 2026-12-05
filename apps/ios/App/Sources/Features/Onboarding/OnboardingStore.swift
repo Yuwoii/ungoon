@@ -251,9 +251,9 @@ final class OnboardingStore {
     await applyAll()
   }
 
-  /// Done: Home. Commit/Lockdown modules need the hand-off notification (O7-ShieldHandoff, ⚙ Q2).
+  /// Done: Home. No notification pre-prompt here: on iOS 26.5+ "Get help" opens Ungoon directly, so
+  /// O7-ShieldHandoff is dropped (05 User Flows G5, Wireframes O7-ShieldHandoff; it returns only with slice F).
   func finish() {
     app.completeOnboarding()
-    if enabledDrafts.contains(where: { $0.level != .nudge }) { app.offerPrePrompt(.shieldHandoff) }
   }
 }

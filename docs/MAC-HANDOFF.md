@@ -155,3 +155,25 @@ Still unverified — each maps to a file in `docs/issues/`:
        O6-Protected instead of O6-Partial) behaves the same in the running app — covered by `04`.
 
 -----8<-----
+
+## TestFlight upload (Improvement Round 1 Step 1)
+
+Owner-approved upload session only (TestFlight is an owner action, `CLAUDE.md`). Branch `round1`, Mac build and tests
+green first (skill `ios-build-verify`, both specs).
+1. [ ] Device project: `cd apps/ios && xcodegen generate --spec project.screentime.yml` (team ID passed at generate
+       time, never committed; `docs/APPLE-ACCOUNT-DAY.md` step 10). Deployment target 26.5 for the app and all three
+       extensions.
+2. [ ] `CURRENT_PROJECT_VERSION` is `2` (raise it for every further upload; `project.yml` / `project.screentime.yml`).
+3. [ ] Archive with the **"Ungoon TestFlight"** scheme (TestFlight configuration = Release + `DEBUG_TESTFLIGHT`, so the
+       hidden Settings > Debug row "Opens left today = 0" is in the build). Never archive an App Store build with it.
+4. [ ] SDK check before uploading: grep `ManagedSettings.swiftinterface` in the Xcode iPhoneOS SDK for
+       `ShieldActionResponse` / `ShieldAction` cases, and note any `@available(iOS 27` case in the log note
+       (`grep -rn "ShieldActionResponse" "$(xcrun --sdk iphoneos --show-sdk-path)"/System/Library/Frameworks/ManagedSettings.framework`).
+5. [ ] Paste this reviewer note, word for word, into **Beta App Review** (TestFlight "What to Test" / review notes) and
+       later into **App Review notes** for every App Store submission:
+
+       The block screen's 'Get help' button opens Ungoon. The first card lets the user open the app after a pause
+       (Nudge) or a wait plus a reason (Commit); below it are tools for a strong urge and helplines.
+
+6. [ ] Write the build number and the upload date into the log note; the owner then runs the on-device checks of
+       Step 1 (vault `07 Improvement Round 1`).

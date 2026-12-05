@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// X6 · Gambling helplines (SO-5): the bundled SOS Spielsucht entry. Calls and links open from this device only.
+/// X6 · Helplines (SO-5): the bundled entries (SOS Spielsucht in the Gambling context, Die Dargebotene Hand 143 for
+/// everyone). Calls and links open from this device only.
 struct X6HelplinesView: View {
   @State private var store: HelplinesStore
 
@@ -23,9 +24,11 @@ struct X6HelplinesView: View {
             message: String(localized: "Updating the app usually fixes this."))
         }
       }
-      Section {
-        Text("Swiss casino self-exclusion (Spielsperre) guide: coming in a later version.")
-          .foregroundStyle(.secondary)
+      if store.isGambling {
+        Section {
+          Text("Swiss casino self-exclusion (Spielsperre) guide: coming in a later version.")
+            .foregroundStyle(.secondary)
+        }
       }
     }
     .navigationTitle(Text("Talk to someone"))
@@ -87,6 +90,11 @@ struct X6HelplinesView: View {
       X6HelplinesView(
         store: HelplinesStore(links: FakeExternalLinkClient(), notice: site.map { .cannotOpen($0) })
       )
+    }
+  }
+  #Preview("X6-Default (not Gambling)") {
+    NavigationStack {
+      X6HelplinesView(store: HelplinesStore(links: FakeExternalLinkClient(), fromGambling: false))
     }
   }
   #Preview("X6-Unavailable") {

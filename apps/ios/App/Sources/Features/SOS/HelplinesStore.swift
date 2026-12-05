@@ -25,6 +25,11 @@ nonisolated struct Helpline: Identifiable, Hashable, Sendable, Decodable {
   var free: Bool
   var anonymous: Bool
   var websites: [Website]
+  /// Shown only when the help comes from a Gambling block or the Gambling SOS context (SOS Spielsucht). Missing =
+  /// shown for every module (Die Dargebotene Hand 143: anyone, about anything).
+  var gamblingOnly: Bool?
+
+  var isGamblingOnly: Bool { gamblingOnly ?? false }
 
   /// `tel:0800040080`.
   var callURL: URL? { URL(string: "tel:\(phone)") }
@@ -94,7 +99,7 @@ nonisolated struct HelplineFile: Sendable, Decodable {
   }
 }
 
-/// X6 Gambling helplines (SO-5). Bundled data, opened from this device only: no backend event, no analytics,
+/// X6 helplines (SO-5): the gambling line in the Gambling context, 143 for everyone. Bundled data, opened from this device only: no backend event, no analytics,
 /// nothing logged (PF-30, PR-1, brief D7).
 @Observable
 final class HelplinesStore {
@@ -111,16 +116,22 @@ final class HelplinesStore {
   }
 
   let state: State
+  /// Gambling context: the gambling lines (SOS Spielsucht) and the Spielsperre note are shown. Elsewhere only the
+  /// lines for everyone (143), so someone blocked from Porn, Social or Gaming is never offered only a gambling line.
+  let isGambling: Bool
   private(set) var notice: Notice?
   private let links: any ExternalLinkClient
 
   init(
-    links: any ExternalLinkClient, data: Data? = HelplineFile.bundledData(), notice: Notice? = nil
+    links: any ExternalLinkClient, fromGambling: Bool = true,
+    data: Data? = HelplineFile.bundledData(), notice: Notice? = nil
   ) {
     self.links = links
     self.notice = notice
+    self.isGambling = fromGambling
     if let data, let file = try? HelplineFile.decode(data) {
-      state = .loaded(file.helplines)
+      let lines = file.helplines.filter { fromGambling || !$0.isGamblingOnly }
+      state = lines.isEmpty ? .unavailable : .loaded(lines)
     } else {
       state = .unavailable
     }
@@ -183,7 +194,9 @@ final class HelplinesStore {
   var noticeMessage: String? {
     switch notice {
     case .cannotCall(let line):
-      String(localized: "Dial \(line.phoneDisplay) from a phone. The call is free.")
+      line.free
+        ? String(localized: "Dial \(line.phoneDisplay) from a phone. The call is free.")
+        : String(localized: "Dial \(line.phoneDisplay) from a phone.")
     case .cannotOpen(let site):
       String(localized: "Type \(site.host) into your browser.")
     case nil: nil

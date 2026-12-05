@@ -202,4 +202,173 @@ struct SelfCheckAndAdapterTests {
     try await adapter.clearShield(for: .gaming)
     #expect(await adapter.appliedShields().isEmpty)
   }
+  // MARK: Opens (Improvement Round 1 Step 1, G11)
+
+  static func request(_ module: Module) -> ShieldRequest {
+    ShieldRequest(
+      slot: module.id, level: module.level, targets: module.targets, webFilter: module.webFilter)
+  }
+
+  func session(
+    _ slot: ModuleSlot, target: Data? = nil, until: Date = TS.now + TS.minutes(10),
+    kind: SessionKind = .nudge
+  ) -> SessionRequest {
+    SessionRequest(slot: slot, target: target, until: until, kind: kind)
+  }
+
+  @Test func fakeRecordsAndEndsSessions() async throws {
+    let adapter = FakeScreenTimeAdapter()
+    let social = TS.module(.social, targets: TS.targets(apps: 3, categories: 1))
+    try await adapter.applyShield(Self.request(social))
+    let request = session(.social, target: Data([9, 9]))
+    try await adapter.openSession(request)
+    #expect(await adapter.openSessions() == [.social: request])
+    #expect(await adapter.openedSessions == [request])
+    // One token lifted, the rest of the module stays shielded.
+    #expect(
+      await adapter.appliedShields()[.social]?.counts
+        == TargetCounts(applications: 2, categories: 1))
+    await adapter.endSession(for: .social)
+    #expect(await adapter.openSessions().isEmpty)
+    #expect(await adapter.endedSessions == [.social])
+    #expect(await adapter.appliedShields()[.social]?.counts == social.targets.counts)
+    // Ending again is a no-op.
+    await adapter.endSession(for: .social)
+    #expect(await adapter.endedSessions == [.social])
+  }
+
+  @Test func sessionWithoutTargetLiftsTheWholeModuleStore() async throws {
+    let adapter = FakeScreenTimeAdapter()
+    let gaming = TS.module(.gaming)
+    try await adapter.applyShield(Self.request(gaming))
+    try await adapter.openSession(session(.gaming, kind: .commit))
+    #expect(await adapter.appliedShields()[.gaming] == nil)
+    await adapter.endSession(for: .gaming)
+    #expect(await adapter.appliedShields()[.gaming]?.counts == gaming.targets.counts)
+  }
+
+  @Test func openingAndEndingNeverTouchTheWebStore() async throws {
+    let adapter = FakeScreenTimeAdapter(gamblingDomains: ["casino.example", "bet.example"])
+    var porn = TS.module(.porn)
+    porn.webFilter = WebFilterSetting(adultFilter: true)
+    var gambling = TS.module(.gambling)
+    gambling.webFilter = WebFilterSetting(gamblingList: true, customDomains: ["own.example"])
+    try await adapter.applyShield(Self.request(porn))
+    try await adapter.applyShield(Self.request(gambling))
+    let plan = await adapter.webPlan
+    #expect(plan == .auto(extraDomains: ["casino.example", "bet.example", "own.example"]))
+    try await adapter.openSession(session(.gambling))
+    #expect(await adapter.webPlan == plan)
+    #expect(await adapter.appliedShields()[.gambling]?.webFilterApplied == true)
+    await adapter.endSession(for: .gambling)
+    #expect(await adapter.webPlan == plan)
+    // The self-check re-shield path leaves it unchanged as well.
+    try await adapter.openSession(session(.porn, until: TS.now - 1))
+    _ = await ShieldSelfCheck.run(
+      adapter: adapter, modules: [porn, gambling], runtimes: [:], now: TS.now, calendar: TS.cal)
+    #expect(await adapter.webPlan == plan)
+  }
+
+  @Test func fakeRefusesToOpenWhenNotAuthorized() async {
+    let adapter = FakeScreenTimeAdapter(status: .denied)
+    await #expect(throws: ScreenTimeError.notAuthorized) {
+      try await adapter.openSession(self.session(.social))
+    }
+    #expect(await adapter.openSessions().isEmpty)
+  }
+
+  @Test func selfCheckReappliesAnExpiredSession() async throws {
+    let adapter = FakeScreenTimeAdapter()
+    for shield in expected().values { try await adapter.applyShield(shield.request) }
+    try await adapter.openSession(session(.social, until: TS.now - TS.minutes(1)))
+    #expect(
+      await adapter.appliedShields()[.social]?.counts
+        != TargetCounts(applications: 3, categories: 1))
+    let (before, after) = await ShieldSelfCheck.run(
+      adapter: adapter, modules: modules, runtimes: [:], now: TS.now, calendar: TS.cal)
+    #expect(await adapter.endedSessions == [.social])
+    #expect(await adapter.openSessions().isEmpty)
+    #expect(before.isHealthy)
+    #expect(after.isHealthy)
+    #expect(
+      await adapter.appliedShields()[.social]?.counts
+        == TargetCounts(applications: 3, categories: 1))
+  }
+
+  @Test func selfCheckLeavesALiveSessionAlone() async throws {
+    let adapter = FakeScreenTimeAdapter()
+    for shield in expected().values { try await adapter.applyShield(shield.request) }
+    try await adapter.openSession(session(.social))
+    let applyCount = await adapter.applyCount
+    let (before, after) = await ShieldSelfCheck.run(
+      adapter: adapter, modules: modules, runtimes: [:], now: TS.now, calendar: TS.cal)
+    #expect(before.isHealthy)
+    #expect(after.isHealthy)
+    #expect(await adapter.applyCount == applyCount)
+    #expect(await adapter.openSessions()[.social] != nil)
+    #expect(await adapter.endedSessions.isEmpty)
+  }
+
+  @Test func expiredAndLiveSessionsSplitAtUntil() {
+    let sessions: [ModuleSlot: SessionRequest] = [
+      .social: session(.social, until: TS.now),
+      .gaming: session(.gaming, until: TS.now + 1),
+      .porn: session(.porn, until: TS.now - 60),
+    ]
+    #expect(ShieldSelfCheck.expiredSessions(sessions, now: TS.now) == [.social, .porn])
+    #expect(ShieldSelfCheck.liveSessions(sessions, now: TS.now) == [.gaming])
+  }
+
+  // MARK: Re-shield schedule (G11)
+
+  @Test func reshieldScheduleStartsAtUntilAndLastsFifteenMinutes() {
+    let until = TS.now + TS.minutes(10) + 0.25
+    let schedule = session(.custom1, until: until).reshieldSchedule
+    #expect(schedule.name == "ungoon.reshield.custom_1")
+    #expect(schedule.slot == .custom1)
+    #expect(schedule.start == TS.now + TS.minutes(10) + 1)  // rounded up: never early
+    #expect(schedule.start >= until)
+    #expect(schedule.duration == 15 * 60)
+    let short = ReshieldSchedule(for: session(.social), minimumSeconds: 60)
+    #expect(short.duration == 15 * 60)
+    let long = ReshieldSchedule(for: session(.social), minimumSeconds: 3600)
+    #expect(long.duration == 3600)
+  }
+
+  @Test func reshieldNamesRoundTrip() {
+    for slot in ModuleSlot.allCases {
+      #expect(ReshieldSchedule.slot(fromName: ReshieldSchedule.name(for: slot)) == slot)
+    }
+    #expect(ReshieldSchedule.slot(fromName: "ungoon.schedule.social") == nil)
+    #expect(ReshieldSchedule.slot(fromName: "ungoon.reshield.nope") == nil)
+  }
+
+  @Test func reshieldComponentsAreWholeSeconds() {
+    let schedule = session(.social, until: TS.date(2026, 12, 3, 23, 55, 30)).reshieldSchedule
+    let (start, end) = schedule.components(in: TS.cal)
+    #expect(
+      start == DateComponents(year: 2026, month: 12, day: 3, hour: 23, minute: 55, second: 30))
+    #expect(end == DateComponents(year: 2026, month: 12, day: 4, hour: 0, minute: 10, second: 30))
+  }
+
+  @Test func appGroupKeys() {
+    #expect(ShieldAppGroupKeys.handoffs == "shield.handoffs")
+    #expect(ShieldAppGroupKeys.session(.custom2) == "shield.session.custom_2")
+    #expect(ShieldAppGroupKeys.subtitleState(.gambling) == "shield.subtitleState.gambling")
+  }
+
+  @Test func sessionAndSubtitleStateRoundTrip() throws {
+    let request = session(.gaming, target: Data([1, 2, 3]), kind: .commit)
+    let back = try JSONDecoder().decode(
+      SessionRequest.self, from: try JSONEncoder().encode(request))
+    #expect(back == request)
+    for state in [
+      ShieldSubtitleState.plain, .capReached(until: TS.now), .allowanceUsed(until: TS.now),
+      .lockedUntil(TS.now), .requestPending(sentAt: TS.now),
+    ] {
+      let decoded = try JSONDecoder().decode(
+        ShieldSubtitleState.self, from: try JSONEncoder().encode(state))
+      #expect(decoded == state)
+    }
+  }
 }

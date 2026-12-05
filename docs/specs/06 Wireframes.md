@@ -2,7 +2,7 @@
 type: design-spec
 status: draft
 created: 2026-12-03
-updated: 2026-12-04
+updated: 2026-12-05
 project: Ungoon
 app_name_token: "{{APP}}"
 working_name: Ungoon
@@ -17,7 +17,7 @@ tags: [ungoon, design, wireframes, ios, v1]
 > - **Screen and state IDs are not defined here.** They come from [[05 User Flows#1. Canonical screen inventory]], and this note draws exactly those IDs. A new screen goes into that inventory first.
 > - Numbers come from the PRD and keep its status: most are **Proposed — owner to confirm**. That covers the 8 s pause, the cooldown of 30 s doubling to a 15 min cap, the open cap of 10, the 30 min allowance, the 5 min extension, and the unlock limits (5/15/30/60 min, 6 a day, 10 min apart, 30 min expiry).
 > - Layout and copy choices this note adds are marked **⚙ Wireframe proposal** and gathered in [[#12. Open questions]].
-> - All copy uses the product token `{{APP}}` (brief D1). Copy is English only. German strings come from the String Catalog later (NFR-9).
+> - All copy uses the product token `{{APP}}` (brief D1). Copy here is English; every string also ships in German from the friends beta on (NFR-9, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**).
 
 > [!warning] Drawn before any device test (Apple Developer account active since 2026-12-03, brief D4)
 > In the Simulator, every Screen Time touchpoint runs through `ScreenTimeAdapter` → `FakeScreenTimeAdapter` (NFR-6). The real FamilyControls / ManagedSettings / DeviceActivity adapter compiles only with the `UNGOON_FAMILY_CONTROLS` build flag. That means the **shield screens (S1–S4) and every `[system]` box below are drawn from documentation, not from screenshots**. Each one must be checked on a real device; that is possible now that the paid team exists (brief D4).
@@ -29,7 +29,10 @@ tags: [ungoon, design, wireframes, ios, v1]
 > Anything **partner-facing** (P5, P6, P7, pushes) shows only these: display name, module **kind** (Social, Gaming, Gambling, Porn, Custom 1–3), level, state, counts and times.
 > A wireframe that put an app name, a site or a Custom label on a partner screen would be a defect.
 
-**Related:** [[00 Product Brief]] · [[02 Competitor Analysis]] · [[03 Tech Architecture]] · [[04 PRD]] · [[05 User Flows]]
+> [!important] Improvement Round 1, Step 1 (2026-12-05): shield → app flow
+> Redrawn from [[07 Improvement Round 1#Step 1 — Shield → app flow works]]. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: minimum iOS 26.5, "Get help" on every block screen (also the way to open on purpose), Commit wait in the app, English + German. S1–S3 now have one state per level plus subtitle variants; S5 is not used; S6 is "Commit wait + reason"; S7 is merged into **X1 · Get help** (`X1-Shield-*`, drawn in §8); new **S10 · Nudge pause**. Interim block-screen icon: a code-drawn fixed-colour symbol (`.alwaysOriginal`), replaced in Step 5. Styling waits for Step 5.
+
+**Related:** [[00 Product Brief]] · [[02 Competitor Analysis]] · [[03 Tech Architecture]] · [[04 PRD]] · [[05 User Flows]] · [[07 Improvement Round 1]]
 
 ---
 
@@ -45,7 +48,6 @@ flowchart TD
   O3 -->|Continue without blocking| O4
   O4 --> O5["O5 Your why"]
   O5 --> O6["O6 Applying protection"]
-  O6 -.->|"Commit or Lockdown on, Q2"| O7["O7 Notification pre-prompt"]
   O6 --> TABS
 
   subgraph TABS["Tab bar"]
@@ -55,7 +57,7 @@ flowchart TD
   end
 
   M1 --> M2["M2 Module detail"]
-  M1 -->|SOS, always visible| X1["X1 SOS hub"]
+  M1 -->|SOS, always visible| X1["X1 Get help"]
   M1 --> M10["M10 Streak history"]
   M2 --> M3["M3 Target picker"] --> SYSP["FamilyActivityPicker - system"]
   M2 --> M4["M4 Level picker"]
@@ -71,11 +73,10 @@ flowchart TD
   SHIELD --> S2["S2 Commit shield"]
   SHIELD --> S3["S3 Lockdown shield"]
   SHIELD --> S4["S4 Web block"]
-  S1 & S2 & S3 -->|button| S5["S5 Hand-off notification"]
-  S5 -->|Reason| S6["S6 Commit reason"]
-  S5 -->|Help| S7["S7 Shield help sheet"]
-  S7 --> S8["S8 Unlock request"] --> S9["S9 Unlock status"]
-  S7 --> X1
+  S1 & S2 & S3 -->|"Get help (opens the app)"| X1
+  X1 -->|Nudge| S10["S10 Nudge pause"]
+  X1 -->|Commit| S6["S6 Commit wait + reason"]
+  X1 -.->|"Lockdown, paired (Step 2D)"| S8["S8 Unlock request"] --> S9["S9 Unlock status"]
 
   X1 --> X2["X2 Urge timer"] --> X3["X3 Check-out"]
   X1 --> X4["X4 My why"]
@@ -100,18 +101,17 @@ flowchart TD
 
 **App structure** (⚙ Wireframe proposal): a three-tab bar: **Home** (M1), **Partner** (P1) and **Settings** (T1).
 - SOS is **not** a tab. It is a pill button at the top of Home, one VoiceOver swipe from the top (NFR-8, SO-1).
-- X1 is presented as a full-screen cover, so it is reachable from anywhere, including the shield hand-off.
+- X1 is presented as a full-screen cover, so it is reachable from anywhere, including the shield hand-off. There is **one** root cover (`helpPresentation`), keyed by hand-off id; S10 and S6 are pushed inside it.
 - Module screens (M2–M10) are pushed on the Home stack.
-- Sheets (half or full height): M3, M4, M6, M7, S6, S7, S8, P8, X5, the O7 pre-prompt, and T2-DeleteConfirm.
-- Full-screen covers: O1–O6 (onboarding), T6 (takeover), X1–X3 (SOS).
+- Sheets (half or full height): M3, M4, M6, M7, S8, P8, X5, the O7 pre-prompt, and T2-DeleteConfirm.
+- Full-screen covers: O1–O6 (onboarding), T6 (takeover), X1–X3 (Get help; S6 and S10 inside X1).
 
 **Entry points from outside the app**
 
 | Entry | Lands on | Source |
 |---|---|---|
-| Hand-off notification `S5-Reason` | S6-Entry | G2, LV-5 |
-| Hand-off notification `S5-Help` | S7 (paired / solo / lock active) | G2, UR-1, SO-1 |
-| Opening the app with an unclaimed hand-off ≤ 10 min old | the same as the notification tap | G2 |
+| Block screen "Get help" (`.openParentalControlsApp`, iOS 26.5+) | X1-Shield-* for that hand-off id (Nudge → S10, Commit → S6) | G2, LV-2, LV-5, UR-1, SO-1 |
+| Opening the app with an unclaimed hand-off ≤ 10 min old | the same X1-Shield-* state | G2 |
 | Push "asks to unlock …" (partner) | P6-Unlock | UR-2 |
 | Push "wants to change Gambling …" (partner) | P6-Weakening | LV-11 |
 | Push tamper / SOS (partner) | P7 item | TA-6, SO-4 |
@@ -159,16 +159,16 @@ flowchart TD
 
 | Component | Used on | Notes |
 |---|---|---|
-| **SOSButton** | M1 (top), X1 entry, S7, S8-Offline, S9-NoAnswer, M7-Denied | Pill labelled "SOS". VoiceOver: "SOS. Get help with an urge now." Large hit area of 44 pt or more |
+| **SOSButton** | M1 (top), X1 entry, S8-Offline, S9-NoAnswer, M7-Denied | Pill labelled "SOS". VoiceOver: "SOS. Get help with an urge now." Large hit area of 44 pt or more |
 | **ModuleRow** | M1, O4, P5 | Kind icon, name, LevelBadge, streak "12 d", protection dot, chevron. VoiceOver reads it as one element: "Gaming, Commit, streak 12 days, protected" |
 | **LevelBadge** | everywhere a level shows | See above |
 | **StatusBanner** | M1, M2, P1, T5 | Info, warning or error. Has an optional action button. VoiceOver announces it when it appears |
-| **PartnerCard** | M1, S7 | Display name, pairing state, "last answered" time; no avatar photos in v1 |
-| **CountdownText** | M8, S9, X2, M6 | Text like "Ready at 14:03" or "23 h 12 min left". Updated at most once a minute, except X2, which ticks every second. Respects Reduce Motion |
+| **PartnerCard** | M1, X1-Shield-Lockdown-Paired | Display name, pairing state, "last answered" time; no avatar photos in v1 |
+| **CountdownText** | M8, S9, X2, M6, S6-Cooling, S10-Breathing | Text like "Ready at 14:03" or "23 h 12 min left". Updated at most once a minute, except X2, S6-Cooling and S10, which tick every second. Respects Reduce Motion |
 | **EmptyState** | M1, M2, M10, P5, P7, X4 | SF Symbol, title, one sentence, one button |
-| **InlineError** | forms (S6, P2, P4, M5, M9, P2) | Red text under the field, also announced to VoiceOver |
+| **InlineError** | forms (S6, P2, P4, M5, M9) | Red text under the field, also announced to VoiceOver |
 | **LoadingRow** | any network step | `⟳` plus a verb ("Sending…"). Times out to an error state after 15 s (⚙) |
-| **HandoffBanner** | M1 | "You came from a shield. Continue ›" when an unclaimed hand-off exists (G2) |
+| ~~**HandoffBanner**~~ | — | Dropped 2026-12-05: hand-offs open X1 directly (G2) |
 
 **States every network-backed screen has** (G8, NFR-4):
 - **loading**: LoadingRow, with buttons disabled.
@@ -701,7 +701,7 @@ The toggles are disabled and announced as "dimmed" (ON-3). Continue goes to O5, 
 └──────────────────────────────────────┘
 ```
 
-#### O7-ShieldHandoff (⚙ Q2)
+#### O7-ShieldHandoff (dropped 2026-12-05: minimum iOS 26.5; kept only for slice F)
 ```text
 ┌── O7-ShieldHandoff ──────────────────┐
 │ ────────── (half sheet) ──────────   │
@@ -1642,187 +1642,117 @@ A tamper break shows as ✕ with "Protection was off" (ST-5).
   - The icon is the {{APP}} mark in the level's colour.
   - The background is a system blur plus a level tint.
   - The **title always starts with the module kind or Custom label**, not the app name. The app name is still visible behind the blur, and the Shield ext receives the token, but {{APP}} does not repeat it (⚙).
-  - VoiceOver: the buttons are system buttons with our labels, so the labels must make sense on their own ("Close", "Open anyway", "Get help").
-  - SOS: the PRD wants SOS on every shield (SO-1). With two buttons, SOS is reached through **"Get help"** on the S1-CapReached, S2 and S3 shields. The S1 pause states carry no SOS (⚙ W-Q1).
+  - VoiceOver: the buttons are system buttons with our labels, so the labels must make sense on their own ("Close", "Get help").
+  - **Every** block screen shows primary "Close" and secondary **"Get help"** (one constant, `ShieldCopy.getHelp`; no submenu). "Get help" opens {{APP}} on X1, which holds the open path (Nudge, Commit), the urge tools and the helplines (SO-1; W-Q1 answered).
+  - No note or photo on the block screen (FL-03 why excerpt closed 2026-12-05).
+  - Interim icon: a code-drawn, fixed-colour symbol rendered as `.alwaysOriginal` (no asset), so it stays visible; Step 5c swaps the drawing.
 
 ### S1 · Nudge shield
-- **Purpose:** a pause, then Close or Open anyway, plus the daily open cap.
-- **Stories:** LV-2, LV-3, MO-6, SO-1, SO-3, ST-2.
-- **Rendered by** the Shield ext. Taps are handled by the Action ext.
-- **Loading and error:** none visible. If the Action ext cannot lift the shield (Q4), it falls back to a hand-off (S5) with the copy "Open {{APP}} to continue".
+- **Purpose:** the block screen for a Nudge target. "Get help" opens {{APP}}, where the pause (S10) and the open happen.
+- **Stories:** LV-2, LV-3, MO-6, SO-1, ST-2.
+- **Rendered by** the Shield ext. Taps are handled by the Action ext (primary → `.close`; secondary → hand-off + `.openParentalControlsApp`).
+- **Parked (Step 1b):** `S1-Waiting`, `S1-Ready` (on-shield two-tap pause). The old drawings are removed; Step 1b redraws them if the spike works.
 
-#### S1-Pause
+#### S1-Default
 ```text
-┌── S1-Pause ──────────────────────────┐
+┌── S1-Default ────────────────────────┐
 │ [SHIELD]                             │
 ├──────────────────────────────────────┤
-│         [ {{APP}} mark, blue ]       │
+│      [ code-drawn icon, blue ]       │
 │                                      │
-│   Social · Pause                     │
-│   4 of 10 opens today. "I want       │
-│   my evenings back…"                 │
-│                                      │
-│ [[           Close              ]]   │
-│          Open anyway                 │
-└──────────────────────────────────────┘
-```
-The subtitle shows an excerpt of the why note when there is one (SO-3). "Open anyway" starts the pause.
-
-#### S1-Waiting
-```text
-┌── S1-Waiting ────────────────────────┐
-│ [SHIELD]                             │
-├──────────────────────────────────────┤
-│         [ {{APP}} mark, blue ]       │
-│                                      │
-│   Breathe.                           │
-│   Tap again in about 8 s. Or         │
-│   close it: that counts too.         │
+│   Social: pause first                │
+│   Take a moment. Get help opens      │
+│   a pause in {{APP}}.                │
 │                                      │
 │ [[           Close              ]]   │
-│          Open anyway                 │
+│            Get help                  │
 └──────────────────────────────────────┘
 ```
-Tapping early re-renders the same state (G3).
-
-#### S1-Ready
-```text
-┌── S1-Ready ──────────────────────────┐
-│ [SHIELD]                             │
-├──────────────────────────────────────┤
-│         [ {{APP}} mark, blue ]       │
-│                                      │
-│   Social · Your call                 │
-│   Opening uses 1 of 10 today         │
-│   (6 left). Open for 10 min.         │
-│                                      │
-│ [[           Close              ]]   │
-│          Open anyway                 │
-└──────────────────────────────────────┘
-```
-Here "Open anyway" lifts the shield for 10 min (G11).
+Was `S1-Pause`. No why excerpt.
 
 #### S1-CapReached
 ```text
 ┌── S1-CapReached ─────────────────────┐
 │ [SHIELD]                             │
 ├──────────────────────────────────────┤
-│         [ {{APP}} mark, blue ]       │
+│      [ code-drawn icon, blue ]       │
 │                                      │
-│   Social · 10 of 10 opens used       │
-│   That's today's limit. It           │
-│   resets at midnight.                │
+│   Social: pause first                │
+│   No opens left today.               │
 │                                      │
 │ [[           Close              ]]   │
 │            Get help                  │
 └──────────────────────────────────────┘
 ```
-"Get help" leads to S5-Help, then S7 (with "Ask partner" if paired).
+The subtitle comes from `shield.subtitleState.<slot>` (written by the app). It may be stale until iOS asks again; X1 shows the live number. Day-bound lines ("No opens left today", "Today's minutes are used") and "Locked until …" carry their end and fall back to the plain line once it has passed (2026-12-05).
 
 ### S2 · Commit shield
-- **Purpose:** a growing wait, then a hand-off for the typed reason. Also covers the allowance state.
+- **Purpose:** the block screen for a Commit target. The wait and the reason happen in {{APP}} (S6).
 - **Stories:** LV-4, LV-5, LV-6, SC-3, ST-2.
-- **Wait steps** (Proposed): 30 s, 1, 2, 4, 8, then 15 min, by the day's open number.
+- **Parked (Step 1b):** `S2-Cooling`, `S2-Ready`.
 
-#### S2-Start
+#### S2-Default
 ```text
-┌── S2-Start ──────────────────────────┐
+┌── S2-Default ────────────────────────┐
 │ [SHIELD]                             │
 ├──────────────────────────────────────┤
-│        [ {{APP}} mark, amber ]       │
+│      [ code-drawn icon, amber ]      │
 │                                      │
-│   Gaming · Wait 2 min                │
-│   3rd open today. The wait           │
-│   doubles each time.                 │
-│                                      │
-│ [[           Close              ]]   │
-│           Start wait                 │
-└──────────────────────────────────────┘
-```
-
-#### S2-Cooling
-```text
-┌── S2-Cooling ────────────────────────┐
-│ [SHIELD]                             │
-├──────────────────────────────────────┤
-│        [ {{APP}} mark, amber ]       │
-│                                      │
-│   Gaming · Ready at 14:03            │
-│   Come back after 14:03 and tap      │
-│   Continue.                          │
+│   Gaming: wait, then say why         │
+│   Get help starts the wait in        │
+│   {{APP}}.                           │
 │                                      │
 │ [[           Close              ]]   │
-│            Continue                  │
+│            Get help                  │
 └──────────────────────────────────────┘
 ```
-Leaving and coming back within 10 min keeps the wait. After that, the wait restarts at the same step.
-
-#### S2-Ready
-```text
-┌── S2-Ready ──────────────────────────┐
-│ [SHIELD]                             │
-├──────────────────────────────────────┤
-│        [ {{APP}} mark, amber ]       │
-│                                      │
-│   Gaming · Wait done                 │
-│   Type your reason in {{APP}}        │
-│   to open for 10 minutes.            │
-│                                      │
-│ [[           Close              ]]   │
-│        Type your reason              │
-└──────────────────────────────────────┘
-```
-The button saves a hand-off, posts S5-Reason and closes (G2). The 10 min is Q5.
+Was `S2-Start`. Never "Pause" on Commit.
 
 #### S2-AllowanceUsed
 ```text
 ┌── S2-AllowanceUsed ──────────────────┐
 │ [SHIELD]                             │
 ├──────────────────────────────────────┤
-│        [ {{APP}} mark, amber ]       │
+│      [ code-drawn icon, amber ]      │
 │                                      │
-│   Gaming · 30 min used today         │
-│   Wait 4 min and type a reason       │
-│   for 5 more minutes.                │
+│   Gaming: wait, then say why         │
+│   Today's minutes are used.          │
 │                                      │
 │ [[           Close              ]]   │
-│           Start wait                 │
+│            Get help                  │
 └──────────────────────────────────────┘
 ```
-After the wait it continues as S2-Cooling, then S2-Ready. The grant is a 5-min extension, and the day is not clean (LV-6).
+In {{APP}} the same chain (S6) grants a 5-min extension, and the day is not clean (LV-6).
 
 ### S3 · Lockdown shield
-- **Purpose:** a hard shield with no open button.
+- **Purpose:** a hard block screen with no open button.
 - **Stories:** LV-7, LV-8, LV-12, UR-1, UR-5, SO-1.
-- **"Get help"** always hands off to S7 (flows Q3).
+- **"Get help"** always opens X1 (flows Q3 answered).
 
 #### S3-Locked
 ```text
 ┌── S3-Locked ─────────────────────────┐
 │ [SHIELD]                             │
 ├──────────────────────────────────────┤
-│         [ {{APP}} mark, red ]        │
+│       [ code-drawn icon, red ]       │
 │                                      │
-│   Porn · Locked                      │
-│   Ride it out, or ask Sam.           │
-│   "I want my evenings back…"         │
+│   Porn is locked                     │
+│   Get help has tools for the urge.   │
 │                                      │
 │ [[           Close              ]]   │
 │            Get help                  │
 └──────────────────────────────────────┘
 ```
-Solo, with no lock period left (M6-Ended): the subtitle reads "Ride it out. SOS is in {{APP}}."
 
 #### S3-LockedUntil
 ```text
 ┌── S3-LockedUntil ────────────────────┐
 │ [SHIELD]                             │
 ├──────────────────────────────────────┤
-│         [ {{APP}} mark, red ]        │
+│       [ code-drawn icon, red ]       │
 │                                      │
-│   Gambling · Locked                  │
-│   Until 3 Mar 2027, 14:00.           │
-│   41 days strong.                    │
+│   Gambling is locked                 │
+│   Locked until 3 Mar, 14:00.         │
 │                                      │
 │ [[           Close              ]]   │
 │            Get help                  │
@@ -1834,33 +1764,16 @@ Solo, with no lock period left (M6-Ended): the subtitle reads "Ride it out. SOS 
 ┌── S3-RequestPending ─────────────────┐
 │ [SHIELD]                             │
 ├──────────────────────────────────────┤
-│         [ {{APP}} mark, red ]        │
+│       [ code-drawn icon, red ]       │
 │                                      │
-│   Gaming · Request sent 14:02        │
-│   Sam hasn't answered yet.           │
-│   You'll get a notification.         │
-│                                      │
-│ [[           Close              ]]   │
-│            Get help                  │
-└──────────────────────────────────────┘
-```
-
-#### S3-NoNotifications
-```text
-┌── S3-NoNotifications ────────────────┐
-│ [SHIELD]                             │
-├──────────────────────────────────────┤
-│         [ {{APP}} mark, red ]        │
-│                                      │
-│   Porn · Locked                      │
-│   Open {{APP}} to ask Sam or         │
-│   start SOS.                         │
+│   Gaming is locked                   │
+│   Request sent at 14:02.             │
 │                                      │
 │ [[           Close              ]]   │
 │            Get help                  │
 └──────────────────────────────────────┘
 ```
-With notifications off, "Get help" still saves the hand-off and closes. Opening the app picks it up (G5).
+Used once partner requests exist (Step 2D). `S3-NoNotifications` is dropped (minimum iOS 26.5).
 
 ### S4 · Web block
 - **Purpose:** what a blocked site looks like in Safari and in web views.
@@ -1901,67 +1814,39 @@ The wording is approximate (**UNVERIFIED**). This page covers everything string-
 This applies only to sites **picked with `FamilyActivityPicker`** (`WebDomainToken` in `shield.webDomains`) and uses the S1–S3 template of the module's level. Shipped-list and custom domains are strings and always show S4-Filter (PF-13).
 
 ### S5 · Hand-off notification
-- **Purpose:** the local notification the Action ext posts so the user can get from a shield into the app (G2). **iOS < 26.5 only:** on 26.5+ the shield opens {{APP}} directly (`.openParentalControlsApp`, PF-10) and no notification is posted.
-- **Stories:** LV-5, UR-1, SO-1, PR-5.
-- **Components:** a standard banner on the lock screen and as a heads-up.
-- **Discreet mode** (T4): "a module" replaces the module name (⚙, applied to local notifications too).
-- **VoiceOver:** standard notification reading.
+**Not used** (minimum iOS 26.5, G2; 2026-12-05). The ID is reserved for "slice F" (a notification that carries only the hand-off id), built only if a tester cannot update or `.openParentalControlsApp` fails under individual authorization. The old drawings (S5-Reason, S5-Help, S5-Stale) are removed.
 
-#### S5-Reason
-```text
-┌── S5-Reason ─────────────────────────┐
-│  ┌──────────────────────────────┐    │
-│  │ ◼ {{APP}}               now  │    │
-│  │ Type your reason for Gaming  │    │
-│  │ Tap to open for 10 min.      │    │
-│  └──────────────────────────────┘    │
-└──────────────────────────────────────┘
-```
+### S6 · Commit wait + reason
+- **Purpose:** the Commit wait and the typed reason (15 characters or more) that open a Commit target for 10 min.
+- **Stories:** LV-4, LV-5, LV-6, PR-2, ST-2.
+- **Reached from** X1-Shield-Commit ("Start the wait"); pushed inside the X1 cover.
+- **Components:** the module name; a live countdown plus "Ready at"; then a text field with a live counter; a primary button.
+- **VoiceOver:** the field reads "Your reason, at least 15 characters. Stays on this phone." The counter is read as "8 of 15 characters". The countdown is announced at most once a minute.
+- **VoiceOver announcements:** while waiting, the whole minutes left when they change (at most once a minute); once when the wait ends: "The wait is over. Write your reason."
+- **Error:** S6-TooShort, shown only after the field loses focus with 1–14 characters (or after a refused submit), **never while typing**; the live counter is the only in-progress signal. (S6-Expired is dropped: the app owns the timer.)
+- **Loading:** none, because lifting happens on the device. If the lift fails: ✕ "Couldn't open Gaming. Try again."
 
-#### S5-Help
+#### S6-Cooling
 ```text
-┌── S5-Help ───────────────────────────┐
-│  ┌──────────────────────────────┐    │
-│  │ ◼ {{APP}}               now  │    │
-│  │ Help is one tap away         │    │
-│  │ Ask Sam or start SOS.        │    │
-│  └──────────────────────────────┘    │
-└──────────────────────────────────────┘
-```
-Solo users see "Start SOS or read your why."
-
-#### S5-Stale (app state after tapping an old one)
-```text
-┌── S5-Stale ──────────────────────────┐
-│ {{APP}}                         (+)  │
-│ [ SOS ]                              │
-│ ▲ That shield request is over   ▲    │
-│ ▲ 10 min old. Go back to the    ▲    │
-│ ▲ app and start again.          ▲    │
+┌── S6-Cooling ────────────────────────┐
+│ ‹ Back     Open Gaming               │
 ├──────────────────────────────────────┤
-│ Gaming    COMMIT ◑    3 d     ✓  ›   │
-│ ...                                  │
+│   Wait first.                        │
+│            1:42                      │
+│   Ready at 14:03.                    │
+│   The wait only counts while         │
+│   {{APP}} is open. Away for more     │
+│   than 10 min, it starts again.      │
+├──────────────────────────────────────┤
+│ [[  Write your reason (off)     ]]   │
 └──────────────────────────────────────┘
 ```
-Hand-offs older than 10 min are ignored (⚙). SOS stays one tap away.
-
-### S6 · Commit reason
-- **Purpose:** the typed reason (15 characters or more) that lifts a Commit shield.
-- **Stories:** LV-5, LV-6, PR-2, ST-2.
-- **Components:**
-  - a sheet over M1;
-  - the module name;
-  - the time the hand-off arrived;
-  - a text field with a counter;
-  - a primary button.
-- **VoiceOver:** the field reads "Your reason, at least 15 characters. Stays on this phone." The counter is read as "8 of 15 characters".
-- **Error:** S6-TooShort and S6-Expired.
-- **Loading:** none, because lifting happens on the device. If the lift fails, the sheet shows ✕ "Couldn't open Gaming. Try again." and offers "Try again".
+Leaving and coming back within 10 min keeps the wait; after that it restarts at the same step (LV-4).
 
 #### S6-Entry
 ```text
 ┌── S6-Entry ──────────────────────────┐
-│ Cancel     Open Gaming               │
+│ ‹ Back     Open Gaming               │
 ├──────────────────────────────────────┤
 │   Why open it now?                   │
 │  ┌────────────────────────────┐      │
@@ -1987,90 +1872,34 @@ Hand-offs older than 10 min are ignored (⚙). SOS stays one tap away.
 └──────────────────────────────────────┘
 ```
 
-#### S6-Expired
-```text
-┌── S6-Expired ────────────────────────┐
-│ Close      Open Gaming               │
-├──────────────────────────────────────┤
-│   This took more than 10 min,        │
-│   so the wait has to start           │
-│   again. Go back to Gaming.          │
-├──────────────────────────────────────┤
-│ [[             OK               ]]   │
-└──────────────────────────────────────┘
-```
-
 #### S6-Done
 ```text
 ┌── S6-Done ───────────────────────────┐
 │ Close      Open Gaming               │
 ├──────────────────────────────────────┤
 │ ✓ Gaming is open until 14:15.   ✓    │
-│   Switch to your app; {{APP}}        │
-│   can't open it for you.             │
-│   (Extension: "5 more minutes,       │
-│    until 21:40." Not a clean day.)   │
+│   Open Gaming from your Home         │
+│   Screen. {{APP}} can't switch       │
+│   to it for you.                     │
 └──────────────────────────────────────┘
 ```
 
-### S7 · Shield help sheet
-- **Purpose:** what the user can do when a shield says no.
-- **Stories:** UR-1, UR-5, LV-11, LV-12, SO-1, SO-3.
-- **Components:**
-  - a sheet with a title ("Porn is locked");
-  - action rows (Ask partner, SOS, Your why);
-  - an info row (lock end or the 24 h path).
-- **VoiceOver:** each row is a button with a hint ("Opens the request form").
-
-#### S7-Paired
+#### S6-AllowanceUsed
 ```text
-┌── S7-Paired ─────────────────────────┐
-│ Close     Porn is locked             │
+┌── S6-AllowanceUsed ──────────────────┐
+│ Close      Open Gaming               │
 ├──────────────────────────────────────┤
-│ [[      Ask Sam to unlock       ]]   │
-│   For 5 to 60 minutes.               │
-│ [            SOS                ]    │
-│   10-minute urge timer.              │
-├──────────────────────────────────────┤
-│ YOUR WHY                             │
-│   "I want my evenings back…" ›       │
-├──────────────────────────────────────┤
-│   Lower the level instead ›          │
-│   (Sam approves, or 24 h wait)       │
+│ ✓ 5 more minutes, until 21:40.  ✓    │
+│   Today's minutes were used, so      │
+│   today is not a clean day.          │
+│   Open Gaming from your Home         │
+│   Screen.                            │
 └──────────────────────────────────────┘
 ```
+Same wait and reason as S6-Cooling / S6-Entry, but grants a 5-min extension (LV-6).
 
-#### S7-Solo
-```text
-┌── S7-Solo ───────────────────────────┐
-│ Close     Porn is locked             │
-├──────────────────────────────────────┤
-│ [[            SOS               ]]   │
-│   10-minute urge timer.              │
-├──────────────────────────────────────┤
-│ YOUR WHY                             │
-│   "I want my evenings back…" ›       │
-├──────────────────────────────────────┤
-│   Locked until 2 Jan 2027.           │
-│   No partner yet. Add one ›          │
-└──────────────────────────────────────┘
-```
-When there is no lock period, the last block reads "Lower the level: 24 h wait ›" (LV-11).
-
-#### S7-LockActive
-```text
-┌── S7-LockActive ─────────────────────┐
-│ Close     Gambling is locked         │
-├──────────────────────────────────────┤
-│ [[      Ask Sam to unlock       ]]   │
-│   A short unlock still works         │
-│   during a lock period.              │
-│ [            SOS                ]    │
-├──────────────────────────────────────┤
-│   Locked until 3 Mar 2027. The       │
-│   level can't change until then.     │
-└──────────────────────────────────────┘
-```
+### S7 · Shield help sheet → merged into X1 · Get help
+Redirect only (2026-12-05). `S7-Paired` → `X1-Shield-Lockdown-Paired`, `S7-Solo` → `X1-Shield-Lockdown-Solo`, `S7-LockActive` → `X1-Shield-LockActive`; drawn in [[#X1 · Get help]].
 
 ### S8 · Unlock request composer
 - **Purpose:** send a timed unlock request to the partner.
@@ -2257,6 +2086,52 @@ The 24 h row is hidden during a lock period (UR-5). There is no auto-approve (G7
 │ [[         Ask again            ]]   │
 └──────────────────────────────────────┘
 ```
+
+### S10 · Nudge pause
+- **Purpose:** the short pause before a Nudge open, in the app (LV-2, LV-3).
+- **Reached from** X1-Shield-Nudge; pushed inside the X1 cover. Reuses the breathing guide from X2.
+- **VoiceOver:** "Breathe in, breathe out" once; the button reads "Open for 10 minutes, dimmed" until the pause ends. When the pause ends it announces once: "Still want it? That's fine. It's your call." **Reduce Motion:** the circle becomes text.
+
+#### S10-Breathing
+```text
+┌── S10-Breathing ─────────────────────┐
+│ ‹ Back     Open Social               │
+├──────────────────────────────────────┤
+│            (  ◯  )                   │
+│        Breathe in … out              │
+│              6 s                     │
+├──────────────────────────────────────┤
+│ [[    Open for 10 min (off)     ]]   │
+│              Not now                 │
+└──────────────────────────────────────┘
+```
+
+#### S10-Ready
+```text
+┌── S10-Ready ─────────────────────────┐
+│ ‹ Back     Open Social               │
+├──────────────────────────────────────┤
+│   Still want it?                     │
+│   That's fine. It's your call.       │
+├──────────────────────────────────────┤
+│ [[       Open for 10 min        ]]   │
+│        6 opens left today            │
+│              Not now                 │
+└──────────────────────────────────────┘
+```
+
+#### S10-Done
+```text
+┌── S10-Done ──────────────────────────┐
+│ Close      Open Social               │
+├──────────────────────────────────────┤
+│ ✓ Social is open until 14:13.   ✓    │
+│   Open Social from your Home         │
+│   Screen. It stays open until        │
+│   14:13.                             │
+└──────────────────────────────────────┘
+```
+The done screen names the module, never the app. The block comes back by itself (G11).
 
 ---
 
@@ -2909,9 +2784,9 @@ Offline or server error: nothing changed, the pairing is still active.
 
 X1–X3 are full-screen covers. They work offline, and only X5 needs the network (SO-2).
 
-### X1 · SOS hub
-- **Purpose:** the place to go in a strong urge.
-- **Stories:** SO-1, SO-3, SO-4, SO-5.
+### X1 · Get help
+- **Purpose:** one help screen. From a block screen it starts with a **top card** that matches the block (Step 1, `X1-Shield-*`); from Home it is the SOS hub (`X1-Paired` / `X1-Solo` / `X1-Gambling`, renamed `X1-Home-*` in Step 3).
+- **Stories:** SO-1, SO-3, SO-4, SO-5, LV-2…LV-7, UR-1.
 - **Components:**
   - a large calm title;
   - three or four big buttons (timer, why, ping, helplines);
@@ -2922,6 +2797,154 @@ X1–X3 are full-screen covers. They work offline, and only X5 needs the network
 - **Reduce Motion:** no pulsing animation.
 - **Loading:** none.
 
+#### Shield entry states (Step 1, 2026-12-05)
+Every `X1-Shield-*` box has the same lower part: "Get through the urge (10 min)" → X2, "Read my why" → X4 and the helplines (X6 content) for **every** module. Title of the top card says plainly what it does ("Open {Module} after a pause"; App Review note, [[07 Improvement Round 1]] shared conventions). One `#Preview` per state.
+
+#### X1-Shield-Nudge
+```text
+┌── X1-Shield-Nudge ───────────────────┐
+│ (x)                                  │
+├──────────────────────────────────────┤
+│   Open Social after a pause          │
+│ [[   Pause, then open          ]]    │
+│   6 opens left today.                │
+├──────────────────────────────────────┤
+│ [  Get through the urge (10 min) ]   │
+│ [        Read my why            ]    │
+│ Talk to someone (helplines) ›        │
+└──────────────────────────────────────┘
+```
+→ S10-Breathing. The number comes from the daily cap in `RuleConstants`.
+
+#### X1-Shield-CapReached
+```text
+┌── X1-Shield-CapReached ──────────────┐
+│ (x)                                  │
+├──────────────────────────────────────┤
+│   No opens left today.               │
+│   It resets at midnight.             │
+├──────────────────────────────────────┤
+│ [  Get through the urge (10 min) ]   │
+│ [        Read my why            ]    │
+│ Talk to someone (helplines) ›        │
+└──────────────────────────────────────┘
+```
+No open button.
+
+#### X1-Shield-Commit
+```text
+┌── X1-Shield-Commit ──────────────────┐
+│ (x)                                  │
+├──────────────────────────────────────┤
+│   Open Gaming after a wait           │
+│   Wait 2 min, then write one         │
+│   sentence. Then it opens for        │
+│   10 min.                            │
+│ [[      Start the wait         ]]    │
+├──────────────────────────────────────┤
+│ [  Get through the urge (10 min) ]   │
+│ [        Read my why            ]    │
+│ Talk to someone (helplines) ›        │
+└──────────────────────────────────────┘
+```
+→ S6-Cooling.
+
+#### X1-Shield-Lockdown-Paired
+```text
+┌── X1-Shield-Lockdown-Paired ─────────┐
+│ (x)                                  │
+├──────────────────────────────────────┤
+│   Porn is locked                     │
+│ [  Ask Sam to open it  (off)   ]     │
+│   Partner requests arrive in a       │
+│   later build.                       │
+├──────────────────────────────────────┤
+│ [  Get through the urge (10 min) ]   │
+│ [        Read my why            ]    │
+│ Talk to someone (helplines) ›        │
+└──────────────────────────────────────┘
+```
+The card stays disabled until Step 2D builds S8/S9.
+
+#### X1-Shield-Lockdown-Solo
+```text
+┌── X1-Shield-Lockdown-Solo ───────────┐
+│ (x)                                  │
+├──────────────────────────────────────┤
+│   Porn is locked                     │
+│   No partner and no lock period.     │
+│   Lower the level: 24 h wait ›       │
+├──────────────────────────────────────┤
+│ [  Get through the urge (10 min) ]   │
+│ [        Read my why            ]    │
+│ Talk to someone (helplines) ›        │
+└──────────────────────────────────────┘
+```
+
+#### X1-Shield-LockActive
+```text
+┌── X1-Shield-LockActive ──────────────┐
+│ (x)                                  │
+├──────────────────────────────────────┤
+│   Gambling is locked                 │
+│   Locked until 3 Mar, 14:00.         │
+│   There is no way to open it.        │
+├──────────────────────────────────────┤
+│ [  Get through the urge (10 min) ]   │
+│ [        Read my why            ]    │
+│ Talk to someone (helplines) ›        │
+└──────────────────────────────────────┘
+```
+With a partner, the disabled "Ask Sam to open it" card from X1-Shield-Lockdown-Paired is shown too (a timed unlock is allowed during a lock period, FL-05).
+
+#### X1-Shield-Open
+```text
+┌── X1-Shield-Open ────────────────────┐
+│ (x)                                  │
+├──────────────────────────────────────┤
+│   Social is open until 14:13.        │
+│   Open it from your Home Screen.     │
+├──────────────────────────────────────┤
+│ [  Get through the urge (10 min) ]   │
+│ [        Read my why            ]    │
+│ Talk to someone (helplines) ›        │
+└──────────────────────────────────────┘
+```
+Shown only when **this** target is open (the open lifted it, or the whole module). A second app or site of the same module is still blocked during the open and gets X1-Shield-OpenToo.
+
+#### X1-Shield-OpenToo
+```text
+┌── X1-Shield-OpenToo ─────────────────┐
+│ (x)                                  │
+├──────────────────────────────────────┤
+│   Social is open until 14:13         │
+│   This one is still blocked. You can │
+│   open it too, until the same time.  │
+│ [[   Open it too (until 14:13)   ]]  │
+├──────────────────────────────────────┤
+│ [  Get through the urge (10 min) ]   │
+│ [        Read my why            ]    │
+│ Talk to someone (helplines) ›        │
+└──────────────────────────────────────┘
+```
+Added 2026-12-05 (Step 1 review). The button lifts this target until the open's end: no open counted, no pause, wait or reason, the end time does not move. Then the card becomes X1-Shield-Open. If the lift fails: ✕ "Couldn't open Social. Try again."
+
+#### X1-Shield-Generic
+```text
+┌── X1-Shield-Generic ─────────────────┐
+│ (x)                                  │
+├──────────────────────────────────────┤
+│   This block needs a refresh.        │
+│ [  Re-pick its apps in {{APP}} ]     │
+├──────────────────────────────────────┤
+│ [  Get through the urge (10 min) ]   │
+│ [        Read my why            ]    │
+│ Talk to someone (helplines) ›        │
+└──────────────────────────────────────┘
+```
+Hand-off without a slot (token in no module, PF-09) → re-pick (M3).
+
+#### Home entry states
 #### X1-Paired
 ```text
 ┌── X1-Paired ─────────────────────────┐
@@ -3471,6 +3494,7 @@ The bundle ID line is shown only in debug builds (⚙).
 | Level never shown by colour alone | LevelBadge everywhere | Text plus a shape (◔ ◑ ●) |
 | Dynamic Type up to AX5 | all app screens | Rows wrap. M10 grid becomes a list at AX sizes (⚙) |
 | Shields | S1–S4 | Only as far as iOS scales the template. Keep titles short |
+| In-app waits | S6-Cooling, S10-Breathing | Countdown announced at most once a minute; preview at AX5 |
 | Contrast 4.5:1 or more | all | Tints checked in light and dark mode |
 | Countdowns don't spam VoiceOver | X2, M8, S9, M6 | At most one announcement a minute |
 | Reduce Motion | X2, O6 | Breathing circle becomes text |
@@ -3495,10 +3519,10 @@ These are wireframe-level questions. They come on top of flows Q1–Q12 in [[05 
 
 | # | Question | Where | Proposed default (**⚙ Wireframe proposal**) |
 |---|---|---|---|
-| W-Q1 | SO-1 says "any shield shows SOS". The Nudge pause shields (S1-Pause, S1-Waiting, S1-Ready) use both buttons for Close and Open anyway. | S1 | No SOS on pause states; SOS via "Get help" on S1-CapReached, S2, S3, and always on M1 |
+| W-Q1 | ~~SO-1 says "any shield shows SOS".~~ **Answered 2026-12-05:** every block screen shows "Close" + "Get help"; X1 holds the urge tools | S1–S3 | — |
 | W-Q2 | Should the shield title name the module (Custom label) or stay generic? | S1–S4 | Module kind or Custom label (on-device only) |
-| W-Q3 | Should Discreet mode also cover local hand-off notifications (S5) and the allowance warning? | S5, T4 | Yes |
-| W-Q4 | Is the tab bar Home / Partner / Settings, with SOS as a pill on Home rather than a tab? | §1 | Yes; SOS also reachable from S7, S8, S9 and M7 |
+| W-Q3 | Should Discreet mode also cover the allowance warning (and S5 if slice F is ever built)? | T4 | Yes |
+| W-Q4 | Is the tab bar Home / Partner / Settings, with SOS as a pill on Home rather than a tab? | §1 | Yes; SOS also reachable from X1-Shield-*, S8, S9 and M7 |
 | W-Q5 | After deleting the account, do the local shields stay? | T2-DeleteConfirm | Yes, they are local; the user removes them by turning modules off under the usual gates, or by deleting the app |
 | W-Q6 | Title and subtitle length limits on shields | §6 | 32 and 90 characters until measured on a device |
 | W-Q7 | The invite link domain (`ungoon.app` is a placeholder) | P3-Ready | Decide with the final name (brief §4); no purchase yet |
@@ -3508,15 +3532,17 @@ These are wireframe-level questions. They come on top of flows Q1–Q12 in [[05 
 
 ## 13. Index of drawn screen and state IDs
 
-O1-Page1 · O1-Page2 · O1-Page3 · O2-Requesting · O2-Error · O2-Fake · O3-Denied · O3-Resume · O4-Default · O4-NeedsLockPeriod · O4-NoAccess · O5-Empty · O5-Filled · O6-Applying · O6-Protected · O6-Partial · O7-Pairing · O7-Partner · O7-Allowance · O7-ShieldHandoff
+O1-Page1 · O1-Page2 · O1-Page3 · O2-Requesting · O2-Error · O2-Fake · O3-Denied · O3-Resume · O4-Default · O4-NeedsLockPeriod · O4-NoAccess · O5-Empty · O5-Filled · O6-Applying · O6-Protected · O6-Partial · O7-Pairing · O7-Partner · O7-Allowance · ~~O7-ShieldHandoff~~ (dropped)
 
 M1-Empty · M1-Protected · M1-InvitePending · M1-Repaired · M1-NotProtected · M1-NeedsRepick · M1-NoAccess · M1-UnpairedCard · M2-Empty · M2-Loaded · M2-Error · M2-Locked · M2-PendingChange · M2-RequestSent · M2-Off · M3-Picking · M3-NearCap · M3-OverCap · M3-Saved · M4-Default · M4-NeedsLockPeriod · M4-Weakening · M5-Always · M5-Windows · M5-Allowance · M5-OpenCap · M5-Invalid · M6-Choose · M6-Active · M6-Ended · M7-Nudge · M7-Commit · M7-LockdownChoice · M7-LockActive · M7-Sent · M7-Denied · M7-Expired · M8-Waiting · M8-Applied · M8-Cancelled · M8-Replaced · M9-Default · M9-ListCapped · M9-InvalidDomain · M9-NoAccess · M10-Empty · M10-Loaded
 
-S1-Pause · S1-Waiting · S1-Ready · S1-CapReached · S2-Start · S2-Cooling · S2-Ready · S2-AllowanceUsed · S3-Locked · S3-LockedUntil · S3-RequestPending · S3-NoNotifications · S4-Filter · S4-Domain · S5-Reason · S5-Help · S5-Stale · S6-Entry · S6-TooShort · S6-Expired · S6-Done · S7-Paired · S7-Solo · S7-LockActive · S8-Compose · S8-Sending · S8-LimitReached · S8-Offline · S8-Error · S9-Waiting · S9-Approved · S9-Active · S9-Ended · S9-Denied · S9-NoAnswer · S9-ApprovalStale
+S1-Default · S1-CapReached · S2-Default · S2-AllowanceUsed · S3-Locked · S3-LockedUntil · S3-RequestPending · S4-Filter · S4-Domain · S6-Cooling · S6-Entry · S6-TooShort · S6-Done · S6-AllowanceUsed · S8-Compose · S8-Sending · S8-LimitReached · S8-Offline · S8-Error · S9-Waiting · S9-Approved · S9-Active · S9-Ended · S9-Denied · S9-NoAnswer · S9-ApprovalStale · S10-Breathing · S10-Ready · S10-Done
+
+Not drawn (2026-12-05): S1-Waiting, S1-Ready, S2-Cooling, S2-Ready (parked, Step 1b) · S3-NoNotifications, S5-*, S6-Expired (dropped) · S7-* (→ X1-Shield-*)
 
 P1-NoPartner · P1-InvitePending · P1-Paired · P1-Mutual · P1-NotificationsOff · P2-Choose · P2-EmailSent · P2-LinkExpired · P2-DisplayName · P2-Error · P3-Creating · P3-Ready · P3-Expired · P3-Offline · P4-Entry · P4-Confirm · P4-Error · P4-RateLimited · P4-Self · P4-AlreadyPaired · P4-PartnerCap · P5-Loaded · P5-Stale · P5-OverallOnly · P5-Empty · P6-Unlock · P6-Weakening · P6-Answered · P6-Expired · P7-Revoked · P7-Silent · P7-BackOnline · P7-Restored · P7-Weakened · P7-WeakeningStarted · P7-SOS · P7-Unpaired (→ M1-UnpairedCard) · P7-Empty · P8-Immediate · P8-Lockdown · P8-Error · P8-Done
 
-X1-Paired · X1-Solo · X1-Gambling · X2-Running · X2-Resumed · X2-Done · X3-Ask · X3-Saved · X4-Empty · X4-View · X4-Edit · X5-Sent · X5-Queued · X5-Throttled · X6-Default
+X1-Shield-Nudge · X1-Shield-CapReached · X1-Shield-Commit · X1-Shield-Lockdown-Paired · X1-Shield-Lockdown-Solo · X1-Shield-LockActive · X1-Shield-Open · X1-Shield-OpenToo · X1-Shield-Generic · X1-Paired · X1-Solo · X1-Gambling · X2-Running · X2-Resumed · X2-Done · X3-Ask · X3-Saved · X4-Empty · X4-View · X4-Edit · X5-Sent · X5-Queued · X5-Throttled · X6-Default
 
 T1-Default · T2-SignedOut · T2-SignedIn · T2-Exporting · T2-DeleteConfirm · T2-Deleted · T3-Default · T3-NoPartner · T4-Allowed · T4-Denied · T5-OK · T5-Repaired · T5-Failed · T5-Checking · T6-Revoked · T6-Restoring · T6-Restored · T7-Default
 

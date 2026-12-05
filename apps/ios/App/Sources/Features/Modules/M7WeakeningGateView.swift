@@ -5,6 +5,7 @@ import UngoonCore
 struct M7WeakeningGateView: View {
   @State private var store: WeakeningGateStore
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.scenePhase) private var scenePhase
 
   init(store: WeakeningGateStore) {
     _store = State(initialValue: store)
@@ -40,6 +41,10 @@ struct M7WeakeningGateView: View {
       }
     }
     .task { store.start() }
+    .onChange(of: scenePhase) { _, phase in
+      // LV-4: the Commit cooldown paused while Ungoon was in the background; it resumes here.
+      if phase == .active { store.sceneBecameActive() }
+    }
   }
 
   @ViewBuilder private var content: some View {
