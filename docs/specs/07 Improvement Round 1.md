@@ -23,6 +23,11 @@ tags: [ungoon, roadmap, improvement-round-1]
 > - **Step 6:** recommendations as written in the step.
 > - The Mac was offline overnight: SwiftUI views are written on the NUC and type-checked only where Linux can; **Mac build + tests pending** for everything on branch `round1`.
 
+> [!success] Owner decisions 2026-12-06
+> - **Look:** Direction **A "Hearth"** from the design board (warm oat/cocoa, sage accent, ember only for Get help; levels = three dots filling up; SF Pro Rounded). Step 5 builds it.
+> - **Website blocking:** **yes to Apple's URL filter** (new Step 7, planned in [[08 Step 7 URL filter]]). Local VPN is **not** pursued.
+> - From the Mac's build-2 questions (orchestrator, owner may overturn): picks and own sites stay in the normal iPhone/iCloud backup — copy changes to "never sent to Ungoon" instead of "stays on this phone"; Commit allowance charged at the start of an open until real usage tracking exists; Team ID removed from tracked files.
+
 ## How this round works
 
 1. **One step at a time.** The owner sees only the questions for the step that comes next. Each step has **at most 3 questions**; everything else is written as "we will do X unless you say otherwise".
@@ -449,7 +454,7 @@ Today TestFlight 1 blocks **no gambling websites at all**: `GamblingList.domains
 
 ### Before asking: one fact to check
 
-Whether developer team MSFJ67US5P is an **Individual** or **Organization** account. The repo (`docs/APPLE-ACCOUNT-DAY.md` §1) says "Individual enrolment is enough for the friends beta" and names no company, so it is **very likely Individual — UNVERIFIED**. Owner action (1 minute): developer.apple.com → Account → Membership details → "Entity type". We state the result as fact in question 1.
+Whether developer team `<TEAM_ID>` (owner's, kept out of git) is an **Individual** or **Organization** account. The repo (`docs/APPLE-ACCOUNT-DAY.md` §1) says "Individual enrolment is enough for the friends beta" and names no company, so it is **very likely Individual — UNVERIFIED**. Owner action (1 minute): developer.apple.com → Account → Membership details → "Entity type". We state the result as fact in question 1.
 
 ### Owner decisions (at most 3)
 
@@ -794,7 +799,7 @@ It cannot help Ungoon: block screens are drawn by iOS from 9 fixed fields (verif
 | U11 | The 50-entry web filter cap is global across stores, and exceeding it silently disables filtering | **UNVERIFIED** (field report) | PF-07; https://developer.apple.com/documentation/managedsettings/webcontentsettings | Planner never exceeds 50 |
 | U12 | Blocking `example.com` also blocks `www.` / `m.` | **UNVERIFIED** (undocumented) | https://developer.apple.com/documentation/managedsettings/webcontentsettings/filterpolicy | Step 4 check 1 |
 | U13 | Apple's adult filter covers private tabs and in-app browsers | **UNVERIFIED** | third-party reports, see [[research/round1/web-blocking]] | Step 4 check 2 |
-| U14 | Team MSFJ67US5P is an Individual account | **UNVERIFIED** (repo doc implies it) | `docs/APPLE-ACCOUNT-DAY.md` §1 | Owner checks Membership |
+| U14 | Team `<TEAM_ID>` (owner's, kept out of git) is an Individual account | **UNVERIFIED** (repo doc implies it) | `docs/APPLE-ACCOUNT-DAY.md` §1 | Owner checks Membership |
 | U15 | URL filter (NEURLFilter): individual-account teams get approved; `NSPIRConfiguration` required from iOS 27.3 | **UNVERIFIED** (forum 843546; one verifier vote) | https://developer.apple.com/forums/thread/843546 ; https://github.com/apple/pir-service-example | Only when a URL-filter step is planned |
 | U16 | systemBlue #0088FF alone explains the light-blue "Close" | Value change verified (HIG change log; hex from mirrors); cause **UNVERIFIED** | https://developer.apple.com/design/human-interface-guidelines/color | Step 5 check 2 |
 | U17 | Shield icon rendering (size, template re-tint) and the appearance freeze on iOS 27 | **UNVERIFIED** | https://developer.apple.com/forums/thread/720771 ; https://developer.apple.com/forums/thread/734995 | Step 5 checks 1, 11 + developer check |

@@ -213,7 +213,7 @@ failed codes/h across all accounts, and only verified accounts (confirmed email 
 
 ### Push (APNs)
 `_shared/apns.ts` reads `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_TOPIC` (bundle id — **final**
-`ch.phish.ungoon`, brief D1, NFR-13) and `APNS_PRIVATE_KEY` (.p8 PEM). **Hosted (since 2026-12-04):** all four are set as function secrets (Key ID `2M6C6FQQCG`, team `MSFJ67US5P`, topic
+`ch.phish.ungoon`, brief D1, NFR-13) and `APNS_PRIVATE_KEY` (.p8 PEM). **Hosted (since 2026-12-04):** all four are set as function secrets (Key ID `2M6C6FQQCG`, team `<TEAM_ID>` (owner's, kept out of git), topic
 `ch.phish.ungoon`); the key was probed against sandbox + production APNs (`400 BadDeviceToken` for a fake token =
 key and team accepted). The .p8 lives only at `/mnt/data/ungoon/secrets/` (NUC, 600) and in the owner's password
 manager. Locally they stay unset, so every push is logged as `push.skipped` and dropped. Never commit a key; in production set them as function secrets
