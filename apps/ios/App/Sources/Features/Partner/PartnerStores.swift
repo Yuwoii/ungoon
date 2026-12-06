@@ -37,6 +37,19 @@ final class PartnerHubStore {
     }
   }
 
+  /// P1-NoPartner, supporter variant (ON-8, Wireframes P1 note): no partner of their own, but partner for someone.
+  /// The top card reads "You're supporting Jo. Want a partner for yourself? Invite ›".
+  var isSupporterVariant: Bool { variant == .noPartner && app.isSupportingSomeone }
+
+  /// "You're supporting Jo." / "You're supporting Jo and Kim."
+  var supportingLine: String {
+    let names = app.friends.map(\.displayName).formatted(.list(type: .and))
+    return String(localized: "You're supporting \(names).")
+  }
+
+  /// "I have a code" sits in "I'm partner for" whenever the top card does not already offer it.
+  var showsCodeInFriendsSection: Bool { variant != .noPartner || isSupporterVariant }
+
   /// P1-NotificationsOff: persistent while the user is someone's partner and notifications are denied (ON-7).
   var showsNotificationsWarning: Bool {
     !app.friends.isEmpty && app.notificationPermission == .denied
@@ -239,10 +252,19 @@ final class InviteStore {
   }
 }
 
-/// P1 / P3: prefilled share text, never a module, app, site or reason (PA-1).
+/// P1 / P3: prefilled share text, never a module, app, site or reason (PA-1). The link is in it only once invite
+/// links are live (`AppBrand.isInviteLinkLive`); until then the message carries the code alone.
 enum InviteText {
-  static func share(_ invite: Invite, from name: String) -> String {
-    String(
+  static func share(
+    _ invite: Invite, from name: String, withLink: Bool = AppBrand.isInviteLinkLive
+  ) -> String {
+    guard withLink else {
+      return String(
+        localized:
+          "Be my \(AppBrand.name) partner? Code \(invite.formattedCode) (valid 24 h). — \(name)"
+      )
+    }
+    return String(
       localized:
         """
         Be my \(AppBrand.name) partner? Code \(invite.formattedCode) or tap the link (valid 24 \
@@ -267,12 +289,27 @@ final class AcceptInviteStore {
   let app: AppModel
   var phase: Phase
   var code = ""
+  /// The O7 pre-prompt queued after accepting: `.partner` from P1, `.supporter` on the supporter path (FL-09b).
+  let prePrompt: PrePromptTrigger
+  /// FL-09b: P4-Entry → P2 → P4-Confirm. When set and the user is signed out, "Continue" hands over to sign-in
+  /// instead of looking the code up (the P1 path signs in before P4 opens, so it leaves this nil).
+  @ObservationIgnored var onSignInNeeded: (() -> Void)?
+  /// FL-09b: P4-Entry offers "I don't have a code yet" only when this is set.
+  @ObservationIgnored var onNoCode: (() -> Void)?
+  /// FL-09b: runs once a pairing was accepted, before the sheet closes.
+  @ObservationIgnored var onAccepted: ((FriendSummary) -> Void)?
 
-  init(app: AppModel, phase: Phase = .entry, code: String = "") {
+  init(
+    app: AppModel, phase: Phase = .entry, code: String = "", prePrompt: PrePromptTrigger = .partner
+  ) {
     self.app = app
     self.phase = phase
     self.code = code
+    self.prePrompt = prePrompt
   }
+
+  /// P4-Entry shows "I don't have a code yet ›" (supporter path only).
+  var offersNoCode: Bool { onNoCode != nil }
 
   var variantID: String {
     switch phase {
@@ -291,11 +328,36 @@ final class AcceptInviteStore {
 
   var canContinue: Bool { InviteCode.isComplete(code) }
 
-  /// Upper-case, no ambiguous characters, shown as `K7P2-XQ9M`.
+  /// Trimmed, upper-case, no ambiguous characters, shown as `K7P2-XQ9M`. A whole pasted invite message (typed into
+  /// the field with the keyboard's own paste) still yields its code (`InviteCode.extract`).
   func normaliseInput(_ value: String) {
-    let display = InviteCode.display(value)
+    let display = InviteCode.display(InviteCode.extract(value))
     if display != code { code = display }
   }
+
+  /// The system Paste button (P4-Entry). The pasteboard is only read when the user taps it, never on appear
+  /// (ON-8). The first non-empty item wins; a failed check's message goes away with the new code.
+  func paste(_ items: [String]) {
+    guard
+      let text = items.first(where: { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
+    else { return }
+    code = InviteCode.display(InviteCode.extract(text))
+    if case .failed = phase { phase = .entry }
+  }
+
+  /// P4-Entry "Continue": on the supporter path a signed-out user signs in first (FL-09b step 2); otherwise the
+  /// code is looked up.
+  func continueTapped() async {
+    guard canContinue else { return }
+    if !app.isSignedIn, let onSignInNeeded {
+      onSignInNeeded()
+      return
+    }
+    await lookUp()
+  }
+
+  /// "I don't have a code yet" (FL-09b).
+  func noCodeTapped() { onNoCode?() }
 
   func lookUp() async {
     guard canContinue else { return }
@@ -319,9 +381,10 @@ final class AcceptInviteStore {
     do {
       let friend = try await app.env.partner.acceptInvite(code: code)
       app.addFriend(friend)
-      // P4 is a sheet: O7-Partner follows when it closes (PartnerHubStore.sheetDismissed), or right away
-      // when it has closed already.
-      app.queuePrePrompt(.partner)
+      // P4 is a sheet: O7-Partner follows when it closes (PartnerHubStore.sheetDismissed /
+      // HomeStore.supporterFlowDismissed), or right away when it has closed already.
+      app.queuePrePrompt(prePrompt)
+      onAccepted?(friend)
       phase = .done
     } catch {
       phase = .failed(error)
@@ -567,7 +630,8 @@ final class AlertsStore {
           """
       )
     case .sos:
-      return String(localized: "\(name) is having a hard moment and could use a message.")
+      // Exactly the words X1's disclosure promises (SO-4, P7-SOS): "{name} is having a hard moment." Nothing else.
+      return String(localized: "\(name) is having a hard moment.")
     case .unpaired:
       return String(
         localized: "\(name) unpaired from you. You no longer see their modules or alerts.")

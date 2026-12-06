@@ -15,12 +15,26 @@ enum Fmt {
     date.formatted(style(date: .abbreviated, time: .shortened, calendar))
   }
 
+  /// "3 March 2027": the month written out, for VoiceOver (the visible text uses `day`).
+  static func dayLong(_ date: Date, _ calendar: Calendar) -> String {
+    date.formatted(style(date: .long, time: nil, calendar))
+  }
+
+  /// "3 March 2027 at 14:00": `dayLong` with the time, for VoiceOver (the visible text uses `dayTime`).
+  static func dayLongTime(_ date: Date, _ calendar: Calendar) -> String {
+    date.formatted(style(date: .long, time: .shortened, calendar))
+  }
+
   /// "18 h 40 min", "29 d 23 h" (at most two units).
   static func duration(seconds: Int) -> String {
     Duration.seconds(max(0, seconds)).formatted(
       .units(
         allowed: [.days, .hours, .minutes, .seconds], width: .abbreviated, maximumUnitCount: 2))
   }
+
+  /// The user's own words in the language's quotation marks: “…” in English, «…» in German (Swiss style, as the
+  /// rest of the German UI). The marks live in the String Catalog.
+  static func quoted(_ text: String) -> String { String(localized: "“\(text)”") }
 
   /// "07:42" for the urge timer.
   static func clock(seconds: Int) -> String {

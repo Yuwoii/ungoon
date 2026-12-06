@@ -254,39 +254,146 @@ struct DiscreetNotificationsTests {
 }
 
 @MainActor
-@Suite("S5 shield hand-offs")
+@Suite("G2 shield hand-offs route to X1 · Get help")
 struct ShieldHandoffTests {
-  @Test("Help from the Gambling shield opens X1-Gambling")
-  func helpOpensSOS() async {
+  @Test("A hand-off opens Get help for that hand-off id, with the shield origin")
+  func opensGetHelp() async {
     let harness = await Harness.protected()
-    harness.handoffs.queued = [ShieldHandoff(slot: .gambling, kind: .help, at: harness.model.now)]
+    let handoff = ShieldHandoff(slot: .gambling, at: harness.model.now)
+    harness.handoffs.queued = [handoff]
     await harness.model.refresh()
-    #expect(harness.model.sosPresentation?.fromGambling == true)
+    #expect(harness.model.helpPresentation?.id == handoff.id)
+    #expect(harness.model.helpPresentation?.handoff?.slot == .gambling)
+    #expect(harness.model.helpPresentation?.origin == .shield(handoff))
     #expect(harness.handoffs.queued.isEmpty)
   }
 
-  @Test("A Commit reason hand-off opens the module on Home")
-  func commitOpensModule() async {
+  @Test("Routes before any network call: the backend is still hanging")
+  func routesBeforeNetwork() async {
     let harness = await Harness.protected()
-    harness.model.selectedTab = .settings
-    harness.handoffs.queued = [
-      ShieldHandoff(slot: .gaming, kind: .commitReason, at: harness.model.now)
-    ]
-    await harness.model.refresh()
-    #expect(harness.model.selectedTab == .home)
-    #expect(HomeStore(app: harness.model).handoffDetail?.slot == .gaming)
-    harness.model.clearHandoff()
-    #expect(harness.model.handoffSlot == nil)
+    let handoff = ShieldHandoff(slot: .social, at: harness.model.now)
+    harness.handoffs.queued = [handoff]
+    harness.partner.holdsCalls = true
+    let refresh = Task { await harness.model.refresh() }
+    await harness.partner.waitUntilHeld()
+    #expect(harness.model.helpPresentation?.id == handoff.id)
+    harness.partner.releaseHeldCalls()
+    await refresh.value
+    #expect(harness.model.helpPresentation?.id == handoff.id)
   }
 
-  @Test("S5-Stale: hand-offs older than 10 min are ignored")
+  @Test("Launch routes before its first await, with the backend hanging")
+  func launchRoutesFirst() async {
+    let harness = await Harness.protected()
+    let handoff = ShieldHandoff(slot: .gaming, at: harness.model.now)
+    harness.handoffs.queued = [handoff]
+    harness.partner.holdsCalls = true
+    let launch = Task { await harness.model.launch() }
+    await harness.partner.waitUntilHeld()
+    #expect(harness.model.helpPresentation?.id == handoff.id)
+    harness.partner.releaseHeldCalls()
+    await launch.value
+  }
+
+  @Test("The same module twice presents twice (routed by id, never by slot)")
+  func sameSlotTwice() async {
+    let harness = await Harness.protected()
+    let first = ShieldHandoff(slot: .social, at: harness.model.now)
+    harness.handoffs.queued = [first]
+    await harness.model.refresh()
+    #expect(harness.model.helpPresentation?.id == first.id)
+    // Still showing: a second tap from the same block screen replaces it with a new presentation.
+    let second = ShieldHandoff(slot: .social, at: harness.model.now)
+    harness.handoffs.queued = [second]
+    await harness.model.refresh()
+    #expect(harness.model.helpPresentation?.id == second.id)
+    #expect(first.id != second.id)
+    // Closed in between: the next tap presents again.
+    harness.model.closeHelp()
+    let third = ShieldHandoff(slot: .social, at: harness.model.now)
+    harness.handoffs.queued = [third]
+    await harness.model.refresh()
+    #expect(harness.model.helpPresentation?.id == third.id)
+  }
+
+  @Test("Several queued: the newest one is shown")
+  func newestWins() async {
+    let harness = await Harness.protected()
+    let older = ShieldHandoff(slot: .gaming, at: harness.model.now - 120)
+    let newer = ShieldHandoff(slot: .social, at: harness.model.now - 10)
+    harness.handoffs.queued = [newer, older]
+    await harness.model.refresh()
+    #expect(harness.model.helpPresentation?.id == newer.id)
+  }
+
+  @Test("Stale: hand-offs 10 min or older are ignored")
   func staleIgnored() async {
     let harness = await Harness.protected()
-    harness.handoffs.queued = [
-      ShieldHandoff(slot: .social, kind: .nudgePause, at: harness.model.now - 11 * 60)
-    ]
+    harness.handoffs.queued = [ShieldHandoff(slot: .social, at: harness.model.now - 11 * 60)]
     await harness.model.refresh()
-    #expect(harness.model.handoffSlot == nil)
-    #expect(harness.model.sosPresentation == nil)
+    #expect(harness.model.helpPresentation == nil)
+    #expect(harness.handoffs.queued.isEmpty)
+  }
+
+  @Test("No slot (PF-09) → X1-Shield-Generic")
+  func nilSlotGeneric() async throws {
+    let harness = await Harness.protected()
+    harness.handoffs.queued = [ShieldHandoff(slot: nil, at: harness.model.now)]
+    await harness.model.refresh()
+    let context = try #require(harness.model.helpPresentation)
+    #expect(context.handoff != nil)
+    #expect(context.handoff?.slot == nil)
+    #expect(GetHelpStore(app: harness.model, context: context).variantID == "X1-Shield-Generic")
+  }
+
+  @Test("A legacy (v1) record without an id decodes, gets an id and is routed")
+  func legacyRecordRoutes() async throws {
+    let harness = await Harness.protected()
+    let at = harness.model.now.timeIntervalSinceReferenceDate
+    let json = #"[{"slot":"gaming","kind":"commitReason","at":\#(at)}]"#
+    let records = ShieldHandoffRecord.decodeQueue(Data(json.utf8))
+    let record = try #require(records.first)
+    harness.handoffs.queued = records.map(ShieldHandoff.init(record:))
+    await harness.model.refresh()
+    let context = try #require(harness.model.helpPresentation)
+    #expect(context.id == record.id)
+    #expect(context.handoff?.slot == .gaming)
+    #expect(context.handoff?.kind == .getHelp)
+  }
+
+  @Test("Held until onboarding is finished, then shown if still fresh")
+  func heldUntilOnboarded() async {
+    let harness = Harness()
+    let handoff = ShieldHandoff(slot: .social, at: harness.model.now)
+    harness.handoffs.queued = [handoff]
+    await harness.model.refresh()
+    #expect(harness.model.helpPresentation == nil)
+    #expect(harness.handoffs.queued.isEmpty)
+    harness.model.completeOnboarding()
+    #expect(harness.model.helpPresentation?.id == handoff.id)
+  }
+
+  @Test("A held hand-off that went stale during onboarding is dropped")
+  func heldGoesStale() async {
+    let harness = Harness()
+    harness.handoffs.queued = [ShieldHandoff(slot: .social, at: harness.model.now)]
+    await harness.model.refresh()
+    harness.clock.now += ShieldHandoff.staleAfterSeconds
+    harness.model.completeOnboarding()
+    #expect(harness.model.helpPresentation == nil)
+  }
+
+  @Test("Get help from a module uses the same cover; a hand-off replaces it without a second cover")
+  func moduleHelpSharesTheCover() async {
+    let harness = await Harness.protected()
+    harness.model.openHelp(.module(.gambling))
+    #expect(harness.model.helpPresentation?.origin == .module(.gambling))
+    #expect(harness.model.helpPresentation?.handoff == nil)
+    let handoff = ShieldHandoff(slot: .gaming, at: harness.model.now)
+    harness.handoffs.queued = [handoff]
+    await harness.model.refresh()
+    #expect(harness.model.helpPresentation?.id == handoff.id)
+    harness.model.closeHelp()
+    #expect(harness.model.helpPresentation == nil)
   }
 }

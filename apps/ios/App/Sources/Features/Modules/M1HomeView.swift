@@ -1,7 +1,8 @@
 import SwiftUI
 import UngoonCore
 
-/// M1 · Home: SOS first (NFR-8), status banner, modules (failing first), partner card.
+/// M1 · Home: Get help first (NFR-8), status banner, then by variant: the three start cards (M1-Start), the friends
+/// (M1-Supporter) or the modules (failing first) and the partner card. "(+)" and Get help show on every variant.
 struct M1HomeView: View {
   @State private var store: HomeStore
 
@@ -10,12 +11,25 @@ struct M1HomeView: View {
   }
 
   var body: some View {
+    let flow = store.flow
     List {
       Section {
-        // Full row width: the touch area is the same as the accessibility frame (the whole row).
-        SOSButton(fullWidth: true, action: store.openSOS)
+        // `.prominent` fills the row, so the touch area is the same as the accessibility frame (the whole row);
+        // M1-Supporter draws it as a `.link` (smaller, never hidden).
+        GetHelpButton(style: store.getHelpStyle, action: store.openHelp)
           .listRowSeparator(.hidden)
         banner
+        if store.resumeModule != nil {
+          // O3-Resume on Home: access was turned on in Settings after O3 was closed (ON-3).
+          StatusBanner(
+            kind: .success,
+            title: String(localized: "Screen Time access is on."),
+            message: String(
+              localized:
+                "You turned it on in Settings. Let's pick what \(store.resumeModuleName) blocks."),
+            actionTitle: String(localized: "Continue with \(store.resumeModuleName)"),
+            action: { Task { await store.resumeWaitingModule() } })
+        }
       }
       if let card = store.unpairedCard {
         Section {
@@ -24,51 +38,69 @@ struct M1HomeView: View {
           }
         }
       }
-      if store.variant == .empty {
-        Section {
-          EmptyStateView(
-            symbol: "shield",
-            title: String(localized: "Nothing is protected yet."),
-            message: String(localized: "Pick a vice to start with."),
-            actionTitle: String(localized: "Add a module"),
-            action: { store.isAddPresented = true })
-        }
-      } else {
+      switch store.variant {
+      case .start:
+        M1StartCards(store: store)
+      case .supporter:
+        M1SupporterSection(store: store)
+      default:
         Section {
           ForEach(store.rows) { row in
-            NavigationLink {
-              M2ModuleDetailView(store: ModuleDetailStore(app: store.app, slot: row.id))
-            } label: {
-              ModuleRow(row: row)
+            // By value: the model owns Home's path, so a deleted module's page is popped with it.
+            NavigationLink(value: HomeRoute.module(row.id)) {
+              ModuleRow(row: row, calendar: store.app.calendar)
             }
           }
         }
       }
-      Section {
-        if store.variant == .noAccess {
-          NavigationLink {
-            X4WhyView(store: WhyStore(app: store.app))
-          } label: {
-            Text("Your why")
+      if store.showsModules {
+        Section {
+          if store.variant == .noAccess {
+            NavigationLink(value: HomeRoute.why) {
+              Text("Your why")
+            }
           }
-        }
-        ReflowRow {
-          Text(store.partnerLine)
-        } trailing: {
           if let hint = store.partnerHint {
-            Text(hint).font(.caption).foregroundStyle(.secondary)
+            // "Partner: none yet   Add ›" (wireframes M1): the row opens the Partner tab.
+            Button(action: store.addPartner) {
+              ReflowRow {
+                Text(store.partnerLine).foregroundStyle(Color.primary)
+              } trailing: {
+                HStack(spacing: 6) {
+                  Text("Add")
+                  Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .accessibilityHidden(true)
+                }
+              }
+              .frame(minHeight: 44)
+              .contentShape(Rectangle())
+            }
+            .accessibilityLabel(Text(verbatim: "\(store.partnerLine), \(String(localized: "Add"))"))
+            .accessibilityHint(Text(hint))
+          } else {
+            Text(store.partnerLine)
           }
         }
-        .accessibilityElement(children: .combine)
       }
     }
     .navigationTitle(Text(verbatim: AppBrand.name))
+    .navigationDestination(for: HomeRoute.self) { route in
+      switch route {
+      case .module(let slot):
+        M2ModuleDetailView(store: ModuleDetailStore(app: store.app, slot: slot))
+      case .why:
+        X4WhyView(store: WhyStore(app: store.app))
+      case .protectionStatus:
+        T5ProtectionStatusView(store: ProtectionStatusStore(app: store.app))
+      case .friend(let friend):
+        P5FriendOverviewView(store: FriendOverviewStore(app: store.app, friend: friend))
+      }
+    }
     .toolbar {
-      if store.variant != .noAccess {
+      if store.showsAddButton {
         ToolbarItem(placement: .primaryAction) {
-          Button {
-            store.isAddPresented = true
-          } label: {
+          Button(action: store.addModule) {
             Image(systemName: "plus")
           }
           .accessibilityLabel(Text("Add module"))
@@ -76,26 +108,32 @@ struct M1HomeView: View {
       }
     }
     .task { await store.load() }
-    .navigationDestination(item: $store.handoffDetail) { item in
-      M2ModuleDetailView(store: ModuleDetailStore(app: store.app, slot: item.slot))
-    }
-    .sheet(isPresented: $store.isAddPresented) {
-      AddModuleSheet(store: AddModuleStore(app: store.app))
+    // FL-01b: one sheet for the whole add-module flow, the Screen Time gate included. It is presented once with a
+    // stable identity and the step changes INSIDE it (`sheet(item:)` with a per-step id would dismiss and present
+    // again on every step, overlapping the system prompt and M6's dialog). A swipe writes nil, which still answers
+    // the gate (`AddModuleFlowStore.screen` didSet). Mac check: `.interactiveDismissDisabled` follows the step.
+    .sheet(
+      isPresented: Binding(
+        get: { flow.screen != nil },
+        set: { if !$0 { flow.screen = nil } })
+    ) {
+      AddModuleFlowSheet(flow: flow)
     }
     .sheet(item: $store.repickItem) { item in
       let module = store.app.modules[item.slot] ?? .withDefaults(item.slot)
       M3TargetPickerView(
-        store: TargetPickerStore(moduleName: ModuleText.name(module), targets: module.targets),
+        store: TargetPickerStore(
+          moduleName: ModuleText.name(module), kind: module.id.kind, webFilter: module.webFilter,
+          targets: module.targets),
         onCancel: { store.repickItem = nil },
         onDone: { selection in Task { await store.saveRepick(selection) } })
     }
-    .sheet(isPresented: $store.isAuthorizationPresented) {
-      O2AuthorizationView(
-        store: AuthorizationStore(app: store.app),
-        onFinished: { _ in
-          store.isAuthorizationPresented = false
-          Task { await store.app.refresh() }
-        })
+    // FL-09b: one sheet for the whole supporter path (P4 → P2 → P4-Confirm); O7-Partner follows once it closed.
+    .sheet(item: $store.supporterFlow, onDismiss: store.supporterFlowDismissed) { flow in
+      SupporterOnboardingView(store: flow)
+    }
+    .sheet(item: $store.openRequest, onDismiss: store.requestSheetDismissed) { request in
+      P6RequestDecisionView(store: RequestDecisionStore(app: store.app, request: request))
     }
   }
 
@@ -113,9 +151,7 @@ struct M1HomeView: View {
         kind: .error,
         title: String(localized: "\(store.bannerModuleName) isn't protected."),
         message: String(localized: "iOS didn't apply its shield."))
-      NavigationLink {
-        T5ProtectionStatusView(store: ProtectionStatusStore(app: store.app))
-      } label: {
+      NavigationLink(value: HomeRoute.protectionStatus) {
         Text("Fix")
       }
     case .needsRepick:
@@ -125,13 +161,20 @@ struct M1HomeView: View {
           localized: "\(store.bannerModuleName)'s picks stopped working (iOS changed them)."),
         message: String(localized: "Re-pick to keep it protected."),
         actionTitle: String(localized: "Re-pick \(store.bannerModuleName)"), action: store.repick)
+    case .needsAccess:
+      // Amber, not red: access was never approved, nothing was turned off (ON-3).
+      StatusBanner(
+        kind: .warning,
+        title: String(localized: "Blocking needs Screen Time access."),
+        actionTitle: String(localized: "Allow…"),
+        action: { Task { await store.allowAccess() } })
     case .noAccess:
       StatusBanner(
         kind: .error,
         title: String(localized: "Screen Time access is off."),
         message: String(localized: "Nothing is blocked."),
         actionTitle: String(localized: "Turn back on"), action: store.turnBackOn)
-    case .empty, .protected:
+    case .start, .supporter, .protected:
       EmptyView()
     }
   }
@@ -159,7 +202,7 @@ struct UnpairedCard: View {
           .frame(maxWidth: .infinity, alignment: .leading)
       }
       if let errorText = card.errorText {
-        Text(errorText).font(.subheadline).foregroundStyle(.secondary)
+        Text(errorText).font(.subheadline).foregroundStyle(.secondaryText)
       }
       PrimaryButton(title: String(localized: "Got it"), action: onDismiss)
     }
@@ -170,6 +213,8 @@ struct UnpairedCard: View {
 /// ModuleRow (wireframes §2.1): one VoiceOver element, "Gaming, Commit, streak 12 days, protected".
 struct ModuleRow: View {
   let row: ModuleRowModel
+  /// For the lock line's date; the model's injected calendar.
+  let calendar: Calendar
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
@@ -177,28 +222,40 @@ struct ModuleRow: View {
     let layout =
       isLarge
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-      : AnyLayout(HStackLayout(spacing: 12))
+      : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
     layout {
       Image(systemName: ModuleText.symbol(row.kind))
         .frame(width: 28)
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 4) {
-        // Name and badge share a line only while both fit; the badge drops under the name otherwise.
-        ReflowStack(stackedSpacing: 4) {
-          Text(row.name).font(.headline)
-          if row.isEnabled { LevelBadge(level: row.level) }
+        // First line: name and badge, with the status column beside them. The lines below it (allowance, lock
+        // period) take the row's full width, so the status column no longer squeezes them into two or three lines.
+        let firstLine =
+          isLarge
+          ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+          : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+        firstLine {
+          // The badge always sits under the name: side by side only short names fitted ("Social"), so rows of one
+          // list were laid out differently. The name wraps instead of being cut ("Social Me…" at AX5).
+          VStack(alignment: .leading, spacing: 4) {
+            Text(row.name).font(.headline).fixedSize(horizontal: false, vertical: true)
+            if let level = row.badge.level { LevelBadge(level: level) }
+          }
+          if !isLarge { Spacer(minLength: 0) }
+          VStack(alignment: isLarge ? .leading : .trailing, spacing: 4) {
+            Text("\(String(row.streakDays)) d").font(.subheadline.monospacedDigit())
+            ProtectionDot(status: row.status)
+          }
+          // The status column gets its one-line width first; the name column takes what is left.
+          .layoutPriority(1)
         }
         if let detail = row.detail {
-          Text(detail).font(.subheadline).foregroundStyle(.secondary)
+          Text(detail).font(.subheadline).foregroundStyle(.secondaryText)
+        }
+        if let end = row.badge.lockedUntil {
+          LockPeriodLine(until: end, calendar: calendar).font(.subheadline)
         }
       }
-      if !isLarge { Spacer(minLength: 0) }
-      VStack(alignment: isLarge ? .leading : .trailing, spacing: 4) {
-        Text("\(String(row.streakDays)) d").font(.subheadline.monospacedDigit())
-        ProtectionDot(status: row.status)
-      }
-      // The status column gets its one-line width first; the name column takes what is left.
-      .layoutPriority(1)
     }
     .frame(minHeight: 44)
     .fullWidthListSeparator()
@@ -209,30 +266,28 @@ struct ModuleRow: View {
         \(row.name), \(ModuleText.levelName(row.level)), streak \(row.streakDays) days, \
         \(ProtectionDot.text(row.status))
         """
-      ))
+      )
+    )
+    // What the row shows under the name is read as the value: "… protected, 18 of 30 min left" or
+    // "… protected, Locked until 3 March 2027".
+    .accessibilityValue(Text(verbatim: row.spokenValue(calendar)))
   }
 }
 
-/// (+) Add module.
+/// (+) Add module, the first step of the add-module flow (FL-01b step 2: the kind). Picking a kind moves on to M4;
+/// nothing is saved here.
 struct AddModuleSheet: View {
-  @State private var store: AddModuleStore
+  @Bindable var flow: AddModuleFlowStore
   @Environment(\.dismiss) private var dismiss
-
-  init(store: AddModuleStore) {
-    _store = State(initialValue: store)
-  }
 
   var body: some View {
     NavigationStack {
       List {
-        if !store.availablePresets.isEmpty {
+        if !flow.availablePresets.isEmpty {
           Section {
-            ForEach(store.availablePresets, id: \.self) { slot in
+            ForEach(flow.availablePresets, id: \.self) { slot in
               Button {
-                Task {
-                  await store.add(slot)
-                  dismiss()
-                }
+                flow.choose(slot)
               } label: {
                 ReflowRow {
                   Label {
@@ -247,29 +302,25 @@ struct AddModuleSheet: View {
               }
             }
           } footer: {
-            Text("Levels are suggestions; change them any time.")
+            Text("Levels are suggestions; change them any time.").foregroundStyle(.secondaryText)
           }
         }
-        if store.canAddCustom {
+        if flow.canAddCustom {
           Section {
-            TextField(text: $store.customLabel, prompt: Text("e.g. Shopping")) {
+            TextField(text: $flow.customLabel, prompt: Text("e.g. Shopping")) {
               Text("Name")
             }
             .accessibilityLabel(Text("Name"))
             .accessibilityHint(Text("Stays on this phone."))
-            Button {
-              Task {
-                await store.addCustom()
-                dismiss()
-              }
-            } label: {
+            Button(action: flow.chooseCustom) {
               Text("Add custom module")
             }
-            .disabled(!store.isLabelValid)
+            .disabled(!flow.isLabelValid)
           } header: {
-            Text("Custom")
+            Text("Custom").foregroundStyle(.secondaryText)
           } footer: {
-            Text("The name stays on this phone. Your partner sees “Custom 1”.")
+            Text("The name stays on this phone. Your partner sees “Custom 1”.").foregroundStyle(
+              .secondaryText)
           }
         }
       }
@@ -288,10 +339,74 @@ struct AddModuleSheet: View {
   }
 }
 
+/// The add-module flow's one sheet: each `AddModuleFlowStore.Screen` is one step (FL-01b), switched inside the
+/// same presentation.
+struct AddModuleFlowSheet: View {
+  let flow: AddModuleFlowStore
+
+  var body: some View {
+    content
+      .animation(.default, value: flow.screen)
+  }
+
+  @ViewBuilder private var content: some View {
+    switch flow.screen {
+    case nil:
+      EmptyView()
+    case .kind:
+      AddModuleSheet(flow: flow)
+    case .level:
+      if let level = flow.levelStore {
+        M4LevelPickerView(
+          store: level,
+          onWeakening: { _ in },
+          onChooseLockPeriod: flow.setLockPeriod,
+          onAddPartnerFirst: flow.addPartnerFirst,
+          onLowerToCommit: { Task { await flow.lowerToCommit() } },
+          onSetUp: { module in Task { await flow.levelChosen(module) } })
+      }
+    case .lockPeriod:
+      if let lock = flow.lockStore {
+        M6LockPeriodView(store: lock)
+      }
+    case .access:
+      ScreenTimeAccessGateView(gate: flow.gate)
+    case .picker:
+      if let picker = flow.pickerStore {
+        M3TargetPickerView(
+          store: picker, onCancel: flow.pickerCancelled,
+          onDone: { selection in Task { await flow.picked(selection) } })
+      }
+    case .applying:
+      if let apply = flow.applyStore {
+        FirstProtectionApplyView(store: apply, onDone: flow.finish)
+      }
+    }
+  }
+}
+
 // Previews use PreviewData, which is DEBUG-only (it must not ship in Release).
 #if DEBUG
-  #Preview("M1-Empty") {
-    NavigationStack { M1HomeView(store: HomeStore(app: PreviewData.model(.empty))) }
+  #Preview("M1-Start") {
+    NavigationStack { M1HomeView(store: HomeStore(app: PreviewData.model(.start))) }
+  }
+
+  #Preview("M1-Supporter") {
+    NavigationStack { M1HomeView(store: HomeStore(app: PreviewData.model(.supporter))) }
+  }
+
+  #Preview("M1-NeedsAccess") {
+    NavigationStack { M1HomeView(store: HomeStore(app: PreviewData.model(.needsAccess))) }
+  }
+
+  #Preview("M1-NoAccess-NoModules") {
+    NavigationStack { M1HomeView(store: HomeStore(app: PreviewData.model(.revokedStart))) }
+  }
+
+  #Preview("M1-AddModule-Kind") {
+    let store = HomeStore(app: PreviewData.model(.start))
+    store.addModule()
+    return AddModuleFlowSheet(flow: store.flow)
   }
 
   #Preview("M1-Protected") {
@@ -308,6 +423,10 @@ struct AddModuleSheet: View {
 
   #Preview("M1-NeedsRepick") {
     NavigationStack { M1HomeView(store: HomeStore(app: PreviewData.model(.needsRepick))) }
+  }
+
+  #Preview("M1-NeedsRepick-TokenExpired") {
+    NavigationStack { M1HomeView(store: HomeStore(app: PreviewData.tokenExpiredModel())) }
   }
 
   #Preview("M1-UnpairedCard") {

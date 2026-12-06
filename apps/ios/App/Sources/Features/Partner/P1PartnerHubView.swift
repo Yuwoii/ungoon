@@ -28,11 +28,11 @@ struct P1PartnerHubView: View {
       Section {
         myPartner
       } header: {
-        Text("My partner")
+        Text("My partner").foregroundStyle(.secondaryText)
       }
       Section {
         if store.app.friends.isEmpty {
-          Text("Nobody yet.").foregroundStyle(.secondary)
+          Text("Nobody yet.").foregroundStyle(.secondaryText)
         }
         ForEach(store.app.friends) { friend in
           NavigationLink {
@@ -41,18 +41,20 @@ struct P1PartnerHubView: View {
             FriendRow(friend: friend)
           }
         }
-        if store.variant != .noPartner {
+        if store.showsCodeInFriendsSection {
           Button(action: store.enterCode) { Text("I have a code") }
         }
         if store.variant == .mutual {
-          Text("You look out for each other.").font(.footnote).foregroundStyle(.secondary)
+          Text("You look out for each other.").font(.footnote).foregroundStyle(.secondaryText)
         }
       } header: {
-        Text("I'm partner for")
+        Text("I'm partner for").foregroundStyle(.secondaryText)
       }
       if store.app.hasPartner {
         Section {
-          Button(role: .destructive, action: store.unpair) { Text("Unpair") }
+          Button(role: .destructive, action: store.unpair) {
+            Text("Unpair").foregroundStyle(Color.errorText)
+          }
         }
       }
     }
@@ -79,21 +81,31 @@ struct P1PartnerHubView: View {
   @ViewBuilder private var myPartner: some View {
     switch store.variant {
     case .noPartner:
-      VStack(alignment: .leading, spacing: 12) {
-        Text("Someone in your corner.").font(.headline)
-        Text(
-          "A partner approves unlocks and hears if protection goes off. They never see apps or sites."
-        )
-        PrimaryButton(title: String(localized: "Invite a partner"), action: store.invite)
-        SecondaryButton(title: String(localized: "I have a code"), action: store.enterCode)
+      if store.isSupporterVariant {
+        // Supporter variant (ON-8): the friends are listed below; the card only offers a partner of their own.
+        VStack(alignment: .leading, spacing: 12) {
+          Text(store.supportingLine).font(.headline)
+          Text("Want a partner for yourself?")
+          SecondaryButton(title: String(localized: "Invite a partner"), action: store.invite)
+        }
+        .padding(.vertical, 4)
+      } else {
+        VStack(alignment: .leading, spacing: 12) {
+          Text("Someone in your corner.").font(.headline)
+          Text(
+            "A partner approves unlocks and hears if protection goes off. They never see apps or sites."
+          )
+          PrimaryButton(title: String(localized: "Invite a partner"), action: store.invite)
+          SecondaryButton(title: String(localized: "I have a code"), action: store.enterCode)
+        }
+        .padding(.vertical, 4)
       }
-      .padding(.vertical, 4)
     case .invitePending:
       if let invite = store.pendingInvite, let shareText = store.pendingInviteShareText {
         VStack(alignment: .leading, spacing: 8) {
           Text("Invite sent · \(invite.formattedCode)").font(.headline)
           Text("Expires \(Fmt.dayTime(invite.expiresAt, store.app.calendar))").foregroundStyle(
-            .secondary)
+            .secondaryText)
           ReflowStack {
             ShareLink(item: shareText) {
               Text("Share again").frame(minHeight: 44)
@@ -117,7 +129,7 @@ struct P1PartnerHubView: View {
             Text("\(link.displayName) · since \(Fmt.day(link.since, store.app.calendar))").font(
               .headline)
           }
-          Text("Sees: levels, streaks, states").foregroundStyle(.secondary)
+          Text("Sees: levels, streaks, states").foregroundStyle(.secondaryText)
         }
         .accessibilityElement(children: .combine)
       }
@@ -149,7 +161,7 @@ struct FriendRow: View {
           Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
         }
       } else {
-        Text("\(friend.modulesOn) modules · ok").foregroundStyle(.secondary)
+        Text("\(friend.modulesOn) modules · ok").foregroundStyle(.secondaryText)
       }
     }
     .frame(minHeight: 44)
@@ -163,6 +175,12 @@ struct FriendRow: View {
   #Preview("P1-NoPartner") {
     NavigationStack {
       P1PartnerHubView(store: PartnerHubStore(app: PreviewData.model(.soloSocial)))
+    }
+  }
+
+  #Preview("P1-NoPartner-Supporter") {
+    NavigationStack {
+      P1PartnerHubView(store: PartnerHubStore(app: PreviewData.model(.supporter)))
     }
   }
 

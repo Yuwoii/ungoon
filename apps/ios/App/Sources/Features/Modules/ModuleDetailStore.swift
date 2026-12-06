@@ -16,6 +16,8 @@ final class ModuleDetailStore {
 
   enum Sheet: Identifiable {
     case level
+    /// FL-01b: the Screen Time gate before "Pick apps" / "Turn on" when access is not approved.
+    case access
     case picker
     case lockPeriod(makesLockdown: Bool)
     /// M7. The store is made once by the intent that opens the gate, never inside a view body.
@@ -24,6 +26,7 @@ final class ModuleDetailStore {
     var id: String {
       switch self {
       case .level: "level"
+      case .access: "access"
       case .picker: "picker"
       case .lockPeriod(let makesLockdown): "lock-\(makesLockdown)"
       case .gate(let gate): "gate-\(gate.request.id)"
@@ -33,7 +36,14 @@ final class ModuleDetailStore {
 
   let app: AppModel
   let slot: ModuleSlot
-  var sheet: Sheet?
+  /// FL-01b: one gate for "Pick apps" and "Turn on".
+  let gate: ScreenTimeAccessGate
+  /// A swipe on the gate's sheet answers the gate (`.cancelled`).
+  var sheet: Sheet? {
+    didSet {
+      if case .access? = oldValue, sheet == nil { gate.sheetDismissed() }
+    }
+  }
   /// M3-Saved banner.
   var savedCounts: TargetCounts?
   /// LV-12 after "Turn on": Lockdown without a partner needs a lock period.
@@ -42,9 +52,19 @@ final class ModuleDetailStore {
   var isDeleteConfirming = false
   var isDeleted = false
 
-  init(app: AppModel, slot: ModuleSlot) {
+  /// The bundled gambling list (M2 label count, M9); tests and previews inject one.
+  let gamblingList: BundledGamblingList.Loaded
+  /// M9, made once by `openWebBlocking()` (never inside a view body).
+  private(set) var webBlocking: WebBlockingStore?
+
+  init(
+    app: AppModel, slot: ModuleSlot,
+    gamblingList: BundledGamblingList.Loaded = BundledGamblingList.bundled
+  ) {
     self.app = app
     self.slot = slot
+    self.gamblingList = gamblingList
+    gate = ScreenTimeAccessGate(app: app)
   }
 
   var module: Module? { app.modules[slot] }
@@ -72,6 +92,39 @@ final class ModuleDetailStore {
     return module.lockPeriod?.end
   }
 
+  /// M2 header: the page's one LevelBadge (with glyph) and the calendar line of an active lock period.
+  var headerBadge: ModuleBadgeContent? {
+    module.map {
+      ModuleBadgeContent.make(
+        level: $0.level, isEnabled: $0.isEnabled, activeLockEnd: lockEnd, place: .detailHeader)
+    }
+  }
+
+  /// Where the page draws the lock period's calendar line (06 Wireframes M2-Locked: one `▦ Locked until …` line).
+  /// M2-Locked shows it once, in the locked banner with the time; every other variant with an active lock period
+  /// (M2-PendingChange, say) shows it under the header badge instead.
+  var headerLockLineEnd: Date? {
+    variant == .locked ? nil : headerBadge?.lockedUntil
+  }
+
+  /// The locked banner's calendar line (with the time); only on M2-Locked.
+  var lockedBannerLineEnd: Date? {
+    variant == .locked ? lockEnd : nil
+  }
+
+  /// How many lock-date lines the page renders: at most one (on-device check 7).
+  var lockLineCount: Int {
+    (headerLockLineEnd == nil ? 0 : 1) + (lockedBannerLineEnd == nil ? 0 : 1)
+  }
+
+  /// M2 Settings "Level" row: the level word only, no glyph and no lock marker.
+  var levelRowBadge: ModuleBadgeContent? {
+    module.map {
+      ModuleBadgeContent.make(
+        level: $0.level, isEnabled: $0.isEnabled, activeLockEnd: lockEnd, place: .detailLevelRow)
+    }
+  }
+
   // MARK: Display lines
 
   /// M3-Saved banner: only while it is still true. After a later change to the picks (an M7 removal, say)
@@ -81,7 +134,17 @@ final class ModuleDetailStore {
     return savedCounts
   }
 
-  var targetsLine: String { TargetText.counts(module?.targets.counts ?? .zero) }
+  /// M2 "Targets" line: "6 apps · 1 category". A Gambling module with its list on leads with the list (wireframes
+  /// M2-Locked, Step 4): "Gambling list (40) · 2 apps"; with nothing picked it shows only the list.
+  var targetsLine: String {
+    let counts = module?.targets.counts ?? .zero
+    guard slot.kind == .gambling, module?.webFilter.gamblingList == true else {
+      return TargetText.counts(counts)
+    }
+    let count = gamblingList.summary?.count ?? WebFilterPlanner.gamblingDomainCap
+    let list = String(localized: "Gambling list (\(count))")
+    return counts == .zero ? list : "\(list) · \(TargetText.counts(counts))"
+  }
 
   var scheduleLine: String {
     switch module?.schedule ?? .always {
@@ -111,13 +174,22 @@ final class ModuleDetailStore {
   /// WB-1/WB-2/WB-4: Porn, Gambling and Custom modules have a web-blocking row.
   var showsWebBlocking: Bool { slot.kind.supportsWebBlocking }
 
+  /// M2 "Web blocking" value (wireframes M2, Step 4): "Apple adult filter" (Porn), "Swiss + top foreign gambling
+  /// sites (40)" (Gambling), then "· N of your own sites" when N > 0; Custom: "N of your own sites" or "Add sites".
+  /// The count in brackets is what the bundled list actually applies (`GamblingListSummary.count`).
   var webLine: String {
-    guard let web = module?.webFilter, web.isActive else { return String(localized: "Off") }
+    let web = module?.webFilter ?? .off
     var parts: [String] = []
-    if web.adultFilter { parts.append(String(localized: "Adult filter")) }
-    if web.gamblingList { parts.append(String(localized: "Gambling list")) }
+    if web.adultFilter { parts.append(String(localized: "Apple adult filter")) }
+    if web.gamblingList {
+      let count = gamblingList.summary?.count ?? WebFilterPlanner.gamblingDomainCap
+      parts.append(String(localized: "Swiss + top foreign gambling sites (\(count))"))
+    }
     if !web.customDomains.isEmpty {
-      parts.append(String(localized: "\(web.customDomains.count) sites"))
+      parts.append(String(localized: "\(web.customDomains.count) of your own sites"))
+    }
+    if parts.isEmpty {
+      return slot.kind == .custom ? String(localized: "Add sites") : String(localized: "Off")
     }
     return parts.joined(separator: " · ")
   }
@@ -170,8 +242,34 @@ final class ModuleDetailStore {
 
   func withdrawRequest() async { await app.closeWeakeningRequest(slot) }
 
-  func openPicker() { sheet = .picker }
+  /// "Pick apps" / "Re-pick apps": through the FL-01b gate when Screen Time is not approved; then M3 replaces the
+  /// gate's sheet in one step.
+  func openPicker() async {
+    // Never for a module that is gone (deleted while its page was still on screen): M3 would be a blank sheet.
+    guard module != nil, await hasAccess() else { return }
+    guard module != nil else { return }
+    sheet = .picker
+  }
+
+  /// The gate (FL-01b rule 1). Approved → true, with the gate's sheet still up for the caller to replace. Anything
+  /// else closes it; nothing changes.
+  private func hasAccess() async -> Bool {
+    let shows = gate.needsPrompt
+    if shows { sheet = .access }
+    let outcome = await gate.requestJustInTime(moduleName: name)
+    if outcome == .approved { return true }
+    if shows { sheet = nil }
+    return false
+  }
   func openLevel() { sheet = .level }
+
+  /// "Web blocking ›" → M9 (one store per visit; the view pushes it while `webBlocking != nil`).
+  func openWebBlocking() {
+    guard showsWebBlocking else { return }
+    webBlocking = WebBlockingStore(app: app, slot: slot, gamblingList: gamblingList)
+  }
+
+  func closeWebBlocking() { webBlocking = nil }
   func openLockPeriod(makesLockdown: Bool = false) {
     sheet = .lockPeriod(makesLockdown: makesLockdown)
   }
@@ -195,8 +293,10 @@ final class ModuleDetailStore {
     await route(proposed, gate: app.gate(for: proposed))
   }
 
-  /// Turning on is a strengthening (immediate), except LV-12.
+  /// Turning on is a strengthening (immediate), except LV-12. Through the FL-01b gate when access is missing.
   func turnOn() async {
+    guard module != nil, await hasAccess() else { return }
+    if case .access? = sheet { sheet = nil }
     guard var proposed = module else { return }
     proposed.isEnabled = true
     let gate = app.gate(for: proposed)
@@ -224,9 +324,12 @@ final class ModuleDetailStore {
     }
   }
 
+  /// The page closes first (`isDeleted` → the view dismisses, the model pops Home's path), then the module goes.
   func confirmDelete() async {
-    await app.deleteModule(slot)
+    sheet = nil
+    webBlocking = nil
     isDeleted = true
+    await app.deleteModule(slot)
   }
 
   /// M2-Error "Try again": re-apply + self-check (TA-5).
@@ -237,7 +340,7 @@ final class ModuleDetailStore {
 
   func cancelPending() async { await app.cancelPendingChange(slot) }
 
-  func openSOS() { app.openSOS(fromGambling: slot.kind == .gambling) }
+  func openHelp() { app.openHelp(.module(slot)) }
 
   private func route(_ proposed: Module, gate: ChangeGate) async {
     guard let current = module else { return }

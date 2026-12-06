@@ -36,7 +36,8 @@ struct M6LockPeriodView: View {
           Button {
             dismiss()
           } label: {
-            Text("Close")
+            // One wording in the add-module sheet (M4, M3 say "Cancel"); "Close" when opened from M2.
+            if store.isDraft { Text("Cancel") } else { Text("Close") }
           }
         }
       }
@@ -45,7 +46,8 @@ struct M6LockPeriodView: View {
         isPresented: $store.isConfirming
       ) {
         Button(role: .destructive) {
-          Task { if await store.lock() { dismiss() } }
+          // Setup (FL-01b): the add-module flow moves on to its next sheet by itself.
+          Task { if await store.lock(), !store.isDraft { dismiss() } }
         } label: {
           Text("Lock")
         }
@@ -85,14 +87,12 @@ struct M6LockPeriodView: View {
   private var activeContent: some View {
     VStack(alignment: .leading, spacing: 16) {
       if let lock = store.activeLock {
-        Label {
-          VStack(alignment: .leading) {
-            Text("Locked until")
-            Text(Fmt.dayTime(lock.end, store.app.calendar)).font(.headline)
-            Text(store.timeLeftText).foregroundStyle(.secondary)
-          }
-        } icon: {
-          Image(systemName: "lock.fill")
+        // A calendar line, never a lock glyph (feedback #9). VoiceOver: "Locked until 3 March 2027 at 14:00, 2 d
+        // 3 h left".
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
+          LockPeriodLine(until: lock.end, calendar: store.app.calendar, showsTime: true)
+            .font(.headline)
+          Text(store.timeLeftText).foregroundStyle(.secondaryText)
         }
         .accessibilityElement(children: .combine)
       }
@@ -103,13 +103,13 @@ struct M6LockPeriodView: View {
           Text("New end")
         }
       }
-      Text(store.endsText(store.extendedPeriod)).foregroundStyle(.secondary)
+      Text(store.endsText(store.extendedPeriod)).foregroundStyle(.secondaryText)
       PrimaryButton(title: String(localized: "Extend"), isEnabled: store.extendedPeriod != nil) {
         Task { if await store.extend() { dismiss() } }
       }
       Text("There's no way to shorten or end a lock period. That's the point.")
         .font(.footnote)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.secondaryText)
     }
   }
 
@@ -153,7 +153,11 @@ struct M6LockPeriodView: View {
     title: String, isSelected: Bool, accessibility: String, action: @escaping () -> Void
   ) -> some View {
     Button(action: action) {
-      Text(title).frame(maxWidth: .infinity, minHeight: 44)
+      // An unselected chip is a choice, not a disabled control: its label is the primary text colour (the grey
+      // tint alone drew grey on grey, 3.2:1, the look of a disabled button).
+      Text(title)
+        .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
+        .frame(maxWidth: .infinity, minHeight: 44)
     }
     .buttonStyle(.bordered)
     .tint(isSelected ? Color.accentColor : Color.secondary)
@@ -169,9 +173,27 @@ struct M6LockPeriodView: View {
     M6LockPeriodView(store: LockPeriodStore(app: model, slot: .social, makesLockdown: true))
   }
 
+  #Preview("M6-Choose-Setup") {
+    let model = PreviewData.model(.start)
+    M6LockPeriodView(
+      store: LockPeriodStore(app: model, draft: .withDefaults(.gambling)) { _ in })
+  }
+
   #Preview("M6-Active") {
     let model = PreviewData.model(.protected)
     M6LockPeriodView(store: LockPeriodStore(app: model, slot: .gambling))
+  }
+
+  #Preview("M6-Active · dark") {
+    let model = PreviewData.model(.protected)
+    M6LockPeriodView(store: LockPeriodStore(app: model, slot: .gambling))
+      .preferredColorScheme(.dark)
+  }
+
+  #Preview("M6-Active · AX5") {
+    let model = PreviewData.model(.protected)
+    M6LockPeriodView(store: LockPeriodStore(app: model, slot: .gambling))
+      .dynamicTypeSize(.accessibility5)
   }
 
   #Preview("M6-Ended") {

@@ -59,37 +59,32 @@ struct InFlightStoreTests {
     let gated = GatedScreenTimeAdapter(fake: fake)
     var env = AppEnvironment.fake(screenTime: fake)
     env.screenTime = gated
-    let model = AppModel(environment: env, snapshot: DeviceSnapshot())
+    var snapshot = DeviceSnapshot()
+    snapshot.onboardingComplete = true
+    snapshot.everApproved = true
+    let model = AppModel(environment: env, snapshot: snapshot)
     await model.refresh()
-    let store = OnboardingStore(app: model, step: .modules)
-    store.setEnabled(.social, true)
-    store.setEnabled(.gaming, true)
-    store.pickerItem = SlotItem(slot: .social)
-    var selection = FakeSelection()
-    selection.apps = ["App A"]
-    store.savePick(PickerSelection(opaque: selection.opaque, counts: selection.counts))
-    store.protect()
-    await store.skipWhy()
-    #expect(store.resultVariantID == "O6-Partial")
-    #expect(!store.showsProtectedResult)
+    // O6-Partial after a first apply iOS did not keep; the module is saved with its picks.
+    var picks = FakeSelection()
+    picks.apps = ["App A"]
+    var module = Module.withDefaults(.social)
+    module.targets = ShieldTargetSet(opaque: picks.opaque, counts: picks.counts)
+    model.setUpModules([module])
+    let store = FirstProtectionApplyStore(
+      app: model, module: module, phase: .partial(.notProtected))
+    #expect(store.variantID == "O6-Partial")
+    #expect(store.canRetry)
 
-    // "Pick Gaming apps" → Done → retry; iOS takes its time with Gaming's shield.
-    store.pickUnpicked()
-    store.savePick(PickerSelection(opaque: selection.opaque, counts: selection.counts))
-    await gated.hold(.gaming)
-    let retry = Task { await store.retryFailed() }
+    // "Try again" waits on iOS.
+    await gated.hold(.social)
+    let retry = Task { await store.retry() }
     await gated.waitUntilHeld()
-    #expect(store.step == .result)
-    #expect(store.applyStates[.gaming] == .checking)
-    #expect(store.unprotectedSlots.isEmpty)
     #expect(store.isApplying)
-    #expect(!store.showsProtectedResult, "no verdict before the self-check has run")
-    #expect(store.resultVariantID == "O6-Applying")
+    #expect(store.variantID == "O6-Applying", "no verdict before the self-check has run")
 
     await gated.release()
     await retry.value
     #expect(!store.isApplying)
-    #expect(store.showsProtectedResult)
-    #expect(store.resultVariantID == "O6-Protected")
+    #expect(store.variantID == "O6-Protected")
   }
 }

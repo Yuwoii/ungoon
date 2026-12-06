@@ -12,6 +12,10 @@ struct T1SettingsView: View {
 
   var body: some View {
     List {
+      // SO-1: the same "Get help" label and destination (X1) as on Home, drawn as a row (wireframes T1).
+      Section {
+        GetHelpButton(style: .link, action: store.openHelp)
+      }
       Section {
         NavigationLink {
           T2AccountView(store: AccountStore(app: store.app))
@@ -20,15 +24,6 @@ struct T1SettingsView: View {
             Text(store.accountValue)
           } label: {
             Text("Account")
-          }
-        }
-        NavigationLink {
-          T3CheckInsView(store: CheckInsStore(app: store.app))
-        } label: {
-          LabeledContent {
-            Text(store.checkInValue)
-          } label: {
-            Text("Check-ins")
           }
         }
         NavigationLink {
@@ -61,13 +56,13 @@ struct T1SettingsView: View {
         } label: {
           Text("Squads")
         }
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.secondaryText)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Squads, coming soon, dimmed"))
       }
       Section {
         NavigationLink {
-          T7PrivacyView()
+          T7PrivacyView(store: EraseNotesStore(app: store.app))
         } label: {
           Text("Privacy and about")
         }
@@ -78,13 +73,85 @@ struct T1SettingsView: View {
             Text(verbatim: AppBrand.bundleID)
           #endif
         }
+        .foregroundStyle(.secondaryText)
       }
       #if DEBUG
         if store.hasFakes { debugSection }
       #endif
+      #if DEBUG || DEBUG_TESTFLIGHT
+        testFlightDebugSection
+      #endif
     }
+    .labeledContentStyle(.readable)
     .navigationTitle(Text("Settings"))
   }
+
+  #if DEBUG || DEBUG_TESTFLIGHT
+    /// Settings > Debug (Improvement Round 1, shared conventions "TestFlight debug row"): compiled only into DEBUG
+    /// builds and the TestFlight configuration (`DEBUG_TESTFLIGHT`), never into an App Store build. Owner testing
+    /// only, so not translated.
+    private var testFlightDebugSection: some View {
+      Section {
+        Button {
+          store.useAllNudgeOpensToday()
+        } label: {
+          Text(verbatim: "Opens left today = 0")
+        }
+        .disabled(!store.hasNudgeModule)
+        Button {
+          Task { await store.scheduleCheckInReminderSoon() }
+        } label: {
+          Text(verbatim: "Check-in reminder after 2 min")
+        }
+        .disabled(!store.canScheduleCheckInReminderSoon)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(verbatim: store.tokenExpirySummary)
+          ForEach(Array(store.tokenExpiryLines().enumerated()), id: \.offset) { _, line in
+            Text(verbatim: line)
+              .font(.footnote)
+              .foregroundStyle(.secondaryText)
+          }
+        }
+        .accessibilityElement(children: .combine)
+        // A segmented row (06 Wireframes T1). Inside a Form a segmented Picker hides its label, so the label is
+        // drawn above it; VoiceOver still reads the Picker's own (hidden) label, so the visible copy is hidden.
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+          Text(verbatim: "Block-screen style")
+            .accessibilityHidden(true)
+          Picker(selection: $store.shieldStyleVariant) {
+            ForEach(SettingsStore.shieldStyleOptions, id: \.self) { variant in
+              Text(verbatim: SettingsStore.shieldStyleLabel(variant)).tag(variant)
+            }
+          } label: {
+            Text(verbatim: "Block-screen style")
+          }
+          .pickerStyle(.segmented)
+          .labelsHidden()
+        }
+        NavigationLink {
+          ShieldPreviewBoard(variant: store.shieldStyleVariant)
+        } label: {
+          Text(verbatim: "Preview block screen")
+        }
+      } header: {
+        Text(verbatim: "Debug").foregroundStyle(.secondaryText)
+      } footer: {
+        Text(
+          verbatim:
+            "TestFlight only. \"Opens left today = 0\" uses up today's opens of every Nudge module. "
+            + "\"Check-in reminder after 2 min\" needs a partner and notifications; leave Ungoon closed until it "
+            + "arrives (opening it checks in and moves the reminder back to 30 h). Pairing is simulated until the "
+            + "partner service ships, so on a TestFlight build this row stays off. \"Token expiries\" counts "
+            + "iOS token-expiry messages and how many modules refreshed or need re-picking (no app or site data). "
+            + "\"Block-screen style\" changes only the block screens and the block-screen preview, never the app. "
+            + "\"Preview block screen\" shows S1–S3 in any style without changing the switch. "
+            + "iOS may keep a block screen it has already built until it asks again: reopen the blocked app to see "
+            + "the new style."
+        )
+        .foregroundStyle(.secondaryText)
+      }
+    }
+  #endif
 
   #if DEBUG
     /// Simulator scripting for the fakes (NFR-6). Never in release builds.
@@ -113,30 +180,30 @@ struct T1SettingsView: View {
         .disabled(!store.canSimulatePartnerUnpaired)
         if store.canSimulateShieldHandoff {
           Button {
-            Task { await store.simulateShieldHandoff(kind: .help) }
+            Task { await store.simulateShieldHandoff() }
           } label: {
-            Text(verbatim: "Simulate: shield Help")
+            Text(verbatim: "Simulate: shield Get help")
           }
           Button {
-            Task { await store.simulateShieldHandoff(kind: .help, fromGambling: true) }
+            Task { await store.simulateShieldHandoff(fromGambling: true) }
           } label: {
-            Text(verbatim: "Simulate: shield Help (Gambling)")
+            Text(verbatim: "Simulate: shield Get help (Gambling)")
           }
           .disabled(!store.canSimulateGamblingHelp)
           Button {
-            Task { await store.simulateShieldHandoff(kind: .commitReason) }
+            Task { await store.simulateShieldHandoff(level: .commit) }
           } label: {
-            Text(verbatim: "Simulate: shield Commit reason")
+            Text(verbatim: "Simulate: shield Get help (Commit)")
           }
           Button {
-            Task { await store.simulateShieldHandoff(kind: .nudgePause) }
+            Task { await store.simulateShieldHandoff(level: .nudge) }
           } label: {
-            Text(verbatim: "Simulate: shield Nudge pause")
+            Text(verbatim: "Simulate: shield Get help (Nudge)")
           }
         }
         SwitchRow(isOn: $store.isFakeOffline, title: Text(verbatim: "Fake backend offline"))
       } header: {
-        Text(verbatim: "DEBUG · fakes")
+        Text(verbatim: "DEBUG · fakes").foregroundStyle(.secondaryText)
       }
     }
   #endif
@@ -163,6 +230,14 @@ struct T2AccountView: View {
               localized: "You're signed out. \(AppBrand.name) keeps working on this phone."))
           PrimaryButton(title: String(localized: "OK"), action: store.acknowledge)
         }
+      case .eraseFailed:
+        Section {
+          StatusBanner(
+            kind: .error, title: String(localized: "Your account is being deleted."),
+            message: String(
+              localized: "Your notes and photos on this phone couldn't be erased. Try again."))
+          PrimaryButton(title: String(localized: "Try again"), action: store.retryErase)
+        }
       default:
         if case .error(let message) = store.phase {
           Section { StatusBanner(kind: .error, title: message) }
@@ -181,6 +256,7 @@ struct T2AccountView: View {
         }
       }
     }
+    .labeledContentStyle(.readable)
     .navigationTitle(Text("Account"))
     .navigationBarTitleDisplayMode(.inline)
     .sheet(isPresented: $store.isSignInPresented) {
@@ -208,7 +284,7 @@ struct T2AccountView: View {
         }
         .frame(minHeight: 44)
       }
-      Text(store.methodLine).foregroundStyle(.secondary)
+      Text(store.methodLine).foregroundStyle(.secondaryText)
     }
     Section {
       if case .exported(let json) = store.phase {
@@ -229,8 +305,10 @@ struct T2AccountView: View {
       }
     }
     Section {
-      Button(role: .destructive, action: store.askDelete) { Text("Delete account") }
-        .accessibilityLabel(Text("Delete account and data"))
+      Button(role: .destructive, action: store.askDelete) {
+        Text("Delete account").foregroundStyle(Color.errorText)
+      }
+      .accessibilityLabel(Text("Delete account and data"))
     }
   }
 
@@ -251,7 +329,7 @@ struct T2AccountView: View {
           ) {
             Task { await store.delete() }
           }
-          .tint(.red)
+          .tint(Color.emergencyFill)
         }
         .padding()
       }
@@ -263,53 +341,6 @@ struct T2AccountView: View {
         }
       }
     }
-  }
-}
-
-/// T3 · Check-ins (TA-2, TA-3, PA-4).
-struct T3CheckInsView: View {
-  @State private var store: CheckInsStore
-
-  init(store: CheckInsStore) {
-    _store = State(initialValue: store)
-  }
-
-  var body: some View {
-    List {
-      if let partner = store.partnerName {
-        Section {
-          Picker(selection: $store.threshold) {
-            ForEach(store.thresholdOptions, id: \.self) { hours in
-              Text(store.optionLabel(hours))
-                .accessibilityLabel(Text(store.optionAccessibilityLabel(hours)))
-                .tag(hours)
-            }
-          } label: {
-            Text("Alert \(partner) if my phone is silent for")
-          }
-          .pickerStyle(.segmented)
-        } header: {
-          Text("Alert \(partner) if my phone is silent for:")
-        } footer: {
-          Text("\(partner) can see this setting.")
-        }
-        if CheckInsStore.offersOverallOption {
-          Section {
-            SwitchRow(
-              isOn: $store.overallOnly, title: Text("Show \(partner) only an overall state"))
-          } footer: {
-            Text("Hides the level per module.")
-          }
-        }
-      } else {
-        Section {
-          Text("Check-ins only matter when you have a partner. Nothing is sent until then.")
-          PrimaryButton(title: String(localized: "Add a partner"), action: store.addPartner)
-        }
-      }
-    }
-    .navigationTitle(Text("Check-ins"))
-    .navigationBarTitleDisplayMode(.inline)
   }
 }
 
@@ -355,9 +386,10 @@ struct T4NotificationsView: View {
       Section {
         SwitchRow(isOn: $store.discreet, title: Text("Discreet"))
       } footer: {
-        Text(store.previewLine)
+        Text(store.previewLine).foregroundStyle(.secondaryText)
       }
     }
+    .labeledContentStyle(.readable)
     .navigationTitle(Text("Notifications"))
     .navigationBarTitleDisplayMode(.inline)
     .task { await store.refresh() }
@@ -402,9 +434,7 @@ struct T5ProtectionStatusView: View {
       case .failed:
         Section {
           StatusBanner(kind: .error, title: store.summary, message: String(localized: "Try these:"))
-          Text("1. Check again")
-          if store.failedSlot != nil { Text("2. Re-pick \(store.failedName)'s apps") }
-          Text("3. Restart the iPhone")
+          ForEach(store.failedSteps, id: \.self) { step in Text(verbatim: step) }
         }
         rows
         Section {
@@ -421,7 +451,9 @@ struct T5ProtectionStatusView: View {
     .sheet(item: $store.repickItem) { item in
       let module = store.app.modules[item.slot] ?? .withDefaults(item.slot)
       M3TargetPickerView(
-        store: TargetPickerStore(moduleName: ModuleText.name(module), targets: module.targets),
+        store: TargetPickerStore(
+          moduleName: ModuleText.name(module), kind: module.id.kind, webFilter: module.webFilter,
+          targets: module.targets),
         onCancel: { store.repickItem = nil },
         onDone: { selection in Task { await store.saveRepick(selection) } })
     }
@@ -429,7 +461,7 @@ struct T5ProtectionStatusView: View {
 
   @ViewBuilder private var repairCount: some View {
     if let line = store.repairsThisMonthLine {
-      Text(line).foregroundStyle(.secondary)
+      Text(line).foregroundStyle(.secondaryText)
     }
   }
 
@@ -479,7 +511,7 @@ struct T6TakeoverView: View {
           PrimaryButton(title: String(localized: "Turn back on")) {
             Task { await store.turnBackOn() }
           }
-          SOSButton(fullWidth: true, action: store.openSOS)
+          GetHelpButton(style: .prominent, action: store.openHelp)
           Button(action: store.notNow) {
             Text("Not now").frame(maxWidth: .infinity, minHeight: 44)
           }
@@ -497,15 +529,37 @@ struct T6TakeoverView: View {
     }
     .interactiveDismissDisabled()
     .onAppear { titleFocused = true }
-    .fullScreenCover(item: $store.sosContext) { context in
-      SOSFlowView(store: SOSStore(app: store.app, context: context))
+    .fullScreenCover(item: $store.helpContext) { context in
+      GetHelpView(store: GetHelpStore(app: store.app, context: context))
     }
   }
 }
 
-/// T7 · Privacy and about (PR-1, PR-3, PR-6, WB-3). Static content: the field list comes from `PrivacyFacts`.
+/// T7 · Privacy and about (PR-1, PR-3, PR-4, PR-6, WB-3). The field list comes from `PrivacyFacts`; the erase row
+/// runs the one private-journal erase (`EraseNotesStore`, T7-EraseNotes / T7-Erased).
 struct T7PrivacyView: View {
+  @State private var store: EraseNotesStore
+
+  init(store: EraseNotesStore) {
+    _store = State(initialValue: store)
+  }
+
+  /// The erase row's id: T7-Erased scrolls it (and the banner and "OK" above it) into view.
+  private static let eraseRowID = "t7.erase"
+
   var body: some View {
+    ScrollViewReader { proxy in
+      list
+        // T7-Erased / T7-EraseFailed appear in the last section, under the fold and behind the tab bar when the
+        // sheet closes (Mac walk W-13: "OK" was hidden): bring the section's end into view.
+        .onChange(of: store.phase) { _, phase in
+          guard phase == .erased || phase == .failed else { return }
+          withAnimation { proxy.scrollTo(Self.eraseRowID, anchor: .bottom) }
+        }
+    }
+  }
+
+  private var list: some View {
     List {
       Section {
         Text("Name · module kinds · levels · states · streak counts · times")
@@ -517,13 +571,15 @@ struct T7PrivacyView: View {
           Text("Exact fields")
         }
       } header: {
-        Text("Leaves this phone (if paired)")
+        Text("Leaves this phone (if paired)").foregroundStyle(.secondaryText)
       }
       Section {
-        Text("Apps, sites, your why, reasons, Custom names, urge ratings.")
+        Text(
+          "Apps, sites, your why and its photos and videos, reasons, Custom names, urge answers."
+        )
         Text("No ads, no analytics SDKs.")
       } header: {
-        Text("Never leaves")
+        Text("Never sent to \(AppBrand.name)").foregroundStyle(.secondaryText)
       }
       Section {
         LabeledContent {
@@ -532,7 +588,7 @@ struct T7PrivacyView: View {
           Text("Privacy policy")
         }
         LabeledContent {
-          Text("not bundled yet")
+          Text(PrivacyFacts.gamblingListLine())
         } label: {
           Text("Gambling list")
         }
@@ -542,9 +598,67 @@ struct T7PrivacyView: View {
           Text("Licences")
         }
       }
+      // T7-Erased sits right at the erase row, where the user is when the sheet closes (the row is the last section,
+      // so a banner at the top was off screen, at AX sizes always). The banner announces itself when it appears.
+      Section {
+        if store.phase == .erased {
+          StatusBanner(
+            kind: .success, title: String(localized: "Erased from this phone."),
+            message: String(localized: "Your why is empty now."))
+          PrimaryButton(title: String(localized: "OK"), action: store.acknowledge)
+        }
+        if store.phase == .failed {
+          StatusBanner(kind: .error, title: String(localized: "Couldn't erase it. Try again."))
+        }
+        Button(role: .destructive, action: store.askErase) {
+          // The system's destructive red is only 3.6:1 on white; `errorText` is 6.5:1.
+          Text("Erase notes and photos on this phone")
+            .foregroundStyle(Color.errorText)
+            .frame(minHeight: 44)
+        }
+        .accessibilityHint(Text("Can't be undone."))
+        .id(Self.eraseRowID)
+      }
     }
+    .labeledContentStyle(.readable)
     .navigationTitle(Text("Privacy"))
     .navigationBarTitleDisplayMode(.inline)
+    .sheet(isPresented: isEraseConfirming) {
+      eraseConfirm
+    }
+  }
+
+  private var isEraseConfirming: Binding<Bool> {
+    Binding(
+      get: { store.phase == .confirming },
+      set: { if !$0 { store.cancel() } })
+  }
+
+  /// T7-EraseNotes: names what goes and what stays (wireframes T7-EraseNotes).
+  private var eraseConfirm: some View {
+    NavigationStack {
+      ScrollView {
+        VStack(alignment: .leading, spacing: 16) {
+          Text(
+            "This erases from this phone: your why notes, why photos and videos, Commit reasons and urge answers."
+          )
+          Text("Stays: modules, levels, streaks, your account.")
+          Text("This can't be undone.").bold()
+          // emergencyFill, not system red: white on #FF3B30 is about 3.5:1 (Controls.swift).
+          PrimaryButton(title: String(localized: "Erase"), role: .destructive, action: store.erase)
+            .tint(Color.emergencyFill)
+        }
+        .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
+      }
+      .navigationTitle(Text("Erase from this phone?"))
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button(action: store.cancel) { Text("Cancel") }
+        }
+      }
+    }
   }
 }
 
@@ -552,6 +666,17 @@ struct T7PrivacyView: View {
 #if DEBUG
   #Preview("T1-Default") {
     NavigationStack { T1SettingsView(store: SettingsStore(app: PreviewData.model(.protected))) }
+  }
+  #Preview("T1-Debug-TokenExpiries") {
+    NavigationStack { T1SettingsView(store: SettingsStore(app: PreviewData.tokenExpiredModel())) }
+  }
+  #Preview("T1-Debug-BlockScreenStyleB") {
+    NavigationStack {
+      T1SettingsView(store: SettingsStore(app: PreviewData.shieldStyleModel(.b)))
+    }
+  }
+  #Preview("T1-NoPartner") {
+    NavigationStack { T1SettingsView(store: SettingsStore(app: PreviewData.model(.soloSocial))) }
   }
   #Preview("T2-SignedOut") {
     NavigationStack { T2AccountView(store: AccountStore(app: PreviewData.model(.soloSocial))) }
@@ -574,11 +699,10 @@ struct T7PrivacyView: View {
       T2AccountView(store: AccountStore(app: PreviewData.model(.soloSocial), phase: .deleted))
     }
   }
-  #Preview("T3-Default") {
-    NavigationStack { T3CheckInsView(store: CheckInsStore(app: PreviewData.model(.protected))) }
-  }
-  #Preview("T3-NoPartner") {
-    NavigationStack { T3CheckInsView(store: CheckInsStore(app: PreviewData.model(.soloSocial))) }
+  #Preview("T2-EraseFailed") {
+    NavigationStack {
+      T2AccountView(store: AccountStore(app: PreviewData.model(.soloSocial), phase: .eraseFailed))
+    }
   }
   #Preview("T4-Allowed") {
     NavigationStack {
@@ -619,5 +743,23 @@ struct T7PrivacyView: View {
   #Preview("T6-Restored") {
     T6TakeoverView(store: TakeoverStore(app: PreviewData.model(.takeover(.restored))))
   }
-  #Preview("T7-Default") { NavigationStack { T7PrivacyView() } }
+  #Preview("T7-Default") {
+    NavigationStack { T7PrivacyView(store: EraseNotesStore(app: PreviewData.model(.protected))) }
+  }
+  #Preview("T7-EraseNotes") {
+    NavigationStack {
+      T7PrivacyView(
+        store: EraseNotesStore(app: PreviewData.model(.protected), phase: .confirming))
+    }
+  }
+  #Preview("T7-Erased") {
+    NavigationStack {
+      T7PrivacyView(store: EraseNotesStore(app: PreviewData.model(.protected), phase: .erased))
+    }
+  }
+  #Preview("T7-EraseFailed") {
+    NavigationStack {
+      T7PrivacyView(store: EraseNotesStore(app: PreviewData.model(.protected), phase: .failed))
+    }
+  }
 #endif

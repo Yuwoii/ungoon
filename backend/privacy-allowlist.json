@@ -1,5 +1,10 @@
 {
   "$comment": "PRD PR-1 / brief D7 backend column allowlist: EVERY column of every table in schema public, with its type (enum types by name). Nothing here may be able to carry the identity of another app or web address, or a Screen Time token. Adding a column = add it here AND to the pgTAP list in supabase/tests/00_privacy_and_grants.test.sql (scripts/check-privacy-allowlist.sh keeps the two equal; pgTAP test 13 keeps the list equal to the live schema), then update the field-by-field table in vault 03 Tech Architecture \u00a76.4.",
+  "$notes": {
+    "profiles.heartbeat_threshold_hours": "constant 36 (TA-3, fixed since 2026-12-05, migration 20261205000100: CHECK = 36, no client grant)",
+    "profiles.threshold_prev_hours": "dormant since 2026-12-05: always null, no client grant",
+    "profiles.threshold_raised_at": "dormant since 2026-12-05: always null, no client grant"
+  },
   "columns": {
     "device_tokens.apns_env": "apns_environment",
     "device_tokens.apns_token": "text",

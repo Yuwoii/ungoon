@@ -92,6 +92,40 @@ actor PersistingFakeScreenTimeAdapter: ScreenTimeAdapter {
     return await fake.appliedShields()
   }
 
+  /// WB-3: the Simulator's fake re-applies every shield on launch, so its web plan always uses the current list.
+  func reconcileWebPlan() async {
+    await restoreShields()
+    await fake.reconcileWebPlan()
+  }
+
+  /// Sessions are not written down: after a relaunch an open is simply over and the self-check re-applies the
+  /// module if it was lifted (G11 safety net).
+  func openSession(_ request: SessionRequest) async throws(ScreenTimeError) {
+    await restoreShields()
+    try await fake.openSession(request)
+  }
+
+  func endSession(for slot: ModuleSlot) async {
+    await restoreShields()
+    await fake.endSession(for: slot)
+  }
+
+  func openSessions() async -> [ModuleSlot: SessionRequest] { await fake.openSessions() }
+
+  /// B1: the fake's expiry messages (T1 debug scripting only; the Simulator never posts any).
+  func tokenExpiries() async -> AsyncStream<TokenExpiryEvent> { await fake.tokenExpiries() }
+
+  /// B1: a refreshed selection is written down like an apply, so a relaunch replays the refreshed targets.
+  func refreshTokens(slot: ModuleSlot) async -> TokenRefreshResult {
+    await restoreShields()
+    let result = await fake.refreshTokens(slot: slot)
+    if let targets = result.targets, memory.shields[slot] != nil {
+      memory.shields[slot]?.targets = targets
+      await remember(force: true)
+    }
+    return result
+  }
+
   /// Once per launch: puts back the shields that were applied when the app last ran (ManagedSettings keeps them
   /// across launches on a real device). Every call waits for the same replay.
   private func restoreShields() async {

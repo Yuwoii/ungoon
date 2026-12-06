@@ -5,6 +5,7 @@ import UngoonCore
 /// flag) or the Phase 0 fake. Over the cap, Done is disabled and nothing is saved (MO-3).
 struct M3TargetPickerView: View {
   @State private var store: TargetPickerStore
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   let onCancel: () -> Void
   let onDone: (PickerSelection) -> Void
 
@@ -27,7 +28,8 @@ struct M3TargetPickerView: View {
         FitOrScroll { footer.padding() }
           .background(.bar)
       }
-      .navigationTitle(Text("Pick for \(store.moduleName)"))
+      // The module's name alone: between "Cancel" and "Done" a longer title was cut ("Auswahl für Glüc…").
+      .navigationTitle(Text(verbatim: store.moduleName))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
@@ -47,9 +49,9 @@ struct M3TargetPickerView: View {
 
   @ViewBuilder private var pickerContent: some View {
     #if UNGOON_FAMILY_CONTROLS
-      FamilyActivityPickerHost(selection: $store.selection)
+      FamilyActivityPickerHost(selection: $store.selection, headerText: store.pickerHeader)
     #else
-      FakeActivityPicker(selection: $store.selection)
+      FakeActivityPicker(selection: $store.selection, headerText: store.pickerHeader)
     #endif
   }
 
@@ -64,9 +66,12 @@ struct M3TargetPickerView: View {
         .font(.subheadline)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-        Text("Tip: a category counts as one.")
-          .font(.footnote)
-          .foregroundStyle(.secondary)
+        // Not at accessibility sizes: the pinned bar then covered about 40 % of the screen.
+        if !dynamicTypeSize.isAccessibilitySize {
+          Text("Tip: a category counts as one.")
+            .font(.footnote)
+            .foregroundStyle(.secondaryText)
+        }
       case .nearCap:
         StatusBanner(
           kind: .warning,
@@ -89,6 +94,42 @@ struct M3TargetPickerView: View {
           opaque: Data(), counts: TargetCounts(applications: 6, categories: 1))
       ),
       onCancel: {}, onDone: { _ in })
+  }
+
+  #Preview("M3-Picking · Porn") {
+    M3TargetPickerView(
+      store: TargetPickerStore(
+        moduleName: "Porn", kind: .porn, webFilter: .defaultSetting(for: .porn),
+        targets: ShieldTargetSet(opaque: Data(), counts: TargetCounts(applications: 2))),
+      onCancel: {}, onDone: { _ in })
+  }
+
+  #Preview("M3-Picking · Gambling") {
+    M3TargetPickerView(
+      store: TargetPickerStore(
+        moduleName: "Gambling", kind: .gambling, webFilter: .defaultSetting(for: .gambling),
+        targets: ShieldTargetSet(opaque: Data(), counts: TargetCounts(applications: 2))),
+      onCancel: {}, onDone: { _ in })
+  }
+
+  #Preview("M3-Picking · Porn · dark") {
+    M3TargetPickerView(
+      store: TargetPickerStore(
+        moduleName: "Porn", kind: .porn, webFilter: .defaultSetting(for: .porn),
+        targets: ShieldTargetSet(opaque: Data(), counts: TargetCounts(applications: 2))),
+      onCancel: {}, onDone: { _ in }
+    )
+    .preferredColorScheme(.dark)
+  }
+
+  #Preview("M3-Picking · Gambling · AX5") {
+    M3TargetPickerView(
+      store: TargetPickerStore(
+        moduleName: "Gambling", kind: .gambling, webFilter: .defaultSetting(for: .gambling),
+        targets: ShieldTargetSet(opaque: Data(), counts: TargetCounts(applications: 2))),
+      onCancel: {}, onDone: { _ in }
+    )
+    .dynamicTypeSize(.accessibility5)
   }
 
   #Preview("M3-NearCap") {

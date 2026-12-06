@@ -15,8 +15,11 @@ final class RootScreens {
   private(set) lazy var takeover = TakeoverStore(app: app)
 }
 
-/// Root navigation: onboarding (O1–O6) until it is finished, then the three-tab bar (M1 · P1 · T1).
-/// T6 (protection off takeover) and X1 (SOS) are full-screen covers reachable from anywhere.
+/// Root navigation: the first run (O1, two intro pages; FL-01) until it is finished, then the three-tab bar
+/// (M1 · P1 · T1) on Home (M1-Start for a fresh user). Nothing here asks for Screen Time (ON-1): that happens just in
+/// time from Home (FL-01b, `ScreenTimeAccessGate`).
+/// T6 (protection off takeover) and X1 (Get help) are full-screen covers reachable from
+/// anywhere. X1 is one cover for every entry (`AppModel.helpPresentation`).
 struct RootView: View {
   @Bindable private var model: AppModel
   @State private var screens: RootScreens
@@ -35,11 +38,13 @@ struct RootView: View {
         OnboardingFlowView(store: screens.onboarding)
       }
     }
+    // §10: private content is hidden in the app switcher. Covers and sheets apply it again inside their own root.
+    .privateContentShield()
     .fullScreenCover(isPresented: $model.isTakeoverPresented) {
       T6TakeoverView(store: screens.takeover)
     }
-    .fullScreenCover(item: $model.sosPresentation) { context in
-      SOSFlowView(store: SOSStore(app: model, context: context))
+    .fullScreenCover(item: $model.helpPresentation) { context in
+      GetHelpView(store: GetHelpStore(app: model, context: context))
     }
     .sheet(item: $model.prePrompt) { trigger in
       O7PrePromptView(store: PrePromptStore(trigger: trigger, app: model))
@@ -52,7 +57,7 @@ struct RootView: View {
   }
 }
 
-/// Home · Partner · Settings (wireframes §1, W-Q4). SOS is a pill on Home, not a tab.
+/// Home · Partner · Settings (wireframes §1, W-Q4). Get help is a pill on Home, not a tab.
 struct MainTabView: View {
   @Bindable var model: AppModel
   let screens: RootScreens
@@ -60,7 +65,7 @@ struct MainTabView: View {
   var body: some View {
     TabView(selection: $model.selectedTab) {
       Tab("Home", systemImage: "shield.lefthalf.filled", value: AppTab.home) {
-        NavigationStack { M1HomeView(store: screens.home) }
+        NavigationStack(path: $model.homePath) { M1HomeView(store: screens.home) }
       }
       Tab("Partner", systemImage: "person.2", value: AppTab.partner) {
         NavigationStack { P1PartnerHubView(store: screens.partnerHub) }

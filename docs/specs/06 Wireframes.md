@@ -2,7 +2,7 @@
 type: design-spec
 status: draft
 created: 2026-12-03
-updated: 2026-12-04
+updated: 2026-12-05
 project: Ungoon
 app_name_token: "{{APP}}"
 working_name: Ungoon
@@ -13,23 +13,41 @@ tags: [ungoon, design, wireframes, ios, v1]
 # 06 Wireframes: {{APP}} v1 (iPhone)
 
 > [!important] Scope and authority
-> - Low-fidelity **ASCII wireframes**, iPhone portrait, one box (40 columns) per screen **state**. They follow [[00 Product Brief]] (which wins over everything), [[04 PRD]] (story IDs ON-1 … NFR-13) and [[05 User Flows]].
+> - Low-fidelity **ASCII wireframes**, iPhone portrait, one box (40 columns) per screen **state**. They follow [[00 Product Brief]] (which wins over everything), [[04 PRD]] (story IDs ON-1 … NFR-14) and [[05 User Flows]].
 > - **Screen and state IDs are not defined here.** They come from [[05 User Flows#1. Canonical screen inventory]], and this note draws exactly those IDs. A new screen goes into that inventory first.
 > - Numbers come from the PRD and keep its status: most are **Proposed — owner to confirm**. That covers the 8 s pause, the cooldown of 30 s doubling to a 15 min cap, the open cap of 10, the 30 min allowance, the 5 min extension, and the unlock limits (5/15/30/60 min, 6 a day, 10 min apart, 30 min expiry).
 > - Layout and copy choices this note adds are marked **⚙ Wireframe proposal** and gathered in [[#12. Open questions]].
-> - All copy uses the product token `{{APP}}` (brief D1). Copy is English only. German strings come from the String Catalog later (NFR-9).
+> - All copy uses the product token `{{APP}}` (brief D1). Copy here is English; every string also ships in German from the friends beta on (NFR-9, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**).
 
 > [!warning] Drawn before any device test (Apple Developer account active since 2026-12-03, brief D4)
 > In the Simulator, every Screen Time touchpoint runs through `ScreenTimeAdapter` → `FakeScreenTimeAdapter` (NFR-6). The real FamilyControls / ManagedSettings / DeviceActivity adapter compiles only with the `UNGOON_FAMILY_CONTROLS` build flag. That means the **shield screens (S1–S4) and every `[system]` box below are drawn from documentation, not from screenshots**. Each one must be checked on a real device; that is possible now that the paid team exists (brief D4).
 > The bundle ID prefix `ch.phish.ungoon` is **final** (NFR-13, brief D1 ✅ 2026-12-03).
-> The 36 h heartbeat default (24 / 36 / 48 / 72 h allowed) and per-module partner visibility are **✅ Decided 2026-12-03** (brief D6).
+> The check-in is **fixed at 36 h** with no setting (**✅ Decided 2026-12-05**, owner; replaces the 24 / 36 / 48 / 72 h choice of 2026-12-03); per-module partner visibility is **✅ Decided 2026-12-03** (brief D6).
 
 > [!danger] Privacy rule for every screen (brief D7, PR-1)
-> Some text may only appear **on the user's own phone**. That covers the app and site names Apple renders from tokens (`Label(token)`), Custom labels, typed reasons, the "why" note, custom domains and urge ratings.
+> Some text may only appear **on the user's own phone**. That covers the app and site names Apple renders from tokens (`Label(token)`), Custom labels, typed reasons, the "why" note and its photos and videos (Step 6), custom domains and urge ratings.
 > Anything **partner-facing** (P5, P6, P7, pushes) shows only these: display name, module **kind** (Social, Gaming, Gambling, Porn, Custom 1–3), level, state, counts and times.
 > A wireframe that put an app name, a site or a Custom label on a partner screen would be a defect.
 
-**Related:** [[00 Product Brief]] · [[02 Competitor Analysis]] · [[03 Tech Architecture]] · [[04 PRD]] · [[05 User Flows]]
+> [!important] Improvement Round 1, Step 1 (2026-12-05): shield → app flow
+> Redrawn from [[07 Improvement Round 1#Step 1 — Shield → app flow works]]. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: minimum iOS 26.5, "Get help" on every block screen (also the way to open on purpose), Commit wait in the app, English + German. S1–S3 now have one state per level plus subtitle variants; S5 is not used; S6 is "Commit wait + reason"; S7 is merged into **X1 · Get help** (`X1-Shield-*`, drawn in §8); new **S10 · Nudge pause**. Interim block-screen icon: a code-drawn fixed-colour symbol (`.alwaysOriginal`), replaced in Step 5. Styling waits for Step 5.
+
+> [!important] Improvement Round 1, Step 2 (2026-12-05): Home first, partner-only path, fixed 36 h
+> Redrawn from [[07 Improvement Round 1#Step 2 — Home first, partner-only path, fixed 36 h check-in]] (slices 2A–2C). **✅ Decided 2026-12-05 (owner):** Home first; fixed 36 h with no setting. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: straight to Home after 2 intro pages (option B, no O0) · real partner connection later (Step 2D) · no silence alert before any blocking, and an on-phone reminder at last check-in + 30 h. New: `O2-PreAlert`, `M1-Start`, `M1-Supporter`, `M1-NeedsAccess`, the supporter variant of `P1-NoPartner`, `P4-Entry` with Paste; O7 has one "Continue"; `M4-NeedsLockPeriod` has three choices. Removed: `O1-Page3`, O4, `M1-Empty`, **T3** and the T1 "Check-ins" row.
+
+> [!important] Improvement Round 1, Step 3 (2026-12-05): one Get help everywhere
+> Redrawn from [[07 Improvement Round 1#Step 3 — One Get help everywhere]]. **✅ Decided 2026-12-05 (owner):** one consistent "Get help" entry everywhere. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: X3 asks "Did you get through it?" (Yes, I did / Not this time) plus an optional weaker / about the same / stronger, replacing the 1–5 score · all listed helplines for everyone (SOS Spielsucht, 143, 147, SafeZone.ch, emergency "144 or 112"). SOSButton → **GetHelpButton** everywhere; W-Q1 resolved; X1 redrawn in four blocks (block 0 context card, block 1 "Get through the urge", block 2 "Remember why", block 3 "Reach someone"); `X1-Home-Paired` / `X1-Home-Solo` replace `X1-Paired` / `X1-Solo` / `X1-Gambling`; X2 prompts promise nothing; X3 redrawn; **X6 removed** (its content is X1 block 3). "Ask {partner} to open it" stays disabled until Step 2D.
+
+> [!important] Improvement Round 1, Step 4 (2026-12-05): website blocking, the parts that do not depend on the VPN question
+> Redrawn from [[07 Improvement Round 1#Step 4 — Website blocking]]. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: Swiss legal gambling sites first in the list (decision 2 = A) · 40 list + 10 own sites · the picker header for Porn and Gambling · "Catches most adult sites, not all." **Open (owner question 4.1):** a local VPN in v1; nothing drawn here depends on it. Redrawn: SYS-Picker header, M3-Picking (Porn variant), M9 (all states; new `M9-OwnSitesFull`), the M2 "Web blocking" row labels, T7 list line; S4-Filter states that Apple's page has no "Get help".
+
+> [!important] Improvement Round 1, Step 6 (2026-12-05): photos and videos in your why
+> Redrawn from [[07 Improvement Round 1#Step 6 — Photos and videos in your why]] and [[research/round1/why-media]]. **✅ Decided 2026-12-05 (owner):** why media stays on the device. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: media stays **only on this phone** (left out of the backup, decision 1 = a) · "Delete account" also erases the private on-device journal, plus a separate "Erase notes and photos on this phone" (decision 2) · 6 items for the general why, 3 per module, videos ≤ 60 s, videos start muted, library only. New or changed: X4 (`X4-Empty`, new `X4-Media`, `X4-Importing`, `X4-ImportFailed`, `X4-Viewer`), X1 "Remember why" thumbnail, X2 "Look at my why", T2-DeleteConfirm, T7 (new `T7-EraseNotes`, `T7-Erased`), §10 (privacy blur in the app switcher). Block screens are unchanged: no note, no photo.
+
+> [!important] Improvement Round 1, Step 5 prep (2026-12-05): new look, preparation only
+> Redrawn from [[07 Improvement Round 1#Step 5 — New look]] and [[research/round1/visual]]. **Open (owner question 5.1, not decided):** the direction, A "Harbour", B "Night Watch", C "Buddy" or a mix ([[00 Product Brief]] D11); app screens keep today's look until it is picked. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: decision 2 = **yes**: level badges become the **ring-mark family** in one brand ramp and Lockdown is never red; red is kept for faults · decision 3 = **no mascot anywhere**. Changed: §2 level badges, lock-period notation `▦`, the red rule; §2.1 LevelBadge, GetHelpButton, EmptyState; new **§2.2 Visual system** (token names for the three candidate sets, contrast pairs, candidate block screens, interim ramp, the debug switch); §6 shared shield rules and the icon in every S box; M2-Locked, M6-Active, M7-LockActive (calendar line, not a second lock); M2 "Level" rows show the word only (one glyph per module page); T1 Debug row; §10; §11; W-Q9.
+
+**Related:** [[00 Product Brief]] · [[02 Competitor Analysis]] · [[03 Tech Architecture]] · [[04 PRD]] · [[05 User Flows]] · [[07 Improvement Round 1]]
 
 ---
 
@@ -37,25 +55,28 @@ tags: [ungoon, design, wireframes, ios, v1]
 
 ```mermaid
 flowchart TD
-  START(["First launch"]) --> O1["O1 Why-first explainer"]
-  O1 --> O2["O2 Screen Time request"]
-  O2 --> SYSA["Apple authorisation prompt - system"]
-  SYSA -->|approved| O4["O4 First module setup"]
-  SYSA -->|denied| O3["O3 Screen Time is off"]
-  O3 -->|Continue without blocking| O4
-  O4 --> O5["O5 Your why"]
-  O5 --> O6["O6 Applying protection"]
-  O6 -.->|"Commit or Lockdown on, Q2"| O7["O7 Notification pre-prompt"]
-  O6 --> TABS
+  START(["First launch"]) --> O1["O1 Why-first explainer<br/>2 pages"]
+  O1 --> TABS
+  ADD(["Protect your first app / + /<br/>Choose apps and sites"]) --> M4
+  M4 -->|"not approved yet"| O2P["O2-PreAlert<br/>one button: Continue"]
+  O2P --> SYSA["Apple authorisation prompt - system"]
+  SYSA -->|approved| M3
+  SYSA -->|"not approved"| O3["O3-Denied sheet<br/>→ M1-NeedsAccess"]
+  M3 -->|targets picked| O6["O6 Applying protection<br/>(this module)"]
 
   subgraph TABS["Tab bar"]
     M1["Home - M1"]
     P1["Partner - P1"]
     T1["Settings - T1"]
   end
+  O6 --> M1
+  M1 -->|"Supporting a friend?"| P4
 
   M1 --> M2["M2 Module detail"]
-  M1 -->|SOS, always visible| X1["X1 SOS hub"]
+  M1 -->|"Get help, always visible"| X1["X1 Get help"]
+  M2 -->|Get help| X1
+  M7 -->|Get help| X1
+  T1 -->|Get help| X1
   M1 --> M10["M10 Streak history"]
   M2 --> M3["M3 Target picker"] --> SYSP["FamilyActivityPicker - system"]
   M2 --> M4["M4 Level picker"]
@@ -71,16 +92,14 @@ flowchart TD
   SHIELD --> S2["S2 Commit shield"]
   SHIELD --> S3["S3 Lockdown shield"]
   SHIELD --> S4["S4 Web block"]
-  S1 & S2 & S3 -->|button| S5["S5 Hand-off notification"]
-  S5 -->|Reason| S6["S6 Commit reason"]
-  S5 -->|Help| S7["S7 Shield help sheet"]
-  S7 --> S8["S8 Unlock request"] --> S9["S9 Unlock status"]
-  S7 --> X1
+  S1 & S2 & S3 -->|"Get help (opens the app)"| X1
+  X1 -->|Nudge| S10["S10 Nudge pause"]
+  X1 -->|Commit| S6["S6 Commit wait + reason"]
+  X1 -.->|"Lockdown, paired (Step 2D)"| S8["S8 Unlock request"] --> S9["S9 Unlock status"]
 
-  X1 --> X2["X2 Urge timer"] --> X3["X3 Check-out"]
+  X1 --> X2["X2 Urge guide"] --> X3["X3 Check-out"]
   X1 --> X4["X4 My why"]
-  X1 --> X5["X5 Ping partner"]
-  X1 --> X6["X6 Helplines"]
+  X1 --> X5["X5 Message partner"]
 
   P1 --> P2["P2 Sign in"] --> SYSS["Sign in with Apple - system"]
   P1 --> P3["P3 Invite"] --> SYSH["Share sheet - system"]
@@ -91,7 +110,6 @@ flowchart TD
   P1 --> P8["P8 Unpair"]
 
   T1 --> T2["T2 Account"]
-  T1 --> T3["T3 Check-ins"]
   T1 --> T4["T4 Notifications"]
   T1 --> T5["T5 Protection status"]
   T1 --> T7["T7 Privacy and about"]
@@ -99,22 +117,21 @@ flowchart TD
 ```
 
 **App structure** (⚙ Wireframe proposal): a three-tab bar: **Home** (M1), **Partner** (P1) and **Settings** (T1).
-- SOS is **not** a tab. It is a pill button at the top of Home, one VoiceOver swipe from the top (NFR-8, SO-1).
-- X1 is presented as a full-screen cover, so it is reachable from anywhere, including the shield hand-off.
+- Get help is **not** a tab. It is a pill button at the top of Home, one VoiceOver swipe from the top (NFR-8, SO-1), and a link on M2, M7 and T1 (Step 3, 2026-12-05). Every entry opens the same X1.
+- X1 is presented as a full-screen cover, so it is reachable from anywhere, including the shield hand-off. There is **one** root cover (`helpPresentation`), keyed by hand-off id; S10 and S6 are pushed inside it.
 - Module screens (M2–M10) are pushed on the Home stack.
-- Sheets (half or full height): M3, M4, M6, M7, S6, S7, S8, P8, X5, the O7 pre-prompt, and T2-DeleteConfirm.
-- Full-screen covers: O1–O6 (onboarding), T6 (takeover), X1–X3 (SOS).
+- Sheets (half or full height): M3, M4, M6, M7, S8, P8, X5, the O7 pre-prompt, `O2-PreAlert`, `O3-Denied`, O6 and T2-DeleteConfirm.
+- Full-screen covers: O1 (intro, first launch only), T6 (takeover), X1–X3 (Get help; S6 and S10 inside X1).
 
 **Entry points from outside the app**
 
 | Entry | Lands on | Source |
 |---|---|---|
-| Hand-off notification `S5-Reason` | S6-Entry | G2, LV-5 |
-| Hand-off notification `S5-Help` | S7 (paired / solo / lock active) | G2, UR-1, SO-1 |
-| Opening the app with an unclaimed hand-off ≤ 10 min old | the same as the notification tap | G2 |
+| Block screen "Get help" (`.openParentalControlsApp`, iOS 26.5+) | X1-Shield-* for that hand-off id (Nudge → S10, Commit → S6) | G2, LV-2, LV-5, UR-1, SO-1 |
+| Opening the app with an unclaimed hand-off ≤ 10 min old | the same X1-Shield-* state | G2 |
 | Push "asks to unlock …" (partner) | P6-Unlock | UR-2 |
 | Push "wants to change Gambling …" (partner) | P6-Weakening | LV-11 |
-| Push tamper / SOS (partner) | P7 item | TA-6, SO-4 |
+| Push tamper / "Hard moment" (partner) | P7 item | TA-6, SO-4 |
 | Push "approved / denied" (user) | S9 | UR-2, UR-3 |
 | Invite universal link | P4-Confirm (P2 first if signed out) | PA-2 |
 | Magic-link universal link | P2-DisplayName (new) or back to the pairing step | ON-5 |
@@ -141,14 +158,21 @@ flowchart TD
 | `[SYSTEM]` | Apple UI. {{APP}} cannot style or change it, and its wording is approximate |
 | `[SHIELD]` | Drawn by iOS from a `ShieldConfiguration` |
 | `Home Partner Set.` | Tab bar. The selected tab has `▣` |
+| `▦ Locked until 3 Mar` | Lock period: calendar glyph plus the end date, secondary style (Step 5 prep, 2026-12-05). Never a lock or a level glyph |
 | `{{APP}}`, `{name}` | Product token, partner display name |
 
-**Level badges** never rely on colour alone (NFR-8). Each badge has text, a shape and a colour:
-- `NUDGE ◔` — blue
-- `COMMIT ◑` — amber
-- `LOCKDOWN ●` — red
+**Level badges** never rely on colour alone (NFR-8). Each badge has a word, a ring glyph and a colour from **one brand ramp**: the ring-mark family, built from the {{APP}} ring mark (Step 5 prep, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**; replaces blue / amber / red):
+- `NUDGE ◔` — ring with a ⅓ arc filled; lightest step of the ramp (`level.nudge`)
+- `COMMIT ◑` — ring with a ⅔ arc filled; middle step (`level.commit`)
+- `LOCKDOWN ●` — closed ring with a filled centre ("sealed"); strongest step (`level.lockdown`). **Never red.**
 
-**Protection dot** on module rows:
+All three share stroke weight, size and optical centre, scale with the text, and are told apart by **shape** in greyscale. In the boxes, `◔ ◑ ●` stand for these glyphs. The glyph is hidden from VoiceOver; the badge reads the level word. Until the direction is picked (brief D11) the ramp is the interim teal ramp of §2.2.
+
+**Lock period** is never drawn as a lock or as a second level glyph: `▦ Locked until 3 Mar` (calendar glyph, secondary style). VoiceOver: "Locked until 3 March". This removes the "red lock next to a grey lock" (feedback #9; the owner's screenshot is still requested to confirm the screen).
+
+**Red** means a fault only: "Not protected", Screen Time off, errors, and Apple's own destructive buttons ("Delete account", "Unpair", "Erase"). Levels, brand surfaces and "Get help" are never red (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**).
+
+**Protection dot** on module rows (symbol + word, colour from the `status.*` tokens of §2.2; only `! Not protected` uses `status.fault`):
 - `✓ Protected`
 - `! Not protected`
 - `↻ Needs re-picking`
@@ -159,16 +183,18 @@ flowchart TD
 
 | Component | Used on | Notes |
 |---|---|---|
-| **SOSButton** | M1 (top), X1 entry, S7, S8-Offline, S9-NoAnswer, M7-Denied | Pill labelled "SOS". VoiceOver: "SOS. Get help with an urge now." Large hit area of 44 pt or more |
+| **GetHelpButton** | M1 (top, every variant; smaller on M1-Supporter, never hidden), M2, M7 (incl. M7-Denied), T1, S8-Offline, S9-NoAnswer, T6 | Label "Get help" with a lifebuoy icon; the only help entry, same destination (X1) everywhere. Styles: `.prominent` (pill, white text on deep pink #C2185B, ≥ 4.5:1 in light and dark mode; M1, M7-Denied, S8-Offline, S9-NoAnswer, T6) and `.link` (a row or text link; M2, M7, T1). Pink stays until the direction is picked (brief D11); then `brand.accent` / `brand.onAccent` (Step 5e, §2.2). VoiceOver: "Get help. Tools for a strong urge, your partner and helplines." Hit area 44 pt or more. Updated 2026-12-05 (Step 3) |
+| ~~**SOSButton**~~ | — | Removed 2026-12-05 (Step 3): replaced by GetHelpButton everywhere; the word "SOS" is not shown in the UI (SO-1) |
+| **HelplineRow** | X1 block 3 | Name, one "what it's for" sentence, then buttons per channel: Call / Chat / WhatsApp / Write. Opens `tel:` or an https link from the device only; no backend event. VoiceOver: "Call SOS Spielsucht, 0800 040 080" etc. Added 2026-12-05 (Step 3; replaces X6) |
 | **ModuleRow** | M1, O4, P5 | Kind icon, name, LevelBadge, streak "12 d", protection dot, chevron. VoiceOver reads it as one element: "Gaming, Commit, streak 12 days, protected" |
-| **LevelBadge** | everywhere a level shows | See above |
+| **LevelBadge** | everywhere a level shows | Word + `LevelGlyph` (a `Shape` sized with `@ScaledMetric`, hidden from VoiceOver) in a `level.*` colour; see §2. Exactly **one** glyph per module on M1 rows and on M2 (Step 5 prep, 2026-12-05) |
 | **StatusBanner** | M1, M2, P1, T5 | Info, warning or error. Has an optional action button. VoiceOver announces it when it appears |
-| **PartnerCard** | M1, S7 | Display name, pairing state, "last answered" time; no avatar photos in v1 |
-| **CountdownText** | M8, S9, X2, M6 | Text like "Ready at 14:03" or "23 h 12 min left". Updated at most once a minute, except X2, which ticks every second. Respects Reduce Motion |
-| **EmptyState** | M1, M2, M10, P5, P7, X4 | SF Symbol, title, one sentence, one button |
-| **InlineError** | forms (S6, P2, P4, M5, M9, P2) | Red text under the field, also announced to VoiceOver |
+| **PartnerCard** | M1, X1-Shield-Lockdown-Paired | Display name, pairing state, "last answered" time; no avatar photos in v1 |
+| **CountdownText** | M8, S9, X2, M6, S6-Cooling, S10-Breathing | Text like "Ready at 14:03" or "23 h 12 min left". Updated at most once a minute, except X2, S6-Cooling and S10, which tick every second. Respects Reduce Motion |
+| **EmptyState** | M1, M2, M10, P5, P7, X4 | SF Symbol (sized with the text, not a fixed 48 / 64 pt; Step 5 prep), title, one sentence, one button |
+| **InlineError** | forms (S6, P2, P4, M5, M9) | A red ✕ symbol with primary-colour text under the field (plain red small text is about 3.5:1 on the grouped background, below the 4.5:1 rule; review fix 2026-12-05), also announced to VoiceOver |
 | **LoadingRow** | any network step | `⟳` plus a verb ("Sending…"). Times out to an error state after 15 s (⚙) |
-| **HandoffBanner** | M1 | "You came from a shield. Continue ›" when an unclaimed hand-off exists (G2) |
+| ~~**HandoffBanner**~~ | — | Dropped 2026-12-05: hand-offs open X1 directly (G2) |
 
 **States every network-backed screen has** (G8, NFR-4):
 - **loading**: LoadingRow, with buttons disabled.
@@ -176,6 +202,57 @@ flowchart TD
 - **error**: ✕ plain reason plus "Try again". Raw error codes are never shown to the user.
 
 Screens that are only on the device (M2–M10 settings, X2–X4, S6) have **no** loading state.
+
+### 2.2 Visual system (Step 5 prep, 2026-12-05)
+
+> [!warning] Direction not picked
+> The direction, A "Harbour", B "Night Watch", C "Buddy" or a mix, is **open** (owner question 5.1, [[00 Product Brief]] D11, W-Q9). This section fixes only the **structure** the three share. App screens keep today's look until D11 is closed. Built now: the token structure with all three candidate sets, the level glyphs in the interim ramp, the lock-period line, and the debug block-screen switch. **Not** applied now: brand surfaces, cards, fonts, the "Get help" colour, the app icon (Steps 5c–5g, after the pick).
+
+**Fixed for every direction** (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** for decisions 2 and 3; the rest are the step's defaults, **Proposed — owner to confirm**):
+- Red only for faults; Lockdown not red; one ring-mark family (§2). No mascot anywhere.
+- The app follows the phone's light / dark setting; the block screen is always the same solid dark brand surface.
+- Today's teal ring icon is kept and refined; no third-party UI library; no custom font (system SF with `.rounded` / `.serif` designs).
+- Brand colour sparingly, for primary actions and status (HIG Branding, verified, accessed 2026-12-05: https://developer.apple.com/design/human-interface-guidelines/branding). System controls, pickers and sheets are not restyled; semantic system colours are not redefined (HIG Color).
+
+**Token names** (UngoonCore `Design/BrandTokens.swift`; the same names in every direction; every app colour has four values: light · dark · light + Increase Contrast · dark + Increase Contrast; NFR-14):
+
+| Group | Tokens | Used for |
+|---|---|---|
+| brand | `brand.primary`, `brand.onPrimary`, `brand.accent`, `brand.onAccent` | primary actions; `brand.accent` = GetHelpButton (Step 5e) |
+| surface | `surface.base`, `surface.card`, `surface.onSurface`, `surface.onSurfaceSecondary` | brand surface under the system bars, cards (Step 5d); system backgrounds elsewhere stay system |
+| level | `level.nudge`, `level.commit`, `level.lockdown`, `level.track` | ring-glyph fill (one hue, light → strong) and its unfilled track |
+| status | `status.ok`, `status.warn`, `status.fault`, `status.neutral` | protection dot, banners, InlineError; `status.fault` is the **only** red token |
+| shield | `shield.surface`, `shield.title`, `shield.subtitle`, `shield.button`, `shield.buttonLabel`, `shield.secondaryLabel`, `shield.markDisk`, `shield.markRing` | block screens; **fixed** values (no light / dark switch, PF-33) |
+
+**Declared contrast pairs** (UngoonCore test; every direction × every appearance; NFR-8). Text ≥ 4.5:1, or ≥ 3:1 where a pair is marked large / bold: `brand.onPrimary` on `brand.primary`, `brand.onAccent` on `brand.accent`, `surface.onSurface` on `surface.base` and on `surface.card`, `surface.onSurfaceSecondary` on `surface.card`. Shield text always ≥ 4.5:1: `shield.title`, `shield.subtitle`, `shield.secondaryLabel` on `shield.surface`; `shield.buttonLabel` on `shield.button`. Graphics ≥ 3:1: each `level.*` on `surface.card` and on the system grouped background; `shield.markRing` on `shield.markDisk`. Also tested: no `level.*` in the red hue band, `status.fault` in it; neighbouring `level.*` steps differ in lightness; the three glyph specs differ in shape.
+
+**Candidate base colours** (from [[research/round1/visual]]; ratios are local WCAG 2 computations, verified 2026-12-05; the full four-appearance values are set in code and gated by the test):
+
+| | A "Harbour" | B "Night Watch" | C "Buddy" |
+|---|---|---|---|
+| Feeling | calm, warm; grows out of today's icon | dark, premium, focused | playful, warm, partner-centred |
+| Primary | deep teal #1F4E4A (white on it 9.35:1) | indigo #3B2A8C (white 11.08:1) | sun yellow #FFD43B (ink #1B1B1B on it 12.08:1) |
+| Surfaces | cream #F6F1E7 (light) / near-black teal (dark) | night #14102B | paper #F7F3EA |
+| Accent ("Get help") | terracotta #C2522D (white 4.63:1) | amber #FFB547 (10.5:1 on night) | coral #E4572E, **ink text only** (white on it 3.68:1 fails) |
+| Type (system only) | SF Pro Rounded or New York headlines, SF body | SF | SF Pro Rounded, heavier weights |
+| Figures | none | none | none in v1 (decision 3); C's "two friends" motif is not drawn unless the owner overturns it |
+
+**Candidate block screens** (`ShieldStyleSpec`, one per direction, identical for every level and module; values **Proposed**, ratios computed 2026-12-05):
+
+| Slot | A | B | C |
+|---|---|---|---|
+| `shield.surface` (opaque, dark blur style) | #12302F | #14102B | #1B1B1B |
+| `shield.title` | #F6F1E7 (12.5:1) | #FFFFFF (18.4:1) | #F7F3EA (15.6:1) |
+| `shield.subtitle` | #C9D9D4 (9.6:1) | #CBC3F0 (11.1:1) | #D9D3C5 (11.5:1) |
+| `shield.button` / `shield.buttonLabel` ("Close") | #F6F1E7 / #12302F (12.5:1) | #FFB547 / #14102B (10.5:1) | #FFD43B / #1B1B1B (12.1:1) |
+| `shield.secondaryLabel` ("Get help") | #F2B8A0 (8.2:1) | #FFB547 (10.5:1) | #FFD43B (12.1:1) |
+| Mark: disk / ring | #143C44 / #EBF0EF (today's icon, 10.4:1) | #3B2A8C / #FFB547 (6.3:1) | #1B1B1B / #FFD43B (12.1:1) |
+
+**Interim, until D11** (no direction applied): the level ramp comes from today's icon teal (#143C44), the only brand colour that exists. Light appearance: Nudge #55908A (3.7:1 on white, 3.3:1 on the grouped background #F2F2F7; first drafted as #5E9A93, which is only 2.9:1 on #F2F2F7, corrected 2026-12-05 by the UngoonCore token test), Commit #2F6F68 (5.8:1), Lockdown #143C44 (11.9:1). Dark appearance: Nudge #5E9A93 (5.3:1 on #1C1C1E), Commit #8CC7BF (8.9:1), Lockdown #B9E3DD (12.2:1). Increase Contrast values are set in code so every pair passes. Status tokens map to the system green / orange / red (not redefined). A block screen with the debug switch Off keeps Step 1's styling, with the ring mark in today's icon colours as its icon.
+
+**Type, spacing, radii, motion** (all directions, **Proposed**): system text styles plus a per-direction `.fontDesign`; spacing 4 / 8 / 12 / 16 / 24 / 32; radii 8 / 12 / 20 (`Radius.s` / `.m` / `.l`); one spring for appearing and disappearing, and with Reduce Motion a crossfade instead (no movement, no scaling). Hero and empty-state symbols scale with the text.
+
+**Debug switch** (TestFlight only, T1 Debug section): "Block-screen style" Off · A · B · C. The app writes the App Group key `debug.shieldStyleVariant` (`"A"`, `"B"`, `"C"`; removed = Off); the ShieldConfiguration extension only reads it. It changes the block screens and `ShieldPreview`, never the app's own screens. An unknown value counts as Off (after D11: the chosen direction). iOS may keep showing a block screen it has already built until it asks the extension again (**UNVERIFIED**, plan U4); the owner checks by opening a blocked app after switching. Removed when D11 is closed, and with the other debug rows before the first App Store build.
 
 ---
 
@@ -185,7 +262,7 @@ These screens are drawn so the flows are complete. {{APP}} controls only **when*
 
 ### SYS-Auth · Screen Time authorisation prompt
 - **Shown by:** `AuthorizationCenter.requestAuthorization(for: .individual)` from O2 (ON-2), and from T6 "Turn back on" (TA-7).
-- **{{APP}} controls:** nothing inside the box. The app explains beforehand on O1-Page3 and handles the result in O3 or O4.
+- **{{APP}} controls:** nothing inside the box. The app explains beforehand on `O2-PreAlert` and handles the result in M3 (approved), O3-Denied or O2-Error (2026-12-05).
 - **Phase 0:** replaced by `O2-Fake`.
 
 ```text
@@ -212,7 +289,7 @@ Apple's wording above is approximate (**UNVERIFIED**).
 
 ### SYS-Picker · FamilyActivityPicker
 - **Shown by:** M3. It is embedded in a sheet that {{APP}} wraps with its own header and footer (MO-2).
-- **{{APP}} controls:** the header text, the count and cap line below it, and the Done and Cancel handling. It does not control the list.
+- **{{APP}} controls:** the header text, the count and cap line below it, and the Done and Cancel handling. It does not control the list, and it cannot hide the **Websites** section. For Porn and Gambling it passes a header line to `FamilyActivityPicker(headerText:footerText:selection:)` that tells the user to ignore that section (M3-Picking, Porn variant; 2026-12-05). "…already blocks…" is left out while that module's filter is off.
 - **Privacy:** the selection comes back only as opaque tokens. App names render only through `Label(token)` on the device.
 
 ```text
@@ -288,15 +365,15 @@ Apple's wording above is approximate (**UNVERIFIED**).
 
 ## 4. O · Onboarding
 
-All O screens are full-screen covers with no tab bar and no account. They make **no network calls** (ON-4).
+O1 is a full-screen cover shown once at first launch; it ends on Home (FL-01). O2, O3 and O6 are sheets over Home, reached only from the add-module flow (FL-01b). No O screen needs an account or makes a **network call** (ON-4).
 
 ### O1 · Why-first explainer
-- **Purpose:** explain what Screen Time access does, the privacy promise, and the honesty about switching it off. All of this comes **before** any Apple prompt.
+- **Purpose:** say what {{APP}} does and the privacy promise, in **2 pages**, then go to Home. No Apple prompt follows (ON-1, 2026-12-05). The honesty text moved to `O2-PreAlert`.
 - **Stories:** ON-1, ON-4, PR-3.
-- **Components:** page view with 3 pages and a page indicator, a symbol illustration, body text, a primary button, and a "Skip" text button.
-- **VoiceOver:** the page indicator reads "Page 1 of 3". Skip reads "Skip to the last page". The illustrations are decorative and hidden from VoiceOver.
+- **Components:** page view with 2 pages and a page indicator, a symbol illustration, body text, a primary button, and a "Skip" text button.
+- **VoiceOver:** the page indicator reads "Page 1 of 2". Skip reads "Skip to Home". The illustrations are decorative and hidden from VoiceOver.
 - **Empty, loading and error:** none (static content).
-- **⚙ Skip** jumps to Page 3, so the honesty page is never skipped.
+- **Skip** and "Continue" both end the intro: `onboardingComplete = true` and Home (`M1-Start`).
 
 #### O1-Page1 · what it does
 ```text
@@ -314,7 +391,7 @@ All O screens are full-screen covers with no tab bar and no account. They make *
 │   strict, separately for social,     │
 │   gaming, gambling and porn.         │
 │                                      │
-│               ● ○ ○                  │
+│                ● ○                   │
 │ [[            Next              ]]   │
 └──────────────────────────────────────┘
 ```
@@ -337,44 +414,46 @@ All O screens are full-screen covers with no tab bar and no account. They make *
 │   levels, streaks and states. No     │
 │   apps, no sites, no screenshots.    │
 │                                      │
-│               ○ ● ○                  │
-│ [[            Next              ]]   │
-└──────────────────────────────────────┘
-```
-
-#### O1-Page3 · honesty
-```text
-┌── O1-Page3 ──────────────────────────┐
-│ ‹                                    │
-│         ┌────────────┐               │
-│         │ handshake  │               │
-│         └────────────┘               │
-│   You can switch this off.           │
-│                                      │
-│   Apple lets you turn off Screen     │
-│   Time access in Settings at any     │
-│   time. {{APP}} can't stop that.     │
-│   If you have a partner, they'll     │
-│   be told. That's the deal.          │
-│                                      │
-│   Next, Apple asks you to allow      │
-│   Screen Time access with Face ID    │
-│   or your passcode.                  │
-│                                      │
-│               ○ ○ ●                  │
+│                ○ ●                   │
 │ [[          Continue            ]]   │
 └──────────────────────────────────────┘
 ```
 
+#### ~~O1-Page3 · honesty~~
+Retired 2026-12-05 (Step 2): its text is now `O2-PreAlert`.
+
 ### O2 · Screen Time request
-- **Purpose:** host Apple's `.individual` prompt and its result.
-- **Stories:** ON-2, NFR-6.
-- **Components:** a waiting view behind the system prompt, an error card, and a debug sheet (Simulator only).
+- **Purpose:** ask just in time (FL-01b): a pre-alert, then Apple's `.individual` prompt and its result. Never shown at first launch.
+- **Stories:** ON-1, ON-2, NFR-6.
+- **Components:** the pre-alert sheet (one button), a waiting view behind the system prompt, an error card, and a debug sheet (Simulator only).
 - **VoiceOver:** the waiting view says "Waiting for Apple's Screen Time prompt".
 - **States:**
   - Loading = O2-Requesting.
   - Error = O2-Error.
   - Denial goes to O3.
+
+#### O2-PreAlert
+```text
+┌── O2-PreAlert ───────────────────────┐
+│ ────────── (sheet) ───────────────   │
+│         ┌────────────┐               │
+│         │ handshake  │               │
+│         └────────────┘               │
+│   To block Gambling, Apple asks      │
+│   you to allow Screen Time access.   │
+│                                      │
+│   You can switch it off in Settings  │
+│   at any time. {{APP}} can't stop    │
+│   that. If you have a partner,       │
+│   they'll be told.                   │
+│                                      │
+│   Next, Apple asks for Face ID or    │
+│   your passcode.                     │
+│                                      │
+│ [[          Continue            ]]   │
+└──────────────────────────────────────┘
+```
+Exactly **one** button (HIG Privacy: "Include only one button", titled like "Continue", verified, accessed 2026-12-05). No close or cancel control; swiping the sheet down returns to Home with nothing saved (`.cancelled`). Whether swipe-dismiss fits the HIG is open ([[05 User Flows]] Q13). The module name in the first line is the one being set up.
 
 #### O2-Requesting
 ```text
@@ -409,7 +488,7 @@ All O screens are full-screen covers with no tab bar and no account. They make *
 │     Check your connection.")         │
 │                                      │
 │ [[          Try again           ]]   │
-│ [  Continue without blocking    ]    │
+│ [        Back to Home           ]    │
 └──────────────────────────────────────┘
 ```
 The reason text is mapped from the adapter's error enum. Unknown errors show "Something went wrong on Apple's side."
@@ -435,7 +514,7 @@ The reason text is mapped from the adapter's error enum. Unknown errors show "So
 It is never in a TestFlight or App Store build. A unit test asserts that the view is compiled out under the flag (⚙).
 
 ### O3 · Screen Time is off
-- **Purpose:** after a denial, say what still works and offer a retry.
+- **Purpose:** after a denial in FL-01b, say what still works and how to allow access later. Shown as a sheet; the module is already saved as "needs access".
 - **Stories:** ON-3, ON-4.
 - **Components:** an illustration, a list of what still works, a primary and a secondary button, and a help disclosure.
 - **VoiceOver:** the disclosure reads "How to turn it on in Settings, collapsed".
@@ -450,16 +529,17 @@ It is never in a TestFlight or App Store build. A unit test asserts that the vie
 │   anything in front of your apps.    │
 │                                      │
 │   Still works without it:            │
-│    • SOS and the urge timer          │
+│    • Get help and the urge timer     │
 │    • Your why note                   │
 │    • A partner and pings             │
 │                                      │
 │   ▸ How to turn it on in Settings    │
 │                                      │
 │ [[          Try again           ]]   │
-│ [  Continue without blocking    ]    │
+│ [        Back to Home           ]    │
 └──────────────────────────────────────┘
 ```
+"Back to Home" lands on `M1-NeedsAccess` (amber) with the module saved disabled. "Try again" may not bring Apple's prompt back after "Don't Allow" (**UNVERIFIED**, Step 2 device check 4); then the disclosure's Settings path is the way.
 The disclosure gives the iOS Settings path (**UNVERIFIED**: check the exact path on a device).
 
 #### O3-Resume
@@ -468,85 +548,19 @@ The disclosure gives the iOS Settings path (**UNVERIFIED**: check the exact path
 │   ✓ Screen Time access is on ✓       │
 │                                      │
 │   You turned it on in Settings.      │
-│   Let's pick what to block.          │
+│   Let's pick what Gambling blocks.   │
 │                                      │
-│ [[        Resume setup          ]]   │
+│ [[    Continue with Gambling    ]]   │
 │            Not now                   │
 └──────────────────────────────────────┘
 ```
-Detected within 1 s of returning to the foreground (ON-3). "Not now" goes back to M1-NoAccess.
+Detected within 1 s of returning to the foreground (ON-3). "Continue with {Module}" opens M3 for the waiting module; "Not now" (or a swipe) goes back to Home with the module still saved disabled. The module was saved disabled when O3-Denied first appeared, so it is never lost (review fix 2026-12-05). If O3 was already closed when access was turned on in Settings, Home shows the same offer as a success banner ("Screen Time access is on." · "You turned it on in Settings. Let's pick what {Module} blocks." · action "Continue with {Module}") while access is on and the module still waits; without a module name the copy falls back to "Let's pick what to block." / "Continue".
 
-### O4 · First module setup
-- **Purpose:** switch modules on, using the brief's default levels.
-- **Stories:** ON-6, MO-1, MO-2, LV-1, LV-12, WB-1, WB-2.
-- **Components:**
-  - ModuleRows, each with a toggle and a LevelBadge (default levels: Social Nudge, Gaming Commit, Gambling Lockdown, Porn Lockdown).
-  - A "Pick apps ›" link on each enabled row (opens M3).
-  - "+ Custom".
-  - A primary "Protect" button.
-- **VoiceOver:** each toggle reads "Gaming, Commit, off. Double-tap to turn on". "(i)" reads "About levels".
-- **Empty state:** no module on, so Protect is disabled and reads "Turn on at least one".
-- **Error:** an M3 save that went over the cap shows inline in the row.
-- **⚙ Porn and Gambling** start with their web filters on. Their app picks are optional ("Web filter on · 0 apps").
-
-#### O4-Default
-```text
-┌── O4-Default ────────────────────────┐
-│ ‹                               (i)  │
-│   What do you want help with?        │
-│   Levels are suggestions; change     │
-│   them any time.                     │
-├──────────────────────────────────────┤
-│ (●─) Social        NUDGE ◔           │
-│      12 apps picked      Edit ›      │
-│ (●─) Gaming        COMMIT ◑          │
-│      Pick apps ›                     │
-│ (─○) Gambling      LOCKDOWN ●        │
-│ (●─) Porn          LOCKDOWN ●        │
-│      Web filter on · 0 apps ›        │
-│ + Custom                             │
-├──────────────────────────────────────┤
-│ [[     Protect 3 modules        ]]   │
-└──────────────────────────────────────┘
-```
-
-#### O4-NeedsLockPeriod
-```text
-┌── O4-NeedsLockPeriod ────────────────┐
-│ (●─) Porn          LOCKDOWN ●        │
-│   ▲ Lockdown without a partner  ▲    │
-│   ▲ needs a lock period.        ▲    │
-│   [ Set lock period ]  [ Lower ]     │
-├──────────────────────────────────────┤
-│   Or add a partner later: they       │
-│   approve unlocks instead.           │
-├──────────────────────────────────────┤
-│ [[  Protect 3 modules (disabled) ]]  │
-└──────────────────────────────────────┘
-```
-"Set lock period" opens M6-Choose and "Lower" opens M4 (LV-12). Protect stays disabled until this is resolved.
-
-#### O4-NoAccess
-```text
-┌── O4-NoAccess ───────────────────────┐
-│   What do you want help with?        │
-├──────────────────────────────────────┤
-│  ▲ Needs Screen Time access.    ▲    │
-│  ▲ Levels can't be set yet.     ▲    │
-│  [ Turn on Screen Time access ]      │
-├──────────────────────────────────────┤
-│ (─○) Social        – needs access    │
-│ (─○) Gaming        – needs access    │
-│ (─○) Gambling      – needs access    │
-│ (─○) Porn          – needs access    │
-├──────────────────────────────────────┤
-│ [[          Continue            ]]   │
-└──────────────────────────────────────┘
-```
-The toggles are disabled and announced as "dimmed" (ON-3). Continue goes to O5, then to M1-NoAccess.
+### ~~O4 · First module setup~~
+Retired 2026-12-05 (Step 2). Modules are added one at a time from Home through the add-module flow (FL-01b): M4 (level) → `M4-NeedsLockPeriod` if Lockdown has no partner → `O2-PreAlert` if not approved → M3 → O6. `O4-NeedsLockPeriod` became `M4-NeedsLockPeriod`; `O4-NoAccess` became `M1-NeedsAccess`.
 
 ### O5 · Your why (optional)
-- **Purpose:** write a first "why" note, shown later on shields and in SOS.
+- **Purpose:** write a first "why" note, shown later in Get help. **Not on the first-run path** since 2026-12-05; the same editor is X4. Kept for reference.
 - **Stories:** SO-3, PR-2.
 - **Components:** a multi-line text field (1,000 characters maximum, with a counter), "Skip", and a primary button.
 - **VoiceOver:** the field reads "Your why. Stays on this phone."
@@ -589,7 +603,7 @@ The toggles are disabled and announced as "dimmed" (ON-3). Continue goes to O5, 
 ```
 
 ### O6 · Applying protection
-- **Purpose:** apply the shields, run the first self-check and report the result.
+- **Purpose:** apply the shields **of the module just set up**, run its self-check and report the result (the last step of every add-module flow, FL-01b).
 - **Stories:** ON-6, TA-5, NFR-7.
 - **Components:** progress rows (one per module), a result banner and a primary button.
 - **VoiceOver:** progress is announced per module ("Gaming protected").
@@ -618,14 +632,13 @@ The toggles are disabled and announced as "dimmed" (ON-3). Continue goes to O5, 
 │          ┌────────────┐              │
 │          │  ✓ shield  │              │
 │          └────────────┘              │
-│   You're protected.                  │
-│   3 modules are on. Try opening      │
-│   one of your picked apps to see     │
-│   the shield.                        │
+│   Gambling is protected.             │
+│   Try opening one of its apps to     │
+│   see the block screen.              │
 │                                      │
 │ [[          Go to Home          ]]   │
-│   Add a partner later in the         │
-│   Partner tab.                       │
+│   With a partner, Lockdown needs     │
+│   no lock period. Add one ›          │
 └──────────────────────────────────────┘
 ```
 
@@ -651,8 +664,8 @@ The toggles are disabled and announced as "dimmed" (ON-3). Continue goes to O5, 
 
 ### O7 · Notification pre-prompt
 - **Purpose:** a one-line reason shown before SYS-Notif. It is shown once per trigger, and only if permission is still `.notDetermined`.
-- **Stories:** ON-7. O7-ShieldHandoff is an ⚙ Flow proposal, [[05 User Flows]] Q2.
-- **Components:** a half sheet with a symbol, a title, a reason, "Turn on" (which opens SYS-Notif) and "Not now".
+- **Stories:** ON-7, ON-8. O7-ShieldHandoff is dropped (minimum iOS 26.5).
+- **Components:** a half sheet with a symbol, a title, a reason and exactly **one** button, "Continue", which opens SYS-Notif (HIG pre-alert rule, 2026-12-05). Swiping the sheet down skips the prompt for now; there is no "Not now" button.
 - **VoiceOver:** the symbol is hidden from VoiceOver.
 - **After the prompt:** if notifications are denied, nothing more is shown here. T4-Denied and P1-NotificationsOff carry the warning.
 
@@ -666,8 +679,7 @@ The toggles are disabled and announced as "dimmed" (ON-3). Continue goes to O5, 
 │   back on unlock requests right      │
 │   away.                              │
 │                                      │
-│ [[          Turn on             ]]   │
-│             Not now                  │
+│ [[          Continue            ]]   │
 └──────────────────────────────────────┘
 ```
 
@@ -681,10 +693,10 @@ The toggles are disabled and announced as "dimmed" (ON-3). Continue goes to O5, 
 │   only reach you in time with        │
 │   notifications on.                  │
 │                                      │
-│ [[          Turn on             ]]   │
-│             Not now                  │
+│ [[          Continue            ]]   │
 └──────────────────────────────────────┘
 ```
+Also the notification ask at the end of the supporter path (FL-09b), before `M1-Supporter`.
 
 #### O7-Allowance
 ```text
@@ -696,12 +708,11 @@ The toggles are disabled and announced as "dimmed" (ON-3). Continue goes to O5, 
 │   of your Gaming allowance are       │
 │   left.                              │
 │                                      │
-│ [[          Turn on             ]]   │
-│             Not now                  │
+│ [[          Continue            ]]   │
 └──────────────────────────────────────┘
 ```
 
-#### O7-ShieldHandoff (⚙ Q2)
+#### O7-ShieldHandoff (dropped 2026-12-05: minimum iOS 26.5; kept only for slice F)
 ```text
 ┌── O7-ShieldHandoff ──────────────────┐
 │ ────────── (half sheet) ──────────   │
@@ -724,54 +735,98 @@ The toggles are disabled and announced as "dimmed" (ON-3). Continue goes to O5, 
 ### M1 · Home
 - **Purpose:**
   - the module list, with level, streak and protection state;
-  - the SOS button, always visible;
+  - the Get help button, always visible;
   - the partner card;
   - the hand-off banner.
-- **Stories:** SO-1, MO-1, MO-7, TA-5, TA-7, ST-1, PA-4, ON-3, NFR-8.
+- **Stories:** SO-1, MO-1, MO-7, TA-5, TA-7, ST-1, PA-4, ON-3, ON-6, ON-8, NFR-8.
 - **Components:**
   - a large title "{{APP}}";
-  - SOSButton (the first element after the title);
+  - GetHelpButton `.prominent` (the first element after the title; was SOSButton until 2026-12-05);
   - StatusBanner;
   - ModuleRows;
   - PartnerCard;
   - an "Add module" row;
   - the tab bar.
 - **VoiceOver:**
-  - SOS reads "SOS. Get help with an urge now."
+  - Get help reads "Get help. Tools for a strong urge, your partner and helplines."
   - "(+)" reads "Add module".
   - Each row is one element (see ModuleRow).
   - A banner action reads its own label.
-- **Empty state:** M1-Empty.
+- **Empty state:** `M1-Start` (no modules, supporting nobody) or `M1-Supporter` (no modules, partner for ≥ 1 friend). `M1-Empty` is retired (2026-12-05).
+- **Variant order (first match wins, 2026-12-05):** approved before and now not → `M1-NoAccess` (red) · modules but never approved → `M1-NeedsAccess` (amber) · the protected / failing states · `M1-Supporter` · `M1-Start`. The "(+)" button and the help button show on **every** variant.
 - **Loading:** none. The data is on the device. Only the PartnerCard can show `⟳` while it refreshes.
-- **Error:** the banners in M1-NotProtected, M1-NeedsRepick and M1-NoAccess.
+- **Error:** the banners in M1-NotProtected, M1-NeedsRepick, M1-NeedsAccess and M1-NoAccess.
 - **Unpaired card:** M1-UnpairedCard (PA-5), shown once to whoever did not unpair.
 - **Order rule (⚙):** a failing module sorts to the top. Then Lockdown, Commit, Nudge, Off.
 
-#### M1-Empty
+#### M1-Start
 ```text
-┌── M1-Empty ──────────────────────────┐
+┌── M1-Start ──────────────────────────┐
 │ {{APP}}                         (+)  │
-│ [ SOS ]                              │
+│ [ Get help ]                         │
 ├──────────────────────────────────────┤
-│          ┌────────────┐              │
-│          │   shield   │              │
-│          └────────────┘              │
-│   Nothing is protected yet.          │
-│   Pick a vice to start with.         │
-│                                      │
-│ [[        Add a module          ]]   │
+│ ┌──────────────────────────────────┐ │
+│ │ Protect your first app           │ │
+│ │ Pick a vice and what to block.   │ │
+│ │ [[         Start              ]] │ │
+│ └──────────────────────────────────┘ │
+│ ┌──────────────────────────────────┐ │
+│ │ Add a partner                    │ │
+│ │ With a partner, Gambling and     │ │
+│ │ Porn need no lock period.     ›  │ │
+│ └──────────────────────────────────┘ │
+│   Supporting a friend?               │
+│   Enter a code ›                     │
+├──────────────────────────────────────┤
+│ ▣ Home    ○ Partner    ○ Settings    │
+└──────────────────────────────────────┘
+```
+Added 2026-12-05 (ON-1, ON-6; ✅ owner: Home first; option B **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**). No banner: Screen Time has not been asked yet. "Start" and "(+)" open the add-module flow (FL-01b); "Add a partner" opens P1; "Enter a code" opens `P4-Entry` (FL-09b). VoiceOver order: title, Get help, the three cards, "(+)". The help pill keeps its Step 1 destination (X1); Step 3 unifies its look.
+
+#### M1-Supporter
+```text
+┌── M1-Supporter ──────────────────────┐
+│ {{APP}}                         (+)  │
+│ [ Get help ]  (small)                │
+├──────────────────────────────────────┤
+│ YOU'RE SUPPORTING                    │
+│ Alex   ✓ ok   check-in 2 h ago   ›   │
+│   You're alerted if there's no       │
+│   check-in for 36 h                  │
+├──────────────────────────────────────┤
+│ ⟳ Request: Gaming 15 min ›           │
+├──────────────────────────────────────┤
+│   Want help for yourself too?        │
+│   Set up ›                           │
+├──────────────────────────────────────┤
+│ ▣ Home    ○ Partner    ○ Settings    │
+└──────────────────────────────────────┘
+```
+Added 2026-12-05 (ON-8). Friend rows use P5 data (name, ✓ ok / ! alert, last check-in, the fixed 36 h alert line as information) and open P5. The 36 h line describes the alert, never the phone's timing (TA-3b); while the friend has no module on, no alert is ever sent (TA-3, decision 3a), so the line reads "{name} hasn't turned on any modules yet." instead. Open requests open P6. No Screen Time banner and no module list. "Get help" has the same label and destination as everywhere and may be drawn smaller (`GetHelpButton` style), never hidden. "Set up ›" and "(+)" start FL-01b. Until Step 2D the friend data comes from the fake partner service.
+
+#### M1-NeedsAccess
+```text
+┌── M1-NeedsAccess ────────────────────┐
+│ {{APP}}                         (+)  │
+│ [ Get help ]                         │
+│ ▲ Blocking needs Screen Time    ▲    │
+│ ▲ access.                       ▲    │
+│ [ Allow… ]                           │
+├──────────────────────────────────────┤
+│ Gambling  LOCKDOWN ●  – needs access │
 ├──────────────────────────────────────┤
 │ Partner: none yet      Add ›         │
 ├──────────────────────────────────────┤
 │ ▣ Home    ○ Partner    ○ Settings    │
 └──────────────────────────────────────┘
 ```
+Added 2026-12-05 (ON-3). **Amber** (▲), not red: a module is saved but access was never approved. "Allow…" runs the FL-01b gate again (`O2-PreAlert`); if Apple does not show its prompt again, `O3-Denied` explains the Settings path. The final copy depends on Step 2 device check 4 (**UNVERIFIED**: whether a never-approved app appears in Settings › Screen Time). No tamper event.
 
 #### M1-Protected
 ```text
 ┌── M1-Protected ──────────────────────┐
 │ {{APP}}                         (+)  │
-│ [ SOS ]                              │
+│ [ Get help ]                         │
 ├──────────────────────────────────────┤
 │ Gambling  LOCKDOWN ●  41 d    ✓  ›   │
 │           locked until 3 Mar         │
@@ -793,7 +848,7 @@ The streak column shows days. Tapping a streak opens M10.
 ```text
 ┌── M1-InvitePending ──────────────────┐
 │ {{APP}}                         (+)  │
-│ [ SOS ]                              │
+│ [ Get help ]                         │
 ├──────────────────────────────────────┤
 │ Porn      LOCKDOWN ●  12 d    ✓  ›   │
 │           locked until 3 Mar         │
@@ -809,7 +864,7 @@ While an invite is out (P1-InvitePending), the PartnerCard says "Partner: invite
 ```text
 ┌── M1-UnpairedCard ───────────────────┐
 │ {{APP}}                         (+)  │
-│ [ SOS ]                              │
+│ [ Get help ]                         │
 ├──────────────────────────────────────┤
 │ ! Sam unpaired from you on 6 Dec,    │
 │   10:15. You no longer see their     │
@@ -824,13 +879,13 @@ While an invite is out (P1-InvitePending), the PartnerCard says "Partner: invite
 │ ▣ Home    ○ Partner    ○ Settings    │
 └──────────────────────────────────────┘
 ```
-PA-5 (✅ Decided 2026-12-04, owner): a one-time card for the person who did **not** unpair, user or partner role (the partner sees it on their Home too). It sits after SOS and before the module rows; the person who unpaired never sees it. Copy: "{name} unpaired from you on {date, time}. You no longer see their modules or alerts." with "Got it", which dismisses it for good (`dismiss_partner_notice`). Data comes from `list_partner_notices` (name snapshot, kind, time only; no module, level, app or site). Several notices → the newest first, one card at a time. The server deletes a notice 30 days after it was created, so an old one simply stops showing. Offline "Got it" → the card stays until the dismissal reaches the server. VoiceOver reads the sentence as one element, then "Got it, button". This card delivers the former P7-Unpaired content.
+PA-5 (✅ Decided 2026-12-04, owner): a one-time card for the person who did **not** unpair, user or partner role (the partner sees it on their Home too). It sits after Get help and before the module rows; the person who unpaired never sees it. Copy: "{name} unpaired from you on {date, time}. You no longer see their modules or alerts." with "Got it", which dismisses it for good (`dismiss_partner_notice`). Data comes from `list_partner_notices` (name snapshot, kind, time only; no module, level, app or site). Several notices → the newest first, one card at a time. The server deletes a notice 30 days after it was created, so an old one simply stops showing. Offline "Got it" → the card stays until the dismissal reaches the server. VoiceOver reads the sentence as one element, then "Got it, button". This card delivers the former P7-Unpaired content.
 
 #### M1-Repaired
 ```text
 ┌── M1-Repaired ───────────────────────┐
 │ {{APP}}                         (+)  │
-│ [ SOS ]                              │
+│ [ Get help ]                         │
 │ ✓ Protection repaired: Gaming's ✓    │
 │ ✓ shield was missing and is     ✓    │
 │ ✓ back on.          Details ›   ✓    │
@@ -846,7 +901,7 @@ The banner disappears after 24 h, or when the user taps it ("Details ›" opens 
 ```text
 ┌── M1-NotProtected ───────────────────┐
 │ {{APP}}                         (+)  │
-│ [ SOS ]                              │
+│ [ Get help ]                         │
 │ ✕ Gaming isn't protected.       ✕    │
 │ ✕ iOS didn't apply its shield.  ✕    │
 │ [ Fix ]                              │
@@ -863,7 +918,7 @@ The banner disappears after 24 h, or when the user taps it ("Details ›" opens 
 ```text
 ┌── M1-NeedsRepick ────────────────────┐
 │ {{APP}}                         (+)  │
-│ [ SOS ]                              │
+│ [ Get help ]                         │
 │ ▲ Social's picks stopped working▲    │
 │ ▲ (iOS changed them). Re-pick   ▲    │
 │ ▲ to keep it protected.         ▲    │
@@ -880,7 +935,7 @@ The banner disappears after 24 h, or when the user taps it ("Details ›" opens 
 ```text
 ┌── M1-NoAccess ───────────────────────┐
 │ {{APP}}                              │
-│ [ SOS ]                              │
+│ [ Get help ]                         │
 │ ✕ Screen Time access is off.    ✕    │
 │ ✕ Nothing is blocked.           ✕    │
 │ [ Turn back on ]                     │
@@ -893,7 +948,7 @@ The banner disappears after 24 h, or when the user taps it ("Details ›" opens 
 │ ▣ Home    ○ Partner    ○ Settings    │
 └──────────────────────────────────────┘
 ```
-If the user never approved, "Turn back on" opens the ON-2 prompt (O2) and no tamper event is sent. If they approved once and then revoked, the app shows the T6 takeover instead (TA-7).
+Only for access that **was approved and is now off** (2026-12-05). Never approved → `M1-NeedsAccess` instead. "Turn back on" opens the ON-2 prompt; on launch the app shows the T6 takeover first (TA-7).
 
 ### M2 · Module detail
 - **Purpose:** everything about one module, on one screen.
@@ -901,8 +956,10 @@ If the user never approved, "Turn back on" opens the ON-2 prompt (O2) and no tam
 - **Components:**
   - nav title = module name (for Custom: the user's label, which stays on the device);
   - a header with LevelBadge, streak and protection dot;
-  - sections: Targets, Level, Schedule and limits, Lock period (Lockdown only), Web blocking (Porn, Gambling, Custom), Streak, Turn off.
+  - sections: Targets, Level, Schedule and limits, Lock period (Lockdown only), Web blocking (Porn, Gambling, Custom), Streak, Turn off;
+  - a GetHelpButton `.link` below the header (opens `X1-Home-*`; for a Gambling module the helpline order puts SOS Spielsucht first). Added 2026-12-05 (Step 3); not redrawn in each state box.
 - **Targets** shows counts ("8 apps, 2 categories, 1 site") plus up to 3 `Label(token)` chips. These render on the device only, and are never sent or logged.
+- **Web blocking** row (Porn, Gambling, Custom; → M9; 2026-12-05, Step 4): value text "Apple adult filter" (Porn), "Swiss + top foreign gambling sites (40)" (Gambling), then "· N of your own sites" when N > 0; Custom shows only "N of your own sites" or "Add sites".
 - **VoiceOver:**
   - "(…)" reads "More: rename, delete".
   - The chips read Apple's label.
@@ -924,7 +981,7 @@ If the user never approved, "Turn back on" opens the ON-2 prompt (O2) and no tam
 │   Pick apps or a whole category.     │
 │ [[         Pick apps            ]]   │
 ├──────────────────────────────────────┤
-│ Level            Commit ◑     ›      │
+│ Level            Commit       ›      │
 │ Schedule         Always       ›      │
 └──────────────────────────────────────┘
 ```
@@ -939,7 +996,7 @@ If the user never approved, "Turn back on" opens the ON-2 prompt (O2) and no tam
 │ 6 apps · 1 category                  │
 │ [Clash] [Brawl] [Games] +4           │
 ├──────────────────────────────────────┤
-│ Level            Commit ◑     ›      │
+│ Level            Commit       ›      │
 │ Schedule         Always       ›      │
 │ Allowance        30 min/day   ›      │
 │ Wait grows       30 s → 15 min       │
@@ -968,19 +1025,21 @@ The chips are Apple `Label(token)` views, shown as examples. The partner never s
 ```
 This covers both causes: "needs re-picking" (MO-7) and "re-apply failed" (TA-5).
 
+One level glyph per module page (Step 5 prep, 2026-12-05): the badge under the title carries the glyph; the "Level" row shows the word only.
+
 #### M2-Locked
 ```text
 ┌── M2-Locked ─────────────────────────┐
 │ ‹ Home        Gambling          (…)  │
 │   LOCKDOWN ●   streak 41 d   ✓ on    │
 ├──────────────────────────────────────┤
-│ ● Locked until 3 Mar 2027, 14:00     │
+│ ▦ Locked until 3 Mar 2027, 14:00     │
 │   You can make it stronger, not      │
 │   weaker, until then.                │
 ├──────────────────────────────────────┤
 │ TARGETS                   Add ›      │
-│ Gambling list v3 · 2 apps            │
-│ Level            Lockdown ●  (lock)  │
+│ Gambling list (40) · 2 apps          │
+│ Level            Lockdown            │
 │ Schedule         Always      (lock)  │
 │ Lock period      Extend ›            │
 │ Web blocking                  ›      │
@@ -988,6 +1047,7 @@ This covers both causes: "needs re-picking" (MO-7) and "re-apply failed" (TA-5).
 │   Turn off (locked until 3 Mar)      │
 └──────────────────────────────────────┘
 ```
+The Level row is disabled while locked and shows the word only (no lock glyph, §2); VoiceOver hint: "Locked until 3 March 2027" (month written out, as everywhere VoiceOver reads a lock date). The `▦` block is the page's only lock-date line: the header shows no second calendar line on M2-Locked (fix 2026-12-05).
 Strengthening controls stay enabled (LV-9). Weakening controls are disabled and show the date (LV-8). There is no hidden "end" button.
 
 #### M2-PendingChange
@@ -1000,7 +1060,7 @@ Strengthening controls stay enabled (LV-9). Weakening controls are disabled and 
 │   Your partner was told.             │
 │   [ View ›  ]   [ Cancel change ]    │
 ├──────────────────────────────────────┤
-│ Level   Lockdown ● (pending)    ›    │
+│ Level   Lockdown   (pending)    ›    │
 │ ...                                  │
 └──────────────────────────────────────┘
 ```
@@ -1017,7 +1077,7 @@ Strengthening controls stay enabled (LV-9). Weakening controls are disabled and 
 │   they answer.                       │
 │   [ View ›  ]   [ Withdraw request ] │
 ├──────────────────────────────────────┤
-│ Level   Lockdown ●              ›    │
+│ Level   Lockdown                ›    │
 │ ...                                  │
 └──────────────────────────────────────┘
 ```
@@ -1035,7 +1095,7 @@ Strengthening controls stay enabled (LV-9). Weakening controls are disabled and 
 │ [[        Turn on again         ]]   │
 ├──────────────────────────────────────┤
 │ TARGETS  12 apps (kept)       ›      │
-│ Level    Nudge ◔ (when on)    ›      │
+│ Level    Nudge   (when on)    ›      │
 ├──────────────────────────────────────┤
 │   Delete module                      │
 └──────────────────────────────────────┘
@@ -1068,6 +1128,27 @@ Turning a module on is strengthening (immediate). Deleting is a weakening if the
 │ Tip: a category counts as one.       │
 └──────────────────────────────────────┘
 ```
+
+#### M3-Picking · Porn variant (2026-12-05, Step 4)
+```text
+┌── M3-Picking (Porn) ─────────────────┐
+│ Cancel    Pick for Porn       Done   │
+├──────────────────────────────────────┤
+│ Pick apps here. Apple's filter       │
+│ already blocks most adult sites.     │
+│ The Websites list comes from this    │
+│ phone, not from {{APP}}. You can     │
+│ ignore it.                           │
+│ ┌──────────────────────────────┐     │
+│ │  [SYSTEM] FamilyActivity-    │     │
+│ │  Picker (SYS-Picker)         │     │
+│ └──────────────────────────────┘     │
+├──────────────────────────────────────┤
+│ 2 apps                               │
+│ Most of one kind: 2 of 50 apps       │
+└──────────────────────────────────────┘
+```
+The header line is the picker's own `headerText`, so iOS draws it inside the system sheet. Gambling uses "{{APP}}'s list already blocks the main Swiss and foreign gambling sites; add others in Web blocking." as the second sentence (review fix 2026-12-05: the list holds 40 sites, so it never says "gambling sites are blocked" without a qualifier). Where the Websites entries come from is **UNVERIFIED**, so the copy says only "comes from this phone".
 
 #### M3-NearCap
 ```text
@@ -1142,14 +1223,15 @@ Adding targets is immediate (LV-9). The self-check runs and updates the dot.
 ┌── M4-NeedsLockPeriod ────────────────┐
 │ ◉ LOCKDOWN ●                         │
 │ ▲ You have no partner, so       ▲    │
-│ ▲ Lockdown needs a lock period  ▲    │
-│ ▲ (1 day to 1 year).            ▲    │
+│ ▲ Lockdown needs a partner or a ▲    │
+│ ▲ lock period (1 day to 1 year).▲    │
 ├──────────────────────────────────────┤
-│ [[      Choose lock period      ]]   │
-│ [          Back                 ]    │
+│ [[     Add a partner first      ]]   │
+│ [      Set a lock period        ]    │
+│ [       Lower to Commit         ]    │
 └──────────────────────────────────────┘
 ```
-Opens M6-Choose. Saving Lockdown is blocked until a period is set (LV-12).
+Three choices (2026-12-05, Step 2): "Add a partner first" opens P1 and saves nothing; "Set a lock period" opens M6-Choose; "Lower to Commit" continues at Commit. Saving Lockdown is blocked until one is done (LV-12). With a partner this state never shows.
 
 #### M4-Weakening
 ```text
@@ -1290,7 +1372,7 @@ The button asks for confirmation once ("Lock until 2 Jan? You can't undo this.")
 ┌── M6-Active ─────────────────────────┐
 │ ‹ Gambling   Lock period             │
 ├──────────────────────────────────────┤
-│   ● Locked until                     │
+│   ▦ Locked until                     │
 │     Sat 2 Jan 2027, 14:00            │
 │     29 d 23 h left                   │
 ├──────────────────────────────────────┤
@@ -1324,7 +1406,8 @@ The module does not weaken by itself (LV-8).
 - **Stories:** LV-10, LV-11, WB-5, TA-4.
 - **Components:**
   - a sheet with a summary line ("Gaming: Commit → Nudge");
-  - per level: a pause or wait text, a reason field, or a choice between Ask partner and Wait 24 h.
+  - per level: a pause or wait text, a reason field, or a choice between Ask partner and Wait 24 h;
+  - a GetHelpButton `.link` at the bottom of every state (`.prominent` on M7-Denied); it opens X1 with block 0 "Lower the level" (the gate's path for this module: "Wait 24 h", "Ask {partner}" (disabled until Step 2D) or "Locked until …"). Added 2026-12-05 (Step 3); drawn only on M7-Denied.
 - **VoiceOver:** wait texts are static ("Ready at 14:05"), with no ticking announcements.
 - **Loading:** M7-Sent.
 - **Error:** M7-Denied, M7-Expired, and the offline error shared with S8-Offline.
@@ -1390,12 +1473,12 @@ With no partner, the "Ask" button is hidden and only "Wait 24 hours" remains (LV
 ┌── M7-LockActive ─────────────────────┐
 │ Close    Make Porn less strict       │
 ├──────────────────────────────────────┤
-│   ● Locked until 2 Jan 2027          │
+│   ▦ Locked until 2 Jan 2027          │
 │   No level changes until then.       │
 │   Making it stricter still works.    │
 ├──────────────────────────────────────┤
 │   Struggling right now?              │
-│ [[            SOS               ]]   │
+│ [[          Get help            ]]   │
 └──────────────────────────────────────┘
 ```
 
@@ -1426,7 +1509,7 @@ The request carries only `{kind: porn, from: lockdown, to: commit}` (PR-1). ✅ 
 │   Lockdown.                          │
 ├──────────────────────────────────────┤
 │ [ Wait 24 hours instead         ]    │
-│ [            SOS                ]    │
+│ [          Get help             ]    │
 └──────────────────────────────────────┘
 ```
 
@@ -1500,17 +1583,19 @@ The 24 h weakening-request expiry is ⚙ Flow proposal Q6.
 ```
 
 ### M9 · Web blocking
-- **Purpose:** the Porn adult filter, the shipped gambling list (with version and date), and custom domains.
+- **Purpose:** the Porn adult filter, the shipped gambling list (with version and checked date), and your own sites (at most 10 across all modules). Redrawn 2026-12-05 (Step 4).
 - **Stories:** WB-1, WB-2, WB-3, WB-4, WB-5.
 - **Components:**
   - a filter toggle (turning it off is a weakening and goes to M7);
   - a list info row;
   - a custom domains list with an "Add" field;
-  - a swipe to remove a domain (a weakening, goes to M7).
+  - a swipe or (−) to remove a domain (a weakening, goes to M7);
+  - adding a site applies at once (strengthening, LV-9); the add field shows the count "3 of 10".
 - **VoiceOver:**
   - "(−)" reads "Remove example.com".
   - The add field reads "Add a site, like example.com".
-- **Error:** M9-InvalidDomain and M9-NoAccess.
+- **Error:** M9-InvalidDomain, M9-OwnSitesFull and M9-NoAccess.
+- Copy never says Ungoon shows its own block screen for websites: a blocked site shows Safari's page (S4-Filter).
 - Custom domains stay on the device (WB-4).
 
 #### M9-Default
@@ -1518,30 +1603,50 @@ The 24 h weakening-request expiry is ⚙ Flow proposal Q6.
 ┌── M9-Default ────────────────────────┐
 │ ‹ Gambling   Web blocking            │
 ├──────────────────────────────────────┤
-│ Gambling sites list   (●─)           │
-│   List v3 · updated 20 Nov 2026      │
-│   ~2,400 sites. Updates come with    │
+│ Swiss gambling sites +       (●─)    │
+│ top foreign casinos                  │
+│   40 sites · List v1 · checked       │
+│   5 Dec 2026. Updates come with      │
 │   app updates.                       │
 ├──────────────────────────────────────┤
-│ YOUR OWN SITES                       │
+│ YOUR OWN SITES            1 of 10    │
 │   bet-example.com            (−)     │
 │ [ Add a site, like example.com ]     │
 ├──────────────────────────────────────┤
 │   Sites stay on this phone.          │
 └──────────────────────────────────────┘
 ```
-For Porn, the top row is "Adult content filter (Apple)".
+
+#### M9-Default · Porn variant
+```text
+┌── M9-Default (Porn) ─────────────────┐
+│ ‹ Porn       Web blocking            │
+├──────────────────────────────────────┤
+│ Apple adult filter          (●─)     │
+│   Adult websites: blocked by         │
+│   Apple's filter. Catches most adult │
+│   sites, not all. Add one it misses  │
+│   below.                             │
+├──────────────────────────────────────┤
+│ YOUR OWN SITES            0 of 10    │
+│ [ Add a site, like example.com ]     │
+├──────────────────────────────────────┤
+│   Sites stay on this phone.          │
+└──────────────────────────────────────┘
+```
+The switch is named "Apple adult filter" (VoiceOver: "Apple adult filter, switch, on"); the claim sits in the line under it and only while the filter is on. Off: "Off. Adult websites are not filtered." (review fix 2026-12-05, WB-1). Custom modules show only YOUR OWN SITES. The "N of 10" count is across all modules (WB-4).
 
 #### M9-ListCapped
 ```text
 ┌── M9-ListCapped ─────────────────────┐
-│ Gambling sites list   (●─)           │
-│ ▲ Top 1,000 gambling sites      ▲    │
-│ ▲ blocked. iOS limits how many  ▲    │
-│ ▲ a filter can hold.            ▲    │
+│ Swiss gambling sites +       (●─)    │
+│ top foreign casinos · Top 40         │
+│ ▲ iOS lets an app block 50     ▲     │
+│ ▲ sites by name. 10 are kept   ▲     │
+│ ▲ for your own.                ▲     │
 └──────────────────────────────────────┘
 ```
-N comes from the WB-2 spike (**UNVERIFIED**).
+Shown when the bundled list holds more than 40 domains; the 40 are taken in priority order (WB-2). 50 is the documented limit of the web filter (PF-13, verified).
 
 #### M9-InvalidDomain
 ```text
@@ -1550,8 +1655,22 @@ N comes from the WB-2 spike (**UNVERIFIED**).
 │ [ https://example.com/poker   ]      │
 │ ✕ Use just the site, like      ✕     │
 │ ✕ example.com (no https, no /…)✕     │
+│ [ Use example.com ]                  │
 └──────────────────────────────────────┘
 ```
+When a valid site can be read from the text, the suggestion button fills it in ("Use example.com"); IP addresses and `localhost` get only the error.
+
+#### M9-OwnSitesFull
+```text
+┌── M9-OwnSitesFull ───────────────────┐
+│ YOUR OWN SITES           10 of 10    │
+│   …10 sites…                 (−)     │
+│ [ Add a site (off)             ]     │
+│ ▲ You can add 10 sites. Remove ▲     │
+│ ▲ one first.                   ▲     │
+└──────────────────────────────────────┘
+```
+Added 2026-12-05 (Step 4). Removing a site is a weakening, so it goes through M7 first.
 
 #### M9-NoAccess
 ```text
@@ -1563,6 +1682,7 @@ N comes from the WB-2 spike (**UNVERIFIED**).
 │ [ Turn back on ]                     │
 └──────────────────────────────────────┘
 ```
+"Turn back on" opens T6 only when access was approved before and is now revoked. If access was **never** approved, the same box says "Blocking sites needs Screen Time access" and the button "Allow…" opens the FL-01b gate (`O2-PreAlert`) (2026-12-05, Step 4).
 
 ### M10 · Streak history
 - **Purpose:** a 90-day calendar per module, and on-device unlock counts and reasons.
@@ -1639,190 +1759,121 @@ A tamper break shows as ✕ with "Protection was off" (ST-5).
 └──────────────────────────────────────┘
 ```
 - **Shared rules for all shields:**
-  - The icon is the {{APP}} mark in the level's colour.
-  - The background is a system blur plus a level tint.
+  - The icon is the {{APP}} **ring mark** with the level's glyph (◔ Nudge, ◑ Commit, ● Lockdown): full colour, drawn in code (`BrandMarkRenderer`, `.alwaysOriginal`, no asset, no dark variant), so it stays visible whatever the system appearance. **Lockdown is never red** (Step 5 prep, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**).
+  - **Target styling (after D11):** an opaque `shield.surface`, the same dark brand surface for every level and module, with a dark blur style; title and subtitle in fixed colours; "Close" = `shield.button` with `shield.buttonLabel` ≥ 4.5:1; "Get help" = `shield.secondaryLabel` ≥ 4.5:1 on the surface (§2.2). **Until D11** the block screen keeps Step 1's system blur and system colours; the TestFlight Debug row "Block-screen style A/B/C" (T1) switches it to a direction's spec for the comparison on the phone.
+  - Texts stay owned by Steps 1 and 3; Step 5 changes only icon and colours.
   - The **title always starts with the module kind or Custom label**, not the app name. The app name is still visible behind the blur, and the Shield ext receives the token, but {{APP}} does not repeat it (⚙).
-  - VoiceOver: the buttons are system buttons with our labels, so the labels must make sense on their own ("Close", "Open anyway", "Get help").
-  - SOS: the PRD wants SOS on every shield (SO-1). With two buttons, SOS is reached through **"Get help"** on the S1-CapReached, S2 and S3 shields. The S1 pause states carry no SOS (⚙ W-Q1).
+  - VoiceOver: the buttons are system buttons with our labels, so the labels must make sense on their own ("Close", "Get help").
+  - **Every** block screen shows primary "Close" and secondary **"Get help"** (one constant, `ShieldCopy.getHelp`; no submenu). "Get help" opens {{APP}} on X1, which holds the open path (Nudge, Commit), the urge tools and the helplines (SO-1; W-Q1 answered).
+  - No note or photo on the block screen (FL-03 why excerpt closed 2026-12-05).
+  - Interim icon (Step 1): a code-drawn, fixed-colour symbol rendered as `.alwaysOriginal` (no asset). The ring mark above replaces it at the same call site (Step 5c); until then its Lockdown colour is not red either.
 
 ### S1 · Nudge shield
-- **Purpose:** a pause, then Close or Open anyway, plus the daily open cap.
-- **Stories:** LV-2, LV-3, MO-6, SO-1, SO-3, ST-2.
-- **Rendered by** the Shield ext. Taps are handled by the Action ext.
-- **Loading and error:** none visible. If the Action ext cannot lift the shield (Q4), it falls back to a hand-off (S5) with the copy "Open {{APP}} to continue".
+- **Purpose:** the block screen for a Nudge target. "Get help" opens {{APP}}, where the pause (S10) and the open happen.
+- **Stories:** LV-2, LV-3, MO-6, SO-1, ST-2.
+- **Rendered by** the Shield ext. Taps are handled by the Action ext (primary → `.close`; secondary → hand-off + `.openParentalControlsApp`).
+- **Parked (Step 1b):** `S1-Waiting`, `S1-Ready` (on-shield two-tap pause). The old drawings are removed; Step 1b redraws them if the spike works.
 
-#### S1-Pause
+#### S1-Default
 ```text
-┌── S1-Pause ──────────────────────────┐
+┌── S1-Default ────────────────────────┐
 │ [SHIELD]                             │
 ├──────────────────────────────────────┤
-│         [ {{APP}} mark, blue ]       │
+│           [ ring mark ◔ ]            │
 │                                      │
-│   Social · Pause                     │
-│   4 of 10 opens today. "I want       │
-│   my evenings back…"                 │
-│                                      │
-│ [[           Close              ]]   │
-│          Open anyway                 │
-└──────────────────────────────────────┘
-```
-The subtitle shows an excerpt of the why note when there is one (SO-3). "Open anyway" starts the pause.
-
-#### S1-Waiting
-```text
-┌── S1-Waiting ────────────────────────┐
-│ [SHIELD]                             │
-├──────────────────────────────────────┤
-│         [ {{APP}} mark, blue ]       │
-│                                      │
-│   Breathe.                           │
-│   Tap again in about 8 s. Or         │
-│   close it: that counts too.         │
+│   Social: pause first                │
+│   Take a moment. Get help opens      │
+│   a pause in {{APP}}.                │
 │                                      │
 │ [[           Close              ]]   │
-│          Open anyway                 │
+│            Get help                  │
 └──────────────────────────────────────┘
 ```
-Tapping early re-renders the same state (G3).
-
-#### S1-Ready
-```text
-┌── S1-Ready ──────────────────────────┐
-│ [SHIELD]                             │
-├──────────────────────────────────────┤
-│         [ {{APP}} mark, blue ]       │
-│                                      │
-│   Social · Your call                 │
-│   Opening uses 1 of 10 today         │
-│   (6 left). Open for 10 min.         │
-│                                      │
-│ [[           Close              ]]   │
-│          Open anyway                 │
-└──────────────────────────────────────┘
-```
-Here "Open anyway" lifts the shield for 10 min (G11).
+Was `S1-Pause`. No why excerpt.
 
 #### S1-CapReached
 ```text
 ┌── S1-CapReached ─────────────────────┐
 │ [SHIELD]                             │
 ├──────────────────────────────────────┤
-│         [ {{APP}} mark, blue ]       │
+│           [ ring mark ◔ ]            │
 │                                      │
-│   Social · 10 of 10 opens used       │
-│   That's today's limit. It           │
-│   resets at midnight.                │
+│   Social: pause first                │
+│   No opens left today.               │
 │                                      │
 │ [[           Close              ]]   │
 │            Get help                  │
 └──────────────────────────────────────┘
 ```
-"Get help" leads to S5-Help, then S7 (with "Ask partner" if paired).
+The subtitle comes from `shield.subtitleState.<slot>` (written by the app). It may be stale until iOS asks again; X1 shows the live number. Day-bound lines ("No opens left today", "Today's minutes are used") and "Locked until …" carry their end and fall back to the plain line once it has passed (2026-12-05).
 
 ### S2 · Commit shield
-- **Purpose:** a growing wait, then a hand-off for the typed reason. Also covers the allowance state.
+- **Purpose:** the block screen for a Commit target. The wait and the reason happen in {{APP}} (S6).
 - **Stories:** LV-4, LV-5, LV-6, SC-3, ST-2.
-- **Wait steps** (Proposed): 30 s, 1, 2, 4, 8, then 15 min, by the day's open number.
+- **Parked (Step 1b):** `S2-Cooling`, `S2-Ready`.
 
-#### S2-Start
+#### S2-Default
 ```text
-┌── S2-Start ──────────────────────────┐
+┌── S2-Default ────────────────────────┐
 │ [SHIELD]                             │
 ├──────────────────────────────────────┤
-│        [ {{APP}} mark, amber ]       │
+│           [ ring mark ◑ ]            │
 │                                      │
-│   Gaming · Wait 2 min                │
-│   3rd open today. The wait           │
-│   doubles each time.                 │
-│                                      │
-│ [[           Close              ]]   │
-│           Start wait                 │
-└──────────────────────────────────────┘
-```
-
-#### S2-Cooling
-```text
-┌── S2-Cooling ────────────────────────┐
-│ [SHIELD]                             │
-├──────────────────────────────────────┤
-│        [ {{APP}} mark, amber ]       │
-│                                      │
-│   Gaming · Ready at 14:03            │
-│   Come back after 14:03 and tap      │
-│   Continue.                          │
+│   Gaming: wait, then say why         │
+│   Get help starts the wait in        │
+│   {{APP}}.                           │
 │                                      │
 │ [[           Close              ]]   │
-│            Continue                  │
+│            Get help                  │
 └──────────────────────────────────────┘
 ```
-Leaving and coming back within 10 min keeps the wait. After that, the wait restarts at the same step.
-
-#### S2-Ready
-```text
-┌── S2-Ready ──────────────────────────┐
-│ [SHIELD]                             │
-├──────────────────────────────────────┤
-│        [ {{APP}} mark, amber ]       │
-│                                      │
-│   Gaming · Wait done                 │
-│   Type your reason in {{APP}}        │
-│   to open for 10 minutes.            │
-│                                      │
-│ [[           Close              ]]   │
-│        Type your reason              │
-└──────────────────────────────────────┘
-```
-The button saves a hand-off, posts S5-Reason and closes (G2). The 10 min is Q5.
+Was `S2-Start`. Never "Pause" on Commit.
 
 #### S2-AllowanceUsed
 ```text
 ┌── S2-AllowanceUsed ──────────────────┐
 │ [SHIELD]                             │
 ├──────────────────────────────────────┤
-│        [ {{APP}} mark, amber ]       │
+│           [ ring mark ◑ ]            │
 │                                      │
-│   Gaming · 30 min used today         │
-│   Wait 4 min and type a reason       │
-│   for 5 more minutes.                │
+│   Gaming: wait, then say why         │
+│   Today's minutes are used.          │
 │                                      │
 │ [[           Close              ]]   │
-│           Start wait                 │
+│            Get help                  │
 └──────────────────────────────────────┘
 ```
-After the wait it continues as S2-Cooling, then S2-Ready. The grant is a 5-min extension, and the day is not clean (LV-6).
+In {{APP}} the same chain (S6) grants a 5-min extension, and the day is not clean (LV-6).
 
 ### S3 · Lockdown shield
-- **Purpose:** a hard shield with no open button.
+- **Purpose:** a hard block screen with no open button.
 - **Stories:** LV-7, LV-8, LV-12, UR-1, UR-5, SO-1.
-- **"Get help"** always hands off to S7 (flows Q3).
+- **"Get help"** always opens X1 (flows Q3 answered).
 
 #### S3-Locked
 ```text
 ┌── S3-Locked ─────────────────────────┐
 │ [SHIELD]                             │
 ├──────────────────────────────────────┤
-│         [ {{APP}} mark, red ]        │
+│           [ ring mark ● ]            │
 │                                      │
-│   Porn · Locked                      │
-│   Ride it out, or ask Sam.           │
-│   "I want my evenings back…"         │
+│   Porn is locked                     │
+│   Get help has tools for the urge.   │
 │                                      │
 │ [[           Close              ]]   │
 │            Get help                  │
 └──────────────────────────────────────┘
 ```
-Solo, with no lock period left (M6-Ended): the subtitle reads "Ride it out. SOS is in {{APP}}."
 
 #### S3-LockedUntil
 ```text
 ┌── S3-LockedUntil ────────────────────┐
 │ [SHIELD]                             │
 ├──────────────────────────────────────┤
-│         [ {{APP}} mark, red ]        │
+│           [ ring mark ● ]            │
 │                                      │
-│   Gambling · Locked                  │
-│   Until 3 Mar 2027, 14:00.           │
-│   41 days strong.                    │
+│   Gambling is locked                 │
+│   Locked until 3 Mar, 14:00.         │
 │                                      │
 │ [[           Close              ]]   │
 │            Get help                  │
@@ -1834,33 +1885,16 @@ Solo, with no lock period left (M6-Ended): the subtitle reads "Ride it out. SOS 
 ┌── S3-RequestPending ─────────────────┐
 │ [SHIELD]                             │
 ├──────────────────────────────────────┤
-│         [ {{APP}} mark, red ]        │
+│           [ ring mark ● ]            │
 │                                      │
-│   Gaming · Request sent 14:02        │
-│   Sam hasn't answered yet.           │
-│   You'll get a notification.         │
-│                                      │
-│ [[           Close              ]]   │
-│            Get help                  │
-└──────────────────────────────────────┘
-```
-
-#### S3-NoNotifications
-```text
-┌── S3-NoNotifications ────────────────┐
-│ [SHIELD]                             │
-├──────────────────────────────────────┤
-│         [ {{APP}} mark, red ]        │
-│                                      │
-│   Porn · Locked                      │
-│   Open {{APP}} to ask Sam or         │
-│   start SOS.                         │
+│   Gaming is locked                   │
+│   Request sent at 14:02.             │
 │                                      │
 │ [[           Close              ]]   │
 │            Get help                  │
 └──────────────────────────────────────┘
 ```
-With notifications off, "Get help" still saves the hand-off and closes. Opening the app picks it up (G5).
+Used once partner requests exist (Step 2D). `S3-NoNotifications` is dropped (minimum iOS 26.5).
 
 ### S4 · Web block
 - **Purpose:** what a blocked site looks like in Safari and in web views.
@@ -1882,14 +1916,14 @@ With notifications off, "Get help" still saves the hand-off and closes. Opening 
 │    change or brand it)               │
 └──────────────────────────────────────┘
 ```
-The wording is approximate (**UNVERIFIED**). This page covers everything string-based in `webContent.blockedByFilter`: the adult filter (`.auto`), the shipped gambling list and custom domains (PF-13: strings work only there, max 50 shared; WB-2, WB-4).
+The wording is approximate (**UNVERIFIED**; Step 4 on-device check 8 takes a screenshot). There is **no "Get help"** on this page, and {{APP}} never promises one for websites. This page covers everything string-based in `webContent.blockedByFilter`: the adult filter (`.auto`), the shipped gambling list and custom domains (PF-13: strings work only there, max 50 shared; WB-2, WB-4).
 
 #### S4-Domain
 ```text
 ┌── S4-Domain ─────────────────────────┐
 │ [SHIELD] web domain token            │
 ├──────────────────────────────────────┤
-│         [ {{APP}} mark, red ]        │
+│           [ ring mark ● ]            │
 │                                      │
 │   Gambling · Site blocked            │
 │   Locked until 3 Mar 2027.           │
@@ -1901,67 +1935,39 @@ The wording is approximate (**UNVERIFIED**). This page covers everything string-
 This applies only to sites **picked with `FamilyActivityPicker`** (`WebDomainToken` in `shield.webDomains`) and uses the S1–S3 template of the module's level. Shipped-list and custom domains are strings and always show S4-Filter (PF-13).
 
 ### S5 · Hand-off notification
-- **Purpose:** the local notification the Action ext posts so the user can get from a shield into the app (G2). **iOS < 26.5 only:** on 26.5+ the shield opens {{APP}} directly (`.openParentalControlsApp`, PF-10) and no notification is posted.
-- **Stories:** LV-5, UR-1, SO-1, PR-5.
-- **Components:** a standard banner on the lock screen and as a heads-up.
-- **Discreet mode** (T4): "a module" replaces the module name (⚙, applied to local notifications too).
-- **VoiceOver:** standard notification reading.
+**Not used** (minimum iOS 26.5, G2; 2026-12-05). The ID is reserved for "slice F" (a notification that carries only the hand-off id), built only if a tester cannot update or `.openParentalControlsApp` fails under individual authorization. The old drawings (S5-Reason, S5-Help, S5-Stale) are removed.
 
-#### S5-Reason
-```text
-┌── S5-Reason ─────────────────────────┐
-│  ┌──────────────────────────────┐    │
-│  │ ◼ {{APP}}               now  │    │
-│  │ Type your reason for Gaming  │    │
-│  │ Tap to open for 10 min.      │    │
-│  └──────────────────────────────┘    │
-└──────────────────────────────────────┘
-```
+### S6 · Commit wait + reason
+- **Purpose:** the Commit wait and the typed reason (15 characters or more) that open a Commit target for 10 min.
+- **Stories:** LV-4, LV-5, LV-6, PR-2, ST-2.
+- **Reached from** X1-Shield-Commit ("Start the wait"); pushed inside the X1 cover.
+- **Components:** the module name; a live countdown plus "Ready at"; then a text field with a live counter; a primary button.
+- **VoiceOver:** the field reads "Your reason, at least 15 characters. Stays on this phone." The counter is read as "8 of 15 characters". The countdown is announced at most once a minute.
+- **VoiceOver announcements:** while waiting, the whole minutes left when they change (at most once a minute); once when the wait ends: "The wait is over. Write your reason."
+- **Error:** S6-TooShort, shown only after the field loses focus with 1–14 characters (or after a refused submit), **never while typing**; the live counter is the only in-progress signal. (S6-Expired is dropped: the app owns the timer.)
+- **Loading:** none, because lifting happens on the device. If the lift fails: ✕ "Couldn't open Gaming. Try again."
 
-#### S5-Help
+#### S6-Cooling
 ```text
-┌── S5-Help ───────────────────────────┐
-│  ┌──────────────────────────────┐    │
-│  │ ◼ {{APP}}               now  │    │
-│  │ Help is one tap away         │    │
-│  │ Ask Sam or start SOS.        │    │
-│  └──────────────────────────────┘    │
-└──────────────────────────────────────┘
-```
-Solo users see "Start SOS or read your why."
-
-#### S5-Stale (app state after tapping an old one)
-```text
-┌── S5-Stale ──────────────────────────┐
-│ {{APP}}                         (+)  │
-│ [ SOS ]                              │
-│ ▲ That shield request is over   ▲    │
-│ ▲ 10 min old. Go back to the    ▲    │
-│ ▲ app and start again.          ▲    │
+┌── S6-Cooling ────────────────────────┐
+│ ‹ Back     Open Gaming               │
 ├──────────────────────────────────────┤
-│ Gaming    COMMIT ◑    3 d     ✓  ›   │
-│ ...                                  │
+│   Wait first.                        │
+│            1:42                      │
+│   Ready at 14:03.                    │
+│   The wait only counts while         │
+│   {{APP}} is open. Away for more     │
+│   than 10 min, it starts again.      │
+├──────────────────────────────────────┤
+│ [[  Write your reason (off)     ]]   │
 └──────────────────────────────────────┘
 ```
-Hand-offs older than 10 min are ignored (⚙). SOS stays one tap away.
-
-### S6 · Commit reason
-- **Purpose:** the typed reason (15 characters or more) that lifts a Commit shield.
-- **Stories:** LV-5, LV-6, PR-2, ST-2.
-- **Components:**
-  - a sheet over M1;
-  - the module name;
-  - the time the hand-off arrived;
-  - a text field with a counter;
-  - a primary button.
-- **VoiceOver:** the field reads "Your reason, at least 15 characters. Stays on this phone." The counter is read as "8 of 15 characters".
-- **Error:** S6-TooShort and S6-Expired.
-- **Loading:** none, because lifting happens on the device. If the lift fails, the sheet shows ✕ "Couldn't open Gaming. Try again." and offers "Try again".
+Leaving and coming back within 10 min keeps the wait; after that it restarts at the same step (LV-4).
 
 #### S6-Entry
 ```text
 ┌── S6-Entry ──────────────────────────┐
-│ Cancel     Open Gaming               │
+│ ‹ Back     Open Gaming               │
 ├──────────────────────────────────────┤
 │   Why open it now?                   │
 │  ┌────────────────────────────┐      │
@@ -1987,90 +1993,34 @@ Hand-offs older than 10 min are ignored (⚙). SOS stays one tap away.
 └──────────────────────────────────────┘
 ```
 
-#### S6-Expired
-```text
-┌── S6-Expired ────────────────────────┐
-│ Close      Open Gaming               │
-├──────────────────────────────────────┤
-│   This took more than 10 min,        │
-│   so the wait has to start           │
-│   again. Go back to Gaming.          │
-├──────────────────────────────────────┤
-│ [[             OK               ]]   │
-└──────────────────────────────────────┘
-```
-
 #### S6-Done
 ```text
 ┌── S6-Done ───────────────────────────┐
 │ Close      Open Gaming               │
 ├──────────────────────────────────────┤
 │ ✓ Gaming is open until 14:15.   ✓    │
-│   Switch to your app; {{APP}}        │
-│   can't open it for you.             │
-│   (Extension: "5 more minutes,       │
-│    until 21:40." Not a clean day.)   │
+│   Open Gaming from your Home         │
+│   Screen. {{APP}} can't switch       │
+│   to it for you.                     │
 └──────────────────────────────────────┘
 ```
 
-### S7 · Shield help sheet
-- **Purpose:** what the user can do when a shield says no.
-- **Stories:** UR-1, UR-5, LV-11, LV-12, SO-1, SO-3.
-- **Components:**
-  - a sheet with a title ("Porn is locked");
-  - action rows (Ask partner, SOS, Your why);
-  - an info row (lock end or the 24 h path).
-- **VoiceOver:** each row is a button with a hint ("Opens the request form").
-
-#### S7-Paired
+#### S6-AllowanceUsed
 ```text
-┌── S7-Paired ─────────────────────────┐
-│ Close     Porn is locked             │
+┌── S6-AllowanceUsed ──────────────────┐
+│ Close      Open Gaming               │
 ├──────────────────────────────────────┤
-│ [[      Ask Sam to unlock       ]]   │
-│   For 5 to 60 minutes.               │
-│ [            SOS                ]    │
-│   10-minute urge timer.              │
-├──────────────────────────────────────┤
-│ YOUR WHY                             │
-│   "I want my evenings back…" ›       │
-├──────────────────────────────────────┤
-│   Lower the level instead ›          │
-│   (Sam approves, or 24 h wait)       │
+│ ✓ 5 more minutes, until 21:40.  ✓    │
+│   Today's minutes were used, so      │
+│   today is not a clean day.          │
+│   Open Gaming from your Home         │
+│   Screen.                            │
 └──────────────────────────────────────┘
 ```
+Same wait and reason as S6-Cooling / S6-Entry, but grants a 5-min extension (LV-6).
 
-#### S7-Solo
-```text
-┌── S7-Solo ───────────────────────────┐
-│ Close     Porn is locked             │
-├──────────────────────────────────────┤
-│ [[            SOS               ]]   │
-│   10-minute urge timer.              │
-├──────────────────────────────────────┤
-│ YOUR WHY                             │
-│   "I want my evenings back…" ›       │
-├──────────────────────────────────────┤
-│   Locked until 2 Jan 2027.           │
-│   No partner yet. Add one ›          │
-└──────────────────────────────────────┘
-```
-When there is no lock period, the last block reads "Lower the level: 24 h wait ›" (LV-11).
-
-#### S7-LockActive
-```text
-┌── S7-LockActive ─────────────────────┐
-│ Close     Gambling is locked         │
-├──────────────────────────────────────┤
-│ [[      Ask Sam to unlock       ]]   │
-│   A short unlock still works         │
-│   during a lock period.              │
-│ [            SOS                ]    │
-├──────────────────────────────────────┤
-│   Locked until 3 Mar 2027. The       │
-│   level can't change until then.     │
-└──────────────────────────────────────┘
-```
+### S7 · Shield help sheet → merged into X1 · Get help
+Redirect only (2026-12-05). `S7-Paired` → `X1-Shield-Lockdown-Paired`, `S7-Solo` → `X1-Shield-Lockdown-Solo`, `S7-LockActive` → `X1-Shield-LockActive`; drawn in [[#X1 · Get help]].
 
 ### S8 · Unlock request composer
 - **Purpose:** send a timed unlock request to the partner.
@@ -2125,7 +2075,7 @@ When there is no lock period, the last block reads "Lower the level: 24 h wait �
 │   or: "That's 6 in 24 hours. You     │
 │   can ask again at 08:40 tomorrow."  │
 ├──────────────────────────────────────┤
-│ [[            SOS               ]]   │
+│ [[          Get help            ]]   │
 └──────────────────────────────────────┘
 ```
 
@@ -2139,7 +2089,7 @@ When there is no lock period, the last block reads "Lower the level: 24 h wait �
 │   Requests aren't saved for          │
 │   later; an old one is no use.       │
 ├──────────────────────────────────────┤
-│ [[            SOS               ]]   │
+│ [[          Get help            ]]   │
 │ [          Try again            ]    │
 └──────────────────────────────────────┘
 ```
@@ -2153,7 +2103,7 @@ When there is no lock period, the last block reads "Lower the level: 24 h wait �
 │ ✕ in a moment.                  ✕    │
 ├──────────────────────────────────────┤
 │ [[          Try again           ]]   │
-│ [            SOS                ]    │
+│ [          Get help             ]    │
 └──────────────────────────────────────┘
 ```
 
@@ -2179,7 +2129,7 @@ When there is no lock period, the last block reads "Lower the level: 24 h wait �
 │   Expires at 14:32 if no answer.     │
 ├──────────────────────────────────────┤
 │ [         Withdraw              ]    │
-│ [            SOS                ]    │
+│ [          Get help             ]    │
 └──────────────────────────────────────┘
 ```
 
@@ -2227,7 +2177,7 @@ A local notification with the same text is posted by the Monitor ext.
 │   Sam said no this time.             │
 │   Gaming stays locked.               │
 ├──────────────────────────────────────┤
-│ [[            SOS               ]]   │
+│ [[          Get help            ]]   │
 │ [   Read your why               ]    │
 └──────────────────────────────────────┘
 ```
@@ -2240,7 +2190,7 @@ A local notification with the same text is posted by the Monitor ext.
 │   No answer from Sam in 30 min.      │
 │   Nothing was unlocked.              │
 ├──────────────────────────────────────┤
-│ [[            SOS               ]]   │
+│ [[          Get help            ]]   │
 │ [ Lower the level: 24 h wait    ]    │
 └──────────────────────────────────────┘
 ```
@@ -2257,6 +2207,52 @@ The 24 h row is hidden during a lock period (UR-5). There is no auto-approve (G7
 │ [[         Ask again            ]]   │
 └──────────────────────────────────────┘
 ```
+
+### S10 · Nudge pause
+- **Purpose:** the short pause before a Nudge open, in the app (LV-2, LV-3).
+- **Reached from** X1-Shield-Nudge; pushed inside the X1 cover. Reuses the breathing guide from X2.
+- **VoiceOver:** "Breathe in, breathe out" once; the button reads "Open for 10 minutes, dimmed" until the pause ends. When the pause ends it announces once: "Still want it? That's fine. It's your call." **Reduce Motion:** the circle becomes text.
+
+#### S10-Breathing
+```text
+┌── S10-Breathing ─────────────────────┐
+│ ‹ Back     Open Social               │
+├──────────────────────────────────────┤
+│            (  ◯  )                   │
+│        Breathe in … out              │
+│              6 s                     │
+├──────────────────────────────────────┤
+│ [[    Open for 10 min (off)     ]]   │
+│              Not now                 │
+└──────────────────────────────────────┘
+```
+
+#### S10-Ready
+```text
+┌── S10-Ready ─────────────────────────┐
+│ ‹ Back     Open Social               │
+├──────────────────────────────────────┤
+│   Still want it?                     │
+│   That's fine. It's your call.       │
+├──────────────────────────────────────┤
+│ [[       Open for 10 min        ]]   │
+│        6 opens left today            │
+│              Not now                 │
+└──────────────────────────────────────┘
+```
+
+#### S10-Done
+```text
+┌── S10-Done ──────────────────────────┐
+│ Close      Open Social               │
+├──────────────────────────────────────┤
+│ ✓ Social is open until 14:13.   ✓    │
+│   Open Social from your Home         │
+│   Screen. It stays open until        │
+│   14:13.                             │
+└──────────────────────────────────────┘
+```
+The done screen names the module, never the app. The block comes back by itself (G11).
 
 ---
 
@@ -2296,6 +2292,8 @@ Every network-backed screen uses the loading, offline and error patterns from §
 │ ○ Home    ▣ Partner    ○ Settings    │
 └──────────────────────────────────────┘
 ```
+
+**Supporter variant** (2026-12-05, ON-8): when the user has no partner but supports someone, the top card reads "You're supporting Alex. Want a partner for yourself? Invite ›" and "I'M PARTNER FOR" lists Alex.
 
 #### P1-InvitePending
 ```text
@@ -2509,7 +2507,7 @@ The link domain is a placeholder. No domain has been bought (brief §4).
 ### P4 · Accept invite
 - **Purpose:** enter a code or open a link, then confirm.
 - **Stories:** PA-2, PA-6, PA-3.
-- **Components:** an 8-character code field (auto-uppercase, no ambiguous characters), a Confirm card and a primary button.
+- **Components:** an 8-character code field (trimmed, auto-uppercase, no ambiguous characters), a system **Paste** button (SwiftUI `PasteButton`; the pasteboard is never read on appear), "I don't have a code yet", a Confirm card and a primary button. Also the first screen of the supporter path (FL-09b, ON-8).
 - **VoiceOver:** the code field reads "Invite code, 8 characters".
 - **Loading:** the button shows ⟳.
 - **Error:**
@@ -2525,11 +2523,13 @@ The link domain is a placeholder. No domain has been bought (brief §4).
 │ Cancel   Enter a code                │
 ├──────────────────────────────────────┤
 │   Got a code from a friend?          │
-│ [ K7P2-XQ__                   ]      │
+│ [ K7P2-XQ__              ] [Paste]   │
+│   I don't have a code yet ›          │
 ├──────────────────────────────────────┤
 │ [[     Continue (disabled)      ]]   │
 └──────────────────────────────────────┘
 ```
+"I don't have a code yet" goes back to Home with the hint "Ask your friend to send you their code from {{APP}} › Partner". Whether SwiftUI `PasteButton` shows no paste alert is **UNVERIFIED** (Mac device check).
 
 #### P4-Confirm
 ```text
@@ -2537,7 +2537,7 @@ The link domain is a placeholder. No domain has been bought (brief §4).
 │ Cancel   Be Alex's partner?          │
 ├──────────────────────────────────────┤
 │   You'll get Alex's unlock           │
-│   requests, SOS pings and            │
+│   requests, hard-moment messages     │
 │   alerts if protection goes off.     │
 │                                      │
 │   You'll see levels, streaks and     │
@@ -2595,7 +2595,7 @@ The same text covers an expired, used or unknown code, so codes cannot be enumer
 - **Purpose:** what a partner may see about their friend, and nothing more.
 - **Stories:** PA-4, ST-4, UR-6, TA-3, SO-4.
 - **Components:**
-  - a header (display name, last check-in, threshold);
+  - a header (display name, last check-in, and the fixed line "You're alerted if there's no check-in for 36 h" as information, nothing to change; hidden while the friend has no module on, because no alert is sent then; P5-Empty already says "{name} hasn't turned on any modules yet.");
   - rows per module kind (on/off, LevelBadge, lock end, streak and best);
   - an open request card (opens P6);
   - recent alerts (open P7);
@@ -2612,7 +2612,8 @@ The same text covers an expired, used or unknown code, so codes cannot be enumer
 │ ‹ Partner    Alex                    │
 ├──────────────────────────────────────┤
 │   Last check-in 2 h ago              │
-│   (alert after 36 h)                 │
+│   You're alerted if there's no       │
+│   check-in for 36 h                  │
 ├──────────────────────────────────────┤
 │ Gambling  LOCKDOWN ●  41 d (41)      │
 │           until 3 Mar 2027           │
@@ -2623,7 +2624,7 @@ The same text covers an expired, used or unknown code, so codes cannot be enumer
 │ ⟳ Request: Gaming 15 min ›           │
 ├──────────────────────────────────────┤
 │ 30 DAYS  requests 2 · ✓1 ✕0          │
-│          SOS sessions 3              │
+│          hard moments 3              │
 │ [      Message Alex             ]    │
 └──────────────────────────────────────┘
 ```
@@ -2741,7 +2742,7 @@ The same text covers an expired, used or unknown code, so codes cannot be enumer
 ```
 
 ### P7 · Alerts feed
-- **Purpose:** the tamper, SOS and status feed, each item with "Message them".
+- **Purpose:** the tamper, "hard moment" and status feed, each item with "Message them". The word "SOS" is not shown (Step 3, 2026-12-05); `P7-SOS` keeps its ID.
 - **Stories:** TA-1, TA-3, TA-4, TA-6, TA-7, SO-4, PA-5, PR-5.
 - **Components:** feed items (an icon, the event sentence and the time) and a "Message them" button on alert-type items. The button opens SYS-Share with "Hey, saw the alert. All ok?" (⚙).
 - **VoiceOver:**
@@ -2770,6 +2771,7 @@ The same text covers an expired, used or unknown code, so codes cannot be enumer
 │   [ Message Alex ]                   │
 └──────────────────────────────────────┘
 ```
+Not sent when Alex's newest check-in reported no blocking turned on (TA-3, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**). Before it, Alex's own phone shows the reminder "Open {{APP}} so Sam knows you're okay." at last check-in + 30 h (TA-3a; a local notification, no app or module name).
 
 #### P7-BackOnline
 ```text
@@ -2810,8 +2812,7 @@ The same text covers an expired, used or unknown code, so codes cannot be enumer
 #### P7-SOS
 ```text
 ┌── P7-SOS ────────────────────────────┐
-│ ♥ Alex is having a hard moment       │
-│   and could use a message.           │
+│ ♥ Alex is having a hard moment.      │
 │                    22:41             │
 │ [[        Message Alex          ]]   │
 └──────────────────────────────────────┘
@@ -2905,78 +2906,269 @@ Offline or server error: nothing changed, the pairing is still active.
 
 ---
 
-## 8. X · SOS
+## 8. X · Get help (was "SOS")
 
-X1–X3 are full-screen covers. They work offline, and only X5 needs the network (SO-2).
+X1–X3 are full-screen covers. They work offline, and only X5 needs the network (SO-2). Redrawn 2026-12-05 (Step 3).
 
-### X1 · SOS hub
-- **Purpose:** the place to go in a strong urge.
-- **Stories:** SO-1, SO-3, SO-4, SO-5.
+### X1 · Get help
+- **Purpose:** the **one** help screen, from every entry (M1, M2, M7, T1, every block screen). It says in one line what it is for and offers four blocks. Block 0 appears only from a block screen (`X1-Shield-*`) or M7; the other entries give `X1-Home-Paired` / `X1-Home-Solo`.
+- **Stories:** SO-1, SO-2, SO-3, SO-4, SO-5, LV-2…LV-7, LV-11, UR-1, PR-2.
 - **Components:**
-  - a large calm title;
-  - three or four big buttons (timer, why, ping, helplines);
+  - title "Get help" and the purpose line "A strong urge feels urgent, but it rises and falls. Pick one thing below. You can close this any time.";
+  - **block 0** — the context card (shield or "Lower the level"); only from a block screen or M7;
+  - **block 1** — "Get through the urge · 10 min" → X2, with the sub-line "Breathe along while the urge rises and falls. You don't have to fight it, just don't act on it yet.";
+  - **block 2** — "Remember why": the first line of the why note plus **one thumbnail** (from a block screen, that module's own media first, else the general why's; none if there is no media), tappable → X4; the thumbnail → `X4-Viewer` (Step 6, 2026-12-05). Nothing autoplays;
+  - **block 3** — "Reach someone": "Message {partner}" with the disclosure "{partner} gets: '{name} is having a hard moment.' Nothing else." (or "Add a partner"), then HelplineRows ordered by context (Gambling block or Gambling M2 / M7 → SOS Spielsucht first; otherwise 143 first), then the footer "{{APP}} isn't a crisis service. In danger right now? Call 144 or 112.";
   - a close button.
+- **Helpline rows** (from bundled `helplines.json` v2 with a `checked` date; **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**, all listed lines): SOS Spielsucht 0800 040 080 "Gambling. 24 h, free, anonymous." · Die Dargebotene Hand 143 "Talk to someone about anything, day and night. Anonymous." (Call · Chat · Write; English line 0800 143 000, 18–23 h) · Pro Juventute 147 "For young people. Free and confidential, around the clock." (Call · WhatsApp · Write) · SafeZone.ch "Prefer to write? Free, anonymous addiction counselling online. Reply within 3 working days." (Write). No Spielsperre line until that flow exists.
 - **VoiceOver:**
-  - "(x)" reads "Close SOS".
-  - The order is timer first, then the others.
+  - "(x)" reads "Close Get help".
+  - Order: block 0, the urge guide, why, partner, helplines, footer.
 - **Reduce Motion:** no pulsing animation.
-- **Loading:** none.
+- **Loading:** none. **Error:** helplines fail to load → only the footer plus "Helplines couldn't load" (fails closed).
+- **Privacy:** where X1 was opened from, helpline taps and the urge answers never leave the phone (PR-2).
 
-#### X1-Paired
+#### Shield entry states (Step 1, 2026-12-05)
+Every `X1-Shield-*` box has the same title, purpose line and blocks 1–3 as `X1-Home-Paired` / `X1-Home-Solo` (drawn below; shortened in these boxes): "Get through the urge · 10 min" → X2, "Remember why" → X4, and "Reach someone" with the partner, the helplines for **every** module (SOS Spielsucht first from a Gambling block) and the emergency footer. Only block 0 differs. Title of the top card says plainly what it does ("Open {Module} after a pause"; App Review note, [[07 Improvement Round 1]] shared conventions). One `#Preview` per state.
+
+#### X1-Shield-Nudge
 ```text
-┌── X1-Paired ─────────────────────────┐
+┌── X1-Shield-Nudge ───────────────────┐
 │ (x)                                  │
 ├──────────────────────────────────────┤
-│   You're here. That's the hard       │
-│   part done.                         │
+│   Open Social after a pause          │
+│ [[   Pause, then open          ]]    │
+│   6 opens left today.                │
 ├──────────────────────────────────────┤
-│ [[   Ride it out · 10 minutes   ]]   │
-│ [        Read your why          ]    │
-│ [   Ping Sam                    ]    │
+│ [ Get through the urge · 10 min ]    │
+│ [        Remember why           ]    │
+│   … Reach someone (as X1-Home-*)     │
+└──────────────────────────────────────┘
+```
+→ S10-Breathing. The number comes from the daily cap in `RuleConstants`.
+
+#### X1-Shield-CapReached
+```text
+┌── X1-Shield-CapReached ──────────────┐
+│ (x)                                  │
+├──────────────────────────────────────┤
+│   No opens left today.               │
+│   It resets at midnight.             │
+├──────────────────────────────────────┤
+│ [ Get through the urge · 10 min ]    │
+│ [        Remember why           ]    │
+│   … Reach someone (as X1-Home-*)     │
+└──────────────────────────────────────┘
+```
+No open button.
+
+#### X1-Shield-Commit
+```text
+┌── X1-Shield-Commit ──────────────────┐
+│ (x)                                  │
+├──────────────────────────────────────┤
+│   Open Gaming after a wait           │
+│   Wait 2 min, then write one         │
+│   sentence. Then it opens for        │
+│   10 min.                            │
+│ [[      Start the wait         ]]    │
+├──────────────────────────────────────┤
+│ [ Get through the urge · 10 min ]    │
+│ [        Remember why           ]    │
+│   … Reach someone (as X1-Home-*)     │
+└──────────────────────────────────────┘
+```
+→ S6-Cooling.
+
+#### X1-Shield-Lockdown-Paired
+```text
+┌── X1-Shield-Lockdown-Paired ─────────┐
+│ (x)                                  │
+├──────────────────────────────────────┤
+│   Porn is locked                     │
+│ [  Ask Sam to open it  (off)   ]     │
+│   Partner requests arrive in a       │
+│   later build.                       │
+├──────────────────────────────────────┤
+│ [ Get through the urge · 10 min ]    │
+│ [        Remember why           ]    │
+│   … Reach someone (as X1-Home-*)     │
+└──────────────────────────────────────┘
+```
+The card stays disabled until Step 2D builds S8/S9.
+
+#### X1-Shield-Lockdown-Solo
+```text
+┌── X1-Shield-Lockdown-Solo ───────────┐
+│ (x)                                  │
+├──────────────────────────────────────┤
+│   Porn is locked                     │
+│   No partner and no lock period.     │
+│   Lower the level: 24 h wait ›       │
+├──────────────────────────────────────┤
+│ [ Get through the urge · 10 min ]    │
+│ [        Remember why           ]    │
+│   … Reach someone (as X1-Home-*)     │
 └──────────────────────────────────────┘
 ```
 
-#### X1-Solo
+#### X1-Shield-LockActive
 ```text
-┌── X1-Solo ───────────────────────────┐
+┌── X1-Shield-LockActive ──────────────┐
 │ (x)                                  │
 ├──────────────────────────────────────┤
-│   You're here. That's the hard       │
-│   part done.                         │
+│   Gambling is locked                 │
+│   Locked until 3 Mar, 14:00.         │
+│   There is no way to open it.        │
 ├──────────────────────────────────────┤
-│ [[   Ride it out · 10 minutes   ]]   │
-│ [        Read your why          ]    │
-│   Add a partner to ping someone ›    │
+│ [ Get through the urge · 10 min ]    │
+│ [        Remember why           ]    │
+│   … Reach someone (as X1-Home-*)     │
+└──────────────────────────────────────┘
+```
+With a partner, the disabled "Ask Sam to open it" card from X1-Shield-Lockdown-Paired is shown too (a timed unlock is allowed during a lock period, FL-05).
+
+#### X1-Shield-Open
+```text
+┌── X1-Shield-Open ────────────────────┐
+│ (x)                                  │
+├──────────────────────────────────────┤
+│   Social is open until 14:13.        │
+│   Open it from your Home Screen.     │
+├──────────────────────────────────────┤
+│ [ Get through the urge · 10 min ]    │
+│ [        Remember why           ]    │
+│   … Reach someone (as X1-Home-*)     │
+└──────────────────────────────────────┘
+```
+Shown only when **this** target is open (the open lifted it, or the whole module). A second app or site of the same module is still blocked during the open and gets X1-Shield-OpenToo.
+
+#### X1-Shield-OpenToo
+```text
+┌── X1-Shield-OpenToo ─────────────────┐
+│ (x)                                  │
+├──────────────────────────────────────┤
+│   Social is open until 14:13         │
+│   This one is still blocked. You can │
+│   open it too, until the same time.  │
+│ [[   Open it too (until 14:13)   ]]  │
+├──────────────────────────────────────┤
+│ [ Get through the urge · 10 min ]    │
+│ [        Remember why           ]    │
+│   … Reach someone (as X1-Home-*)     │
+└──────────────────────────────────────┘
+```
+Added 2026-12-05 (Step 1 review). The button lifts this target until the open's end: no open counted, no pause, wait or reason, the end time does not move. Then the card becomes X1-Shield-Open. If the lift fails: ✕ "Couldn't open Social. Try again."
+
+#### X1-Shield-Generic
+```text
+┌── X1-Shield-Generic ─────────────────┐
+│ (x)                                  │
+├──────────────────────────────────────┤
+│   This block needs a refresh.        │
+│ [  Re-pick its apps in {{APP}} ]     │
+├──────────────────────────────────────┤
+│ [ Get through the urge · 10 min ]    │
+│ [        Remember why           ]    │
+│   … Reach someone (as X1-Home-*)     │
+└──────────────────────────────────────┘
+```
+Hand-off without a slot (token in no module, PF-09) → re-pick (M3).
+
+#### Home entry states (Step 3, 2026-12-05)
+Reached from M1 (every variant), M2 and T1; from M7 the same states carry a block 0 "Lower the level" card. Replace `X1-Paired`, `X1-Solo` and `X1-Gambling` (retired 2026-12-05: helplines are always shown, so there is no Gambling-only state).
+
+#### X1-Home-Paired
+```text
+┌── X1-Home-Paired ────────────────────┐
+│ (x)  Get help                        │
+├──────────────────────────────────────┤
+│ A strong urge feels urgent, but it   │
+│ rises and falls. Pick one thing      │
+│ below. You can close this any time.  │
+├──────────────────────────────────────┤
+│ [[ Get through the urge · 10 min ]]  │
+│   Breathe along. Just don't act on   │
+│   it yet.                            │
+│ REMEMBER WHY                         │
+│ "Every bet is a week of rent." ›     │
+│ [▣ photo] ›                          │
+├──────────────────────────────────────┤
+│ REACH SOMEONE                        │
+│ [   Message Sam                 ]    │
+│ Sam gets: "Alex is having a hard     │
+│ moment." Nothing else.               │
+│                                      │
+│ Die Dargebotene Hand · 143           │
+│   Talk about anything, day and night │
+│ [ Call ] [ Chat ] [ Write ]          │
+│ SOS Spielsucht · 0800 040 080        │
+│   Gambling. 24 h, free, anonymous.   │
+│ [ Call ] [ Website ]                 │
+│ Pro Juventute · 147                  │
+│   For young people. Around the clock │
+│ [ Call ] [ WhatsApp ] [ Write ]      │
+│ SafeZone.ch                          │
+│   Prefer to write? Reply in 3 days.  │
+│ [ Write ]                            │
+├──────────────────────────────────────┤
+│ {{APP}} isn't a crisis service.      │
+│ In danger right now? Call 144 or 112 │
+└──────────────────────────────────────┘
+```
+Order shown is the default (143 first). From a Gambling module's M2 / M7 (or a Gambling block) SOS Spielsucht moves to the top. "Message Sam" → X5. Helpline buttons open Phone, Safari, WhatsApp or Mail from the device; no backend event.
+
+#### X1-Home-Solo
+```text
+┌── X1-Home-Solo ──────────────────────┐
+│ (x)  Get help                        │
+├──────────────────────────────────────┤
+│ A strong urge feels urgent, but it   │
+│ rises and falls. Pick one thing      │
+│ below. You can close this any time.  │
+├──────────────────────────────────────┤
+│ [[ Get through the urge · 10 min ]]  │
+│ REMEMBER WHY                         │
+│ "I want to save for the flat." ›     │
+├──────────────────────────────────────┤
+│ REACH SOMEONE                        │
+│ Add a partner ›                      │
+│                                      │
+│ helplines as in X1-Home-Paired       │
+├──────────────────────────────────────┤
+│ {{APP}} isn't a crisis service.      │
+│ In danger right now? Call 144 or 112 │
 └──────────────────────────────────────┘
 ```
 
-#### X1-Gambling
+Block 0 from M7 (no own state ID; a `#Preview` "X1-Home-Paired · from M7"):
 ```text
-┌── X1-Gambling ───────────────────────┐
-│ (x)                                  │
+┌── X1 from M7 (block 0) ──────────────┐
+│ (x)  Get help                        │
 ├──────────────────────────────────────┤
-│   You're here. That's the hard       │
-│   part done.                         │
+│ Lower Porn's level                   │
+│ [  Wait 24 h, then it changes   ]    │
+│ [  Ask Sam  (off)               ]    │
+│   Partner requests arrive in a       │
+│   later build.                       │
 ├──────────────────────────────────────┤
-│ [[   Ride it out · 10 minutes   ]]   │
-│ [        Read your why          ]    │
-│ [   Ping Sam                    ]    │
-│ [   Talk to someone (helplines) ]    │
+│ blocks 1–3 as in X1-Home-Paired      │
 └──────────────────────────────────────┘
 ```
-Shown when SOS opens from a Gambling shield or from the Gambling module (SO-5).
+Shows the gate's path for that module (LV-11): "Wait 24 h", the disabled "Ask {partner}" until Step 2D, or "Locked until …" during a lock period.
 
 ### X2 · 10-minute urge timer
-- **Purpose:** urge surfing with breathing.
+- **Purpose:** "Get through the urge · 10 min": urge surfing with breathing. The 10-minute length is an assumption (SO-2).
 - **Stories:** SO-2.
 - **Components:**
   - a big countdown;
   - a breathing guide (a circle that grows and shrinks; with Reduce Motion it becomes "In… Out…" text);
   - a prompt line that changes every 2 min;
-  - an "End early" button.
+  - a visible "Stop" button at any time (was "End early"; no shaming);
+  - a quiet "Look at my why" link → X4 (Step 6, 2026-12-05; shown only when a why text or media exists; nothing plays by itself).
 - **VoiceOver:**
   - The countdown is announced once a minute, not every second.
-  - "(x)" reads "End timer".
+  - "Stop" reads "Stop the guide".
 
 #### X2-Running
 ```text
@@ -2986,11 +3178,12 @@ Shown when SOS opens from a Gambling shield or from the Gambling module (SO-5).
 │              07:42                   │
 │           ( breathe in )             │
 ├──────────────────────────────────────┤
-│   Urges peak and pass, like a        │
-│   wave. Notice where you feel        │
-│   it.                                │
+│   Urges usually rise and fall.       │
+│   Notice where you feel it.          │
 ├──────────────────────────────────────┤
 │   prompt changes every 2 min         │
+├──────────────────────────────────────┤
+│               Stop                   │
 └──────────────────────────────────────┘
 ```
 
@@ -3010,25 +3203,30 @@ Shown when SOS opens from a Gambling shield or from the Gambling module (SO-5).
 ┌── X2-Done ───────────────────────────┐
 │              00:00                   │
 ├──────────────────────────────────────┤
-│   Ten minutes. You rode it out.      │
+│   Ten minutes are up.                │
 │ [[          Continue            ]]   │
 └──────────────────────────────────────┘
 ```
-"Continue" opens X3.
+"Continue" (or "Stop" at any time) opens X3. Prompts never promise an outcome (no "will pass", no "already weaker"; App Review 1.4.1).
 
 ### X3 · Urge check-out
-- **Purpose:** rate the urge from 1 to 5. The rating stays on the device.
-- **Stories:** SO-2, PR-2, ST-3.
-- **Components:** 5 buttons, "Skip", and a privacy line.
-- **VoiceOver:** "1, urge gone" to "5, still very strong".
+- **Purpose:** ask whether the user got through the urge, and optionally how strong it is now. Stored on the device only (private journal, PR-4). Redrawn 2026-12-05 (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**, decision 1; replaces the 1–5 score).
+- **Stories:** SO-2, PR-2, PR-4, ST-3.
+- **Components:** an optional three-way feeling row, then two outcome buttons, "Skip", and a privacy line. The feeling row sits **above** the outcome buttons because tapping an outcome saves at once (changed 2026-12-05, Step 3 review). The picked feeling shows a checkmark as well as the accent fill (not colour alone).
+- **VoiceOver:** "Yes, I did. I got through the urge." · "Not this time." · "The urge now: weaker / about the same / stronger, optional".
+- **Counting:** "N of M" counts answered sessions in the current local month; skipped answers and old 1–5 records count as sessions only.
 
 #### X3-Ask
 ```text
 ┌── X3-Ask ────────────────────────────┐
-│   How's the urge now?                │
+│   Did you get through it?            │
 ├──────────────────────────────────────┤
-│   (1)  (2)  (3)  (4)  (5)            │
-│   gone            still strong       │
+│   The urge now (optional):           │
+│ ( weaker ) ( about the same )        │
+│ ( stronger )                         │
+├──────────────────────────────────────┤
+│ [[        Yes, I did           ]]    │
+│ [        Not this time          ]    │
 ├──────────────────────────────────────┤
 │   Only you see this.                 │
 │             Skip                     │
@@ -3038,37 +3236,61 @@ Shown when SOS opens from a Gambling shield or from the Gambling module (SO-5).
 #### X3-Saved
 ```text
 ┌── X3-Saved ──────────────────────────┐
-│ ✓ Saved. That's 4 urges ridden  ✓    │
-│ ✓ out this month.               ✓    │
+│ ✓ You got through 7 of 9 urges       │
+│ ✓ this month.                        │
 ├──────────────────────────────────────┤
-│ [[          Back home           ]]   │
-│ [   Ride it out again           ]    │
+│ [[            Done             ]]    │
+│ [ Urge still strong? Get help   ]    │
 └──────────────────────────────────────┘
 ```
-Only the session **count** may be shared (ST-3).
+
+```text
+┌── X3-Saved · Not this time ──────────┐
+│   That's okay. Noticing it is a      │
+│   start.                             │
+│   You got through 6 of 9 urges       │
+│   this month.                        │
+├──────────────────────────────────────┤
+│ [[            Done             ]]    │
+│ [ Urge still strong? Get help   ]    │
+└──────────────────────────────────────┘
+```
+No shame copy after "Not this time" (owner reviews the wording). "Urge still strong? Get help" → X1 (DE "Drang noch stark? Hilfe holen"). No urge-guide data is shared: no sessions, outcomes or feelings (the partner's P5 shows only "hard moments", the SO-4 message count).
 
 ### X4 · My why
-- **Purpose:** view and edit the general note and the per-module notes.
-- **Stories:** SO-3, PR-2.
-- **Components:** the general note, a per-module notes list, and an editor (1,000 characters maximum).
-- **VoiceOver:** "Edit" reads "Edit your why".
-- **Empty state:** X4-Empty.
+- **Purpose:** view and edit the general note and the per-module notes, and the photos and videos that belong to each (media added 2026-12-05, Step 6, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**).
+- **Stories:** SO-3, PR-2, PR-4, MO-5.
+- **Components:**
+  - the general note, a per-module notes list, and an editor (1,000 characters maximum);
+  - a **media strip** under each note: square thumbnails (videos show ▶ and the length) plus an "Add photo or video" tile while under the limit (6 for the general why, 3 per module) and a count "3 of 6"; the tile opens Apple's photo picker `[system]` with no permission question;
+  - each item's menu (long press, or the visible "…" in the thumbnail's corner, at least 44 pt): **Caption** (≤ 120 characters) · **Delete** (destructive, no confirmation; ⚙ Wireframe proposal);
+  - the **viewer** (`X4-Viewer`): full screen, paged, photos without zoom, videos start muted and loop, a sound toggle, the caption, Close;
+  - the footer "{{APP}} never uploads your notes, photos or videos." (never "never leaves the phone").
+- **VoiceOver:** "Edit" reads "Edit your why"; a thumbnail reads "Photo 2 of 4, {caption}" or "Video 3 of 4, 24 seconds, {caption}" (no caption → just the position; "1 second" singular; an unknown length is left out); its "…" reads "More for photo 2 of 4"; the tile reads "Add photo or video"; in the viewer the sound toggle is named "Sound" with the value "Off" / "On" (no gesture hint in the name, so Voice Control can say "Sound"; Step 6 review 2026-12-05).
+- **Dynamic Type:** at AX sizes the strip wraps into rows of 2 thumbnails; the "Add photo or video" and "Preparing" tiles leave the square grid and span the row (icon, then the text wrapping); the count and the footer wrap.
+- **Get help:** an X4 opened inside Get help (block 2's link, X2's "Look at my why") opens videos waiting for ▶, like X1's thumbnail: nothing autoplays in Get help.
+- **Audio:** a muted video mixes with the user's music (nothing stops when the viewer opens); "Sound on" plays even with the Ring/Silent switch on silent; closing hands the audio back.
+- **Reduce Motion:** the viewer pages without a slide animation and a video does not start by itself (tap ▶).
+- **Loading:** X4-Importing. **Error:** X4-ImportFailed.
+- **Empty state:** X4-Empty (no text **and** no media).
+- **Privacy:** X4 and the viewer are covered by the privacy blur in the app switcher (§10). Media never appears on a block screen.
 
 #### X4-Empty
 ```text
 ┌── X4-Empty ──────────────────────────┐
-│ ‹ SOS      Your why                  │
+│ ‹ Get help Your why                  │
 ├──────────────────────────────────────┤
 │   No why note yet. A few words       │
 │   now help a lot later.              │
 │ [[          Write one           ]]   │
+│ [    + Add photo or video       ]    │
 └──────────────────────────────────────┘
 ```
 
 #### X4-View
 ```text
 ┌── X4-View ───────────────────────────┐
-│ ‹ SOS      Your why        Edit      │
+│ ‹ Get help Your why        Edit      │
 ├──────────────────────────────────────┤
 │   "I lost 600 francs in March.       │
 │    I want to save for the flat       │
@@ -3078,6 +3300,74 @@ Only the session **count** may be shared (ST-3).
 │   "Every bet is a week of rent."     │
 └──────────────────────────────────────┘
 ```
+
+#### X4-Media
+```text
+┌── X4-Media ──────────────────────────┐
+│ ‹ Get help Your why        Edit      │
+├──────────────────────────────────────┤
+│   "I lost 600 francs in March.       │
+│    I want to save for the flat       │
+│    instead."                         │
+│ [▣] [▣] [▶ 0:24] [ + Add photo       │
+│                    or video ]        │
+│ 3 of 6                               │
+├──────────────────────────────────────┤
+│ GAMBLING                             │
+│   "Every bet is a week of rent."     │
+│ [▣] [ + Add photo or video ]         │
+│ 1 of 3                               │
+├──────────────────────────────────────┤
+│ {{APP}} never uploads your notes,    │
+│ photos or videos.                    │
+└──────────────────────────────────────┘
+```
+Item menu: Caption · Delete. Caption sheet: one line field, "42/120", Save. Deleting the last item of a note leaves the text; deleting a module (MO-5) removes its media too.
+
+#### X4-Importing
+```text
+┌── X4-Importing ──────────────────────┐
+│ ‹ Get help Your why                  │
+├──────────────────────────────────────┤
+│   "I lost 600 francs in March. …"    │
+│ [▣] [▣] [ ⟳ Preparing video ]        │
+│ ▓▓▓▓▓▓▓▓▓░░░░░░  60 %                │
+│   You can keep using {{APP}}.        │
+└──────────────────────────────────────┘
+```
+Shown while a picked item is copied and prepared (videos take a few seconds; sizes and times **UNVERIFIED**, PF-34). The picked count is reserved, so the tile hides at the limit (⚙ Wireframe proposal).
+
+#### X4-ImportFailed
+```text
+┌── X4-ImportFailed ───────────────────┐
+│ ‹ Get help Your why                  │
+├──────────────────────────────────────┤
+│   "I lost 600 francs in March. …"    │
+│ [▣] [▣] [ + Add photo or video ]     │
+├──────────────────────────────────────┤
+│ ✕ This photo is still in iCloud.     │
+│   Try again with internet.           │
+│ [             OK               ]     │
+└──────────────────────────────────────┘
+```
+One message per reason, nothing added: "This photo is still in iCloud. Try again with internet." (for a video: "This video is still in iCloud. Try again with internet.") · "Videos can be up to 60 seconds." · "This file type can't be used." · "You can add 6 here. Remove one first." (3 for a module) · "Couldn't save it. Try again."
+
+#### X4-Viewer
+```text
+┌── X4-Viewer ─────────────────────────┐
+│ (x)                2 of 4   (sound)  │
+├──────────────────────────────────────┤
+│                                      │
+│                                      │
+│        [ video, plays muted,  ]      │
+│        [ loops                ]      │
+│                                      │
+│                                      │
+│ "Our first flat, March"              │
+│             ○ ● ○ ○                  │
+└──────────────────────────────────────┘
+```
+Swipe to page. "(sound)" toggles sound (starts off). Photos have no zoom. From X1 "Remember why" the viewer opens on the thumbnail that was shown.
 
 #### X4-Edit
 ```text
@@ -3093,68 +3383,48 @@ Only the session **count** may be shared (ST-3).
 └──────────────────────────────────────┘
 ```
 
-### X5 · Ping partner result
-- **Purpose:** the result of the one-tap SOS ping.
+### X5 · Message partner result
+- **Purpose:** the result of the one-tap "Message {partner}" (was "SOS ping").
 - **Stories:** SO-4, PR-5.
-- **Components:** a result card and a back-to-SOS button.
+- **Components:** a result card, "Back to help" and "Close".
 - **Payload:** sender and time only. The module kind is added only if the user opted in (default off).
 
 #### X5-Sent
 ```text
 ┌── X5-Sent ───────────────────────────┐
-│ ✓ Sam got a ping: "Alex is      ✓    │
-│ ✓ having a hard moment."        ✓    │
+│ ✓ Sam got: "Alex is having a    ✓    │
+│ ✓ hard moment."                 ✓    │
 ├──────────────────────────────────────┤
-│ [[   Ride it out · 10 minutes   ]]   │
+│ [[        Back to help          ]]   │
+│ [            Close              ]    │
 └──────────────────────────────────────┘
 ```
 
 #### X5-Queued
 ```text
 ┌── X5-Queued ─────────────────────────┐
-│ ▲ You're offline. The ping goes ▲    │
-│ ▲ out when you're back online   ▲    │
-│ ▲ (within 1 h, or it's dropped).▲    │
+│ ▲ You're offline. The message  ▲     │
+│ ▲ goes out when you're back    ▲     │
+│ ▲ online, if within 1 h.       ▲     │
 ├──────────────────────────────────────┤
-│ [[   Ride it out · 10 minutes   ]]   │
+│ [[        Back to help          ]]   │
+│ [            Close              ]    │
 └──────────────────────────────────────┘
 ```
 
 #### X5-Throttled
 ```text
 ┌── X5-Throttled ──────────────────────┐
-│ ▲ You pinged Sam at 22:41. You  ▲    │
-│ ▲ can ping again at 22:51.      ▲    │
+│ ▲ You messaged Sam at 22:41.   ▲     │
+│ ▲ You can again at 22:51.      ▲     │
 ├──────────────────────────────────────┤
-│ [[   Ride it out · 10 minutes   ]]   │
+│ [[        Back to help          ]]   │
+│ [            Close              ]    │
 └──────────────────────────────────────┘
 ```
 
-### X6 · Gambling helplines
-- **Purpose:** the SOS Spielsucht helpline, from bundled data (`helplines.json`). ✅ Decided 2026-12-04.
-- **Stories:** SO-5 (brief D9c, PF-30 verified 2026-12-03).
-- **Components:** one helpline row: name, number, "24 h · free · anonymous", a "Call" button (`tel:0800040080`) and two website buttons, sos-spielsucht.ch (German) and sos-jeu.ch (French).
-- **VoiceOver:** "Call SOS Spielsucht, 0800 040 080"; "Open sos-spielsucht.ch, German"; "Open sos-jeu.ch, French".
-- **Privacy:** calls and links open from the device only; no backend event, nothing is logged (PF-30, PR-1).
-- **Re-check** the number and links before each release (PF-30). Ticino resources are not covered yet.
-
-#### X6-Default
-```text
-┌── X6-Default ────────────────────────┐
-│ ‹ SOS      Talk to someone           │
-├──────────────────────────────────────┤
-│ SOS Spielsucht                       │
-│   0800 040 080                       │
-│   24 h · free · anonymous            │
-│ [[   Call 0800 040 080          ]]   │
-│ [ sos-spielsucht.ch (Deutsch) ]      │
-│ [ sos-jeu.ch (Français)       ]      │
-├──────────────────────────────────────┤
-│   Swiss casino self-exclusion        │
-│   (Spielsperre) guide: coming in     │
-│   a later version.                   │
-└──────────────────────────────────────┘
-```
+### X6 · Gambling helplines → removed (2026-12-05, Step 3)
+Redirect only. X6 is retired as a screen: its content is the "Reach someone" block of X1 (block 3, HelplineRow, drawn in `X1-Home-Paired`), shown for **every** module and entry (SO-5). `X6-Default` is not drawn any more; the "Spielsperre guide: coming in a later version" line is dropped until that flow exists.
 
 ---
 
@@ -3162,8 +3432,8 @@ Only the session **count** may be shared (ST-3).
 
 ### T1 · Settings home
 - **Purpose:** the entry to all settings.
-- **Stories:** PR-4, PR-6, TA-3, TA-5, PR-5. Squads is a stub ([[04 PRD]] §8).
-- **Components:** a grouped list, a disabled "Squads, coming soon" row, and the version footer.
+- **Stories:** PR-4, PR-6, TA-5, PR-5. Squads is a stub ([[04 PRD]] §8). The "Check-ins" row is removed (2026-12-05: fixed 36 h, no setting). TestFlight builds also have a hidden **Debug** section (`DEBUG_TESTFLIGHT` only, never an App Store build): "Opens left today = 0" (Step 1), "Check-in reminder after 2 min" (Step 2) and **"Block-screen style" Off · A · B · C** (Step 5 prep, 2026-12-05; a segmented row; changes only block screens and `ShieldPreview`; see §2.2). Not translated (owner testing only).
+- **Components:** a grouped list, a "Get help" row (GetHelpButton `.link`, added 2026-12-05, Step 3), a disabled "Squads, coming soon" row, and the version footer.
 - **VoiceOver:** the Squads row reads "Squads, coming soon, dimmed".
 
 #### T1-Default
@@ -3172,10 +3442,10 @@ Only the session **count** may be shared (ST-3).
 │ Settings                             │
 ├──────────────────────────────────────┤
 │ Account              Alex      ›     │
-│ Check-ins            36 h      ›     │
 │ Notifications        On        ›     │
 │ Protection status    ✓ OK      ›     │
 │ Your why                       ›     │
+│ Get help                       ›     │
 ├──────────────────────────────────────┤
 │ Squads          coming soon          │
 ├──────────────────────────────────────┤
@@ -3244,13 +3514,16 @@ The bundle ID line is shown only in debug builds (⚙).
 │   requests and streak counts are     │
 │   deleted from our server within     │
 │   24 h. Sam is told you left.        │
+│   Your why, its photos and videos,   │
+│   reasons and urge answers are       │
+│   erased from this phone now.        │
 │   Shields on this phone stay         │
 │   until you remove {{APP}}.          │
 ├──────────────────────────────────────┤
 │ [[   Delete everything (red)    ]]   │
 └──────────────────────────────────────┘
 ```
-⚙ This is an open point: whether the local shields stay. PR-4 says deletion is never blocked.
+⚙ This is an open point: whether the local shields stay. PR-4 says deletion is never blocked. The private on-device journal **is** erased from this phone (decision 2, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**); the wording names it so nobody is surprised.
 
 #### T2-Deleted
 ```text
@@ -3262,35 +3535,20 @@ The bundle ID line is shown only in debug builds (⚙).
 └──────────────────────────────────────┘
 ```
 
-### T3 · Check-ins
-- **Purpose:** set the heartbeat threshold (default 36 h, brief D6).
-- **Stories:** TA-2, TA-3, PA-4.
-- **Components:** a segmented control (24, 36, 48, 72 h) and an explanation. No "overall state only" toggle in v1: the partner always sees per-module levels (brief D6).
-- **VoiceOver:** the segments read "36 hours, selected".
-
-#### T3-Default
+#### T2-EraseFailed
+Step 6 review 2026-12-05: the account was deleted, but the private on-device journal could not be erased (stored state not writable, see `T7-EraseFailed`). "Try again" repeats only the erase on this phone.
 ```text
-┌── T3-Default ────────────────────────┐
-│ ‹ Settings   Check-ins               │
-├──────────────────────────────────────┤
-│   Alert Sam if my phone is           │
-│   silent for:                        │
-│   ○ 24  ◉ 36  ○ 48  ○ 72 hours       │
-│   Sam can see this setting.          │
+┌── T2-EraseFailed ────────────────────┐
+│ ✕ Your account is being deleted.     │
+│   Your notes and photos on this      │
+│   phone couldn't be erased. Try      │
+│   again.                             │
+│ [[          Try again           ]]   │
 └──────────────────────────────────────┘
 ```
 
-#### T3-NoPartner
-```text
-┌── T3-NoPartner ──────────────────────┐
-│ ‹ Settings   Check-ins               │
-├──────────────────────────────────────┤
-│   Check-ins only matter when you     │
-│   have a partner. Nothing is sent    │
-│   until then.                        │
-│ [[       Add a partner          ]]   │
-└──────────────────────────────────────┘
-```
+### ~~T3 · Check-ins~~
+Retired 2026-12-05 (Step 2, ✅ owner): the check-in is fixed at 36 h with no setting (TA-3). The partner sees it as information on P5 and `M1-Supporter`.
 
 ### T4 · Notifications and discreet mode
 - **Purpose:** show the permission state and the Discreet notifications toggle.
@@ -3393,7 +3651,7 @@ The bundle ID line is shown only in debug builds (⚙).
 - **Components:**
   - a full-screen cover with no close button;
   - a "Turn back on" button (opens SYS-Auth);
-  - an "SOS" button;
+  - a GetHelpButton `.prominent` (was "SOS");
   - a "Not now" link that leads to M1-NoAccess, where the banner stays.
 - **VoiceOver:** focus starts on the title.
 
@@ -3408,7 +3666,7 @@ The bundle ID line is shown only in debug builds (⚙).
 │   Your streaks restarted today.      │
 ├──────────────────────────────────────┤
 │ [[        Turn back on          ]]   │
-│ [            SOS                ]    │
+│ [          Get help             ]    │
 │            Not now                   │
 └──────────────────────────────────────┘
 ```
@@ -3432,14 +3690,16 @@ The bundle ID line is shown only in debug builds (⚙).
 ```
 
 ### T7 · Privacy and about
-- **Purpose:** the privacy policy, the shared-data list and the blocklist version.
-- **Stories:** PR-1, PR-3, PR-6, WB-3.
+- **Purpose:** the privacy policy, the shared-data list, the blocklist version, and erasing the private on-device journal.
+- **Stories:** PR-1, PR-3, PR-4, PR-6, WB-3.
 - **Components:**
   - a "What leaves this phone" list, generated from the PR-1 allowlist so it cannot drift;
-  - a "Never leaves" list;
+  - a "Never sent to {{APP}}" list (DE "Nie an {{APP}} gesendet"; not "Never leaves": the why **text** is still in the normal iPhone backup, PRD Step 6 callout; Step 6 review 2026-12-05);
   - a policy link;
   - blocklist and app versions;
-  - open-source licences.
+  - open-source licences;
+  - the destructive row **"Erase notes and photos on this phone"** → `T7-EraseNotes` (Step 6, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**); works signed in or not and changes nothing on the server.
+- **VoiceOver:** the erase row reads "Erase notes and photos on this phone. Can't be undone."
 
 #### T7-Default
 ```text
@@ -3450,14 +3710,56 @@ The bundle ID line is shown only in debug builds (⚙).
 │   Name · module kinds · levels ·     │
 │   states · streak counts · times     │
 ├──────────────────────────────────────┤
-│ NEVER LEAVES                         │
-│   Apps, sites, your why, reasons,    │
+│ NEVER SENT TO {{APP}}                │
+│   Apps, sites, your why and its      │
+│   photos and videos, reasons,        │
 │   Custom names, urge ratings.        │
 │   No ads, no analytics SDKs.         │
 ├──────────────────────────────────────┤
 │ Privacy policy                ›      │
-│ Gambling list v3 · 20 Nov 2026       │
+│ Gambling list v1 · checked 5 Dec 2026│
 │ Licences                      ›      │
+├──────────────────────────────────────┤
+│ Erase notes and photos on this       │
+│ phone (red)                          │
+└──────────────────────────────────────┘
+```
+
+#### T7-EraseNotes
+```text
+┌── T7-EraseNotes ─────────────────────┐
+│ Cancel   Erase from this phone?      │
+├──────────────────────────────────────┤
+│   This erases from this phone:       │
+│   your why notes, why photos and     │
+│   videos, Commit reasons and urge    │
+│   answers.                           │
+│   Stays: modules, levels, streaks,   │
+│   your account.                      │
+│   This can't be undone.              │
+├──────────────────────────────────────┤
+│ [[        Erase (red)           ]]   │
+└──────────────────────────────────────┘
+```
+A confirmation sheet; "Erase" runs the one erase function for the private on-device journal (PR-4). The first line is future tense ("This erases …"; DE "Das wird von diesem iPhone gelöscht: …"): nothing is gone yet; "Erased from this phone." is only the T7-Erased banner (Step 6 review 2026-12-05).
+
+#### T7-Erased
+Shown in the erase row's own section (where the user is when the sheet closes), not at the top of the list; it announces itself to VoiceOver.
+```text
+┌── T7-Erased ─────────────────────────┐
+│ ✓ Erased from this phone.            │
+│   Your why is empty now.             │
+│ [[             OK               ]]   │
+└──────────────────────────────────────┘
+```
+
+#### T7-EraseFailed
+Step 6 review 2026-12-05: the stored state could not be written (read while the phone was locked, or damaged with no copy kept), so **nothing** was erased; reporting "Your why is empty now." then would be false (the file would bring the text back). An error banner sits above the erase row, which stays to try again.
+```text
+┌── T7-EraseFailed ────────────────────┐
+│ ✕ Couldn't erase it. Try again.      │
+│ Erase notes and photos on this       │
+│ phone (red)                          │
 └──────────────────────────────────────┘
 ```
 
@@ -3467,13 +3769,20 @@ The bundle ID line is shown only in debug builds (⚙).
 
 | Check | Where | Note |
 |---|---|---|
-| SOS reachable in one VoiceOver swipe from the top | M1 | SOSButton is the first element after the title |
-| Level never shown by colour alone | LevelBadge everywhere | Text plus a shape (◔ ◑ ●) |
+| Get help reachable in one VoiceOver swipe from the top | M1 | GetHelpButton is the first element after the title |
+| Level never shown by colour alone | LevelBadge everywhere | Word plus a ring glyph (◔ ◑ ●) told apart by shape in greyscale; Lockdown never red; exactly one glyph per module, a lock period is `▦` + date (Step 5 prep) |
 | Dynamic Type up to AX5 | all app screens | Rows wrap. M10 grid becomes a list at AX sizes (⚙) |
 | Shields | S1–S4 | Only as far as iOS scales the template. Keep titles short |
-| Contrast 4.5:1 or more | all | Tints checked in light and dark mode |
+| In-app waits | S6-Cooling, S10-Breathing | Countdown announced at most once a minute; preview at AX5 |
+| Contrast | all | Text ≥ 4.5:1 up to 17 pt, ≥ 3:1 at 18 pt or bold; level glyphs ≥ 3:1; light, dark **and** Increase Contrast for every token, checked by the UngoonCore contrast test (NFR-8, NFR-14) |
+| Bold Text | all app screens | Nothing truncates; previews with Bold Text on (Step 5 prep) |
+| Block screens on a device | S1–S4 | Checked on a phone in both system appearances, also after switching the appearance while a block screen is already set up (forum 720771, **UNVERIFIED** on iOS 27); the icon is visible on every blocked app |
 | Countdowns don't spam VoiceOver | X2, M8, S9, M6 | At most one announcement a minute |
-| Reduce Motion | X2, O6 | Breathing circle becomes text |
+| Reduce Motion | X2, O6, X4-Viewer | Breathing circle becomes text; the viewer pages without sliding and videos wait for ▶ |
+| Why media read out | X4-Media, X4-Viewer, X1 block 2 | "Photo 2 of 4, {caption}" / "Video 3 of 4, 24 seconds, {caption}"; sound toggle named "Sound", value "Off" / "On"; "…" reads "More for photo 2 of 4"; X4 previews at AX5 and dark (Step 6) |
+| Private content is hidden in the app switcher | X1, X4, X4-Viewer, plus the root view | Blur + brand mark whenever the app is not active; applied inside every full-screen cover and sheet that can show private content, not only on the root view (Step 6, 2026-12-05) |
+| Get help labelled the same everywhere | M1, M2, M7, T1, S8, S9, T6, X1 | VoiceOver "Get help. Tools for a strong urge, your partner and helplines."; helpline rows read name, purpose and channel |
+| X1 at AX5, dark and Increase Contrast | X1 | Previews for every X1-Home-* state (Step 3) |
 | Icon buttons labelled | every `(…)`, `(x)`, `(+)`, `(−)`, `(copy)`, `(i)` | Labels listed per screen |
 
 ---
@@ -3484,6 +3793,7 @@ The bundle ID line is shown only in debug builds (⚙).
 - **Previews:**
   - All S1–S3 shield states are previewed as a `ShieldPreview` view that mimics the template slots. This is the only way to see them without an Apple account.
   - The real `ShieldConfiguration` builder sits behind `UNGOON_FAMILY_CONTROLS`.
+  - `ShieldPreview` and the real extension render from the **same** `ShieldStyleSpec` (UngoonCore `ShieldStyle.resolve(level:variant:)`), including the debug variant A/B/C (Step 5 prep, 2026-12-05).
 - **[system] screens** are never re-implemented. In the Simulator, `FakeScreenTimeAdapter` shows O2-Fake and a stub picker (a list of fake tokens "App A…F") in place of SYS-Picker.
 - **Copy** lives in the String Catalog with keys named after the state IDs (`S3-Locked.title`). `{{APP}}` resolves from one constant.
 
@@ -3495,30 +3805,33 @@ These are wireframe-level questions. They come on top of flows Q1–Q12 in [[05 
 
 | # | Question | Where | Proposed default (**⚙ Wireframe proposal**) |
 |---|---|---|---|
-| W-Q1 | SO-1 says "any shield shows SOS". The Nudge pause shields (S1-Pause, S1-Waiting, S1-Ready) use both buttons for Close and Open anyway. | S1 | No SOS on pause states; SOS via "Get help" on S1-CapReached, S2, S3, and always on M1 |
+| W-Q1 | ~~SO-1 says "any shield shows SOS".~~ **Resolved 2026-12-05 (Steps 1 and 3):** every block screen shows "Close" + "Get help"; X1 holds the urge tools; SO-1 now names the same "Get help" on M1, M2, M7, T1 and every block screen, and "SOS" is not shown anywhere | S1–S3, X1 | — |
 | W-Q2 | Should the shield title name the module (Custom label) or stay generic? | S1–S4 | Module kind or Custom label (on-device only) |
-| W-Q3 | Should Discreet mode also cover local hand-off notifications (S5) and the allowance warning? | S5, T4 | Yes |
-| W-Q4 | Is the tab bar Home / Partner / Settings, with SOS as a pill on Home rather than a tab? | §1 | Yes; SOS also reachable from S7, S8, S9 and M7 |
-| W-Q5 | After deleting the account, do the local shields stay? | T2-DeleteConfirm | Yes, they are local; the user removes them by turning modules off under the usual gates, or by deleting the app |
+| W-Q3 | Should Discreet mode also cover the allowance warning (and S5 if slice F is ever built)? | T4 | Yes |
+| W-Q4 | Is the tab bar Home / Partner / Settings, with Get help as a pill on Home rather than a tab? | §1 | Yes; Get help also on every block screen, M2, M7, T1, S8-Offline and S9-NoAnswer |
+| W-Q5 | After deleting the account, do the local shields stay? | T2-DeleteConfirm | Yes, they are local; the user removes them by turning modules off under the usual gates, or by deleting the app. The private on-device journal does **not** stay: it is erased (Step 6, decision 2) |
 | W-Q6 | Title and subtitle length limits on shields | §6 | 32 and 90 characters until measured on a device |
 | W-Q7 | The invite link domain (`ungoon.app` is a placeholder) | P3-Ready | Decide with the final name (brief §4); no purchase yet |
 | W-Q8 | Should the Bundle ID line show in T1? | T1 | Debug builds only |
+| W-Q9 | Which visual direction: A "Harbour", B "Night Watch", C "Buddy" or a mix? | §2.2, S1–S3, all app screens | **Open** — owner question 5.1 / brief D11. Plan recommendation (not decided): A, with B's solid dark surface on the block screen only |
 
 ---
 
 ## 13. Index of drawn screen and state IDs
 
-O1-Page1 · O1-Page2 · O1-Page3 · O2-Requesting · O2-Error · O2-Fake · O3-Denied · O3-Resume · O4-Default · O4-NeedsLockPeriod · O4-NoAccess · O5-Empty · O5-Filled · O6-Applying · O6-Protected · O6-Partial · O7-Pairing · O7-Partner · O7-Allowance · O7-ShieldHandoff
+O1-Page1 · O1-Page2 · ~~O1-Page3~~ (retired) · O2-PreAlert · O2-Requesting · O2-Error · O2-Fake · O3-Denied · O3-Resume · ~~O4-*~~ (retired) · O5-Empty · O5-Filled · O6-Applying · O6-Protected · O6-Partial · O7-Pairing · O7-Partner · O7-Allowance · ~~O7-ShieldHandoff~~ (dropped)
 
-M1-Empty · M1-Protected · M1-InvitePending · M1-Repaired · M1-NotProtected · M1-NeedsRepick · M1-NoAccess · M1-UnpairedCard · M2-Empty · M2-Loaded · M2-Error · M2-Locked · M2-PendingChange · M2-RequestSent · M2-Off · M3-Picking · M3-NearCap · M3-OverCap · M3-Saved · M4-Default · M4-NeedsLockPeriod · M4-Weakening · M5-Always · M5-Windows · M5-Allowance · M5-OpenCap · M5-Invalid · M6-Choose · M6-Active · M6-Ended · M7-Nudge · M7-Commit · M7-LockdownChoice · M7-LockActive · M7-Sent · M7-Denied · M7-Expired · M8-Waiting · M8-Applied · M8-Cancelled · M8-Replaced · M9-Default · M9-ListCapped · M9-InvalidDomain · M9-NoAccess · M10-Empty · M10-Loaded
+M1-Start · M1-Supporter · M1-NeedsAccess · ~~M1-Empty~~ (retired) · M1-Protected · M1-InvitePending · M1-Repaired · M1-NotProtected · M1-NeedsRepick · M1-NoAccess · M1-UnpairedCard · M2-Empty · M2-Loaded · M2-Error · M2-Locked · M2-PendingChange · M2-RequestSent · M2-Off · M3-Picking · M3-NearCap · M3-OverCap · M3-Saved · M4-Default · M4-NeedsLockPeriod · M4-Weakening · M5-Always · M5-Windows · M5-Allowance · M5-OpenCap · M5-Invalid · M6-Choose · M6-Active · M6-Ended · M7-Nudge · M7-Commit · M7-LockdownChoice · M7-LockActive · M7-Sent · M7-Denied · M7-Expired · M8-Waiting · M8-Applied · M8-Cancelled · M8-Replaced · M9-Default · M9-ListCapped · M9-InvalidDomain · M9-OwnSitesFull · M9-NoAccess · M10-Empty · M10-Loaded
 
-S1-Pause · S1-Waiting · S1-Ready · S1-CapReached · S2-Start · S2-Cooling · S2-Ready · S2-AllowanceUsed · S3-Locked · S3-LockedUntil · S3-RequestPending · S3-NoNotifications · S4-Filter · S4-Domain · S5-Reason · S5-Help · S5-Stale · S6-Entry · S6-TooShort · S6-Expired · S6-Done · S7-Paired · S7-Solo · S7-LockActive · S8-Compose · S8-Sending · S8-LimitReached · S8-Offline · S8-Error · S9-Waiting · S9-Approved · S9-Active · S9-Ended · S9-Denied · S9-NoAnswer · S9-ApprovalStale
+S1-Default · S1-CapReached · S2-Default · S2-AllowanceUsed · S3-Locked · S3-LockedUntil · S3-RequestPending · S4-Filter · S4-Domain · S6-Cooling · S6-Entry · S6-TooShort · S6-Done · S6-AllowanceUsed · S8-Compose · S8-Sending · S8-LimitReached · S8-Offline · S8-Error · S9-Waiting · S9-Approved · S9-Active · S9-Ended · S9-Denied · S9-NoAnswer · S9-ApprovalStale · S10-Breathing · S10-Ready · S10-Done
+
+Not drawn (2026-12-05): S1-Waiting, S1-Ready, S2-Cooling, S2-Ready (parked, Step 1b) · S3-NoNotifications, S5-*, S6-Expired (dropped) · S7-* (→ X1-Shield-*)
 
 P1-NoPartner · P1-InvitePending · P1-Paired · P1-Mutual · P1-NotificationsOff · P2-Choose · P2-EmailSent · P2-LinkExpired · P2-DisplayName · P2-Error · P3-Creating · P3-Ready · P3-Expired · P3-Offline · P4-Entry · P4-Confirm · P4-Error · P4-RateLimited · P4-Self · P4-AlreadyPaired · P4-PartnerCap · P5-Loaded · P5-Stale · P5-OverallOnly · P5-Empty · P6-Unlock · P6-Weakening · P6-Answered · P6-Expired · P7-Revoked · P7-Silent · P7-BackOnline · P7-Restored · P7-Weakened · P7-WeakeningStarted · P7-SOS · P7-Unpaired (→ M1-UnpairedCard) · P7-Empty · P8-Immediate · P8-Lockdown · P8-Error · P8-Done
 
-X1-Paired · X1-Solo · X1-Gambling · X2-Running · X2-Resumed · X2-Done · X3-Ask · X3-Saved · X4-Empty · X4-View · X4-Edit · X5-Sent · X5-Queued · X5-Throttled · X6-Default
+X1-Shield-Nudge · X1-Shield-CapReached · X1-Shield-Commit · X1-Shield-Lockdown-Paired · X1-Shield-Lockdown-Solo · X1-Shield-LockActive · X1-Shield-Open · X1-Shield-OpenToo · X1-Shield-Generic · X1-Home-Paired · X1-Home-Solo · ~~X1-Paired · X1-Solo · X1-Gambling~~ (retired 2026-12-05) · X2-Running · X2-Resumed · X2-Done · X3-Ask · X3-Saved · X4-Empty · X4-View · X4-Edit · X4-Media · X4-Importing · X4-ImportFailed · X4-Viewer · X5-Sent · X5-Queued · X5-Throttled · ~~X6-Default~~ (retired 2026-12-05, → X1 block 3)
 
-T1-Default · T2-SignedOut · T2-SignedIn · T2-Exporting · T2-DeleteConfirm · T2-Deleted · T3-Default · T3-NoPartner · T4-Allowed · T4-Denied · T5-OK · T5-Repaired · T5-Failed · T5-Checking · T6-Revoked · T6-Restoring · T6-Restored · T7-Default
+T1-Default · T2-SignedOut · T2-SignedIn · T2-Exporting · T2-DeleteConfirm · T2-Deleted · T2-EraseFailed · ~~T3-*~~ (retired) · T4-Allowed · T4-Denied · T5-OK · T5-Repaired · T5-Failed · T5-Checking · T6-Revoked · T6-Restoring · T6-Restored · T7-Default · T7-EraseNotes · T7-Erased · T7-EraseFailed
 
 System (no ID): SYS-Auth · SYS-Picker · SYS-Notif · SYS-SIWA · SYS-Share
 

@@ -32,6 +32,13 @@ struct WeakeningRequest: Identifiable, Equatable {
       let from = String(current.nudge.openCap)
       return String(localized: "\(name): \(from) → \(proposed.nudge.openCap) opens a day")
     }
+    let web = ModuleEditClassifier.classify(from: current, to: proposed).weakenings
+    if web.contains(.webFilterOff) {
+      return String(localized: "\(name): web filter off")
+    }
+    if web.contains(.removeCustomDomain) {
+      return String(localized: "\(name): remove one of your own sites")
+    }
     if proposed.targets != current.targets {
       return String(localized: "\(name): fewer apps and sites")
     }

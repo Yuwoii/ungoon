@@ -11,25 +11,36 @@ struct Harness {
   let partner: FakePartnerService
   let notifications: FakeNotificationPermissionClient
   let handoffs: FakeShieldHandoffInbox
+  let reminders: FakeLocalNotificationScheduler
+  let backgroundRefresh: FakeBackgroundRefreshScheduler
+  /// SO-3: the why-media files (in memory).
+  let media: InMemoryWhyMediaStore
   let model: AppModel
 
   init(
     screenTime: FakeScreenTimeAdapter = FakeScreenTimeAdapter(),
     notifications: FakeNotificationPermissionClient = FakeNotificationPermissionClient(
       current: .allowed),
-    snapshot: DeviceSnapshot? = nil
+    snapshot: DeviceSnapshot? = nil,
+    media: InMemoryWhyMediaStore = InMemoryWhyMediaStore()
   ) {
     let clock = FixedClock()
     let partner = FakePartnerService()
     let handoffs = FakeShieldHandoffInbox()
+    let reminders = FakeLocalNotificationScheduler()
+    let backgroundRefresh = FakeBackgroundRefreshScheduler()
     self.handoffs = handoffs
+    self.reminders = reminders
+    self.backgroundRefresh = backgroundRefresh
     self.clock = clock
     self.screenTime = screenTime
     self.partner = partner
     self.notifications = notifications
+    self.media = media
     let env = AppEnvironment.fake(
-      screenTime: screenTime, partner: partner, notifications: notifications, clock: clock,
-      handoffs: handoffs)
+      screenTime: screenTime, partner: partner, notifications: notifications,
+      reminders: reminders, backgroundRefresh: backgroundRefresh, clock: clock, handoffs: handoffs,
+      media: media)
     model = AppModel(environment: env, snapshot: snapshot ?? DeviceSnapshot())
   }
 
@@ -47,6 +58,8 @@ struct Harness {
       seeded.partner.partnerState = .paired(PreviewData.sam)
     }
     await seeded.model.refresh()
+    // The first foreground ran the once-a-day token refresh (B1 fallback); tests start from a clean record.
+    await seeded.screenTime.clearRefreshRecord()
     return seeded
   }
 
@@ -123,4 +136,20 @@ actor GatedScreenTimeAdapter: ScreenTimeAdapter {
   }
 
   func appliedShields() async -> [ModuleSlot: AppliedShield] { await fake.appliedShields() }
+
+  func openSession(_ request: SessionRequest) async throws(ScreenTimeError) {
+    try await fake.openSession(request)
+  }
+
+  func endSession(for slot: ModuleSlot) async { await fake.endSession(for: slot) }
+
+  func openSessions() async -> [ModuleSlot: SessionRequest] { await fake.openSessions() }
+
+  func reconcileWebPlan() async { await fake.reconcileWebPlan() }
+
+  func tokenExpiries() async -> AsyncStream<TokenExpiryEvent> { await fake.tokenExpiries() }
+
+  func refreshTokens(slot: ModuleSlot) async -> TokenRefreshResult {
+    await fake.refreshTokens(slot: slot)
+  }
 }

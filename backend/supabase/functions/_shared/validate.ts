@@ -9,7 +9,7 @@ export const REASON_CODES = ["work", "talking", "other"] as const; // UR-1 prese
 export const AUTH_STATUSES = ["approved", "denied", "not_determined"] as const; // TA-2
 export const CLIENT_TAMPER_KINDS = [
   "auth_revoked", "module_weakened", "weakening_started", "weakening_cancelled", "selfcheck_mismatch",
-] as const; // TA-1/4/5, LV-11 (heartbeat_missing and threshold_raised are server-only)
+] as const; // TA-1/4/5, LV-11 (heartbeat_missing is server-only; threshold_raised is dormant since 2026-12-05, never client-sent)
 export const WEAKENING_TAMPER_KINDS = ["module_weakened", "weakening_started", "weakening_cancelled"] as const;
 /** LV-10 / LV-11 / TA-4: the KIND of a weakening (mirrors UngoonCore `WeakeningReason`), never its target. */
 export const WEAKEN_CHANGES = [

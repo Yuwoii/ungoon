@@ -133,6 +133,14 @@ public struct ModuleRuntime: Sendable, Codable, Hashable {
     sessionUntil = now.addingTimeInterval(TimeInterval(RuleConstants.nudgeSessionMinutes) * 60)
   }
 
+  /// TestFlight debug row "Opens left today = 0" (Improvement Round 1, shared conventions): marks today's Nudge
+  /// opens as used up without opening anything (no session). Only for owner testing builds; the row is removed
+  /// before the first App Store build.
+  public mutating func useAllNudgeOpens(module: Module) {
+    usage.nudgeOpens = max(usage.nudgeOpens, module.nudge.openCap)
+    usage.nudgeCapReached = true
+  }
+
   /// LV-4: start (or resume) the cooldown for the next Commit open.
   public mutating func startCommitCooldown(module: Module, now: Date) {
     let step = usage.commitOpens
@@ -151,9 +159,11 @@ public struct ModuleRuntime: Sendable, Codable, Hashable {
 
   /// LV-4 + LV-5 + LV-6: open after the cooldown with a typed reason (≥ 15 characters after trimming).
   ///
-  /// While allowance remains, the session lasts `min(remaining allowance, 10 min)`; once the allowance is used,
-  /// the open is an **extension** of 5 min and the day is no longer clean (ST-2). The reason itself is the
-  /// caller's to store on device; it is never part of any payload (PR-2).
+  /// While allowance remains, the session lasts `min(remaining allowance, 10 min)` and those minutes are taken
+  /// from today's allowance at once (SC-3: the open itself is the use, so the allowance is a real limit even where
+  /// nothing measures use; the monitor extension can only raise the figure, see `recordAllowanceUsed`). Once the
+  /// allowance is used, the open is an **extension** of 5 min and the day is no longer clean (ST-2). The reason
+  /// itself is the caller's to store on device; it is never part of any payload (PR-2).
   public mutating func completeCommitOpen(module: Module, reason: String, now: Date)
     throws(RuleError)
   {
@@ -168,6 +178,7 @@ public struct ModuleRuntime: Sendable, Codable, Hashable {
     let minutes: Int
     if left > 0 {
       minutes = min(left, RuleConstants.commitSessionMaxMinutes)
+      usage.allowanceUsedMinutes += minutes
     } else {
       minutes = RuleConstants.commitExtensionMinutes
       usage.commitExtensions += 1

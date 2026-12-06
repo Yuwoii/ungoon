@@ -16,6 +16,7 @@ import UngoonCore
     var account: Account?
     var friends: [FriendSummary] = []
     var notices: [PartnerNotice] = []
+    var overviews: [UUID: FriendOverview] = [:]
     var notifications: NotificationPermission = .allowed
     var modules: [Module] = []
     var applied: ShieldMap = PreviewSeed.fullyApplied
@@ -25,6 +26,8 @@ import UngoonCore
     var sosResumed = false
     var takeover: TakeoverPhase?
     var isChecking = false
+    /// SO-3: the why-media files (in memory) for `snapshot.whyMedia`.
+    var media: [UUID: InMemoryWhyMediaStore.Item] = [:]
 
     init(now: Date, calendar: Calendar) {
       self.now = now
@@ -42,7 +45,8 @@ import UngoonCore
 
     mutating func apply(_ scenario: PreviewData.Scenario) {
       switch scenario {
-      case .fresh, .freshApproved, .empty, .soloSocial, .invitePending, .unpairedCard:
+      case .fresh, .start, .supporter, .needsAccess, .revokedStart, .soloSocial,
+        .invitePending, .unpairedCard:
         applyWithoutPartner(scenario)
       case .protected, .repaired, .notProtected, .needsRepick, .noAccess, .checking, .takeover:
         standard()
@@ -52,7 +56,7 @@ import UngoonCore
         standard()
         applyModuleEdit(scenario)
       case .partnerFor, .mutual, .notificationsOff, .sosRunning, .sosResumed, .sosDone, .urgesSaved,
-        .whyFilled:
+        .whyFilled, .whyMedia:
         standard()
         applyPartnerOrSOS(scenario)
       }
@@ -72,9 +76,26 @@ import UngoonCore
         snapshot.everApproved = false
         authorization = .notDetermined
         notifications = .notDetermined
-      case .freshApproved:
-        snapshot.onboardingComplete = false
+      case .start:
+        snapshot.everApproved = false
+        authorization = .notDetermined
         notifications = .notDetermined
+      case .supporter:
+        snapshot.everApproved = false
+        authorization = .notDetermined
+        account = PreviewData.alex
+        friends = [PreviewData.friendJo, PreviewData.kim]
+        overviews = PreviewData.supporterOverviews
+      case .needsAccess:
+        snapshot.everApproved = false
+        authorization = .notDetermined
+        var gambling = Module.withDefaults(.gambling)
+        gambling.isEnabled = false
+        modules = [gambling]
+        snapshot.awaitingAccessSlots = [.gambling]
+      case .revokedStart:
+        authorization = .denied
+        snapshot.revokedAt = now - 2 * 3600
       case .soloSocial:
         modules = socialOnly()
       case .invitePending:
@@ -173,12 +194,22 @@ import UngoonCore
       case .sosDone:
         sosStart = now - TimeInterval(AppModel.urgeTimerSeconds) - 1
       case .urgesSaved:
-        snapshot.urgeRecords = [2 * PreviewData.day, PreviewData.day, 10_800, 5].map {
-          UrgeRecord(endedAt: now - $0, rating: 4)
-        }
+        // Three answered (two got through), one skipped: "You got through 2 of 3 urges this month."
+        snapshot.urgeRecords = [
+          UrgeRecord(endedAt: now - 2 * PreviewData.day, outcome: .gotThrough, feeling: .weaker),
+          UrgeRecord(endedAt: now - PreviewData.day, outcome: .notThisTime, feeling: .stronger),
+          UrgeRecord(endedAt: now - 10_800),
+          UrgeRecord(endedAt: now - 5, outcome: .gotThrough),
+        ]
       case .whyFilled:
         snapshot.whyNote = "I lost 600 francs in March. I want to save for the flat instead."
         snapshot.moduleWhy = [.gambling: "Every bet is a week of rent."]
+      case .whyMedia:
+        snapshot.whyNote = "I lost 600 francs in March. I want to save for the flat instead."
+        snapshot.moduleWhy = [.gambling: "Every bet is a week of rent."]
+        let seeded = PreviewData.whyMediaSeed(now: now)
+        snapshot.whyMedia = seeded.refs
+        media = seeded.items
       default:
         break
       }

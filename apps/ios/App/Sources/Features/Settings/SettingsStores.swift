@@ -2,7 +2,8 @@ import Foundation
 import Observation
 import UngoonCore
 
-/// T1 Settings home (PR-4, PR-6, TA-3, TA-5, PR-5). Squads is a disabled stub.
+/// T1 Settings home (PR-4, PR-6, TA-5, PR-5). Squads is a disabled stub. There is no check-in setting: the
+/// threshold is fixed at 36 h (TA-3; T3 retired 2026-12-05).
 @Observable
 final class SettingsStore {
   let app: AppModel
@@ -12,10 +13,6 @@ final class SettingsStore {
   var accountValue: String {
     guard let account = app.account else { return String(localized: "Not signed in") }
     return account.displayName.isEmpty ? String(localized: "Signed in") : account.displayName
-  }
-
-  var checkInValue: String {
-    String(localized: "\(String(app.settings.heartbeatThresholdHours)) h")
   }
 
   var notificationsValue: String {
@@ -63,20 +60,27 @@ final class SettingsStore {
     await app.refreshPartner()
   }
 
+  /// T1 "Get help" row (SO-1): the root's one X1 cover, origin Settings (X1-Home-*).
+  func openHelp() { app.openHelp(.settings) }
+
   /// S5 rows exist only where the hand-off inbox is the fake one (never in the Screen Time build).
   var canSimulateShieldHandoff: Bool { app.env.fakeHandoffs != nil }
-  /// Own row for X1-Gambling: "first enabled module" is Gambling only when nothing sorts before it.
+  /// Own row for a Gambling block (SOS Spielsucht first): "first enabled module" is Gambling only when nothing sorts
+  /// before it.
   var canSimulateGamblingHelp: Bool {
     canSimulateShieldHandoff && app.enabledModules.contains { $0.id.kind == .gambling }
   }
 
-  /// S5: queues what the Shield Action extension would queue (slot + kind + time only, D7) for the first
-  /// enabled module, or for the Gambling module, then refreshes like a foreground.
-  func simulateShieldHandoff(kind: ShieldHandoff.Kind, fromGambling: Bool = false) async {
+  /// G2: queues what the Shield Action extension would queue ("Get help", no target token) for the first enabled
+  /// module, the first enabled module at `level`, or the Gambling module, then refreshes like a foreground.
+  func simulateShieldHandoff(level: Level? = nil, fromGambling: Bool = false) async {
     let modules = app.enabledModules
-    let target = fromGambling ? modules.first { $0.id.kind == .gambling } : modules.first
+    let target =
+      fromGambling
+      ? modules.first { $0.id.kind == .gambling }
+      : modules.first { level == nil || $0.level == level }
     guard let inbox = app.env.fakeHandoffs, let slot = target?.id else { return }
-    inbox.queued.append(ShieldHandoff(slot: slot, kind: kind, at: app.now))
+    inbox.queued.append(ShieldHandoff(slot: slot, at: app.now))
     await app.refresh()
   }
 }
@@ -91,6 +95,9 @@ final class AccountStore {
     case deleteConfirm
     case deleting
     case deleted
+    /// The account is deleted and signed out, but the journal on this phone could not be erased (the stored state
+    /// could not be written). T2 says so and offers "Try again" (`retryErase()`).
+    case eraseFailed
     case error(String)
   }
 
@@ -109,6 +116,7 @@ final class AccountStore {
     case .exporting: "T2-Exporting"
     case .deleteConfirm, .deleting: "T2-DeleteConfirm"
     case .deleted: "T2-Deleted"
+    case .eraseFailed: "T2-EraseFailed"
     default: app.isSignedIn ? "T2-SignedIn" : "T2-SignedOut"
     }
   }
@@ -121,14 +129,16 @@ final class AccountStore {
     }
   }
 
-  /// Two complete sentences (with / without a partner) so translators can reorder freely.
+  /// Two complete sentences (with / without a partner) so translators can reorder freely. T2-DeleteConfirm also
+  /// names what is erased on this phone (PR-4, decision 6.2: the private on-device journal).
   var deleteMessage: String {
     if let partner = app.partnerName {
       return String(
         localized:
           """
           Your account, pairing, requests and streak counts are deleted from our server within 24 \
-          h. \(partner) is told you left. Shields on this phone stay until you remove \
+          h. \(partner) is told you left. Your why, its photos and videos, reasons and urge answers \
+          are erased from this phone now. Shields on this phone stay until you remove \
           \(AppBrand.name).
           """
       )
@@ -137,7 +147,8 @@ final class AccountStore {
       localized:
         """
         Your account, pairing, requests and streak counts are deleted from our server within 24 \
-        h. Shields on this phone stay until you remove \(AppBrand.name).
+        h. Your why, its photos and videos, reasons and urge answers are erased from this phone \
+        now. Shields on this phone stay until you remove \(AppBrand.name).
         """
     )
   }
@@ -166,11 +177,16 @@ final class AccountStore {
     phase = .deleting
     do {
       try await app.env.partner.deleteAccount()
-      await app.forgetAccountAndRecoveryCopies()
-      phase = .deleted
+      phase = await app.forgetAccountAndRecoveryCopies() ? .deleted : .eraseFailed
     } catch {
       phase = .error(PartnerErrorText.message(error, calendar: app.calendar))
     }
+  }
+
+  /// T2-EraseFailed "Try again": only the erase on this phone (the account is already deleted and signed out).
+  func retryErase() {
+    guard phase == .eraseFailed else { return }
+    if app.erasePrivateJournal() { phase = .deleted }
   }
 
   func acknowledge() { phase = .idle }
@@ -229,6 +245,16 @@ final class ProtectionStatusStore {
   var failedSlot: ModuleSlot? { rows.first { $0.status.isFailing }?.id }
   var failedName: String { rows.first { $0.status.isFailing }?.name ?? "" }
 
+  /// T5-Failed "Try these:", numbered in the order shown. The re-pick step exists only when a module is failing
+  /// (not when only Screen Time access is off), so the numbers are counted, never written into the text: the list
+  /// read "1." then "3.".
+  var failedSteps: [String] {
+    var steps = [String(localized: "Check again")]
+    if failedSlot != nil { steps.append(String(localized: "Re-pick \(failedName)'s apps")) }
+    steps.append(String(localized: "Restart the iPhone"))
+    return steps.enumerated().map { String(localized: "\($0.offset + 1). \($0.element)") }
+  }
+
   var summary: String {
     if app.authorization != .approved { return String(localized: "Screen Time access is off.") }
     switch variant {
@@ -281,7 +307,9 @@ final class ProtectionStatusStore {
 @Observable
 final class TakeoverStore {
   let app: AppModel
-  var sosContext: SOSContext?
+  /// X1 · Get help over T6. T6 is itself a root full-screen cover, and a second cover can't present from the root
+  /// while it is up, so T6 presents its own (the same X1, the same context type, origin `.settings`).
+  var helpContext: HelpContext?
 
   init(app: AppModel) { self.app = app }
 
@@ -319,46 +347,16 @@ final class TakeoverStore {
 
   func turnBackOn() async { await app.restoreProtection() }
 
-  /// SOS from the takeover is presented by T6 itself (two full-screen covers can't stack on the root).
-  func openSOS() { sosContext = SOSContext() }
+  /// "Get help" from the takeover: presented by T6 itself (two full-screen covers can't stack on the root).
+  func openHelp() { helpContext = HelpContext(origin: .settings) }
 
   func notNow() { app.dismissTakeover() }
 
+  /// "Go to Home": M1 itself, also when T6 came up over a pushed page (Mac walk W-06: it stayed on Web blocking).
   func goHome() {
-    app.selectedTab = .home
+    app.showHome()
     app.dismissTakeover()
   }
-}
-
-/// T3 Check-ins (TA-2, TA-3, PA-4): heartbeat threshold. The overall-state-only switch is kept for a later privacy
-/// option but not offered in v1 (brief D6, 2026-12-03: the partner always sees per-module levels).
-@Observable
-final class CheckInsStore {
-  let app: AppModel
-
-  init(app: AppModel) { self.app = app }
-
-  /// T3-Default vs T3-NoPartner.
-  var partnerName: String? { app.partnerName }
-  var thresholdOptions: [Int] { RuleConstants.heartbeatThresholdOptionsHours }
-
-  var threshold: Int {
-    get { app.settings.heartbeatThresholdHours }
-    set { app.setHeartbeatThreshold(newValue) }
-  }
-
-  /// Brief D6 (2026-12-03): v1 shows the partner each module's level; no "overall state only" toggle in T3.
-  static let offersOverallOption = false
-
-  var overallOnly: Bool {
-    get { app.settings.overallStateOnly }
-    set { app.setOverallStateOnly(newValue) }
-  }
-
-  func optionLabel(_ hours: Int) -> String { String(localized: "\(hours) h") }
-  func optionAccessibilityLabel(_ hours: Int) -> String { String(localized: "\(hours) hours") }
-
-  func addPartner() { app.selectedTab = .partner }
 }
 
 /// T4 Notifications and discreet mode (ON-7, PR-5). The discreet flag is also written to the server
@@ -388,7 +386,119 @@ final class NotificationsStore {
   func turnOn() async { await app.requestNotifications() }
 }
 
+/// T7 "Erase notes and photos on this phone" (PR-4, decision 6.2): erases the private on-device journal with the
+/// one erase function (`AppModel.erasePrivateJournal`). Works signed in or not and touches nothing on the server.
+@Observable
+final class EraseNotesStore {
+  enum Phase: Equatable {
+    /// T7-Default.
+    case idle
+    /// T7-EraseNotes: the destructive confirmation.
+    case confirming
+    /// T7-Erased.
+    case erased
+    /// T7-EraseFailed: the stored state could not be written (e.g. read while the phone was locked), so nothing was
+    /// erased; the erase row stays to try again.
+    case failed
+  }
+
+  let app: AppModel
+  var phase: Phase
+
+  init(app: AppModel, phase: Phase = .idle) {
+    self.app = app
+    self.phase = phase
+  }
+
+  var variantID: String {
+    switch phase {
+    case .idle: "T7-Default"
+    case .confirming: "T7-EraseNotes"
+    case .erased: "T7-Erased"
+    case .failed: "T7-EraseFailed"
+    }
+  }
+
+  func askErase() { phase = .confirming }
+
+  /// "Cancel" (or the sheet swiped away): nothing is erased.
+  func cancel() {
+    guard phase == .confirming else { return }
+    phase = .idle
+  }
+
+  /// "Erase": only from the confirmation, so a stray call can never erase without it.
+  func erase() {
+    guard phase == .confirming else { return }
+    phase = app.erasePrivateJournal() ? .erased : .failed
+  }
+
+  /// T7-Erased "OK".
+  func acknowledge() { phase = .idle }
+}
+
 /// T7: what may leave the phone, generated from UngoonCore's PR-1 allowlist so it cannot drift.
 enum PrivacyFacts {
   static var outboundFields: [String] { OutboundPayloadKeys.allowlist.sorted() }
+
+  /// T7 "Gambling list" value (WB-3, wireframes T7-Default): "v1 · checked 5 Dec 2026" from the bundled list's
+  /// header; "not available" when the file could not be read (the adapter logs why).
+  static func gamblingListLine(
+    _ list: BundledGamblingList.Loaded = BundledGamblingList.bundled,
+    calendar: Calendar = .current
+  ) -> String {
+    guard let summary = list.summary else { return String(localized: "not available") }
+    let checked = summary.checkedDay(in: calendar).map { Fmt.day($0, calendar) } ?? summary.checked
+    return String(localized: "v\(summary.version) · checked \(checked)")
+  }
 }
+
+#if DEBUG || DEBUG_TESTFLIGHT
+  // TestFlight debug row (Improvement Round 1, shared conventions): never in an App Store build.
+  extension SettingsStore {
+    /// Settings > Debug is useful only with a Nudge module.
+    var hasNudgeModule: Bool { app.enabledModules.contains { $0.level == .nudge } }
+
+    /// "Opens left today = 0": uses up today's Nudge opens (X1-Shield-CapReached, S1-CapReached on the phone).
+    func useAllNudgeOpensToday() { app.debugUseAllNudgeOpensToday() }
+
+    /// "Check-in reminder after 2 min" needs what the real reminder needs (TA-3a): a partner and notifications.
+    var canScheduleCheckInReminderSoon: Bool {
+      app.hasPartner && app.notificationPermission == .allowed
+    }
+
+    /// "Check-in reminder after 2 min" (TA-3a, Step 2 device check 7).
+    func scheduleCheckInReminderSoon() async { await app.debugScheduleCheckInReminderSoon() }
+
+    /// "Block-screen style" Off · A · B · C (Step 5 prep): which candidate direction the block screens use. Read and
+    /// written straight through to the App Group (`debug.shieldStyleVariant`); binding-friendly for the Picker.
+    var shieldStyleVariant: ShieldStyleVariant {
+      get { app.debugShieldStyleVariant }
+      set { app.debugShieldStyleVariant = newValue }
+    }
+
+    /// The Picker's options, in order: Off · A · B · C.
+    static let shieldStyleOptions: [ShieldStyleVariant] = [.off, .a, .b, .c]
+
+    /// The Picker label. Verbatim (owner testing only, not translated).
+    static func shieldStyleLabel(_ variant: ShieldStyleVariant) -> String {
+      variant.appGroupValue ?? "Off"
+    }
+
+    /// "Token expiries" (B1 device check): how many expiry messages arrived, and the newest few as
+    /// "5 Dec 2026, 14:03 · 2 refreshed · 0 re-pick". Counts and dates only, never a token or module (D7).
+    var tokenExpirySummary: String {
+      let log = app.tokenExpiryLog
+      guard let last = log.last else { return "Token expiries: none yet" }
+      return "Token expiries: \(log.total) · last \(Fmt.dayTime(last.at, app.calendar))"
+    }
+
+    /// The newest entries first (at most `limit`).
+    func tokenExpiryLines(limit: Int = 5) -> [String] {
+      app.tokenExpiryLog.entries.suffix(limit).reversed().map {
+        "\(Fmt.dayTime($0.at, app.calendar)) · \($0.refreshed) refreshed · \($0.needsRepick) re-pick"
+          + ($0.dailyCheck == true ? " · daily check" : "")
+      }
+    }
+  }
+#endif

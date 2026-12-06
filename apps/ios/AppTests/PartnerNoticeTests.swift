@@ -210,7 +210,7 @@ struct UnpairedCardTests {
     let when = Fmt.dayTime(harness.clock.now, harness.clock.calendar)
     #expect(
       card.sentence
-        == "Sam unpaired from you on \(when). You no longer see their modules or alerts.")
+        == "Sam unpaired from you on \(when). You two no longer share levels, requests or alerts.")
     #expect(card.errorText == nil)
     #expect(!harness.model.hasPartner)
     #expect(home.partnerLine == "Partner: none yet")

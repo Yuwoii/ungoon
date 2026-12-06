@@ -101,7 +101,42 @@ final class FakePartnerService: PartnerService {
 
   // MARK: Account
 
-  func currentAccount() async -> Account? { account }
+  func currentAccount() async -> Account? {
+    await waitWhileHeld()
+    return account
+  }
+
+  // MARK: Held calls (tests: a backend that does not answer yet)
+
+  /// Tests: while true, `currentAccount()` (the first backend call of every refresh) waits until
+  /// `releaseHeldCalls()`, like a request that hangs.
+  var holdsCalls = false
+  private var heldCalls: [CheckedContinuation<Void, Never>] = []
+  private var heldWatchers: [CheckedContinuation<Void, Never>] = []
+
+  /// Returns once a call is being held.
+  func waitUntilHeld() async {
+    guard heldCalls.isEmpty else { return }
+    await withCheckedContinuation { heldWatchers.append($0) }
+  }
+
+  /// Lets every held call go on and stops holding new ones.
+  func releaseHeldCalls() {
+    holdsCalls = false
+    let calls = heldCalls
+    heldCalls = []
+    for call in calls { call.resume() }
+  }
+
+  private func waitWhileHeld() async {
+    guard holdsCalls else { return }
+    await withCheckedContinuation { continuation in
+      heldCalls.append(continuation)
+      let watchers = heldWatchers
+      heldWatchers = []
+      for watcher in watchers { watcher.resume() }
+    }
+  }
 
   func signInWithApple() async throws(PartnerError) -> Account {
     try gate()
@@ -229,8 +264,8 @@ final class FakePartnerService: PartnerService {
     guard let summary = friendList.first(where: { $0.id == friend }) else { throw .server }
     return FriendOverview(
       friend: summary, lastCheckIn: nil,
-      thresholdHours: RuleConstants.heartbeatThresholdDefaultHours,
-      sharing: .perModule([]), openRequest: nil, counts30Days: UnlockCounts(), sosSessions30Days: 0)
+      thresholdHours: RuleConstants.heartbeatThresholdHours,
+      sharing: .perModule([]), openRequest: nil, counts30Days: UnlockCounts(), hardMoments30Days: 0)
   }
 
   func answer(request: UUID, with answer: RequestAnswer) async throws(PartnerError) {
@@ -382,6 +417,30 @@ nonisolated enum InviteCode {
   }
 
   static func isComplete(_ input: String) -> Bool { normalise(input).count == length }
+
+  /// P4-Entry (FL-09b): the code inside typed or pasted text, trimmed and upper-cased, without the dash. Takes,
+  /// in this order: the whole text when it is one code (`k7p2-xq9m`, ` K7P2XQ9M\n`); a `XXXX-XXXX` word (the
+  /// shared invite message, `InviteText.share`); the code after `/i/` in an invite link; otherwise the first 8
+  /// alphabet characters (normal typing). Never longer than 8.
+  static func extract(_ input: String) -> String {
+    let text = input.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+    let compact = text.filter { $0 != "-" && !$0.isWhitespace }
+    if compact.count == length, compact.allSatisfy(alphabet.contains) { return compact }
+    let words = text.split { !($0.isLetter || $0.isNumber || $0 == "-") }.map(String.init)
+    for word in words {
+      let halves = word.split(separator: "-", omittingEmptySubsequences: false)
+      if halves.count == 2, halves.allSatisfy({ $0.count == length / 2 }),
+        halves.joined().allSatisfy(alphabet.contains)
+      {
+        return halves.joined()
+      }
+    }
+    for (index, word) in words.enumerated().dropLast() where word == "I" {
+      let next = words[index + 1]
+      if next.count == length, next.allSatisfy(alphabet.contains) { return next }
+    }
+    return normalise(text)
+  }
 
   /// `K7P2-XQ9M` display form while typing.
   static func display(_ input: String) -> String {

@@ -9,7 +9,11 @@ nonisolated struct DeviceSnapshot: Codable, Sendable, Equatable {
   var pending = PendingChanges()
   var streakDays: [ModuleSlot: [StreakDay]] = [:]
   var onboardingComplete = false
+  /// `AppModel.everApprovedScreenTime` (ON-3, FL-01b): Screen Time access was `.approved` at least once. Stored
+  /// under its original key, so every snapshot written so far keeps its value.
   var everApproved = false
+  /// FL-01: how the first run ended (nil in snapshots written before Round 1 Step 2, read as `.unknown`).
+  var firstRunIntent: FirstRunIntent?
   var whyNote = ""
   var moduleWhy: [ModuleSlot: String] = [:]
   var timeReference = TimeReference()
@@ -17,7 +21,10 @@ nonisolated struct DeviceSnapshot: Codable, Sendable, Equatable {
   var deviceID: UUID?
   var urgeRecords: [UrgeRecord] = []
   var unlockHistory: [UnlockRequestRecord] = []
-  var shownPrePrompts: Set<PrePromptTrigger> = []
+  /// O7 triggers already offered, stored by raw value (`PrePromptTrigger.shownKey`). Plain strings so a value this
+  /// build no longer knows (build 1's `shieldHandoff`, retired 2026-12-05) never makes the snapshot unreadable; such
+  /// values are dropped when read.
+  var shownPrePrompts: Set<String> = []
   var settings = UserSettings()
   var repairNotice: RepairNotice?
   var repairsThisMonth: [Date] = []
@@ -26,19 +33,163 @@ nonisolated struct DeviceSnapshot: Codable, Sendable, Equatable {
   /// LV-11: open "Ask partner" requests by module (nil when there are none, and in snapshots written before it
   /// existed).
   var weakeningRequests: [ModuleSlot: OpenWeakeningRequest]?
+  /// LV-5 / PR-4: the Commit reasons typed in S6, part of the private on-device journal (never uploaded, PR-2; nil
+  /// when there are none, and in snapshots written before it existed).
+  var commitReasons: [CommitReasonRecord]?
+  /// SO-3 / PR-4 (Round 1 Step 6): the why photos and videos, as **references only** (`WhyMediaRef`: id, kind, scope,
+  /// date, duration, caption). The bytes stay in `WhyMediaStore` (`Application Support/WhyMedia/`) and never go into
+  /// this snapshot: every save rewrites the whole file, and set-aside copies would multiply them. Private journal,
+  /// never sent (PR-2). nil when there are none, and in snapshots written before it existed.
+  var whyMedia: [WhyMediaRef]?
+  /// TA-2: the latest self-check's counts (two numbers, no target), so a heartbeat from a cold background launch
+  /// reports them instead of 0 / 0 (nil before the first self-check, and in snapshots written before it existed).
+  var lastShieldCounts: StoredShieldCounts?
+  /// FL-01b: the modules saved off by "Don't Allow" (M1-NeedsAccess) that still wait for their targets. Only these
+  /// are offered by O3-Resume and "Allow…"; a module that is merely off with nothing picked (build 1's lock-period
+  /// Lockdown, or one switched off before picking) is not. nil when none, and in snapshots written before it existed.
+  var awaitingAccessSlots: Set<ModuleSlot>?
+  /// SO-2 / X3-Ask: when the urge guide ended with its outcome still unanswered (`AppModel.urgeOutcomePendingSince`),
+  /// so a kill on X3-Ask does not lose the session. nil when nothing is pending, and in snapshots written before it
+  /// existed. A time only (PR-4, never sent).
+  var urgeOutcomePendingSince: Date?
+  /// MO-7 / B1: modules whose expired tokens could not be refreshed ("Needs re-picking" until re-picked or refreshed).
+  /// nil when none, and in snapshots written before it existed.
+  var tokenRepickSlots: Set<ModuleSlot>?
+  /// B1 TestFlight Debug row "Token expiries": counts and dates only, never a token (D7). nil before the first
+  /// expiry message, and in snapshots written before it existed.
+  var tokenExpiryLog: TokenExpiryLog?
+  /// MO-7 / B1: modules whose open weakening carries its own selection picked before a token refresh
+  /// (`AppModel.tokenRepickProposalSlots`). nil when none, and in snapshots written before it existed.
+  var tokenRepickProposalSlots: Set<ModuleSlot>?
+  /// B1 fallback: when the once-a-day token refresh last ran. A date only. nil before the first run, and in snapshots
+  /// written before it existed.
+  var lastDailyTokenRefresh: Date?
 }
 
-/// T3 / T4 settings.
+/// The two TA-5 counts a heartbeat carries (`shields_expected_count`, `shields_applied_count`).
+nonisolated struct StoredShieldCounts: Codable, Sendable, Equatable {
+  var expected: Int
+  var applied: Int
+
+  init(expected: Int, applied: Int) {
+    self.expected = expected
+    self.applied = applied
+  }
+
+  init(_ report: SelfCheckReport) {
+    self.init(expected: report.expectedShieldCount, applied: report.appliedShieldCount)
+  }
+
+  /// A report with only the counts (no discrepancies: those are not kept).
+  var report: SelfCheckReport {
+    SelfCheckReport(discrepancies: [], expectedShieldCount: expected, appliedShieldCount: applied)
+  }
+}
+
+/// TA-3b: the little a heartbeat needs, kept in its own file next to the snapshot with a weaker protection class
+/// (readable after the first unlock since boot), so a background check-in on a locked phone can still send a
+/// heartbeat with the right device ID. Nothing private (D7): no module names, custom labels, targets or tokens, no
+/// why text or journal. The per-install device ID is the one the heartbeat sends anyway.
+nonisolated struct HeartbeatContext: Codable, Sendable, Equatable {
+  var deviceID: UUID
+  /// Whether the user had a partner of their own the last time this was known.
+  var hasPartner: Bool
+  /// Enabled modules per level (the heartbeat's three counts).
+  var enabled: LevelCounts
+  /// The latest self-check's two counts (nil before the first self-check).
+  var shieldCounts: StoredShieldCounts?
+
+  var hasEnabledModule: Bool { enabled.nudge + enabled.commit + enabled.lockdown > 0 }
+}
+
+/// S6: one typed Commit reason (LV-5). Private journal (PR-4): it stays in the local snapshot only and is never part
+/// of an outbound payload or a backend call (brief D7, PR-2). No target token is kept with it, only the module.
+nonisolated struct CommitReasonRecord: Codable, Sendable, Equatable {
+  var slot: ModuleSlot
+  var text: String
+  var at: Date
+  /// LV-6: the open was a 5-min extension after the allowance was used.
+  var isExtension = false
+}
+
+/// FL-01 (Round 1 Step 2): how the first run ended. Stays on the device; nothing is uploaded.
+/// `unknown` = an install from before the field existed (or a value this build does not know).
+nonisolated enum FirstRunIntent: String, Codable, Sendable, Hashable, CaseIterable {
+  case cutBack, support, skipped, unknown
+
+  /// A value written by a newer build decodes as `.unknown` instead of making the whole snapshot unreadable.
+  init(from decoder: any Decoder) throws {
+    let raw = try decoder.singleValueContainer().decode(String.self)
+    self = FirstRunIntent(rawValue: raw) ?? .unknown
+  }
+}
+
+/// T4 settings, plus two kept-for-later fields.
 nonisolated struct UserSettings: Codable, Sendable, Equatable {
-  var heartbeatThresholdHours = RuleConstants.heartbeatThresholdDefaultHours
+  /// Legacy (T3, retired 2026-12-05): the check-in threshold is fixed at 36 h (TA-3) and the client never sends
+  /// it. Snapshots written before then may carry 24 / 48 / 72; they still decode and the value is ignored (always
+  /// 36 after decoding). It is still written so an older build can read a newer snapshot.
+  let heartbeatThresholdHours = RuleConstants.heartbeatThresholdHours
+  /// Kept for a later "overall state only" privacy option (brief D6: not offered in v1).
   var overallStateOnly = false
   var discreetNotifications = true
+
+  private enum CodingKeys: String, CodingKey {
+    case heartbeatThresholdHours, overallStateOnly, discreetNotifications
+  }
+
+  init() {}
+
+  /// The stored threshold is read (a wrong type still fails like any other damaged field) and then dropped.
+  init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    _ = try container.decodeIfPresent(Int.self, forKey: .heartbeatThresholdHours)
+    overallStateOnly = try container.decode(Bool.self, forKey: .overallStateOnly)
+    discreetNotifications = try container.decode(Bool.self, forKey: .discreetNotifications)
+  }
 }
 
-/// X3: one urge check-out. The rating stays on the device (PR-2); only a session count may be shared (ST-3).
+/// X3: one urge check-out (SO-2). Part of the private on-device journal (PR-4): the outcome and feeling never leave
+/// the phone (PR-2, D7); only a session count may be shared (ST-3).
+///
+/// Snapshots written before Round 1 Step 3 carry the old 1–5 `rating`. It is still **read** (a wrong type fails like
+/// any other damaged field), then dropped and never written again: such records count as sessions only.
 nonisolated struct UrgeRecord: Codable, Sendable, Equatable {
   var endedAt: Date
-  var rating: Int?
+  /// nil = X3 was skipped, or a record from before the yes / no outcome.
+  var outcome: UrgeOutcome?
+  /// X3's optional "The urge now".
+  var feeling: UrgeFeeling?
+
+  init(endedAt: Date, outcome: UrgeOutcome? = nil, feeling: UrgeFeeling? = nil) {
+    self.endedAt = endedAt
+    self.outcome = outcome
+    self.feeling = feeling
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case endedAt, outcome, feeling
+    /// Legacy (build 1): decoded only.
+    case rating
+  }
+
+  init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    endedAt = try container.decode(Date.self, forKey: .endedAt)
+    outcome = try container.decodeIfPresent(UrgeOutcome.self, forKey: .outcome)
+    feeling = try container.decodeIfPresent(UrgeFeeling.self, forKey: .feeling)
+    _ = try container.decodeIfPresent(Int.self, forKey: .rating)
+  }
+
+  func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(endedAt, forKey: .endedAt)
+    try container.encodeIfPresent(outcome, forKey: .outcome)
+    try container.encodeIfPresent(feeling, forKey: .feeling)
+  }
+
+  /// The month summary's view of this record ("You got through N of M urges this month").
+  var summaryEntry: UrgeMonthSummary.Entry { .init(endedAt: endedAt, outcome: outcome) }
 }
 
 /// M1-Repaired / T5-Repaired: which modules a self-check repaired, and when.
@@ -48,9 +199,26 @@ nonisolated struct RepairNotice: Codable, Sendable, Equatable {
 }
 
 /// O7 variants: each pre-prompt is shown at most once (ON-7).
+/// `O7-ShieldHandoff` is deleted (minimum iOS 26.5, Round 1 Step 1); a stored "shieldHandoff" from build 1 is dropped
+/// on read (see `DeviceSnapshot.shownPrePrompts`).
 nonisolated enum PrePromptTrigger: String, Codable, Sendable, Hashable, CaseIterable, Identifiable {
-  case pairing, partner, allowance, shieldHandoff
+  case pairing, partner, allowance
+  /// O7-Partner on the supporter path (FL-09b step 5): same screen and once-only record as `partner`, named after
+  /// the friend the supporter just paired with.
+  case supporter
   var id: Self { self }
+
+  /// The "already offered" record: the supporter path shares O7-Partner's, so it is never asked twice and an older
+  /// build never reads an unknown value.
+  var shownKey: PrePromptTrigger { self == .supporter ? .partner : self }
+
+  var variantID: String {
+    switch self {
+    case .pairing: "O7-Pairing"
+    case .partner, .supporter: "O7-Partner"
+    case .allowance: "O7-Allowance"
+    }
+  }
 }
 
 /// What reading the stored state found. "Nothing stored" and "stored but not readable" must never be mixed up:
@@ -74,10 +242,16 @@ protocol LocalStateStorage {
   @discardableResult func save(_ snapshot: DeviceSnapshot) -> Bool
   /// "Delete account" (PR-4): removes the copies of undecodable state files that were set aside for recovery.
   func removeSetAsideCopies()
+  /// TA-3b: the heartbeat context (see `HeartbeatContext`); nil when none is stored or it cannot be read.
+  func loadHeartbeatContext() -> HeartbeatContext?
+  /// False when nothing was written.
+  @discardableResult func saveHeartbeatContext(_ context: HeartbeatContext) -> Bool
 }
 
 extension LocalStateStorage {
   func removeSetAsideCopies() {}
+  func loadHeartbeatContext() -> HeartbeatContext? { nil }
+  @discardableResult func saveHeartbeatContext(_ context: HeartbeatContext) -> Bool { false }
 }
 
 /// JSON file in Application Support, complete file protection (so it cannot be read while the device is locked:
@@ -89,6 +263,33 @@ struct FileLocalStateStorage: LocalStateStorage {
   var url: URL = URL.applicationSupportDirectory.appending(path: "ungoon-state.json")
   /// Moves the undecodable file aside. A seam for tests (a move that fails while the directory is writable).
   var moveItem: (URL, URL) throws -> Void = { try FileManager.default.moveItem(at: $0, to: $1) }
+
+  /// TA-3b: the heartbeat context file (`<state name>-heartbeat.json`, same directory). Protected until the first
+  /// unlock after boot only, so a background run can read it while the phone is locked; it holds nothing private.
+  var heartbeatContextURL: URL {
+    url.deletingLastPathComponent().appending(
+      path: "\(url.deletingPathExtension().lastPathComponent)-heartbeat.json")
+  }
+
+  func loadHeartbeatContext() -> HeartbeatContext? {
+    guard let data = try? Data(contentsOf: heartbeatContextURL) else { return nil }
+    return try? JSONDecoder().decode(HeartbeatContext.self, from: data)
+  }
+
+  @discardableResult
+  func saveHeartbeatContext(_ context: HeartbeatContext) -> Bool {
+    guard let data = try? JSONEncoder().encode(context) else { return false }
+    do {
+      try FileManager.default.createDirectory(
+        at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+      try data.write(
+        to: heartbeatContextURL,
+        options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+      return true
+    } catch {
+      return false
+    }
+  }
 
   func load() -> LocalStateLoad {
     let data: Data
@@ -184,7 +385,14 @@ struct FileLocalStateStorage: LocalStateStorage {
 
 final class InMemoryLocalStateStorage: LocalStateStorage {
   private(set) var snapshot: DeviceSnapshot?
+  private(set) var heartbeatContext: HeartbeatContext?
   init(snapshot: DeviceSnapshot? = nil) { self.snapshot = snapshot }
+  func loadHeartbeatContext() -> HeartbeatContext? { heartbeatContext }
+  @discardableResult
+  func saveHeartbeatContext(_ context: HeartbeatContext) -> Bool {
+    heartbeatContext = context
+    return true
+  }
   func load() -> LocalStateLoad { snapshot.map(LocalStateLoad.loaded) ?? .missing }
   @discardableResult
   func save(_ snapshot: DeviceSnapshot) -> Bool {

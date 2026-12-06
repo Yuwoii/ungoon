@@ -11,6 +11,10 @@ struct AppEnvironment {
   /// Non-nil while the backend is the fake (Phase 0): drives the T1 debug section.
   var fakePartner: FakePartnerService?
   var notifications: any NotificationPermissionClient
+  /// TA-3a: the check-in reminder (local notifications).
+  var reminders: any LocalNotificationScheduler
+  /// TA-3b: the best-effort background check-in request.
+  var backgroundRefresh: any BackgroundRefreshScheduler
   var clock: any AppClock
   var storage: any LocalStateStorage
   /// S5: shield hand-offs from the Shield Action extension.
@@ -19,6 +23,19 @@ struct AppEnvironment {
   var fakeHandoffs: FakeShieldHandoffInbox?
   /// X6: opens `tel:` and `https:` helpline links on the device (SO-5).
   var links: any ExternalLinkClient
+  /// S1 / S3: the block-screen subtitle state `shield.subtitleState.<slot>` (App Group in the Screen Time build),
+  /// plus the TestFlight debug key `debug.shieldStyleVariant` (Step 5 prep).
+  var shieldSubtitles: any ShieldSubtitleWriter
+  /// Non-nil while the subtitle state is faked (no Screen Time build, previews, tests).
+  var fakeShieldSubtitles: FakeShieldSubtitleWriter?
+  /// SO-3 (Round 1 Step 6): the why photos and videos on this phone (`Application Support/WhyMedia/`, app only).
+  var media: any WhyMediaStore
+  /// SO-3 (Round 1 Step 6): downscales stills and exports videos for the why (ImageIO / AVFoundation, on the phone only).
+  var transcoder: any MediaTranscoder
+  /// SO-3: extra time for a why-media import when the app leaves the screen (`beginBackgroundTask`).
+  var backgroundTime: any BackgroundTimeClient
+  /// SO-3: the why viewer's audio session (muted = mixes with other audio; "Sound on" plays on silent).
+  var audio: any WhyMediaAudioSession
 
   /// The real app. Phase 0: fake Screen Time unless the build flag is set; the backend is always the fake until
   /// the Supabase client lands (no network yet).
@@ -28,6 +45,8 @@ struct AppEnvironment {
       let fake: FakeScreenTimeAdapter? = nil
       let handoffs: any ShieldHandoffInbox = AppGroupShieldHandoffInbox()
       let fakeHandoffs: FakeShieldHandoffInbox? = nil
+      let subtitles: any ShieldSubtitleWriter = AppGroupShieldSubtitleWriter()
+      let fakeSubtitles: FakeShieldSubtitleWriter? = nil
     #else
       #if DEBUG
         // The fake remembers its authorisation and shields across launches, like the real system does.
@@ -41,6 +60,8 @@ struct AppEnvironment {
       #endif
       let fakeHandoffs = FakeShieldHandoffInbox()
       let handoffs: any ShieldHandoffInbox = fakeHandoffs
+      let fakeSubtitles = FakeShieldSubtitleWriter()
+      let subtitles: any ShieldSubtitleWriter = fakeSubtitles
     #endif
     // The fakes' memory files exist only in the DEBUG build without Screen Time (the Simulator build). A Screen
     // Time build or a Release build never reads or writes them: a fake pairing must not outlive the process there.
@@ -55,11 +76,19 @@ struct AppEnvironment {
       partner: partner,
       fakePartner: partner,
       notifications: SystemNotificationPermissionClient(),
+      reminders: SystemLocalNotificationScheduler(),
+      backgroundRefresh: SystemBackgroundRefreshScheduler(),
       clock: SystemClock(),
       storage: FileLocalStateStorage(),
       handoffs: handoffs,
       fakeHandoffs: fakeHandoffs,
-      links: SystemExternalLinkClient())
+      links: SystemExternalLinkClient(),
+      shieldSubtitles: subtitles,
+      fakeShieldSubtitles: fakeSubtitles,
+      media: FileWhyMediaStore(),
+      transcoder: SystemMediaTranscoder(),
+      backgroundTime: SystemBackgroundTimeClient(),
+      audio: SystemWhyMediaAudioSession())
   }
 
   /// Previews and tests: everything fake, nothing persisted.
@@ -67,9 +96,16 @@ struct AppEnvironment {
     screenTime: FakeScreenTimeAdapter = FakeScreenTimeAdapter(),
     partner: FakePartnerService = FakePartnerService(),
     notifications: FakeNotificationPermissionClient = FakeNotificationPermissionClient(),
+    reminders: FakeLocalNotificationScheduler = FakeLocalNotificationScheduler(),
+    backgroundRefresh: FakeBackgroundRefreshScheduler = FakeBackgroundRefreshScheduler(),
     clock: FixedClock = FixedClock(),
     handoffs: FakeShieldHandoffInbox = FakeShieldHandoffInbox(),
-    links: FakeExternalLinkClient = FakeExternalLinkClient()
+    links: FakeExternalLinkClient = FakeExternalLinkClient(),
+    shieldSubtitles: FakeShieldSubtitleWriter = FakeShieldSubtitleWriter(),
+    media: InMemoryWhyMediaStore = InMemoryWhyMediaStore(),
+    transcoder: FakeMediaTranscoder = FakeMediaTranscoder(),
+    backgroundTime: FakeBackgroundTimeClient = FakeBackgroundTimeClient(),
+    audio: FakeWhyMediaAudioSession = FakeWhyMediaAudioSession()
   ) -> AppEnvironment {
     partner.clock = { [clock] in clock.now }
     return AppEnvironment(
@@ -78,10 +114,18 @@ struct AppEnvironment {
       partner: partner,
       fakePartner: partner,
       notifications: notifications,
+      reminders: reminders,
+      backgroundRefresh: backgroundRefresh,
       clock: clock,
       storage: InMemoryLocalStateStorage(),
       handoffs: handoffs,
       fakeHandoffs: handoffs,
-      links: links)
+      links: links,
+      shieldSubtitles: shieldSubtitles,
+      fakeShieldSubtitles: shieldSubtitles,
+      media: media,
+      transcoder: transcoder,
+      backgroundTime: backgroundTime,
+      audio: audio)
   }
 }

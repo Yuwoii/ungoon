@@ -5,6 +5,8 @@ import UngoonCore
 struct M7WeakeningGateView: View {
   @State private var store: WeakeningGateStore
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.isInsideGetHelp) private var isInsideGetHelp
 
   init(store: WeakeningGateStore) {
     _store = State(initialValue: store)
@@ -18,6 +20,14 @@ struct M7WeakeningGateView: View {
             .font(.title3.bold())
             .accessibilityAddTraits(.isHeader)
           content
+          // SO-1: Get help at the bottom of every state (`.prominent` on M7-Denied); X1 opens with block 0
+          // "Lower the level" for this module (LV-11). Not when M7 was reached from inside Get help (X1 → M2 → M7).
+          if let style = store.getHelpStyle, !isInsideGetHelp {
+            GetHelpButton(style: style) {
+              store.openHelp()
+              dismiss()
+            }
+          }
           if let error = store.errorText {
             StatusBanner(kind: .error, title: error)
           }
@@ -40,6 +50,10 @@ struct M7WeakeningGateView: View {
       }
     }
     .task { store.start() }
+    .onChange(of: scenePhase) { _, phase in
+      // LV-4: the Commit cooldown paused while Ungoon was in the background; it resumes here.
+      if phase == .active { store.sceneBecameActive() }
+    }
   }
 
   @ViewBuilder private var content: some View {
@@ -47,7 +61,7 @@ struct M7WeakeningGateView: View {
     case .nudge(let readyAt):
       Text("Take a breath first.")
       waitLine { Text("Ready at \(Fmt.time(readyAt, store.app.calendar)).") }
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.secondaryText)
       confirmButton
       SecondaryButton(title: String(localized: "Keep it as it is")) { dismiss() }
 
@@ -66,7 +80,7 @@ struct M7WeakeningGateView: View {
         .accessibilityHint(Text("Stays on this phone."))
         Text("\(String(store.reasonCount))/\(String(RuleConstants.commitReasonMinimumCharacters))+")
           .font(.caption)
-          .foregroundStyle(store.isReasonValid ? Color.secondary : Color.orange)
+          .foregroundStyle(store.isReasonValid ? Color.secondaryText : Color.orange)
           .frame(maxWidth: .infinity, alignment: .trailing)
       }
       confirmButton
@@ -78,7 +92,8 @@ struct M7WeakeningGateView: View {
         ) {
           Task { await store.askPartner() }
         }
-        Text("\(store.partnerName) approves or denies.").font(.footnote).foregroundStyle(.secondary)
+        Text("\(store.partnerName) approves or denies.").font(.footnote).foregroundStyle(
+          .secondaryText)
       }
       SecondaryButton(title: String(localized: "Wait 24 hours")) {
         Task { await store.waitInstead() }
@@ -93,21 +108,15 @@ struct M7WeakeningGateView: View {
         }
       }
       .font(.footnote)
-      .foregroundStyle(.secondary)
+      .foregroundStyle(.secondaryText)
 
     case .lockActive(let until):
-      Label {
-        Text("Locked until \(Fmt.dayTime(until, store.app.calendar))")
-      } icon: {
-        Image(systemName: "lock.fill")
-      }
-      .font(.headline)
-      Text("No level changes until then. Making it stricter still works.")
+      // A calendar line, never a lock glyph (feedback #9).
+      LockPeriodLine(until: until, calendar: store.app.calendar, showsTime: true)
+        .font(.headline)
+      // Every weakening is locked, not only the level (removing a site, deleting the module).
+      Text("Nothing can be made less strict until then. Making it stricter still works.")
       Text("Struggling right now?").font(.headline)
-      SOSButton(fullWidth: true) {
-        store.openSOS()
-        dismiss()
-      }
 
     case .sent(_, let at):
       LoadingRow(
@@ -117,7 +126,7 @@ struct M7WeakeningGateView: View {
       if let checkedAt = store.checkedAt {
         Text("Checked \(Fmt.time(checkedAt, store.app.calendar)).")
           .font(.footnote)
-          .foregroundStyle(.secondary)
+          .foregroundStyle(.secondaryText)
       }
       PrimaryButton(title: String(localized: "Check for an answer"), isLoading: store.isWorking) {
         Task { await store.checkAnswer() }
@@ -133,10 +142,6 @@ struct M7WeakeningGateView: View {
       Text("\(store.partnerName) said no. \(store.name) stays at \(store.currentLevelName).")
       SecondaryButton(title: String(localized: "Wait 24 hours instead")) {
         Task { await store.waitInstead() }
-      }
-      SOSButton(fullWidth: true) {
-        store.openSOS()
-        dismiss()
       }
 
     case .expired:
@@ -212,6 +217,18 @@ struct M7WeakeningGateView: View {
   #Preview("M7-LockActive") {
     let model = PreviewData.model(.protected)
     M7WeakeningGateView(store: PreviewData.gateStore(model, slot: .gambling, to: .commit))
+  }
+
+  #Preview("M7-LockActive · dark") {
+    let model = PreviewData.model(.protected)
+    M7WeakeningGateView(store: PreviewData.gateStore(model, slot: .gambling, to: .commit))
+      .preferredColorScheme(.dark)
+  }
+
+  #Preview("M7-LockActive · AX5") {
+    let model = PreviewData.model(.protected)
+    M7WeakeningGateView(store: PreviewData.gateStore(model, slot: .gambling, to: .commit))
+      .dynamicTypeSize(.accessibility5)
   }
 
   #Preview("M7-Sent") {

@@ -5,95 +5,6 @@ import UngoonCore
 @testable import Ungoon
 
 @MainActor
-@Suite("Onboarding (O1–O7)")
-struct OnboardingStoreTests {
-  @Test("Skip jumps to the honesty page, never past it")
-  func skip() {
-    let store = OnboardingStore(app: PreviewData.model(.fresh))
-    store.skip()
-    #expect(store.page == OnboardingStore.pageCount - 1)
-    #expect(store.step == .explainer)
-    store.next()
-    #expect(store.step == .authorization)
-  }
-
-  @Test("Fake approve → modules → protect → applied, onboarding complete")
-  func happyPath() async {
-    let model = PreviewData.model(.fresh)
-    let auth = AuthorizationStore(app: model)
-    await auth.start()
-    #expect(auth.phase == .fake)
-    await auth.fakeAnswer(.approve)
-    #expect(auth.phase == .approved)
-
-    let store = OnboardingStore(app: model, step: .authorization)
-    store.authorizationFinished(.approved)
-    #expect(store.step == .modules)
-    store.setEnabled(.social, true)
-    store.setEnabled(.gaming, true)
-    #expect(store.o4VariantID == "O4-Default")
-    store.pickerItem = SlotItem(slot: .social)
-    var selection = FakeSelection()
-    selection.apps = ["App A", "App B"]
-    store.savePick(PickerSelection(opaque: selection.opaque, counts: selection.counts))
-    store.pickerItem = SlotItem(slot: .gaming)
-    store.savePick(PickerSelection(opaque: selection.opaque, counts: selection.counts))
-    #expect(store.canProtect)
-    store.protect()
-    store.whyDraft = "Evenings back."
-    await store.saveWhy()
-    #expect(store.step == .result)
-    #expect(store.resultVariantID == "O6-Protected")
-    store.finish()
-    #expect(model.onboardingComplete)
-    #expect(model.whyNote == "Evenings back.")
-    #expect(model.modules[.social]?.level == .nudge)
-    #expect(model.modules[.gaming]?.level == .commit)
-  }
-
-  @Test("Denial goes to O3; continuing without blocking still reaches setup")
-  func denial() async {
-    let model = PreviewData.model(.fresh)
-    let auth = AuthorizationStore(app: model)
-    await auth.fakeAnswer(.deny)
-    #expect(auth.phase == .denied)
-    let store = OnboardingStore(app: model, step: .authorization)
-    store.authorizationFinished(.denied)
-    #expect(store.step == .denied)
-    store.continueWithoutBlocking()
-    #expect(store.o4VariantID == "O4-NoAccess")
-  }
-
-  @Test("Porn at Lockdown without a partner needs a lock period (LV-12)")
-  func needsLock() {
-    let store = OnboardingStore(app: PreviewData.model(.freshApproved), step: .modules)
-    store.setEnabled(.porn, true)
-    #expect(store.o4VariantID == "O4-NeedsLockPeriod")
-    #expect(!store.canProtect)
-    store.setLockPeriod(.porn, days: 7)
-    #expect(store.canProtect)
-    store.lower(.porn)
-    #expect(store.drafts[.porn]?.level == .commit)
-  }
-
-  @Test("A one-off apply failure is repaired by the follow-up self-check (TA-5)")
-  func partial() async {
-    let model = PreviewData.model(.freshApproved)
-    await model.env.fakeScreenTime?.setFailNextApply(true)
-    let store = OnboardingStore(app: model, step: .modules)
-    store.setEnabled(.social, true)
-    store.pickerItem = SlotItem(slot: .social)
-    var selection = FakeSelection()
-    selection.apps = ["App A"]
-    store.savePick(PickerSelection(opaque: selection.opaque, counts: selection.counts))
-    store.protect()
-    await store.skipWhy()
-    #expect(store.resultVariantID == "O6-Protected")
-    #expect(await model.env.screenTime.appliedShields()[.social] != nil)
-  }
-}
-
-@MainActor
 @Suite("Partner stores (P1–P8)")
 struct PartnerStoreTests {
   @Test("P2 → P3: sign in with Apple, name, then an invite")
@@ -185,61 +96,11 @@ struct PartnerStoreTests {
     #expect(offline.phase == .failed(.offline))
   }
 
-  @Test("O6-Partial when the shield stays missing")
-  func partialPersistent() async {
-    let model = PreviewData.model(.freshApproved)
-    let store = OnboardingStore(app: model, step: .modules)
-    store.setEnabled(.social, true)
-    store.pickerItem = SlotItem(slot: .social)
-    var selection = FakeSelection()
-    selection.extraApps = 51
-    store.savePick(PickerSelection(opaque: selection.opaque, counts: selection.counts))
-    store.protect()
-    await store.skipWhy()
-    #expect(store.resultVariantID == "O6-Partial")
-    #expect(store.failedSlots == [.social])
-  }
-
-  @Test("O6: a module switched on with nothing picked is not an iOS failure, and picking fixes it")
-  func partialWithoutTargets() async {
-    let model = PreviewData.model(.freshApproved)
-    let store = OnboardingStore(app: model, step: .modules)
-    store.setEnabled(.social, true)
-    store.setEnabled(.gaming, true)
-    store.pickerItem = SlotItem(slot: .social)
-    var selection = FakeSelection()
-    selection.apps = ["App A"]
-    store.savePick(PickerSelection(opaque: selection.opaque, counts: selection.counts))
-    // FL-01 step 7: a module with no targets can be finished later, so O4 does not block.
-    #expect(store.canProtect)
-    #expect(store.protectTitle == "Protect 2 modules")
-    store.protect()
-    await store.skipWhy()
-    #expect(store.resultVariantID == "O6-Partial")
-    #expect(store.failedSlots.isEmpty)
-    #expect(store.unpickedSlots == [.gaming])
-    #expect(store.applyStates[.social] == .applied)
-    // "Try again" changes nothing for it: there is still nothing to shield.
-    await store.retryFailed()
-    #expect(store.unpickedSlots == [.gaming])
-    #expect(store.failedSlots.isEmpty)
-    store.pickUnpicked()
-    #expect(store.pickerItem?.slot == .gaming)
-    store.savePick(PickerSelection(opaque: selection.opaque, counts: selection.counts))
-    await store.retryFailed()
-    #expect(store.resultVariantID == "O6-Protected")
-    #expect(store.unprotectedSlots.isEmpty)
-  }
-
   // The Linux type-check stand-in for `String(localized:)` (scripts/app-typecheck-linux.sh) returns the key
   // text, so the singular forms from the String Catalog can only be checked on Apple platforms.
   #if canImport(Darwin)
     @Test("Counts use the catalog's plural forms")
     func plurals() async {
-      let model = PreviewData.model(.freshApproved)
-      let store = OnboardingStore(app: model, step: .modules)
-      store.setEnabled(.social, true)
-      #expect(store.protectTitle == "Protect 1 module")
       #expect(
         TargetText.counts(TargetCounts(applications: 1, categories: 1, webDomains: 1))
           == "1 app · 1 category · 1 site")
@@ -250,11 +111,13 @@ struct PartnerStoreTests {
       #expect(lock.presetAccessibilityLabel(1).hasPrefix("1 day, ends "))
       #expect(lock.presetAccessibilityLabel(7).hasPrefix("7 days, ends "))
       let saved = PreviewData.model(.soloSocial)
-      saved.saveUrge(rating: nil)
-      #expect(SOSStore(app: saved).savedLine == "Saved. That's 1 urge ridden out this month.")
+      saved.saveUrge(outcome: nil, feeling: nil)
       #expect(
-        SOSStore(app: PreviewData.model(.urgesSaved)).savedLine
-          == "Saved. That's 4 urges ridden out this month.")
+        GetHelpStore(app: saved, context: HelpContext(origin: .home)).savedLine
+          == "Saved. You used the guide 1 time this month.")
+      #expect(
+        PreviewData.helpStore(.urgesSaved).savedLine
+          == "You got through 2 of 3 urges this month.")
     }
   #endif
 
@@ -292,43 +155,106 @@ struct PartnerStoreTests {
 }
 
 @MainActor
-@Suite("SOS (X1–X6)")
-struct SOSStoreTests {
-  @Test("Hub variants")
-  func hub() {
-    #expect(SOSStore(app: PreviewData.model(.protected)).variantID == "X1-Paired")
-    #expect(SOSStore(app: PreviewData.model(.soloSocial)).variantID == "X1-Solo")
-    #expect(
-      SOSStore(app: PreviewData.model(.protected), context: SOSContext(fromGambling: true))
-        .variantID
-        == "X1-Gambling")
+@Suite("Get help hub (X1-Home-*, X2, X3, X5)")
+struct GetHelpHubTests {
+  private static func home(_ model: AppModel) -> GetHelpStore {
+    GetHelpStore(app: model, context: HelpContext(origin: .home))
   }
 
-  @Test("Timer runs 10 minutes, then check-out saves on device only")
-  func timer() async {
+  @Test("Home variants follow the partner: X1-Home-Paired / X1-Home-Solo")
+  func hub() {
+    #expect(PreviewData.helpStore(.protected).variantID == "X1-Home-Paired")
+    #expect(PreviewData.helpStore(.soloSocial).variantID == "X1-Home-Solo")
+    // Settings, a module page and M7 are X1-Home-* too (only block 0 differs).
+    for origin in [HelpOrigin.settings, .module(.gambling), .weakeningGate(.porn)] {
+      #expect(PreviewData.helpStore(.protected, origin: origin).variantID == "X1-Home-Paired")
+      #expect(PreviewData.helpStore(.soloSocial, origin: origin).variantID == "X1-Home-Solo")
+    }
+  }
+
+  @Test("Paired: block 3 messages the partner; solo: it offers 'Add a partner'")
+  func reachSomeone() {
+    let paired = PreviewData.helpStore(.protected)
+    #expect(paired.canPing)
+    #expect(paired.messageTitle == "Message Sam")
+    #expect(paired.messageDisclosure.hasPrefix("Sam gets: “"))
+    #expect(paired.messageDisclosure.hasSuffix(" is having a hard moment.” Nothing else."))
+    #expect(!PreviewData.helpStore(.soloSocial).canPing)
+  }
+
+  @Test("Guide runs 10 minutes, then the yes / no outcome saves on device only")
+  func guide() async {
     let model = PreviewData.model(.protected)
     let clock = model.env.clock as? FixedClock
-    let store = SOSStore(app: model)
-    store.startTimer()
+    let store = Self.home(model)
+    #expect(store.phase == .hub)
+    store.startGuide()
     #expect(store.variantID == "X2-Running")
     clock?.advance(by: 138)
     #expect(store.secondsRemaining(at: model.now) == 462)
     #expect(store.accessibilityRemaining(at: model.now) == "8 minutes left")
     clock?.advance(by: 500)
     #expect(store.variantID == "X2-Done")
-    store.finishTimer()
-    #expect(store.phase == .checkOut)
-    store.rate(2)
+    store.finishGuide()
+    #expect(store.phase == .outcome)
+    #expect(store.variantID == "X3-Ask")
+    store.setFeeling(.weaker)
+    store.answer(outcome: .gotThrough)
     #expect(store.phase == .saved)
+    #expect(store.variantID == "X3-Saved")
     #expect(model.urgesThisMonth == 1)
-    #expect(model.urgeRecords.last?.rating == 2)
+    #expect(model.urgeRecords.last?.outcome == .gotThrough)
+    #expect(model.urgeRecords.last?.feeling == .weaker)
+    // The String Catalog plural gives "1 urge" on iOS; the Linux harness has no catalog and keeps "urges".
+    #expect(store.savedLine.hasPrefix("You got through 1 of 1 urge"))
+    #expect(store.savedComfort == nil)
     #expect(model.env.fakePartner?.sentTamperEvents.isEmpty == true)
+    store.backToHub()
+    #expect(store.variantID == "X1-Home-Paired")
   }
 
-  @Test("Ping: sent, then throttled for 10 minutes, queued offline")
+  @Test(
+    "A running guide resumes from Home (X2-Resumed); a block screen's entry still starts on its card"
+  )
+  func guideResumes() {
+    let model = PreviewData.model(.sosResumed)
+    #expect(Self.home(model).phase == .guide)
+    #expect(Self.home(model).variantID == "X2-Resumed")
+    let shield = GetHelpStore(
+      app: model,
+      context: HelpContext(origin: .shield(ShieldHandoff(slot: .social, at: model.now))))
+    #expect(shield.phase == .hub)
+  }
+
+  @Test(
+    "A stale guide (killed mid-guide, 2 days ago) does not resume: X1 opens, the guide restarts at 10:00"
+  )
+  func staleGuideDoesNotResume() async {
+    let model = PreviewData.model(.protected)
+    model.debugSeed(sosTimerStart: model.now - 2 * 86_400)
+    #expect(!model.hasFreshUrgeTimer)
+    let store = Self.home(model)
+    #expect(store.phase == .hub)
+    #expect(store.variantID == "X1-Home-Paired")
+    store.startGuide()
+    #expect(store.variantID == "X2-Running")
+    #expect(model.urgeSecondsRemaining(at: model.now) == AppModel.urgeTimerSeconds)
+
+    // The foreground path drops a stale start as well.
+    let other = PreviewData.model(.protected)
+    other.debugSeed(sosTimerStart: other.now - 2 * 86_400)
+    await other.refresh()
+    #expect(other.sosTimerStart == nil)
+    // A recent one (within the timer plus the grace period) still resumes, as X2-Done.
+    other.debugSeed(sosTimerStart: other.now - 900)
+    #expect(other.hasFreshUrgeTimer)
+    #expect(Self.home(other).variantID == "X2-Done")
+  }
+
+  @Test("Message: sent, then throttled for 10 minutes, queued offline")
   func ping() async {
     let model = PreviewData.model(.protected)
-    let store = SOSStore(app: model)
+    let store = Self.home(model)
     await store.ping()
     #expect(store.variantID == "X5-Sent")
     await store.ping()
@@ -336,6 +262,8 @@ struct SOSStoreTests {
     model.env.fakePartner?.isOffline = true
     await store.ping()
     #expect(store.variantID == "X5-Queued")
+    store.backToHub()
+    #expect(store.phase == .hub)
   }
 
   @Test("X4: edit general and module notes")
@@ -359,13 +287,74 @@ struct SOSStoreTests {
     #expect(model.whyNote == "For the flat.")
   }
 
-  @Test("Solo add-partner switches to the Partner tab and closes SOS")
+  @Test("Solo 'Add a partner' switches to the Partner tab and closes Get help")
   func addPartner() {
     let model = PreviewData.model(.soloSocial)
-    model.openSOS()
-    SOSStore(app: model).addPartner()
+    model.openHelp(.home)
+    let context = model.helpPresentation
+    #expect(context != nil)
+    GetHelpStore(app: model, context: context ?? HelpContext(origin: .home)).addPartner()
     #expect(model.selectedTab == .partner)
-    #expect(model.sosPresentation == nil)
+    #expect(model.helpPresentation == nil)
+  }
+
+  @Test("Every entry presents again: a fresh id each time")
+  func freshIDs() {
+    let model = PreviewData.model(.protected)
+    model.openHelp(.home)
+    let first = model.helpPresentation?.id
+    model.openHelp(.home)
+    let second = model.helpPresentation?.id
+    #expect(first != nil)
+    #expect(first != second)
+  }
+}
+
+/// #13 (owner feedback, TestFlight 1): helplines were shown only when SOS was opened from the Gambling module, so the
+/// gambling hotline couldn't be found from Home. Now they are shown from every entry and every module, ordered by
+/// context (SO-5).
+@MainActor
+@Suite("Helplines from every entry (#13 regression)")
+struct HelplinesEverywhereTests {
+  private static func firstHelpline(_ store: GetHelpStore) throws -> String? {
+    let helplines = store.makeHelplinesStore(data: try HelplineTests.repoFile())
+    #expect(helplines.variantID == "X1-Helplines-Default")
+    #expect(Set(helplines.helplines.map(\.id)) == Set(HelplineTests.allIDs))
+    return helplines.helplines.first?.id
+  }
+
+  @Test("From Home and Settings: all helplines, 143 first, SOS Spielsucht listed")
+  func fromHomeAndSettings() throws {
+    for origin in [HelpOrigin.home, .settings] {
+      let store = PreviewData.helpStore(.protected, origin: origin)
+      #expect(store.helplineModule == nil)
+      #expect(try Self.firstHelpline(store) == "dargebotene-hand-143")
+    }
+  }
+
+  @Test(
+    "From every module kind (M2, M7 and a block screen): all helplines; Gambling puts SOS Spielsucht first",
+    arguments: [ModuleSlot.social, .gaming, .gambling, .porn, .custom1])
+  func fromEveryModule(slot: ModuleSlot) throws {
+    let model = PreviewData.model(.protected)
+    let expected = slot.kind == .gambling ? "sos-spielsucht" : "dargebotene-hand-143"
+    let origins: [HelpOrigin] = [
+      .module(slot), .weakeningGate(slot), .shield(ShieldHandoff(slot: slot, at: model.now)),
+    ]
+    for origin in origins {
+      let store = GetHelpStore(app: model, context: HelpContext(origin: origin))
+      #expect(store.helplineModule == slot.kind)
+      #expect(store.isGambling == (slot.kind == .gambling))
+      #expect(try Self.firstHelpline(store) == expected)
+    }
+  }
+
+  @Test("A hand-off without a slot orders like Home (143 first)")
+  func genericShield() throws {
+    let model = PreviewData.model(.protected)
+    let store = GetHelpStore(
+      app: model, context: HelpContext(origin: .shield(ShieldHandoff(slot: nil, at: model.now))))
+    #expect(try Self.firstHelpline(store) == "dargebotene-hand-143")
   }
 }
 
@@ -398,13 +387,11 @@ struct SettingsStoreTests {
     #expect(!model.isSignedIn)
   }
 
-  @Test("T3: only the allowed thresholds are stored")
-  func checkIns() {
+  @Test("TA-3: the check-in threshold is fixed at 36 h on the device (T3 retired)")
+  func fixedThreshold() {
     let model = PreviewData.model(.protected)
-    model.setHeartbeatThreshold(48)
-    #expect(model.settings.heartbeatThresholdHours == 48)
-    model.setHeartbeatThreshold(5)
-    #expect(model.settings.heartbeatThresholdHours == 48)
+    #expect(model.settings.heartbeatThresholdHours == RuleConstants.heartbeatThresholdHours)
+    #expect(model.settings.heartbeatThresholdHours == 36)
   }
 
   @Test("T6 variants and Go to Home")
@@ -426,21 +413,13 @@ struct SettingsStoreTests {
 }
 
 @MainActor
-@Suite("Settings and gate stores (T3, T4, O7, M7, P2)")
+@Suite("Settings and gate stores (T4, O7, M7, P2)")
 struct SmallStoreTests {
-  @Test("T3: threshold and overall-only go through the model; invalid thresholds are ignored")
-  func checkIns() {
-    let store = CheckInsStore(app: PreviewData.model(.protected))
-    #expect(store.partnerName != nil)
-    store.threshold = 72
-    #expect(store.app.settings.heartbeatThresholdHours == 72)
-    store.threshold = 5
-    #expect(store.threshold == 72)
-    store.overallOnly = true
-    #expect(store.app.settings.overallStateOnly)
-    // Brief D6 (2026-12-03): the toggle is not offered in v1; the partner sees per-module levels.
-    #expect(!CheckInsStore.offersOverallOption)
-    #expect(CheckInsStore(app: PreviewData.model(.soloSocial)).partnerName == nil)
+  @Test("Overall-only (kept for later, not offered in v1) goes through the model")
+  func overallOnly() {
+    let model = PreviewData.model(.protected)
+    model.setOverallStateOnly(true)
+    #expect(model.settings.overallStateOnly)
   }
 
   @Test("T4: the preview line follows discreet mode and never names an app")
@@ -452,13 +431,16 @@ struct SmallStoreTests {
     #expect(store.previewLine.contains("Gaming"))
   }
 
-  @Test("O7: titles per trigger; Partner names the newest friend")
+  @Test("O7: titles per trigger; Partner (and its supporter variant) names the newest friend")
   func prePrompt() {
     let model = PreviewData.model(.partnerFor)
     let partner = PrePromptStore(trigger: .partner, app: model)
+    let supporter = PrePromptStore(trigger: .supporter, app: model)
     if let newest = model.friends.last?.displayName {
       #expect(partner.title.contains(newest))
+      #expect(supporter.title.contains(newest))
     }
+    #expect(supporter.variantID == "O7-Partner")
     #expect(!PrePromptStore(trigger: .allowance, app: model).title.isEmpty)
   }
 

@@ -208,13 +208,13 @@ select throws_ok($$select public.send_sos()$$, 'P0001', 'UG_NO_PARTNER', 'SO-4: 
 reset role;
 select results_eq($$select module_kind is null from public.notification_outbox where type = 'sos'$$, array[true], 'SO-4: module kind only when opted in (default none)');
 
--- ======================= TA-3 threshold raise is a weakening =======================
+-- ======================= TA-3 fixed 36 h: the threshold is not client-writable (migration 20261205000100) =======================
 reset role; set local role authenticated; set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
-select throws_ok($$update public.profiles set threshold_prev_hours = 72 where id = '11111111-1111-4111-8111-111111111111'$$, '42501', null, 'guard columns are not client-writable');
-select lives_ok($$update public.profiles set heartbeat_threshold_hours = 72 where id = '11111111-1111-4111-8111-111111111111'$$, 'TA-3: user raises the threshold 36 → 72 directly via PostgREST');
+select throws_ok($$update public.profiles set threshold_prev_hours = 72 where id = '11111111-1111-4111-8111-111111111111'$$, '42501', null, 'dormant guard columns are not client-writable');
+select throws_ok($$update public.profiles set heartbeat_threshold_hours = 72 where id = '11111111-1111-4111-8111-111111111111'$$, '42501', null, 'TA-3: raising the threshold via PostgREST → 42501 (fixed 36 h)');
 reset role;
-select results_eq($$select (hours_from, hours_to) from public.tamper_events where kind = 'threshold_raised' and user_id = '11111111-1111-4111-8111-111111111111'$$, $$values ((36::smallint, 72::smallint))$$, 'TA-3: recorded as threshold_raised');
-select results_eq($$select count(*)::int from public.notification_outbox where type = 'threshold_raised' and recipient_id = '22222222-2222-4222-8222-222222222222'$$, array[1], 'TA-3: partner alert queued');
+select results_eq($$select count(*)::int from public.tamper_events where kind = 'threshold_raised'$$, array[0], 'TA-3: no threshold_raised event (dormant)');
+select results_eq($$select count(*)::int from public.notification_outbox where type = 'threshold_raised'$$, array[0], 'TA-3: no threshold_raised alert queued');
 
 -- ======================= TA-3 watchdog =======================
 reset role; set local role authenticated; set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
@@ -226,11 +226,11 @@ update public.partnerships set accepted_at = now() - interval '40 days' where re
 insert into public.heartbeats (user_id, device_id, sent_at, received_at, auth_status, shields_expected_count, shields_applied_count, app_version)
   values ('e0e0e0e0-0000-4000-8000-000000000000', gen_random_uuid(), now() - interval '100 hours', now() - interval '100 hours', 'approved', 0, 0, '1.0');
 reset role; set local role service_role; set local request.jwt.claims = '{"role":"service_role"}';
-select results_eq($$select (public.watchdog_scan()->>'new_silence_events')::int$$, array[1], 'TA-3: raised to 72 h a moment ago, but 36 h still applies → silent 37 h = one episode');
+select results_eq($$select (public.watchdog_scan()->>'new_silence_events')::int$$, array[1], 'TA-3: silent 37 h past the fixed 36 h = one episode');
 select results_eq($$select (public.watchdog_scan()->>'new_silence_events')::int$$, array[0], 'TA-3: idempotent — no second episode');
 select results_eq($$select count(*)::int from public.tamper_events where kind = 'heartbeat_missing'$$, array[1], 'TA-3: only paired users are watched (e0 is unpaired)');
 select results_eq($$select status::text from public.unlock_requests where id = '0000000c-0000-4000-8000-00000000000c'$$, array['expired'], 'UR-4: watchdog expires stale requests');
-select results_eq($$select minutes from public.notification_outbox where type = 'heartbeat_missing'$$, array[36::smallint], 'TA-3: alert queued with the effective threshold');
+select results_eq($$select minutes from public.notification_outbox where type = 'heartbeat_missing'$$, array[36::smallint], 'TA-3: alert queued with the fixed 36 h threshold');
 -- outbox draining: lease + settle
 select results_eq($$select count(*)::int from public.claim_notifications(null, 500)$$, array[(select count(*)::int from public.notification_outbox where sent_at is null)], 'outbox: claim takes every unsent row');
 select results_eq($$select count(*)::int from public.claim_notifications()$$, array[0], 'outbox: a second (concurrent) drainer gets nothing while the lease holds');
@@ -240,11 +240,6 @@ select ok(not public.verify_cron_secret('nope'), 'cron secret: wrong value refus
 select ok(public.verify_cron_secret((select decrypted_secret from vault.decrypted_secrets where name = 'ungoon_cron_secret')), 'cron secret: vault value accepted');
 reset role; set local role authenticated; set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
 select results_eq($$select public.record_heartbeat('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '0.1.0 (1)')->'notifications'->0->>'type'$$, array['back_online'], 'TA-3: heartbeat ends the episode → back online');
-reset role;
-update public.profiles set threshold_raised_at = now() - interval '73 hours' where id = '11111111-1111-4111-8111-111111111111';
-update public.heartbeats set received_at = now() - interval '37 hours' where user_id = '11111111-1111-4111-8111-111111111111';
-reset role; set local role service_role; set local request.jwt.claims = '{"role":"service_role"}';
-select results_eq($$select (public.watchdog_scan()->>'new_silence_events')::int$$, array[0], 'TA-3: after one window the raised threshold (72 h) applies');
 
 -- silence resolved before its alert went out → the queued alert is withdrawn, no "back online"
 reset role;

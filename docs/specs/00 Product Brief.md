@@ -2,7 +2,7 @@
 type: product-brief
 status: decided
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-05
 project: Ungoon
 working_name: Ungoon
 tags: [ungoon, product, brief, source-of-truth]
@@ -62,7 +62,7 @@ Each **module** has its own targets, schedule and **level**:
 | Level | Behaviour | Suggested default |
 |---|---|---|
 | **Nudge** | A pause screen, then "Open anyway" or "Close", plus a limit on opens per day. Evidence: one sec (PNAS 2023) found that having the dismiss *choice* mattered most; a reflective message alone did nothing. | Social |
-| **Commit** | A cooldown that grows each time, a typed reason, and a daily allowance in minutes. The typed reason is entered **in the app**, not on the shield (see F3). | Gaming |
+| **Commit** | A cooldown that grows each time, a typed reason, and a daily allowance in minutes. The wait and the typed reason happen **in the app**, not on the shield (see F3). | Gaming |
 | **Lockdown** | Hard shield. It unlocks **only** through partner approval (D6) or when a lock period the user set ends (1 day to 1 year, cannot be shortened). | Gambling, Porn |
 
 Modules for v1: **Social, Gaming, Gambling, Porn**, plus **Custom** (anything the user picks).
@@ -74,8 +74,9 @@ Changing a module to a *weaker* level is itself subject to that module's current
 - **Partner (1:1, can be mutual):**
   - Receives **unlock requests** (push notification → approve or deny, with an optional timer such as "15 min").
   - Receives **tamper alerts**: Screen Time authorisation revoked, app deleted (the device stops checking in for longer than the **heartbeat threshold**), or a module weakened.
-  - **Heartbeat threshold — ✅ Decided 2026-12-03:** default **36 h** (a daily check-in plus 12 h grace); the user can change it to **24, 36, 48 or 72 h**, and the partner can see the value.
-  - Receives **SOS** pings.
+  - **Heartbeat threshold — ✅ Decided 2026-12-05 (owner; replaces the 2026-12-03 choice of 24 / 36 / 48 / 72 h):** **fixed at 36 h** (a daily check-in plus 12 h grace), **not user-changeable**; the server rejects changes. The partner sees it as information ("You're alerted if there's no check-in for 36 h"), not as a setting. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: no silence alert before the user has turned on any blocking, and the phone reminds the user about 6 h before the alert.
+  - **Partner-only path — ✅ Decided 2026-12-05 (owner):** someone who only supports a friend enters a code, signs in and confirms, and is never asked for Screen Time access.
+  - Receives **"hard moment"** messages ("{name} is having a hard moment."; was "SOS" pings, renamed 2026-12-05).
   - **Sees each module's level — ✅ Decided 2026-12-03:** the partner sees the state **per module** (module kind, on/off, level, lock end, streaks), for example "Porn: Lockdown". This is the v1 behaviour, not a setting. An "overall state only" privacy option may come later; it is not part of v1.
   - **Never** sees which app or site, never browsing history, never screenshots, never Custom module names.
 - **Squad (3–8 friends):** shared streaks, a weekly check-in, group challenges and a light "who's struggling" signal (only if the person opts in).
@@ -84,6 +85,7 @@ Changing a module to a *weaker* level is itself subject to that module's current
 ### D7. Privacy position — ✅ Decided 2026-12-03
 - All blocking and usage data stays **on the device**. The backend stores only accounts, pairings, squads, unlock requests, check-in heartbeats, module levels and states, and streak counts.
 - No ad SDKs and no third-party analytics in v1.
+- The **private on-device journal** (why notes and their photos and videos, Commit reasons, urge answers) never reaches {{APP}}'s backend. Why photos and videos stay **only on this phone** and are left out of the iPhone / iCloud backup; "Delete account" also erases the journal on the phone, and Settings has a separate erase. App copy promises only "{{APP}} never uploads your notes, photos or videos". (✅ Decided 2026-12-05 by the owner: why media stays on the device; backup and erase details **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**, [[07 Improvement Round 1#Step 6 — Photos and videos in your why]].)
 - This is the main difference from Covenant Eyes and Ever Accountable, which take screenshots, and should be a headline of the marketing.
 
 ### D8. Backend — ✅ Decided 2026-12-03
@@ -98,11 +100,12 @@ Inside the Gambling module:
   - **Scope:** casinos in person and online, plus **online** lotteries and sports betting (Swisslos, Loterie Romande); Liechtenstein casinos since 7 Jan 2025 (PF-24, PF-25).
   - **Who:** the request goes to an **operator** (any casino or licensed online operator), not to the ESBK. A partner can only report concerns to an operator; the operator decides (PF-23).
   - **Duration:** a voluntary exclusion lasts indefinitely; it can be lifted after at least 3 months, and only with a recognised specialist involved (PF-26). The register is kept by the operators, is not public, and {{APP}} never checks a user's status (PF-27).
-- **(b) Device-level block of gambling sites.** The full official ESBK/Gespa list (~4,800 domains) **cannot be applied on iOS v1**: plain-string domains only work in Apple's web content filter, which takes at most 50, and a content filter or DNS proxy is not available with `.individual` authorisation (PF-13, PF-14, PF-15).
-  - **v1:** Apple's adult filter, plus a curated **top-50 gambling list** (licensed Swiss operators and the biggest offshore sites), plus the gambling category and the sites and apps the user picks (tokens). Default level: Lockdown. The 50-domain filter budget is shared with the user's own custom domains, so the curated list fills what custom domains leave (the split, 40 + 10, is in [[04 PRD]] WB-3 / WB-4).
-  - **Post-v1:** a research spike on the iOS 26 URL filter with its own PIR server, which could take the full list (PF-16).
+- **(b) Device-level block of gambling sites.** The full official ESBK/Gespa lists (4,102 + 1,041 ≈ 5,100 domains, counted 2026-12-05, PF-28) **cannot be applied on iOS v1**: plain-string domains only work in Apple's web content filter, which takes at most 50, and a content filter or DNS proxy is not available with `.individual` authorisation (PF-13, PF-14, PF-15).
+  - **v1:** Apple's adult filter, plus a curated **list of 40 gambling domains**, plus up to **10 of the user's own sites**, plus the gambling category and the sites and apps the user picks (tokens). Default level: Lockdown. The 50-domain filter budget is split **40 + 10** ([[04 PRD]] WB-2 / WB-4). The 40 are ordered: **licensed Swiss online casinos** first, then **Swisslos / Loterie Romande** betting and lottery domains (each checked on the operator's own site before it ships), then the **largest foreign brands** on the ESBK / Gespa lists, because Swiss internet providers already block the foreign ones but never the legal Swiss ones. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** (decision 2 = A; [[07 Improvement Round 1]] Step 4).
+  - **Local VPN:** whether v1 adds a local VPN filter is **open** (owner question 4.1; the owner asked for one, the plan recommends against it; facts in [[research/platform-facts]] PF-32). Nothing built so far depends on the answer.
+  - **Post-v1:** a research spike on the iOS 26 URL filter with its own PIR server, which could take the full lists ([[04 PRD]] WB-6, PF-16). It needs a small separate server (a D8 hosting decision) and Apple's onboarding; a costed proposal comes only when that step is planned.
   - Note: the official lists cover only **unlicensed foreign** sites, so they miss licensed Swiss ones (PF-28).
-- **(c) Help:** SOS Spielsucht **0800 040 080** (24 h, free, anonymous; German, French, and Liechtenstein), with links to sos-spielsucht.ch and sos-jeu.ch (PF-30).
+- **(c) Help:** SOS Spielsucht **0800 040 080** (24 h, free, anonymous; German, French, and Liechtenstein), with links to sos-spielsucht.ch and sos-jeu.ch (PF-30). Since 2026-12-05 it is shown in Get help for **every** module (first in the Gambling context), next to Die Dargebotene Hand 143, Pro Juventute 147, SafeZone.ch and the emergency line "144 or 112" (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**; [[04 PRD]] SO-5).
 
 ### D10. Pricing — Proposed (decide before store launch)
 Friends beta: free. Store: honest pricing as the counter-position to QUITTR's hard paywall, which users call "predatory".
@@ -110,21 +113,30 @@ Friends beta: free. Store: honest pricing as the counter-position to QUITTR's ha
 - **Pro** around CHF 3–4 a month or CHF 25–30 a year: Lockdown periods, squads, AI coach.
 - A free option for under-18s (as Fortify offers).
 
+### D11. Visual identity — direction open; parts decided 2026-12-05 (overnight)
+The look fixes the owner's TestFlight feedback #1 (block-screen icon barely visible), #2 (hard-to-read "Close"), #9 (red lock next to a grey lock) and #11 ("bland, like iOS Clock"). Detail: [[07 Improvement Round 1#Step 5 — New look]], [[06 Wireframes]] §2.2.
+- **Direction — open (owner question 5.1):** A "Harbour" (calm, warm; deep teal and cream; grows out of today's icon), B "Night Watch" (dark, premium; indigo with amber) or C "Buddy" (playful; sun yellow and ink), or a mix. Plan recommendation, **not decided**: A, with B's solid dark surface on the block screen only. The owner decides after looking at the picture board and switching the real block screen in the TestFlight build (Settings › Debug › "Block-screen style A/B/C"). The **3 tone words** are written here when the direction is picked.
+- **Red = fault only:** red means "not protected / error" (and Apple's own destructive buttons), never a level; **Lockdown is not red**. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** (question 5.2).
+- **One ring-mark family:** the {{APP}} ring mark is the brand device. It becomes the three level symbols (Nudge ⅓ arc, Commit ⅔ arc, Lockdown closed ring with a filled centre, one colour ramp), the block-screen icon and, later, the refined app icon. Shape and word carry the level; colour only supports it. A lock period is shown as a date, never as a second lock. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** (with question 5.2).
+- **No mascot** anywhere in v1: not on block screens, not in the modules, not on the Partner tab. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** (question 5.3).
+- **Defaults unless the owner says otherwise** (**Proposed — owner to confirm**): the app follows the phone's light / dark setting; the block screen is always the same solid dark brand surface, the same for every level and module; today's teal ring icon is kept and refined; no third-party UI libraries and no custom fonts (system SF with `.rounded` / `.serif` designs only); brand colour sparingly, for primary actions and status, with system controls and pickers left unstyled (HIG Branding, verified, accessed 2026-12-05).
+- **Until the direction is picked** nothing app-wide changes look. Prepared now: one token structure with the three candidate sets ([[04 PRD]] NFR-14), the level symbols in an interim ramp from today's icon teal, the lock-period date line, and the TestFlight-only debug switch for the block screen.
+
 ---
 
 ## 2. v1 scope (iOS)
 
 | ID | Feature | Notes |
 |---|---|---|
-| F1 | Onboarding + Screen Time authorisation (`.individual`) | Explain *why* before Apple's system prompt; handle denial |
+| F1 | Onboarding + Screen Time authorisation (`.individual`) | **Home first** (✅ Decided 2026-12-05, owner): two intro pages, then Home; no module, Screen Time prompt or lock-period timer is forced. Screen Time is asked **just in time**, the first time the user protects something, with the *why* explained before Apple's system prompt; denial is handled. A short partner-only path for supporters (D6) |
 | F2 | Modules + FamilyActivityPicker per module | Tokens are opaque and capped at **50 per type** (apps, categories, web domains; documented). Assume the cap is shared across stores until tested; warn the user near the limit (PF-07). Tokens are **perishable**: they can expire (iOS 26.5+), are hit by a known rotation bug, and are voided when authorisation is revoked → the app needs a "re-pick apps" flow (PF-09) |
-| F3 | Levels Nudge / Commit / Lockdown | Shield extension + ShieldAction. The shield can show only an icon, a title, a subtitle, 2 buttons and ≤ 3 submenu items (PF-12), so the Nudge pause and the Commit cooldown are shown on the shield, but the **typed reason (Commit) and partner/unlock requests happen in the app**, reached via `.openParentalControlsApp` on iOS 26.5+ or a local notification on older iOS (PF-10) |
-| F4 | Web blocking for Porn + Gambling | Strings work only in `webContent.blockedByFilter = .auto(≤ 50 domains, except: ≤ 50)`; `shield.webDomains` needs picker tokens (≤ 50) (PF-13). Adult filter + the curated gambling list (D9b), sharing the 50-domain budget with custom domains |
+| F3 | Levels Nudge / Commit / Lockdown | Shield extension + ShieldAction. The shield can show only an icon, a title, a subtitle, 2 buttons and ≤ 3 submenu items (since iOS 26.4; PF-12). Every block screen shows **"Close"** and **"Get help"**; "Get help" opens {{APP}} directly via `.openParentalControlsApp` (PF-10; minimum iOS **26.5**, no notification path). The **Nudge pause, the Commit wait and typed reason, and partner/unlock requests happen in the app**; "Get help" is also the way to open a Nudge or Commit target on purpose. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** ([[07 Improvement Round 1]] Step 1) |
+| F4 | Web blocking for Porn + Gambling | Strings work only in `webContent.blockedByFilter = .auto(≤ 50 domains, except: ≤ 50)`; `shield.webDomains` needs picker tokens (≤ 50) (PF-13). Adult filter ("catches most adult sites, not all") + the curated list of 40 gambling domains, Swiss legal sites first (D9b) + up to 10 own sites, on the "Web blocking" screen (M9). A blocked site shows Safari's own page, without "Get help". Large lists → URL filter after v1 (PF-16); local VPN **open** (owner question 4.1, PF-32). 40 + 10 and the order: **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** |
 | F5 | Schedules and allowances | DeviceActivity monitor extension. Callbacks can be dropped or arrive late (Apple-acknowledged FB13884981): reconcile on every foreground and never alert the partner on one missed event. The monitor extension has a memory limit of about 6 MB (field reports), so it stays minimal (PF-17, PF-18) |
 | F6 | Partner pairing (invite link/code) | Supabase |
 | F7 | Unlock requests | Push → approve → app removes the shield for a set time |
-| F8 | Tamper alerts | Detect authorisation revocation on launch and foreground via `requestAuthorization(for: .individual)` + a status read (the change publisher is unreliable; detection inside the monitor is unverified). The **server heartbeat is the primary tamper signal**: an Edge Function cron alerts the partner when a device is silent past the threshold (D6, default 36 h) (PF-05, PF-06) |
-| F9 | SOS / urge mode | 10-minute urge-surfing timer, the user's own "why" note, one-tap ping to the partner |
+| F8 | Tamper alerts | Detect authorisation revocation on launch and foreground via `requestAuthorization(for: .individual)` + a status read (the change publisher is unreliable; detection inside the monitor is unverified). The **server heartbeat is the primary tamper signal**: an Edge Function cron alerts the partner when a device is silent past the threshold (D6, **fixed 36 h**, not user-changeable) (PF-05, PF-06) |
+| F9 | Get help / urge mode (was "SOS"; renamed 2026-12-05) | One "Get help" screen from every entry: 10-minute urge guide with a yes/no outcome (on device only), the user's own "why" note with optional photos and short videos (on this phone only; Step 6, 2026-12-05), one-tap message to the partner, Swiss helplines for every module |
 | F10 | Streaks | Kept per module; only counts are shared |
 
 **Later:** Squads (v1.1), Spielsperre flow (v1.1), Android (v2), an AI coach on Claude Haiku that can never see browsing data (v2), pricing/StoreKit (pre-launch), and a possible "overall state only" partner privacy option (D6).
@@ -139,13 +151,23 @@ Friends beta: free. Store: honest pricing as the counter-position to QUITTR's ha
 ## 4. Open questions
 - Final name, and a collision check before buying any domain.
 - Pricing (D10), before store launch.
+- Visual direction (D11; owner question 5.1), after the [picture board](https://claude.ai/artifact/CaTtxMygRm4bmSoESehnFJ) (bottom row "Block screens · §2.2") and the block-screen switch.
 
-Resolved on 2026-12-03: the heartbeat threshold (36 h default, D6) and whether the partner sees each module's level (yes, per module, D6).
+Resolved on 2026-12-03: the heartbeat threshold (36 h default, D6) and whether the partner sees each module's level (yes, per module, D6). Changed on 2026-12-05: the threshold is **fixed at 36 h** with no setting; the partner sees it as information (D6).
 
 ---
 
 ## Changelog
 
+- **2026-12-05 (Improvement Round 1, Step 5 prep):** new **D11 Visual identity**. The direction (A / B / C / mix) and the tone words stay **open** (question 5.1). **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: red only for faults, Lockdown not red, one ring-mark family for the level symbols (question 5.2 = yes) and no mascot anywhere (question 5.3 = nowhere). The step's defaults (app follows light / dark, solid dark block screen, teal ring icon kept, no third-party UI libraries or custom fonts) are recorded as Proposed. Source: [[07 Improvement Round 1#Step 5 — New look]].
+
+- **2026-12-05 (Improvement Round 1, Step 6):** F9 and D7: the why note can hold photos and short videos (6 for the general why, 3 per module, videos ≤ 60 s), picked with Apple's photo picker, stored only on this phone, never on a block screen; they are left out of the backup (decision 1 = a); "Delete account" also erases the private on-device journal and Settings gets "Erase notes and photos on this phone" (decision 2 = yes to both). **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**.
+
+- **2026-12-05 (Improvement Round 1, Step 4, VPN-independent parts):** D9(b) and F4: the curated list is **40 domains** (not "top-50"), ordered licensed Swiss online casinos → Swisslos / Loterie Romande (each checked on the operator's site) → largest ESBK / Gespa foreign brands, plus **10 own sites**; the official lists are ≈ 5,100 domains (was "~4,800"; counted 2026-12-05); large lists → post-v1 URL filter (PF-16, PRD WB-6). **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: decision 2 = (A) and the 40 + 10 split. **Not decided:** the local VPN (owner question 4.1, PF-32) and the developer account's entity type. Source: [[07 Improvement Round 1#Step 4 — Website blocking]].
+
+- **2026-12-05 (Improvement Round 1, Step 3):** F9 renamed "Get help / urge mode"; the word "SOS" leaves the UI (✅ Decided 2026-12-05, owner: one consistent Get help); D6 partner pings renamed "hard moment" messages (payload unchanged); D9(c) helplines shown for every module with 143, 147, SafeZone.ch and "144 or 112"; urge check-out is a yes/no outcome instead of a 1–5 score. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** for the yes/no outcome and the helpline list. Source: [[07 Improvement Round 1#Step 3 — One Get help everywhere]].
+- **2026-12-05 (Improvement Round 1, Step 2):** Home first + partner-only path (F1, D6) and the check-in **fixed at 36 h**, not user-changeable, shown to the partner as information (D6, F8, §4): ✅ Decided 2026-12-05 by the owner. Straight to Home after the intro (no extra question), real partner connection later (Step 2D), no silence alert before any blocking is on, and an on-phone reminder about 6 h before the alert: **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**.
+- **2026-12-05 (Improvement Round 1, Step 1):** F3 and the Commit row updated: block screens show "Close" + "Get help", which opens the app directly; pause, wait, reason and requests happen in the app; minimum iOS 26.5; English + German for the friends beta. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**.
 - **2026-12-03 (third pass):** D4 + §3 risk 1 + D1 wording: the Family Controls (Distribution) entitlement was approved within minutes at **account level** (one button, no bundle-ID input), so the 5 per-ID requests and the 1–6 week wait are superseded; remaining step = enable the capability on the 5 App IDs and refresh profiles (PF-02, PF-03 observed 2026-12-03).
 - **2026-12-03 (second pass):** applied all 13 edits from [[research/platform-facts]] §9, approved by the owner: D4 (paid team required, Account Holder, 5 requests, 1–6 weeks), D1 (5 bundle IDs, ≤ 4 extensions), F2 (50 tokens per type, perishable tokens), F3 + D5 (shield limits, typed reason and requests in the app), F4 (string domains only in the web filter), D9(a) scope and process, D9(b) top-50 list instead of the full list on iOS v1, D9(c) helpline number, F8 (heartbeat is the primary tamper signal), F5 + risk 2 (unreliable callbacks, ~6 MB monitor), risk 4 (Android VpnService needs an Organization account), new risk 5 (list licence), D6 (never "tamper-proof", unshieldable system apps). Owner decisions: D1 prefix `ch.phish.ungoon` final; D4 account active; D6 partner sees per-module levels (no setting in v1) and heartbeat default 36 h (24/36/48/72 h); D7, D8 (Supabase; hosted project still needs a separate OK) and D9 decided; D10 stays Proposed. Open questions on the threshold and partner visibility closed.
 - **2026-12-03 (first pass):** brief written from the brainstorm and research pass.

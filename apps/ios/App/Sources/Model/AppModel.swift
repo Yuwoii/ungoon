@@ -2,15 +2,21 @@ import Foundation
 import Observation
 import UngoonCore
 
-/// Where SOS was opened from (X1-Gambling is shown when it opens from the Gambling module, SO-5).
-nonisolated struct SOSContext: Identifiable, Hashable, Sendable {
-  var id = UUID()
-  var fromGambling = false
-}
-
-/// The three tabs (wireframes §1, W-Q4). SOS is a pill on Home, not a tab.
+/// The three tabs (wireframes §1, W-Q4). Get help is a pill on Home, not a tab.
 nonisolated enum AppTab: String, Sendable, Hashable {
   case home, partner, settings
+}
+
+/// A page pushed on the Home tab's stack by value, so the model can pop it (`AppModel.homePath`).
+nonisolated enum HomeRoute: Sendable, Hashable {
+  /// M2 · Module detail.
+  case module(ModuleSlot)
+  /// X4 · Your why (M1-NoAccess "Your why").
+  case why
+  /// T5 · Protection status (M1-NotProtected "Fix").
+  case protectionStatus
+  /// P5 · Friend overview (M1-Supporter's friend row).
+  case friend(FriendSummary)
 }
 
 /// T6 phases.
@@ -42,15 +48,50 @@ final class AppModel {
   private(set) var weakeningRequests: [ModuleSlot: OpenWeakeningRequest] = [:]
   private(set) var streakDays: [ModuleSlot: [StreakDay]] = [:]
   private(set) var onboardingComplete = false
-  private(set) var everApproved = false
+  /// ON-3 / FL-01b: Screen Time access was `.approved` at least once on this install. Tells "never approved"
+  /// (M1-NeedsAccess, amber, no tamper event) from "approved, then revoked" (M1-NoAccess, T6, TA-1).
+  private(set) var everApprovedScreenTime = false
+  /// FL-01: how the first run ended (`.unknown` for installs from before Round 1 Step 2).
+  private(set) var firstRunIntent: FirstRunIntent = .unknown
+  /// FL-01b: modules saved off by "Don't Allow" that still wait for Screen Time access and their targets (an explicit
+  /// marker: "off with nothing picked" alone also describes build 1's Lockdown modules and modules switched off
+  /// early). Cleared when the module is turned on or gets targets, and when it is deleted.
+  private(set) var awaitingAccess: Set<ModuleSlot> = []
   private(set) var whyNote = ""
   private(set) var moduleWhy: [ModuleSlot: String] = [:]
   private(set) var urgeRecords: [UrgeRecord] = []
   private(set) var unlockHistory: [UnlockRequestRecord] = []
+  /// LV-5 / PR-4: Commit reasons typed in S6 (private on-device journal; never uploaded, PR-2).
+  private(set) var commitReasons: [CommitReasonRecord] = []
+  /// SO-3 / PR-4 (Round 1 Step 6): the why photos and videos, as references only (the bytes are in `env.media`).
+  /// Private on-device journal: never sent, and nothing derived from them (count, size, "has media") leaves the
+  /// device (PR-2).
+  private(set) var whyMedia: [WhyMediaRef] = []
+  /// PR-4: raised by every `erasePrivateJournal()`. An import that started under an older value throws its item away
+  /// instead of adding it after the erase (`WhyMediaImportStore`). In memory only.
+  @ObservationIgnored private(set) var privateJournalGeneration = 0
+  /// SO-3: the **one** why-media importer for the whole app (every X4 uses it), so "one import at a time", its
+  /// progress and its failure are global and two imports never share the scratch folder. Holds this model strongly;
+  /// both live as long as the process.
+  @ObservationIgnored private(set) lazy var whyMediaImporter = WhyMediaImportStore(app: self)
   private(set) var shownPrePrompts: Set<PrePromptTrigger> = []
   private(set) var settings = UserSettings()
   private(set) var repairNotice: RepairNotice?
   private(set) var repairsThisMonth: [Date] = []
+  /// MO-7 / B1: modules whose expired tokens could not (all) be refreshed: "Needs re-picking" until the user re-picks
+  /// or a later refresh brings every token back.
+  private(set) var tokenRepickSlots: Set<ModuleSlot> = []
+  /// MO-7 / B1: modules whose open weakening (pending change or "Ask partner" request) picked its own selection before
+  /// the module's tokens were refreshed. Those tokens are as old as the expired ones, so applying the proposal marks
+  /// the module "Needs re-picking" instead of clearing the mark (`commit(_:fromProposal:)`).
+  private(set) var tokenRepickProposalSlots: Set<ModuleSlot> = []
+  /// B1 fallback: when the once-a-day token refresh last ran (`refreshTokensDailyIfDue`). It does not depend on the
+  /// expiry message, whose delivery to a name-based observer is UNVERIFIED.
+  private var lastDailyTokenRefresh: Date?
+  /// B1: one entry per token-expiry message (counts and dates only; shown in the TestFlight Debug row).
+  private(set) var tokenExpiryLog = TokenExpiryLog()
+  /// B1: the running listener for `ScreenTimeAdapter.tokenExpiries()` (one per process).
+  private var tokenExpiryTask: Task<Void, Never>?
   private var revokedAt: Date?
   private var timeReference = TimeReference()
   /// TA-2: opaque per-install UUID for heartbeats (never a hardware identifier).
@@ -59,34 +100,55 @@ final class AppModel {
   // MARK: Live state
   private(set) var authorization: ScreenTimeAuthorization = .notDetermined
   private(set) var lastCheck: SelfCheckResult?
+  /// TA-2: the latest self-check's counts, kept in the snapshot so a heartbeat from a cold background launch (no
+  /// `lastCheck` in memory) reports them instead of 0 / 0.
+  private var storedShieldCounts: StoredShieldCounts?
   private(set) var isChecking = false
   private(set) var account: Account?
   private(set) var myPartner: MyPartnerState = .none
   private(set) var friends: [FriendSummary] = []
   private(set) var partnerSyncError: PartnerError?
+  /// True when the last `refreshPartner()` reached a verdict (signed out, or the backend answered). While it is
+  /// false (offline launch) "no partner" may just mean "not loaded yet", so TA-3a / TA-3b requests are kept.
+  private var isPartnerStateKnown = false
   /// PA-5 · M1-UnpairedCard (see `PartnerNoticeState`).
   let notices = PartnerNoticeState()
   private(set) var notificationPermission: NotificationPermission = .notDetermined
   private(set) var sosTimerStart: Date?
   private(set) var sosTimerResumed = false
+  /// X3-Ask: when the guide ended (Stop, or X2-Done "Continue") and the outcome is still unanswered. Persisted
+  /// (`DeviceSnapshot.urgeOutcomePendingSince`), so a kill or eviction on X3-Ask does not lose the session: a fresh
+  /// one reopens X3-Ask, a stale one counts as a skipped session (ST-3). A time only, on the device (PR-4).
+  private(set) var urgeOutcomePendingSince: Date?
   /// M8-Applied: weakenings applied since launch, by slot.
   private(set) var appliedChanges: [ModuleSlot: PendingChange] = [:]
-  /// S5: the module whose shield hand-off (Commit reason / Nudge pause) the user tapped; Home opens its M2.
-  private(set) var handoffSlot: ModuleSlot?
+  /// G2: the newest fresh shield hand-off taken while onboarding was not finished (or before the stored state could
+  /// be read); presented once `onboardingComplete` (see `takeShieldHandoffsNow`).
+  private var heldHandoff: ShieldHandoff?
+  /// G11 / FL-03: the targets each module's live open has lifted (tokens, in memory only; see `LiftedTargets`).
+  private(set) var liftedTargets: [ModuleSlot: LiftedTargets] = [:]
   private var wasBackgrounded = false
   /// True while a stored state file exists but could not be read (see `LocalStateLoad.unreadable`).
   private(set) var isStoredStateUnreadable = false
   /// True while the stored state file does not decode and no copy of it could be kept
   /// (`LocalStateLoad.damaged`): the app runs on an empty state in memory and does not save over the file.
   private(set) var isStoredStateDamaged = false
+  /// TA-3b: the heartbeat context last written (so `persist()` rewrites the small file only when it changed).
+  private var writtenHeartbeatContext: HeartbeatContext?
   /// PR-5: whether the server holds the current discreet flag (see `syncNotificationPrivacy`).
   private var notificationPrivacySynced = false
 
   // MARK: Presentation
   var selectedTab: AppTab = .home
+  /// The Home tab's pushed pages (M2, X4, T5, P5): every push from M1 is by value. Owned here so a page whose module
+  /// is gone is popped (`deleteModule`) and "Go to Home" really lands on Home (`showHome`), whatever was pushed. A
+  /// view-destination `NavigationLink` on M1 would not be in this path, and `showHome` could not pop it.
+  var homePath: [HomeRoute] = []
   var isTakeoverPresented = false
   private(set) var takeoverPhase: TakeoverPhase = .revoked
-  var sosPresentation: SOSContext?
+  /// The root's one help cover (X1 · Get help, every entry). A shield hand-off is identified by its
+  /// id, so a newer one replaces what is shown and the same module twice presents twice.
+  var helpPresentation: HelpContext?
   var prePrompt: PrePromptTrigger?
   /// An O7 pre-prompt whose trigger fired inside a sheet (P3, P4). It is offered when that sheet has closed:
   /// the root presents O7, and it cannot present while another sheet of the same window is up or animating
@@ -95,11 +157,21 @@ final class AppModel {
   /// True from the moment a sheet that can trigger a pre-prompt (P1's sheets) is asked for until it has
   /// finished closing. Only then are triggers queued; with no such sheet up they are offered at once.
   private(set) var isSheetHoldingPrePrompts = false
+  #if DEBUG || DEBUG_TESTFLIGHT
+    /// TestFlight debug row "Block-screen style": bumped on every write so views reading `debugShieldStyleVariant`
+    /// (which lives in the App Group, not here) update. Not persisted.
+    private(set) var debugShieldStyleRevision = 0
+  #endif
 
   /// X4 / O5: why-note length (PRD SO-3).
   static let whyLimit = 1000
-  /// X2: urge timer length (SO-2).
+  /// X2: urge timer length (SO-2). 10 minutes is an **assumption**: no study supports an exact length (the evidence
+  /// comes from smoking and alcohol studies; Improvement Round 1 Step 3).
   static let urgeTimerSeconds = 600
+  /// X2: how long after the timer ran out an unfinished guide still resumes (X2-Resumed / X2-Done). Older starts are
+  /// stale (the app was killed mid-guide, days ago): they are dropped, so "Get help" opens X1 and an old session never
+  /// lands in this month's "N of M" (SO-2).
+  static let urgeTimerResumeGraceSeconds = 3600
 
   init(environment: AppEnvironment, snapshot: DeviceSnapshot? = nil) {
     env = environment
@@ -136,6 +208,8 @@ final class AppModel {
   // MARK: Derived
 
   var hasPartner: Bool { myPartner.partner != nil }
+  /// M1-Supporter (ON-8): this user is someone's partner (P1 "I'm partner for" is not empty).
+  var isSupportingSomeone: Bool { !friends.isEmpty }
   var partnerName: String? { myPartner.partner?.displayName }
   var isSignedIn: Bool { account != nil }
   var moduleList: [Module] { modules.values.sorted { $0.id < $1.id } }
@@ -144,7 +218,8 @@ final class AppModel {
   func protection(for module: Module) -> ProtectionStatus {
     ProtectionResolver.status(
       for: module, authorization: authorization, report: lastCheck?.after,
-      hasPendingChange: pending.bySlot[module.id] != nil)
+      hasPendingChange: pending.bySlot[module.id] != nil,
+      tokenRepick: tokenRepickSlots.contains(module.id))
   }
 
   /// M1 order rule.
@@ -169,7 +244,7 @@ final class AppModel {
       context: DecisionContext(now: now, calendar: calendar, hasPartner: hasPartner))
   }
 
-  /// X3-Saved: urges ridden out in the current calendar month.
+  /// ST-3: urge sessions in the current calendar month, answered or not (old rating-only records included).
   var urgesThisMonth: Int {
     let month = calendar.dateComponents([.year, .month], from: now)
     return urgeRecords.filter {
@@ -177,10 +252,19 @@ final class AppModel {
     }.count
   }
 
+  /// X3-Saved: "You got through N of M urges this month" (SO-2). Skipped sessions and records from before the
+  /// yes / no outcome count as sessions only. On the device only (PR-4).
+  var urgeMonthSummary: UrgeMonthSummary {
+    UrgeMonthSummary(entries: urgeRecords.map(\.summaryEntry), now: now, calendar: calendar)
+  }
+
   // MARK: Lifecycle
 
   /// First launch of the process.
   func launch() async {
+    // G2: a "Get help" tap that started the app is routed before the first await (and before any network call).
+    takeShieldHandoffsNow()
+    startObservingTokenExpiries()
     await refresh()
   }
 
@@ -196,25 +280,93 @@ final class AppModel {
     timeReference.observe(
       deviceNow: env.clock.now, uptime: env.clock.uptime, bootID: env.clock.bootID)
     rollOverDays()
+    // G2: before any network call, so a slow or hanging backend never delays X1 · Get help.
+    takeShieldHandoffsNow()
+    // An open X1 keeps its guide and its X3-Ask: dropping either under it would freeze X2 at 10:00 or lose the
+    // answer (`GetHelpStore.timerDropped()` covers the rest).
+    if helpPresentation == nil {
+      if sosTimerStart != nil, !hasFreshUrgeTimer { endUrgeTimer() }
+      settleStaleUrgeOutcome()
+    }
     if wasBackgrounded, sosTimerStart != nil { sosTimerResumed = true }
     wasBackgrounded = false
     notificationPermission = await env.notifications.status()
     await checkAuthorization()
     if onboardingComplete {
       await applyMaturedChanges()
+      await refreshTokensDailyIfDue()
+      // WB-3: a new bundled gambling list reaches `ungoon.web` (the self-check cannot see a stale list).
+      if authorization == .approved { await env.screenTime.reconcileWebPlan() }
+      // G11 safety net: ends every expired open (`endSession` re-applies its per-slot store) before comparing.
       await runSelfCheck(reportRepairs: true)
+      writeShieldSubtitles()
     }
     await refreshPartner()
     if onboardingComplete { await refreshWeakeningRequests() }
     await syncNotificationPrivacy()
     await sendHeartbeatIfPaired()
-    takeShieldHandoffs()
+    scheduleBackgroundCheckIn()
     persist()
+  }
+
+  /// TA-3b: the best-effort background check-in, run by `BGAppRefreshTask` `ch.phish.ungoon.heartbeat`
+  /// (`UngoonApp`). Only what a heartbeat needs: the stored state (for the device ID), authorisation, notification
+  /// permission and the partner state, then the heartbeat (which also moves the TA-3a reminder) and the next
+  /// request. No self-check, no takeover and no tamper report here: the next foreground does those (TA-1, TA-5);
+  /// the server derives a revocation from the heartbeat's `auth_status` (03 Tech §7.3).
+  func backgroundCheckIn() async {
+    if isStoredStateUnreadable || isStoredStateDamaged { loadStoredState() }
+    // Locked device: the snapshot has complete file protection and cannot be read, which is when iOS usually runs
+    // this task (overnight, in a pocket). The heartbeat then comes from the small heartbeat context file (readable
+    // after the first unlock; device ID, partner flag and counts only), and the snapshot is neither read nor written.
+    guard !isStoredStateUnreadable else {
+      await backgroundCheckInWhileLocked()
+      return
+    }
+    timeReference.observe(
+      deviceNow: env.clock.now, uptime: env.clock.uptime, bootID: env.clock.bootID)
+    authorization = await env.screenTime.authorizationStatus()
+    if authorization == .approved { everApprovedScreenTime = true }
+    notificationPermission = await env.notifications.status()
+    await refreshPartner()
+    await sendHeartbeatIfPaired()
+    scheduleBackgroundCheckIn()
+    persist()
+  }
+
+  /// TA-3b on a locked phone. Without a stored context the device ID is unknown, and a heartbeat with a new random
+  /// one would look like a second device: nothing is sent then. Either way the used-up request is asked for again
+  /// (otherwise one locked run ends the background check-ins until the app is opened), and nothing is cancelled
+  /// here: "no partner" read on a locked phone may only mean the session could not be read (Step 2D: the Keychain
+  /// item needs `kSecAttrAccessibleAfterFirstUnlock`). The next readable run or foreground cancels what is stale.
+  private func backgroundCheckInWhileLocked() async {
+    if let context = env.storage.loadHeartbeatContext(), context.hasPartner {
+      timeReference.observe(
+        deviceNow: env.clock.now, uptime: env.clock.uptime, bootID: env.clock.bootID)
+      authorization = await env.screenTime.authorizationStatus()
+      notificationPermission = await env.notifications.status()
+      await refreshPartner()
+      if hasPartner { await sendHeartbeat(context) }
+    }
+    env.backgroundRefresh.submit(
+      identifier: BackgroundCheckIn.taskIdentifier,
+      earliestBegin: env.clock.now.addingTimeInterval(BackgroundCheckIn.earliestDelay))
   }
 
   func noteBackgrounded() {
     wasBackgrounded = true
+    // LV-4: a Commit wait counts only while Ungoon is in front. Pausing every running wait here (not only from S6)
+    // closes "start the wait, leave S6, go back to the game, come back later". S6 and M7 resume it when they are
+    // on screen again (continue within 10 min, restart at the same step after that).
+    pauseAllCommitWaits()
     persist()
+  }
+
+  /// LV-4: stops every running Commit wait (S6 and the M7 weakening gate share one run per module).
+  func pauseAllCommitWaits() {
+    for slot in runtimes.keys.sorted() where runtimes[slot]?.cooldown?.isRunning == true {
+      runtimes[slot]?.leaveCommitCooldown(now: now)
+    }
   }
 
   private func rollOverDays() {
@@ -238,11 +390,11 @@ final class AppModel {
     let status = await env.screenTime.authorizationStatus()
     authorization = status
     if status == .approved {
-      everApproved = true
+      everApprovedScreenTime = true
       revokedAt = nil
       return
     }
-    guard everApproved, revokedAt == nil else { return }
+    guard everApprovedScreenTime, revokedAt == nil else { return }
     revokedAt = now
     for slot in runtimes.keys { runtimes[slot]?.noteAuthorizationRevoked() }
     await report(.authRevoked(at: now))
@@ -250,12 +402,17 @@ final class AppModel {
     isTakeoverPresented = onboardingComplete
   }
 
-  /// O2 / T6 / M1-NoAccess: Apple's `.individual` prompt via the adapter.
+  /// O2 / T6 / M1-NoAccess: Apple's `.individual` prompt via the adapter. The status is read again after the
+  /// prompt (FL-01b): callers treat anything but `.approved` as "not approved", never `.denied` alone, because
+  /// "Don't Allow" may leave it at `.notDetermined` (forum 747915, UNVERIFIED).
   func requestAuthorization() async throws(ScreenTimeError) -> ScreenTimeAuthorization {
-    let status = try await env.screenTime.requestAuthorization()
+    var status = try await env.screenTime.requestAuthorization()
+    if status != .approved, await env.screenTime.authorizationStatus() == .approved {
+      status = .approved
+    }
     authorization = status
     if status == .approved {
-      everApproved = true
+      everApprovedScreenTime = true
       revokedAt = nil
     }
     persist()
@@ -302,8 +459,11 @@ final class AppModel {
         result[slot] = false
       }
     }
+    // A slot with a live open (S10 / S6, G11) is lifted on purpose and left out of `expected`. Clearing it would
+    // wipe its whole store, session key, level and selection, so the re-shield monitor could not bring it back.
+    let live = ShieldSelfCheck.liveSessions(await env.screenTime.openSessions(), now: now)
     let applied = await env.screenTime.appliedShields()
-    for slot in applied.keys.sorted() where expected[slot] == nil {
+    for slot in applied.keys.sorted() where expected[slot] == nil && !live.contains(slot) {
       try? await env.screenTime.clearShield(for: slot)
     }
     return result
@@ -321,6 +481,9 @@ final class AppModel {
         return false
       }
     }
+    // A live open (G11) is lifted on purpose: never cleared here (see `applyShields`).
+    let live = ShieldSelfCheck.liveSessions(await env.screenTime.openSessions(), now: now)
+    if live.contains(slot) { return true }
     do {
       try await env.screenTime.clearShield(for: slot)
       return true
@@ -337,6 +500,7 @@ final class AppModel {
     )
     let check = SelfCheckResult(at: now, before: result.before, after: result.after)
     lastCheck = check
+    storedShieldCounts = StoredShieldCounts(result.after)
     let repaired = check.repairedSlots
     if reportRepairs, !repaired.isEmpty {
       repairNotice = RepairNotice(slots: repaired, at: now)
@@ -344,6 +508,96 @@ final class AppModel {
     }
     isChecking = false
     persist()
+  }
+
+  // MARK: Token expiry (Backlog B1; PRD MO-7, 05 User Flows FL-10 step 6a, architecture R-3)
+
+  /// Starts listening for token-expiry messages while the app runs (once per process). The app is the only writer of
+  /// a module's selection (R-8); the Monitor extension never refreshes.
+  func startObservingTokenExpiries() {
+    guard tokenExpiryTask == nil else { return }
+    let screenTime = env.screenTime
+    tokenExpiryTask = Task { [weak self] in
+      for await event in await screenTime.tokenExpiries() {
+        await self?.handleTokenExpiry(event)
+      }
+    }
+  }
+
+  /// MO-7: refreshes the expired tokens of the event's module (or, when the platform does not say which, of every
+  /// enabled module). The adapter saves the refreshed selection and re-applies the slot (`ShieldApplier`, never
+  /// `ungoon.web`); this stores the refreshed targets in the module record so later applies use them, and re-bases an
+  /// open weakening of that module onto them (`rebaseOpenWeakenings`). A refresh that fails or loses tokens marks the
+  /// module "Needs re-picking" (M1-NeedsRepick). Logs one counts-and-date entry; the daily fallback
+  /// (`dailyCheck`) logs one only when it changed something, so the Debug row still shows whether the message fires.
+  func handleTokenExpiry(_ event: TokenExpiryEvent, dailyCheck: Bool = false) async {
+    guard !isStoredStateUnreadable else { return }
+    let slots = event.slot.map { [$0] } ?? enabledModules.map(\.id)
+    var refreshed = 0
+    var changed = 0
+    var repick = 0
+    for slot in slots where modules[slot] != nil {
+      let before = modules[slot]?.targets
+      let result = await env.screenTime.refreshTokens(slot: slot)
+      // A module deleted or re-picked while the refresh ran keeps what it has now.
+      guard let module = modules[slot], module.targets == before else { continue }
+      if let targets = result.targets, targets != module.targets {
+        var updated = module
+        updated.targets = targets
+        modules[slot] = updated
+        rebaseOpenWeakenings(slot, oldBase: module, newBase: updated)
+        changed += 1
+      }
+      switch result {
+      case .refreshed, .unchanged:
+        tokenRepickSlots.remove(slot)
+        refreshed += 1
+      case .partial, .failed:
+        tokenRepickSlots.insert(slot)
+        repick += 1
+      case .notApplied:
+        break
+      }
+    }
+    if !dailyCheck || changed > 0 || repick > 0 {
+      tokenExpiryLog.record(
+        .init(at: now, refreshed: refreshed, needsRepick: repick, dailyCheck: dailyCheck))
+    }
+    persist()
+  }
+
+  /// B1 fallback (does not rely on the expiry message): at most once a day, on a foreground with Screen Time access,
+  /// refresh every enabled module as if a message had arrived. Refreshing tokens that are still valid hands them back
+  /// unchanged (UNVERIFIED on a device, B1 device check); the adapter then answers `.unchanged` and nothing is stored,
+  /// re-based or logged. A clock that went backwards runs it again.
+  func refreshTokensDailyIfDue() async {
+    guard authorization == .approved else { return }
+    if let last = lastDailyTokenRefresh, now >= last, now.timeIntervalSince(last) < 24 * 3600 {
+      return
+    }
+    lastDailyTokenRefresh = now
+    await handleTokenExpiry(TokenExpiryEvent(), dailyCheck: true)
+  }
+
+  /// B1 / MO-7: the module's targets were just refreshed (`oldBase` → `newBase`). Its open weakening was computed
+  /// against `oldBase`; without this it would no longer match the module and be dropped as stale (LV-11). The pending
+  /// change keeps its request time; an "Ask partner" request keeps its id (the backend only knows the slot and the
+  /// two levels, PR-1). A proposal that kept the old selection gets the refreshed one; a proposal with its own
+  /// selection is kept, and applying it later marks the module "Needs re-picking" (`tokenRepickProposalSlots`).
+  private func rebaseOpenWeakenings(_ slot: ModuleSlot, oldBase: Module, newBase: Module) {
+    var ownSelection = false
+    if let outcome = pending.rebaseAfterTokenRefresh(slot, oldBase: oldBase, newBase: newBase) {
+      ownSelection = ownSelection || outcome.proposalHasOwnSelection
+    }
+    if var open = weakeningRequests[slot], open.base == oldBase {
+      let outcome = TokenRefreshRebase.rebase(
+        proposed: open.proposed, before: oldBase.targets, refreshed: newBase.targets)
+      open.base = newBase
+      open.proposed = outcome.proposed
+      weakeningRequests[slot] = open
+      ownSelection = ownSelection || (outcome.proposalHasOwnSelection && !open.isDelete)
+    }
+    if ownSelection { tokenRepickProposalSlots.insert(slot) }
   }
 
   /// M1-Repaired: shown for 24 h or until tapped.
@@ -393,7 +647,11 @@ extension AppModel {
   }
 
   /// LV-10: the Commit weakening gate starts (or resumes) the module's real cooldown run.
-  func startWeakeningCooldown(_ slot: ModuleSlot) {
+  func startWeakeningCooldown(_ slot: ModuleSlot) { startCommitWait(slot) }
+
+  /// LV-4: X1-Shield-Commit "Start the wait" starts (or resumes) the cooldown for today's next Commit open (S6).
+  /// The same run the weakening gate uses: one cooldown per module and step.
+  func startCommitWait(_ slot: ModuleSlot) {
     guard let module = modules[slot], module.level == .commit else { return }
     var runtime = runtime(for: slot)
     runtime.startCommitCooldown(module: module, now: now)
@@ -418,11 +676,21 @@ extension AppModel {
 
   /// Applies a module version whose gate has been passed (or was `applyNow`). Reports a weakening to the partner
   /// (TA-4) with slot + levels only.
-  func commit(_ module: Module) async {
+  /// `fromProposal`: the module is a matured pending change or an approved "Ask partner" request (LV-11).
+  func commit(_ module: Module, fromProposal: Bool = false) async {
     // An open "Ask partner" request was computed against the old settings: it is closed, never applied later.
     await closeWeakeningRequest(module.id)
     let old = modules[module.id]
     modules[module.id] = module
+    // MO-7: a new pick replaces the expired tokens, unless it is a proposal whose own selection was picked before
+    // the module's tokens expired (`rebaseOpenWeakenings`): those tokens are just as old.
+    let proposalTokensOld = tokenRepickProposalSlots.remove(module.id) != nil && fromProposal
+    if proposalTokensOld {
+      tokenRepickSlots.insert(module.id)
+    } else if old?.targets != module.targets {
+      tokenRepickSlots.remove(module.id)
+    }
+    noteNoLongerAwaitingAccess(module)
     pending.moduleEdited(module.id)
     var runtime = runtimes[module.id] ?? ModuleRuntime(module: module, now: now, calendar: calendar)
     runtime.noteModuleState(module)
@@ -438,17 +706,35 @@ extension AppModel {
     persist()
     await applyShields()
     await runSelfCheck(reportRepairs: false)
+    writeShieldSubtitles()
   }
 
-  /// O4: adds/updates modules without gates (onboarding: everything is new, so everything is a strengthening).
+  /// Adds/updates modules without gates (FL-01b: a new module is a strengthening; "needs access" saves it off).
   func setUpModules(_ list: [Module]) {
     for module in list {
       modules[module.id] = module
+      noteNoLongerAwaitingAccess(module)
       if runtimes[module.id] == nil {
         runtimes[module.id] = ModuleRuntime(module: module, now: now, calendar: calendar)
       }
     }
     persist()
+  }
+
+  /// FL-01b "Don't Allow": the chosen module is saved switched off and marked as waiting for access
+  /// (M1-NeedsAccess; O3-Resume and "Allow…" continue it in M3). A module that already exists is left as it is.
+  func saveAwaitingAccess(_ module: Module) {
+    guard modules[module.id] == nil else { return }
+    var disabled = module
+    disabled.isEnabled = false
+    setUpModules([disabled])
+    awaitingAccess.insert(module.id)
+    persist()
+  }
+
+  /// A module that is on, or has targets, no longer waits for access.
+  private func noteNoLongerAwaitingAccess(_ module: Module) {
+    if module.isEnabled || !module.targets.counts.isEmpty { awaitingAccess.remove(module.id) }
   }
 
   /// LV-11 "Wait 24 hours". Returns true when it replaced an older pending change (M8-Replaced).
@@ -479,6 +765,7 @@ extension AppModel {
     } catch {
       return
     }
+    if weakeningRequests[slot] == nil { tokenRepickProposalSlots.remove(slot) }
     if let event = TamperEventPayload.weakeningEvent(
       .weakeningCancelled, from: change.base, to: change.proposed,
       classification: ModuleEditClassifier.classify(from: change.base, to: change.proposed), at: now
@@ -494,7 +781,7 @@ extension AppModel {
     let resolution = pending.takeMatured(current: modules, hasPartner: hasPartner, now: now)
     for change in resolution.apply {
       appliedChanges[change.slot] = change
-      await commit(change.proposed)
+      await commit(change.proposed, fromProposal: true)
     }
     if !resolution.dropped.isEmpty { persist() }
   }
@@ -581,7 +868,7 @@ extension AppModel {
     if open.isDelete {
       await deleteModule(open.slot)
     } else {
-      await commit(open.proposed)
+      await commit(open.proposed, fromProposal: true)
     }
     return .applied
   }
@@ -614,15 +901,31 @@ extension AppModel {
     }
   }
 
-  /// MO-5: delete (after its gate).
+  /// "Go to Home" / "Back to Home": the Home tab, on M1 itself (anything pushed there is popped).
+  func showHome() {
+    selectedTab = .home
+    homePath.removeAll()
+  }
+
+  /// MO-5: delete (after its gate). The module's own page leaves Home's stack with it: a page for a module that no
+  /// longer exists must never stay on screen (Mac walk W-01: a ghost "Custom 1" page with a blank picker).
   func deleteModule(_ slot: ModuleSlot) async {
     await closeWeakeningRequest(slot)
+    homePath.removeAll { $0 == .module(slot) }
     modules.removeValue(forKey: slot)
+    awaitingAccess.remove(slot)
+    tokenRepickSlots.remove(slot)
+    tokenRepickProposalSlots.remove(slot)
     runtimes.removeValue(forKey: slot)
     streakDays.removeValue(forKey: slot)
     moduleWhy.removeValue(forKey: slot)
+    // PR-4: the module's Commit reasons (private journal) go with it; nothing else shows or keeps them.
+    commitReasons.removeAll { $0.slot == slot }
+    // MO-5 / SO-3: the module's why photos and videos go with it (references and files).
+    removeWhyMediaItems { $0.scope == .module(slot) }
     pending.moduleEdited(slot)
     try? await env.screenTime.clearShield(for: slot)
+    env.shieldSubtitles.write(.plain, for: slot)
     persist()
   }
 
@@ -631,9 +934,13 @@ extension AppModel {
     ModuleSlot.customSlots.first { modules[$0] == nil }
   }
 
-  func completeOnboarding() {
+  /// FL-01: every first-run exit (finish the intro, cut back, support, skip) ends onboarding and records how.
+  func completeOnboarding(intent: FirstRunIntent? = nil) {
     onboardingComplete = true
+    if let intent { firstRunIntent = intent }
     persist()
+    // G2: a hand-off that arrived during onboarding is shown now (if it is still fresh).
+    takeShieldHandoffsNow()
   }
 
   // MARK: Notes (SO-3, PR-2: never uploaded)
@@ -654,6 +961,105 @@ extension AppModel {
     persist()
   }
 
+  // MARK: Why media (SO-3, Round 1 Step 6; PR-2: never uploaded)
+
+  /// The items of one why (the general why or one module's), oldest first.
+  func media(for scope: WhyMediaScope) -> [WhyMediaRef] {
+    whyMedia.filter { $0.scope == scope }
+  }
+
+  /// X1 "Remember why": the module's own items when it has any (opened from its block screen or gate), else the
+  /// general why's. The view shows the first one as the thumbnail.
+  func rememberWhyMedia(preferring slot: ModuleSlot?) -> [WhyMediaRef] {
+    if let slot {
+      let own = media(for: .module(slot))
+      if !own.isEmpty { return own }
+    }
+    return media(for: .general)
+  }
+
+  /// Adds a reference to an item the importer has already stored in `env.media` under `ref.id`. Refused with
+  /// `.limitReached` when the scope is full (6 general, 3 per module, `WhyMediaRules`); the stored files of a refused
+  /// item are removed again, so nothing is left without a reference. Adding an id that is already there changes
+  /// nothing.
+  func addWhyMedia(ref: WhyMediaRef) throws(WhyMediaRejection) {
+    guard !whyMedia.contains(where: { $0.id == ref.id }) else { return }
+    guard WhyMediaRules.canAdd(scope: ref.scope, existing: whyMedia) else {
+      try? env.media.remove(id: ref.id)
+      throw WhyMediaRejection.limitReached
+    }
+    whyMedia.append(ref)
+    persist()
+  }
+
+  /// X4 "Delete": the reference and its files. A file that cannot be removed now is an orphan, and the next
+  /// launch sweep removes it.
+  func removeWhyMedia(_ id: UUID) {
+    removeWhyMediaItems { $0.id == id }
+    persist()
+  }
+
+  /// X4 "Caption": clamped to 120 characters (`WhyMediaRules.clampCaption`); an empty text removes the caption.
+  func setWhyMediaCaption(_ id: UUID, _ text: String) {
+    guard let index = whyMedia.firstIndex(where: { $0.id == id }) else { return }
+    whyMedia[index].caption = text
+    persist()
+  }
+
+  /// Drops the matching references and removes their files (the caller persists).
+  private func removeWhyMediaItems(where matches: (WhyMediaRef) -> Bool) {
+    let removed = whyMedia.filter(matches)
+    guard !removed.isEmpty else { return }
+    whyMedia.removeAll(where: matches)
+    for ref in removed { try? env.media.remove(id: ref.id) }
+  }
+
+  /// Launch sweep (Tech Architecture §6.1): drops references whose file is gone and removes files no reference
+  /// points to. Called **only** right after the stored state was read (`.loaded`): with an unreadable, damaged or
+  /// missing state the reference list in memory is not the stored one, and every file would look like an orphan.
+  private func sweepWhyMedia() {
+    let result = WhyMediaRules.sweep(refs: whyMedia, fileIDs: env.media.storedIDs())
+    for id in result.orphanFileIDs { try? env.media.remove(id: id) }
+    guard result.changedReferences else { return }
+    whyMedia = result.kept
+    persist()
+  }
+
+  // MARK: Private on-device journal (PR-4)
+
+  /// PR-4: the **one** erase function for the private on-device journal: why text (general and per module), why
+  /// photos and videos (references and every file in `env.media`), Commit reasons and urge answers (including a
+  /// still unanswered X3-Ask time). Also the set-aside recovery copies of earlier unreadable state files, which may
+  /// hold old why notes. Modules, levels, shields, streaks and the account stay; nothing is sent to the server.
+  /// T7 "Erase notes and photos on this phone" and "Delete account" both call it.
+  ///
+  /// Returns false, and changes nothing, when the stored state cannot be written (unreadable while the phone is
+  /// locked, or damaged with no copy kept): clearing memory then would only look erased, while the file on disk still
+  /// held the why text, reasons and answers and brought them back on the next launch. The caller shows an error and
+  /// lets the user try again.
+  @discardableResult
+  func erasePrivateJournal() -> Bool {
+    // The stored state is read first if it was not (it may hold the journal), so the erase is really saved.
+    if isStoredStateUnreadable || isStoredStateDamaged { loadStoredState() }
+    guard !isStoredStateUnreadable, !isStoredStateDamaged else { return false }
+    // First: an import still preparing an item sees it and throws the item away instead of adding it afterwards.
+    privateJournalGeneration += 1
+    // A failure banner from before ("You can add 6 here…", "still in iCloud") would sit on the now empty X4. A
+    // running import is not touched (it already sees the new generation).
+    whyMediaImporter.dismissFailure()
+    whyNote = ""
+    moduleWhy = [:]
+    whyMedia = []
+    // A failure leaves orphan files only (no reference points to them); the next launch sweep removes them.
+    try? env.media.removeAll()
+    commitReasons = []
+    urgeRecords = []
+    urgeOutcomePendingSince = nil
+    env.storage.removeSetAsideCopies()
+    persist()
+    return true
+  }
+
   // MARK: Notifications (ON-7)
 
   func refreshNotifications() async {
@@ -666,10 +1072,11 @@ extension AppModel {
 
   /// Shows an O7 pre-prompt once per trigger, only while permission is undetermined.
   func offerPrePrompt(_ trigger: PrePromptTrigger) {
-    guard notificationPermission == .notDetermined, !shownPrePrompts.contains(trigger) else {
+    guard notificationPermission == .notDetermined, !shownPrePrompts.contains(trigger.shownKey)
+    else {
       return
     }
-    shownPrePrompts.insert(trigger)
+    shownPrePrompts.insert(trigger.shownKey)
     prePrompt = trigger
     persist()
   }
@@ -685,7 +1092,8 @@ extension AppModel {
       offerPrePrompt(trigger)
       return
     }
-    guard notificationPermission == .notDetermined, !shownPrePrompts.contains(trigger) else {
+    guard notificationPermission == .notDetermined, !shownPrePrompts.contains(trigger.shownKey)
+    else {
       return
     }
     queuedPrePrompt = trigger
@@ -699,13 +1107,7 @@ extension AppModel {
     offerPrePrompt(trigger)
   }
 
-  // MARK: Settings (T3, T4)
-
-  func setHeartbeatThreshold(_ hours: Int) {
-    guard RuleConstants.heartbeatThresholdOptionsHours.contains(hours) else { return }
-    settings.heartbeatThresholdHours = hours
-    persist()
-  }
+  // MARK: Settings (T4)
 
   func setOverallStateOnly(_ value: Bool) {
     settings.overallStateOnly = value
@@ -736,17 +1138,37 @@ extension AppModel {
 
 }
 
-// MARK: - SOS (SO-1 … SO-5), partner cache, shield hand-offs, outbound, persistence
+// MARK: - Get help (SO-1 … SO-5), partner cache, shield hand-offs, outbound, persistence
 
 extension AppModel {
-  // MARK: SOS (SO-1 … SO-5)
+  // MARK: Get help (SO-1 … SO-5)
 
-  func openSOS(fromGambling: Bool = false) {
-    sosPresentation = SOSContext(fromGambling: fromGambling)
+  /// X1 · Get help from M1, M2, M7, T1 or a block screen: the one root cover (`helpPresentation`, Step 1). A fresh
+  /// context each time, so a second tap presents again. The origin stays on the phone (D7).
+  func openHelp(_ origin: HelpOrigin) {
+    helpPresentation = HelpContext(origin: origin)
+  }
+
+  /// Closes the help cover (X1 · Get help). A Commit wait started from X1 stops counting when Get
+  /// help closes (LV-4): it resumes from X1 / S6 next time (within 10 min it continues, after that it restarts).
+  func closeHelp() {
+    if case .shield(let handoff) = helpPresentation?.origin, let slot = handoff.slot {
+      pauseCommitWait(slot)
+    }
+    helpPresentation = nil
+  }
+
+  /// A guide started recently enough to resume (within the timer plus `urgeTimerResumeGraceSeconds`).
+  var hasFreshUrgeTimer: Bool {
+    guard let start = sosTimerStart else { return false }
+    return now.timeIntervalSince(start)
+      < Double(Self.urgeTimerSeconds + Self.urgeTimerResumeGraceSeconds)
   }
 
   func startUrgeTimer() {
-    if sosTimerStart == nil { sosTimerStart = now }
+    // A new guide while the last one is still unanswered: that one counts as a skipped session (ST-3).
+    settlePendingUrgeOutcome()
+    if sosTimerStart == nil || !hasFreshUrgeTimer { sosTimerStart = now }
     sosTimerResumed = false
     persist()
   }
@@ -762,9 +1184,41 @@ extension AppModel {
     persist()
   }
 
-  /// X3: the rating stays on the device (PR-2). Nil = skipped.
-  func saveUrge(rating: Int?) {
-    urgeRecords.append(UrgeRecord(endedAt: now, rating: rating.map { min(5, max(1, $0)) }))
+  /// X2 → X3-Ask: the timer ends and the session waits for its answer, persisted (see `urgeOutcomePendingSince`).
+  func awaitUrgeOutcome() {
+    sosTimerStart = nil
+    sosTimerResumed = false
+    urgeOutcomePendingSince = now
+    persist()
+  }
+
+  /// An unanswered X3-Ask recent enough to ask again after a relaunch (same grace as `hasFreshUrgeTimer`).
+  var hasFreshUrgeOutcomePending: Bool {
+    guard let since = urgeOutcomePendingSince else { return false }
+    return now.timeIntervalSince(since) < Double(Self.urgeTimerResumeGraceSeconds)
+  }
+
+  /// A pending X3-Ask that is too old to ask any more is kept as a skipped session (ST-3; not in "N of M").
+  func settleStaleUrgeOutcome() {
+    guard urgeOutcomePendingSince != nil, !hasFreshUrgeOutcomePending else { return }
+    settlePendingUrgeOutcome()
+  }
+
+  /// Any pending X3-Ask becomes a skipped session (a new guide starts before the last one was answered).
+  func settlePendingUrgeOutcome() {
+    guard let since = urgeOutcomePendingSince else { return }
+    urgeRecords.append(UrgeRecord(endedAt: since))
+    urgeOutcomePendingSince = nil
+    persist()
+  }
+
+  /// X3: the outcome and feeling stay on the device (private journal PR-4; never sent, PR-2 / D7). A nil outcome
+  /// means X3 was skipped: the session still counts (ST-3), but not towards "N of M". The record's time is when
+  /// the guide ended (X3-Ask), not when it was answered.
+  func saveUrge(outcome: UrgeOutcome?, feeling: UrgeFeeling?) {
+    urgeRecords.append(
+      UrgeRecord(endedAt: urgeOutcomePendingSince ?? now, outcome: outcome, feeling: feeling))
+    urgeOutcomePendingSince = nil
     sosTimerStart = nil
     persist()
   }
@@ -791,14 +1245,17 @@ extension AppModel {
       myPartner = .none
       friends = []
       notices.forget()
+      isPartnerStateKnown = true
       return
     }
     do {
       myPartner = try await env.partner.myPartner()
       friends = try await env.partner.friends()
       partnerSyncError = nil
+      isPartnerStateKnown = true
     } catch {
       partnerSyncError = error
+      isPartnerStateKnown = false
     }
     await loadPartnerNotices()
   }
@@ -850,6 +1307,7 @@ extension AppModel {
     let cancelled = pendingSlotsCancelledByUnpair
     try await env.partner.unpair()
     myPartner = .none
+    await stopCheckIns()
     weakeningRequests = [:]
     for slot in cancelled { try? pending.cancel(slot) }
     // A mutual pairing is no longer mutual in the other direction.
@@ -861,6 +1319,7 @@ extension AppModel {
     await env.partner.signOut()
     account = nil
     myPartner = .none
+    await stopCheckIns()
     friends = []
     notices.forget()
     notificationPrivacySynced = false
@@ -870,47 +1329,285 @@ extension AppModel {
     }
   }
 
-  /// "Delete account" (PR-4), device side: the session is forgotten and the recovery copies of earlier,
-  /// undecodable state files (why-notes, custom labels, selections) are removed.
-  func forgetAccountAndRecoveryCopies() async {
+  /// "Delete account" (PR-4), device side: the session is forgotten, the private on-device journal is erased from
+  /// this phone (decision 6.2: why text, why photos and videos, Commit reasons, urge answers) and the recovery copies
+  /// of earlier, undecodable state files (why-notes, custom labels, selections) are removed. Modules, levels and
+  /// shields stay (W-Q5).
+  ///
+  /// Returns false when the journal could not be erased (see `erasePrivateJournal()`); the session is forgotten
+  /// anyway and T2 offers to try the erase again.
+  @discardableResult
+  func forgetAccountAndRecoveryCopies() async -> Bool {
     await signOutAndForget()
+    let erased = erasePrivateJournal()
     env.storage.removeSetAsideCopies()
+    return erased
   }
 
-  // MARK: Shield hand-offs (S5, flows FL-03 / FL-04 / FL-05)
+  // MARK: Shield hand-offs (G2, flows FL-03 / FL-04 / FL-05)
 
-  /// Takes what the Shield Action extension queued in the App Group and routes the newest fresh one. Older than
-  /// 10 min = S5-Stale, ignored.
-  private func takeShieldHandoffs() {
-    let fresh = env.handoffs.take().filter {
-      let age = now.timeIntervalSince($0.at)
-      return age >= -60 && age < ShieldHandoff.staleAfterSeconds
+  /// G2 (Improvement Round 1 Step 1, slice B): takes what the Shield Action extension queued in the App Group and
+  /// routes the newest fresh record to X1 · Get help, by its id (never by slot). Records older than 10 min are
+  /// ignored (was S5-Stale).
+  ///
+  /// It reads the App Group queue, never the snapshot, so it works while the device is locked and the snapshot is
+  /// unreadable. `launch()` calls it before its first await and `refresh()` before any network call. Until
+  /// onboarding is finished (or known to be, once the stored state is read) the newest record is held and
+  /// presented as soon as `onboardingComplete` is true, if it is still fresh then.
+  func takeShieldHandoffsNow() {
+    let fresh = env.handoffs.take().filter(isFresh)
+    if let latest = fresh.max(by: { $0.at < $1.at }),
+      heldHandoff.map({ $0.at <= latest.at }) ?? true
+    {
+      heldHandoff = latest
     }
-    guard let latest = fresh.max(by: { $0.at < $1.at }) else { return }
-    switch latest.kind {
-    case .help:
-      // S7 is not built yet; SOS (X1) is its core. From a Gambling shield → X1-Gambling (SO-5).
-      openSOS(fromGambling: latest.slot.kind == .gambling)
-    case .commitReason, .nudgePause:
-      // S6 (typed reason) and the Nudge pause fallback (flows Q4) start from the module's M2 for now.
-      selectedTab = .home
-      handoffSlot = latest.slot
+    guard onboardingComplete, let handoff = heldHandoff else { return }
+    heldHandoff = nil
+    guard isFresh(handoff) else { return }
+    helpPresentation = HelpContext(origin: .shield(handoff))
+  }
+
+  // MARK: Opens from Get help (S10 / S6; LV-2 … LV-6, G11)
+
+  /// S10 "Open for 10 min" (LV-2, LV-3): counts one Nudge open today and lifts the block through the adapter for
+  /// `RuleConstants.nudgeSessionMinutes`, for the hand-off's target (its opaque token; nil = the whole module's
+  /// per-slot store). The adapter writes `shield.session.<slot>` and starts the re-shield schedule (G11).
+  ///
+  /// Nothing is counted when the lift fails. The session's end is kept in the module's runtime
+  /// (`sessionUntil`), so Get help shows "open until" (X1-Shield-Open); the token itself never enters the snapshot.
+  @discardableResult
+  func openNudgeSession(route: ShieldHandoff) async throws(OpenSessionError) -> OpenedSession {
+    guard let slot = route.slot, let module = modules[slot], module.level == .nudge else {
+      throw .notAvailable
+    }
+    let openedAt = now
+    var trial = runtime(for: slot)
+    do {
+      try trial.recordNudgeOpen(module: module, now: openedAt)
+    } catch {
+      if error == .dailyOpenCapReached {
+        // The cap flag is part of today's record (ST-2) and of the block screen's subtitle.
+        runtimes[slot] = trial
+        persist()
+        writeShieldSubtitles()
+        throw .capReached
+      }
+      throw .notAvailable
+    }
+    guard let until = trial.sessionUntil else { throw .notAvailable }
+    let request = SessionRequest(slot: slot, target: route.target, until: until, kind: .nudge)
+    do {
+      try await env.screenTime.openSession(request)
+    } catch {
+      throw .liftFailed
+    }
+    // Counted on the current runtime (a refresh may have run during the platform call).
+    var current = runtime(for: slot)
+    try? current.recordNudgeOpen(module: module, now: openedAt)
+    runtimes[slot] = current
+    recordLift(route.target, slot: slot, until: current.sessionUntil ?? until)
+    persist()
+    writeShieldSubtitles()
+    return OpenedSession(slot: slot, kind: .nudge, until: current.sessionUntil ?? until)
+  }
+
+  /// S6 submit (LV-4, LV-5, LV-6): the wait must be over and the reason at least 15 trimmed characters. Opens for
+  /// `min(allowance left, 10 min)`, or the 5-min extension once today's allowance is used (S6-AllowanceUsed), and
+  /// counts the open (the next wait grows). The reason goes into the private on-device journal only (PR-2, PR-4):
+  /// never into a payload, a backend call or the App Group.
+  @discardableResult
+  func openCommitSession(
+    route: ShieldHandoff, reason: String
+  ) async throws(OpenSessionError) -> OpenedSession {
+    guard let slot = route.slot, let module = modules[slot], module.level == .commit else {
+      throw .notAvailable
+    }
+    let openedAt = now
+    var trial = runtime(for: slot)
+    let extensionsBefore = trial.usage.commitExtensions
+    do {
+      try trial.completeCommitOpen(module: module, reason: reason, now: openedAt)
+    } catch {
+      throw Self.openError(error)
+    }
+    guard let until = trial.sessionUntil else { throw .notAvailable }
+    let request = SessionRequest(slot: slot, target: route.target, until: until, kind: .commit)
+    do {
+      try await env.screenTime.openSession(request)
+    } catch {
+      throw .liftFailed
+    }
+    var current = runtime(for: slot)
+    if (try? current.completeCommitOpen(module: module, reason: reason, now: openedAt)) == nil {
+      // The wait changed during the platform call (day rollover): the computed result still holds.
+      current = trial
+    }
+    runtimes[slot] = current
+    recordLift(route.target, slot: slot, until: current.sessionUntil ?? until)
+    let isExtension = current.usage.commitExtensions > extensionsBefore
+    commitReasons.append(
+      CommitReasonRecord(
+        slot: slot, text: reason.trimmingCharacters(in: .whitespacesAndNewlines), at: openedAt,
+        isExtension: isExtension))
+    persist()
+    writeShieldSubtitles()
+    return OpenedSession(
+      slot: slot, kind: .commit, until: current.sessionUntil ?? until, isExtension: isExtension)
+  }
+
+  /// Whether the hand-off's target is already open: the module has a live open (`sessionUntil`) and that open
+  /// lifted this target (or the whole module). False for a second app or site of the same module, which stays
+  /// blocked until it is opened too (X1-Shield-OpenToo, `openTargetToo`).
+  func isTargetOpen(_ route: ShieldHandoff) -> Bool {
+    guard let slot = route.slot, let until = runtime(for: slot).sessionUntil, now < until else {
+      return false
+    }
+    return liftedTargets[slot]?.covers(route.target, until: until) ?? false
+  }
+
+  /// X1-Shield-OpenToo (G11, FL-03 step 6): the module already has a live open, but the hand-off's target is a
+  /// different app or site, still blocked. Lifts that target too, **until the same time**: no open is counted, no
+  /// wait or reason is asked and `sessionUntil` does not change (the open is one per module). The adapter lifts one
+  /// more token from the per-slot store, overwrites `shield.session.<slot>` (any target; `endSession` re-applies the
+  /// whole selection) and restarts the re-shield monitor with the same `until`.
+  @discardableResult
+  func openTargetToo(route: ShieldHandoff) async throws(OpenSessionError) -> OpenedSession {
+    guard let slot = route.slot, let module = modules[slot],
+      module.level == .nudge || module.level == .commit,
+      let until = runtime(for: slot).sessionUntil, now < until
+    else { throw .notAvailable }
+    let kind: SessionKind = module.level == .commit ? .commit : .nudge
+    let request = SessionRequest(slot: slot, target: route.target, until: until, kind: kind)
+    do {
+      try await env.screenTime.openSession(request)
+    } catch {
+      throw .liftFailed
+    }
+    recordLift(route.target, slot: slot, until: until)
+    return OpenedSession(slot: slot, kind: kind, until: until)
+  }
+
+  private func recordLift(_ target: Data?, slot: ModuleSlot, until: Date) {
+    var lifted =
+      liftedTargets[slot].flatMap { $0.until == until ? $0 : nil } ?? LiftedTargets(until: until)
+    lifted.insert(target)
+    liftedTargets[slot] = lifted
+  }
+
+  private static func openError(_ error: RuleError) -> OpenSessionError {
+    switch error {
+    case .cooldownNotFinished(let remaining): .waitNotOver(remainingSeconds: remaining)
+    case .cooldownNotStarted: .waitNotOver(remainingSeconds: 0)
+    case .reasonTooShort: .reasonTooShort
+    case .dailyOpenCapReached: .capReached
+    default: .notAvailable
     }
   }
 
-  func clearHandoff() { handoffSlot = nil }
+  /// S6-Cooling: Ungoon left the front (background), so the wait stops counting (LV-4).
+  func pauseCommitWait(_ slot: ModuleSlot) {
+    guard var runtime = runtimes[slot], runtime.cooldown?.isRunning == true else { return }
+    runtime.leaveCommitCooldown(now: now)
+    runtimes[slot] = runtime
+    persist()
+  }
+
+  /// S6-Cooling: Ungoon is in front again. Back within 10 min the wait continues; after more than 10 min it restarts
+  /// at the same step (LV-4). Starts the wait if none runs for today's step.
+  func resumeCommitWait(_ slot: ModuleSlot) { startCommitWait(slot) }
+
+  /// S1 / S3 subtitles: writes `shield.subtitleState.<slot>` for every slot ("No opens left today", "Locked until …";
+  /// "Request sent at …" once S8 exists in Step 2D). Slots without a module get `.plain` (the key is removed).
+  func writeShieldSubtitles() {
+    let context = DecisionContext(now: now, calendar: calendar, hasPartner: hasPartner)
+    for slot in ModuleSlot.allCases {
+      guard let module = modules[slot] else {
+        env.shieldSubtitles.write(.plain, for: slot)
+        continue
+      }
+      env.shieldSubtitles.write(
+        ShieldSubtitleState.current(module: module, runtime: runtime(for: slot), context: context),
+        for: slot)
+    }
+  }
+
+  /// G2: younger than 10 min (a minute of clock skew ahead is tolerated).
+  private func isFresh(_ handoff: ShieldHandoff) -> Bool {
+    let age = now.timeIntervalSince(handoff.at)
+    return age >= -60 && age < ShieldHandoff.staleAfterSeconds
+  }
 
   // MARK: Outbound (D7: typed payloads only)
 
+  /// TA-2: only people with a partner of their own check in; supporters (ON-8) never do. A successful heartbeat
+  /// moves the TA-3a reminder to last heartbeat + 30 h; a failed one leaves the earlier reminder in place (it is
+  /// still counted from the last heartbeat the server has).
   private func sendHeartbeatIfPaired() async {
-    guard hasPartner else { return }
+    guard hasPartner else {
+      // Unpaired on the other phone, or signed out: no reminder may stay behind. Not while the partner state
+      // could not be loaded (offline launch): the reminder is most useful exactly then.
+      if isPartnerStateKnown { await env.reminders.cancel(id: CheckInReminder.id) }
+      return
+    }
+    await sendHeartbeat(heartbeatContext)
+  }
+
+  /// TA-3b: what a heartbeat needs, from the live state (see `HeartbeatContext`).
+  var heartbeatContext: HeartbeatContext {
+    HeartbeatContext(
+      deviceID: deviceID, hasPartner: hasPartner, enabled: .enabled(in: moduleList),
+      shieldCounts: lastCheck.map { StoredShieldCounts($0.after) } ?? storedShieldCounts)
+  }
+
+  /// Sends one heartbeat built from `context` (paired is checked by the caller) and moves the TA-3a reminder.
+  private func sendHeartbeat(_ context: HeartbeatContext) async {
     let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1"
     guard
       let payload = try? HeartbeatPayload.make(
-        deviceID: deviceID, modules: moduleList, authorization: authorization,
-        selfCheck: lastCheck?.after, appVersion: version, now: now)
+        deviceID: context.deviceID, enabled: context.enabled, authorization: authorization,
+        selfCheck: context.shieldCounts?.report, appVersion: version, now: now)
     else { return }
-    try? await env.partner.sendHeartbeat(payload)
+    do {
+      try await env.partner.sendHeartbeat(payload)
+    } catch {
+      return
+    }
+    // TA-3a + decision 3a: with no module on, the watchdog never alerts the partner, so a reminder would be a
+    // false nag. Only then is it cancelled instead of moved.
+    guard context.hasEnabledModule else {
+      await env.reminders.cancel(id: CheckInReminder.id)
+      return
+    }
+    await scheduleCheckInReminder(delay: CheckInReminder.delay)
+  }
+
+  /// TA-3a: one pending reminder, replaced (never added) after each successful heartbeat. Only while paired and
+  /// with notifications allowed; otherwise a leftover one is removed.
+  private func scheduleCheckInReminder(delay: TimeInterval) async {
+    guard let partner = partnerName, notificationPermission == .allowed else {
+      await env.reminders.cancel(id: CheckInReminder.id)
+      return
+    }
+    await env.reminders.replace(CheckInReminder.request(partner: partner, delay: delay))
+  }
+
+  /// TA-3b: asks iOS for the next background check-in, no earlier than now + 8 h (wall clock: that is what
+  /// BGTaskScheduler compares against). Supporters and unpaired users ask for none.
+  private func scheduleBackgroundCheckIn() {
+    if hasPartner {
+      env.backgroundRefresh.submit(
+        identifier: BackgroundCheckIn.taskIdentifier,
+        earliestBegin: env.clock.now.addingTimeInterval(BackgroundCheckIn.earliestDelay))
+    } else if isPartnerStateKnown {
+      env.backgroundRefresh.cancel(identifier: BackgroundCheckIn.taskIdentifier)
+    }
+  }
+
+  /// PA-5 / sign-out: no partner means no reminder and no background check-in.
+  private func stopCheckIns() async {
+    await env.reminders.cancel(id: CheckInReminder.id)
+    env.backgroundRefresh.cancel(identifier: BackgroundCheckIn.taskIdentifier)
+    writeHeartbeatContext(partnerKnown: true)
   }
 
   /// Tamper events go out only while paired (TA-6). Offline queueing (NFR-4) is a TODO for the Supabase client.
@@ -927,32 +1624,66 @@ extension AppModel {
     pending = snapshot.pending
     weakeningRequests = snapshot.weakeningRequests ?? [:]
     streakDays = snapshot.streakDays
-    onboardingComplete = snapshot.onboardingComplete
-    everApproved = snapshot.everApproved
+    onboardingComplete =
+      snapshot.onboardingComplete || Self.leftBuild1OnboardingMidway(snapshot)
+    everApprovedScreenTime = snapshot.everApproved
+    firstRunIntent = snapshot.firstRunIntent ?? .unknown
     whyNote = snapshot.whyNote
     moduleWhy = snapshot.moduleWhy
     timeReference = snapshot.timeReference
     deviceID = snapshot.deviceID ?? deviceID
     urgeRecords = snapshot.urgeRecords
+    urgeOutcomePendingSince = snapshot.urgeOutcomePendingSince
     unlockHistory = snapshot.unlockHistory
-    shownPrePrompts = snapshot.shownPrePrompts
+    commitReasons = snapshot.commitReasons ?? []
+    whyMedia = snapshot.whyMedia ?? []
+    shownPrePrompts = Set(snapshot.shownPrePrompts.compactMap(PrePromptTrigger.init(rawValue:)))
     settings = snapshot.settings
     repairNotice = snapshot.repairNotice
     repairsThisMonth = snapshot.repairsThisMonth
     revokedAt = snapshot.revokedAt
+    storedShieldCounts = snapshot.lastShieldCounts
+    awaitingAccess = (snapshot.awaitingAccessSlots ?? []).filter { modules[$0] != nil }
+    tokenRepickSlots = (snapshot.tokenRepickSlots ?? []).filter { modules[$0] != nil }
+    tokenExpiryLog = snapshot.tokenExpiryLog ?? TokenExpiryLog()
+    tokenRepickProposalSlots = (snapshot.tokenRepickProposalSlots ?? []).filter {
+      modules[$0] != nil
+    }
+    lastDailyTokenRefresh = snapshot.lastDailyTokenRefresh
+  }
+
+  /// FL-01 step 3: a build-1 install closed somewhere in the old O2–O6 funnel stored `onboardingComplete = false`
+  /// next to the progress it had made (approval, modules, a why note). Those steps no longer exist, so such a user
+  /// lands on Home (M1-NeedsAccess, M1-Protected, …) with `firstRunIntent` `.unknown`. A Round 1 install cannot
+  /// have any of these before its intro is finished (no Screen Time prompt and no modules on the first run).
+  static func leftBuild1OnboardingMidway(_ snapshot: DeviceSnapshot) -> Bool {
+    !snapshot.onboardingComplete
+      && (snapshot.everApproved || !snapshot.modules.isEmpty || !snapshot.whyNote.isEmpty
+        || !snapshot.moduleWhy.isEmpty)
   }
 
   var snapshot: DeviceSnapshot {
     DeviceSnapshot(
       modules: moduleList, runtimes: runtimes, pending: pending, streakDays: streakDays,
-      onboardingComplete: onboardingComplete, everApproved: everApproved, whyNote: whyNote,
+      onboardingComplete: onboardingComplete, everApproved: everApprovedScreenTime,
+      firstRunIntent: firstRunIntent == .unknown ? nil : firstRunIntent, whyNote: whyNote,
       moduleWhy: moduleWhy, timeReference: timeReference, deviceID: deviceID,
       urgeRecords: urgeRecords,
-      unlockHistory: unlockHistory, shownPrePrompts: shownPrePrompts, settings: settings,
+      unlockHistory: unlockHistory, shownPrePrompts: Set(shownPrePrompts.map(\.rawValue)),
+      settings: settings,
       repairNotice: repairNotice,
       repairsThisMonth: repairsThisMonth,
       revokedAt: revokedAt,
-      weakeningRequests: weakeningRequests.isEmpty ? nil : weakeningRequests)
+      weakeningRequests: weakeningRequests.isEmpty ? nil : weakeningRequests,
+      commitReasons: commitReasons.isEmpty ? nil : commitReasons,
+      whyMedia: whyMedia.isEmpty ? nil : whyMedia,
+      lastShieldCounts: storedShieldCounts,
+      awaitingAccessSlots: awaitingAccess.isEmpty ? nil : awaitingAccess,
+      urgeOutcomePendingSince: urgeOutcomePendingSince,
+      tokenRepickSlots: tokenRepickSlots.isEmpty ? nil : tokenRepickSlots,
+      tokenExpiryLog: tokenExpiryLog.isEmpty ? nil : tokenExpiryLog,
+      tokenRepickProposalSlots: tokenRepickProposalSlots.isEmpty ? nil : tokenRepickProposalSlots,
+      lastDailyTokenRefresh: lastDailyTokenRefresh)
   }
 
   /// Reads the stored state. A file that exists but cannot be read is not a fresh install.
@@ -963,6 +1694,9 @@ extension AppModel {
     case .loaded(let snapshot):
       restore(snapshot)
       isStoredStateUnreadable = false
+      // Only here: the references in memory are the stored ones (never after `.unreadable`, `.damaged` or
+      // `.missing`, where a stored file may still hold references to the media files).
+      sweepWhyMedia()
     case .missing:
       isStoredStateUnreadable = false
       // The damaged file has been set aside since the last try: what was done in memory meanwhile is saved.
@@ -980,8 +1714,63 @@ extension AppModel {
   private func persist() {
     guard !isStoredStateUnreadable, !isStoredStateDamaged else { return }
     env.storage.save(snapshot)
+    writeHeartbeatContext()
+  }
+
+  /// TA-3b: keeps the heartbeat context file next to the snapshot in step with it. Same guard as `persist()` (an
+  /// unread or damaged state would write a new device ID). While the partner state is not known (offline launch)
+  /// the last known "has a partner" is kept, so one offline foreground does not end the locked check-ins.
+  private func writeHeartbeatContext(partnerKnown: Bool = false) {
+    guard !isStoredStateUnreadable, !isStoredStateDamaged else { return }
+    var context = heartbeatContext
+    if !(isPartnerStateKnown || partnerKnown), !context.hasPartner {
+      let previous = writtenHeartbeatContext ?? env.storage.loadHeartbeatContext()
+      context.hasPartner = previous?.deviceID == deviceID && previous?.hasPartner == true
+    }
+    guard context != writtenHeartbeatContext else { return }
+    if env.storage.saveHeartbeatContext(context) { writtenHeartbeatContext = context }
   }
 }
+
+// TestFlight debug rows "Opens left today = 0", "Check-in reminder after 2 min" and "Block-screen style"
+// (Improvement Round 1, shared conventions). Compiled only into DEBUG
+// builds and the TestFlight configuration (`DEBUG_TESTFLIGHT`), never into an App Store build.
+#if DEBUG || DEBUG_TESTFLIGHT
+  extension AppModel {
+    /// Uses up today's opens of every Nudge module, so X1-Shield-CapReached and S1-CapReached can be checked on a
+    /// real phone. Nothing is opened.
+    func debugUseAllNudgeOpensToday() {
+      for module in moduleList where module.level == .nudge {
+        var runtime = runtime(for: module.id)
+        runtime.useAllNudgeOpens(module: module)
+        runtimes[module.id] = runtime
+      }
+      persist()
+      writeShieldSubtitles()
+    }
+
+    /// "Check-in reminder after 2 min" (TA-3a, device check 7): the same reminder, due in 2 min instead of 30 h,
+    /// under the same rules (paired, notifications allowed). The next successful heartbeat moves it back to 30 h.
+    func debugScheduleCheckInReminderSoon() async {
+      await scheduleCheckInReminder(delay: CheckInReminder.debugDelay)
+    }
+
+    /// "Block-screen style" Off · A · B · C (Round 1 Step 5 prep; 06 Wireframes §2.2 "Debug switch"): the App Group
+    /// key `debug.shieldStyleVariant` that the ShieldConfiguration extension reads. Changes only the block screens
+    /// and `ShieldPreview`, never the app's own screens; nothing is persisted in the device snapshot and nothing is
+    /// sent to the backend (D7).
+    var debugShieldStyleVariant: ShieldStyleVariant {
+      get {
+        _ = debugShieldStyleRevision
+        return env.shieldSubtitles.debugShieldStyleVariant()
+      }
+      set {
+        env.shieldSubtitles.writeDebugShieldStyleVariant(newValue)
+        debugShieldStyleRevision += 1
+      }
+    }
+  }
+#endif
 
 // Previews and tests only: seed the live (non-persisted) state synchronously. Lives in this file because the
 // setters are `private(set)`. DEBUG-only like PreviewData (every #Preview is wrapped in `#if DEBUG` too).
@@ -997,8 +1786,12 @@ extension AppModel {
       takeoverPhase: TakeoverPhase? = nil,
       isChecking: Bool = false,
       weakeningRequest: OpenWeakeningRequest? = nil,
-      partnerNotices: [PartnerNotice]? = nil
+      partnerNotices: [PartnerNotice]? = nil,
+      tokenRepickSlots: Set<ModuleSlot>? = nil,
+      tokenExpiryLog: TokenExpiryLog? = nil
     ) {
+      if let tokenRepickSlots { self.tokenRepickSlots = tokenRepickSlots }
+      if let tokenExpiryLog { self.tokenExpiryLog = tokenExpiryLog }
       if let authorization { self.authorization = authorization }
       if let lastCheck { self.lastCheck = lastCheck }
       if let notificationPermission { self.notificationPermission = notificationPermission }
@@ -1009,6 +1802,17 @@ extension AppModel {
       self.isChecking = isChecking
       if let weakeningRequest { weakeningRequests[weakeningRequest.slot] = weakeningRequest }
       if let partnerNotices { notices.seed(partnerNotices) }
+    }
+
+    /// X1-Shield-Open / X1-Shield-OpenToo previews: a live Nudge open of `slot` that lifted `target` (no adapter call).
+    func debugSeedNudgeOpen(_ slot: ModuleSlot, target: Data?) {
+      guard let module = modules[slot] else { return }
+      var runtime = runtime(for: slot)
+      guard (try? runtime.recordNudgeOpen(module: module, now: now)) != nil,
+        let until = runtime.sessionUntil
+      else { return }
+      runtimes[slot] = runtime
+      recordLift(target, slot: slot, until: until)
     }
   }
 #endif

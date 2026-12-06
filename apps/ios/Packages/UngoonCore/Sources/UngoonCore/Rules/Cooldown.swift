@@ -26,11 +26,16 @@ public enum CommitCooldown {
   }
 }
 
-/// LV-4: one running cooldown, with the leave-and-return rule.
+/// LV-4: one running cooldown, with the leave-and-return rule (S6-Cooling, Improvement Round 1 Step 1).
 ///
-/// - Time only counts while the user is on the shield (leaving pauses it, so leaving is never a shortcut).
-/// - Return within 10 min of leaving → the remaining time continues.
-/// - Return after more than 10 min → the cooldown restarts from zero at the **same step**.
+/// - Time only counts while **Ungoon is in front** (the wait runs in the app since Step 1, not on the shield). The
+///   app calls `leave(at:)` when it goes to the background and `resume(at:)` when it is active again, so leaving is
+///   never a shortcut.
+/// - Back within `RuleConstants.commitCooldownResumeWindowSeconds` (10 min) of leaving, inclusive → the remaining time
+///   continues.
+/// - Back after more than 10 min → the cooldown restarts from zero at the **same step** (same duration).
+/// - Durations come from `CommitCooldown`: first open of the day 30 s, then 1, 2, 4, 8 and 15 min (all
+///   `RuleConstants`).
 public struct CooldownRun: Sendable, Codable, Hashable {
   /// Index of the open this cooldown gates (LV-4 `n`).
   public let step: Int
@@ -64,7 +69,24 @@ public struct CooldownRun: Sendable, Codable, Hashable {
 
   public func isFinished(at now: Date) -> Bool { remainingSeconds(at: now) == 0 }
 
-  /// The user left the shield.
+  /// The count is running (Ungoon is in front).
+  public var isRunning: Bool { runningSince != nil }
+
+  /// Whether coming back at `now` would restart the wait (away for more than 10 min). False while running.
+  public func restartsOnReturn(at now: Date) -> Bool {
+    guard runningSince == nil, let left = leftAt else { return false }
+    return now.timeIntervalSince(left)
+      > TimeInterval(RuleConstants.commitCooldownResumeWindowSeconds)
+  }
+
+  /// S6-Cooling "Ready at 14:03": when the wait ends if Ungoon stays in front from `now` on.
+  public func readyAt(ifInFrontFrom now: Date) -> Date {
+    var copy = self
+    copy.resume(at: now)
+    return now.addingTimeInterval(TimeInterval(copy.remainingSeconds(at: now)))
+  }
+
+  /// Ungoon left the front (background, or the user switched apps).
   public mutating func leave(at now: Date) {
     guard runningSince != nil else { return }
     elapsedBeforeSegment = elapsed(at: now)
@@ -72,7 +94,7 @@ public struct CooldownRun: Sendable, Codable, Hashable {
     leftAt = now
   }
 
-  /// The user came back.
+  /// Ungoon is in front again.
   public mutating func resume(at now: Date) {
     guard runningSince == nil else { return }
     if let left = leftAt,

@@ -5,6 +5,7 @@ import UngoonCore
 struct M2ModuleDetailView: View {
   @State private var store: ModuleDetailStore
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.isInsideGetHelp) private var isInsideGetHelp
 
   init(store: ModuleDetailStore) {
     _store = State(initialValue: store)
@@ -13,14 +14,24 @@ struct M2ModuleDetailView: View {
   var body: some View {
     List {
       header
-      banners
+      // SO-1: the same "Get help" as everywhere; for a Gambling module X1 lists SOS Spielsucht first. Hidden when M2
+      // is pushed inside Get help itself (X1's "Lower the level" card): X1 is one "Back" away, and a second help
+      // cover must not stack on the first.
+      if !isInsideGetHelp {
+        Section {
+          GetHelpButton(style: .link, action: store.openHelp)
+        }
+      }
+      // Nothing below the header for a module that is gone (deleted): no empty state, no "Pick apps".
       if let module = store.module {
+        banners
         targetsSection(module)
         settingsSection(module)
         streakSection
         dangerSection(module)
       }
     }
+    .labeledContentStyle(.readable)
     .navigationTitle(Text(verbatim: store.name))
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
@@ -50,6 +61,12 @@ struct M2ModuleDetailView: View {
     .sheet(item: $store.sheet) { sheet in
       sheetContent(sheet)
     }
+    // M9 · Web blocking: one store per visit, made by `openWebBlocking()`; "Back" clears it.
+    .navigationDestination(isPresented: isWebBlockingShown) {
+      if let webBlocking = store.webBlocking {
+        M9WebBlockingView(store: webBlocking)
+      }
+    }
     .confirmationDialog(
       Text("Delete \(store.name)?"), isPresented: $store.isDeleteConfirming,
       titleVisibility: .visible
@@ -67,14 +84,19 @@ struct M2ModuleDetailView: View {
     }
   }
 
+  private var isWebBlockingShown: Binding<Bool> {
+    Binding(get: { store.webBlocking != nil }, set: { if !$0 { store.closeWebBlocking() } })
+  }
+
   // MARK: Sections
 
   private var header: some View {
     Section {
       ReflowRow(spacing: 12) {
         ReflowStack(spacing: 12) {
-          if let module = store.module {
-            LevelBadge(level: module.level)
+          // The page's one level glyph (feedback #9); the Settings "Level" row shows the word only.
+          if let level = store.headerBadge?.level {
+            LevelBadge(level: level)
           }
           if store.variant == .off {
             Text("Streak paused at \(String(store.streak.current)) d").font(.subheadline)
@@ -87,6 +109,12 @@ struct M2ModuleDetailView: View {
       }
       .fullWidthListSeparator()
       .accessibilityElement(children: .combine)
+      // A lock period is a calendar line, never a lock glyph next to the badge. On M2-Locked the locked banner
+      // carries it instead, so the page shows the date once.
+      if let end = store.headerLockLineEnd {
+        LockPeriodLine(until: end, calendar: store.app.calendar)
+          .font(.subheadline)
+      }
     }
   }
 
@@ -128,7 +156,8 @@ struct M2ModuleDetailView: View {
           symbol: ModuleText.symbol(store.slot.kind),
           title: String(localized: "Nothing picked yet."),
           message: String(localized: "Pick apps or a whole category."),
-          actionTitle: String(localized: "Pick apps"), action: store.openPicker)
+          actionTitle: String(localized: "Pick apps"),
+          action: { Task { await store.openPicker() } })
       }
     case .error:
       Section {
@@ -136,7 +165,7 @@ struct M2ModuleDetailView: View {
           kind: .error, title: String(localized: "This module isn't protected."),
           message: String(localized: "Its picks may have changed."))
         Button {
-          store.openPicker()
+          Task { await store.openPicker() }
         } label: {
           Text("Re-pick apps")
         }
@@ -147,12 +176,17 @@ struct M2ModuleDetailView: View {
         }
       }
     case .locked:
-      if let end = store.lockEnd {
+      // 06 Wireframes M2-Locked: the page's one calendar line, with the time, and the LV-9 sentence.
+      if let end = store.lockedBannerLineEnd {
         Section {
-          StatusBanner(
-            kind: .info,
-            title: String(localized: "Locked until \(Fmt.dayTime(end, store.app.calendar))"),
-            message: String(localized: "You can make it stronger, not weaker, until then."))
+          VStack(alignment: .leading, spacing: 4) {
+            LockPeriodLine(until: end, calendar: store.app.calendar, showsTime: true)
+              .font(.headline)
+            Text("You can make it stronger, not weaker, until then.")
+              .font(.subheadline)
+              .foregroundStyle(.secondaryText)
+          }
+          .accessibilityElement(children: .combine)
         }
       }
     case .pendingChange:
@@ -185,41 +219,21 @@ struct M2ModuleDetailView: View {
 
   private func targetsSection(_ module: Module) -> some View {
     Section {
-      Button(action: store.openPicker) {
-        ReflowRow {
-          Text(store.targetsLine)
-        } trailing: {
+      Button {
+        Task { await store.openPicker() }
+      } label: {
+        DisclosureRow(title: store.targetsLine) {
           if store.variant == .locked { Text("Add") } else { Text("Edit") }
         }
-        .frame(minHeight: 44)
       }
     } header: {
-      Text("Targets")
+      Text("Targets").foregroundStyle(.secondaryText)
     }
   }
 
   private func settingsSection(_ module: Module) -> some View {
     Section {
-      Button(action: store.openLevel) {
-        ReflowRow {
-          Text("Level")
-        } trailing: {
-          HStack {
-            LevelBadge(level: module.level)
-            if store.lockEnd != nil {
-              Image(systemName: "lock.fill").accessibilityLabel(Text("Locked"))
-            }
-          }
-        }
-        .frame(minHeight: 44)
-      }
-      .disabled(store.lockEnd != nil)
-      // One label and one value: the badge's own label ("Level Commit") made the row read "Level, Level Commit".
-      .accessibilityLabel(Text("Level"))
-      .accessibilityValue(Text(ModuleText.levelName(module.level)))
-      .accessibilityHint(
-        store.lockEnd.map { Text("Locked until \(Fmt.day($0, store.app.calendar))") }
-          ?? Text("Opens the level picker"))
+      M2LevelRow(store: store, module: module)
       LabeledContent {
         Text(store.scheduleLine)
       } label: {
@@ -247,24 +261,26 @@ struct M2ModuleDetailView: View {
         Button {
           store.openLockPeriod()
         } label: {
-          ReflowRow {
-            Text("Lock period")
-          } trailing: {
-            if let end = store.lockEnd {
-              Text("Until \(Fmt.day(end, store.app.calendar)) · Extend")
+          DisclosureRow(title: String(localized: "Lock period")) {
+            // Inside a lock period the page already shows its end once (banner or header line): "Extend" only.
+            if store.lockEnd != nil {
+              Text("Extend")
             } else {
               Text("Set")
             }
           }
-          .frame(minHeight: 44)
         }
       }
+      // Step 4: "Web blocking ›" opens M9. Stays enabled while locked: adding sites is a strengthening (LV-9);
+      // M9 routes removals and "filter off" through M7.
       if store.showsWebBlocking {
-        LabeledContent {
-          Text(store.webLine)
-        } label: {
-          Text("Web blocking")
+        Button(action: store.openWebBlocking) {
+          DisclosureRow(title: String(localized: "Web blocking")) { Text(store.webLine) }
         }
+        // On the button itself, as the Level row: an extra element here put the row in the tree twice.
+        .accessibilityLabel(Text("Web blocking"))
+        .accessibilityValue(Text(store.webLine))
+        .accessibilityHint(Text("Opens web blocking"))
       }
     }
   }
@@ -273,7 +289,7 @@ struct M2ModuleDetailView: View {
     Section {
       Text("\(String(store.streak.current)) d (best \(String(store.streak.best)))")
     } header: {
-      Text("Streak")
+      Text("Streak").foregroundStyle(.secondaryText)
     }
   }
 
@@ -284,9 +300,12 @@ struct M2ModuleDetailView: View {
           Task { await store.turnOff() }
         } label: {
           if let end = store.lockEnd {
+            // Disabled, but it carries the lock date: `secondaryText` (the system's disabled grey was 1.8:1).
             Text("Turn off (locked until \(Fmt.day(end, store.app.calendar)))")
+              .foregroundStyle(.secondaryText)
           } else {
-            Text("Turn off \(store.name)")
+            // The system's destructive red is only 3.6:1 on white; `errorText` is 6.5:1.
+            Text("Turn off \(store.name)").foregroundStyle(Color.errorText)
           }
         }
         .disabled(store.lockEnd != nil)
@@ -294,7 +313,7 @@ struct M2ModuleDetailView: View {
         Button(role: .destructive) {
           Task { await store.requestDelete() }
         } label: {
-          Text("Delete module")
+          Text("Delete module").foregroundStyle(Color.errorText)
         }
       }
     }
@@ -311,10 +330,14 @@ struct M2ModuleDetailView: View {
           onWeakening: { request in store.showGate(request) },
           onChooseLockPeriod: { store.openLockPeriod(makesLockdown: true) })
       }
+    case .access:
+      ScreenTimeAccessGateView(gate: store.gate)
     case .picker:
       if let module = store.module {
         M3TargetPickerView(
-          store: TargetPickerStore(moduleName: store.name, targets: module.targets),
+          store: TargetPickerStore(
+            moduleName: store.name, kind: store.slot.kind, webFilter: module.webFilter,
+            targets: module.targets),
           onCancel: { store.sheet = nil },
           onDone: { selection in Task { await store.savePicked(selection) } })
       }
@@ -324,6 +347,38 @@ struct M2ModuleDetailView: View {
         onChangeLevel: { store.openLevel() })
     case .gate(let gate):
       M7WeakeningGateView(store: gate)
+    }
+  }
+}
+
+/// "Level  Commit": the word only (the header carries the glyph and the lock line). Inside a lock period the
+/// level can't change, so the row is plain text, not a dimmed button (a disabled row drew the word at 1.3:1).
+struct M2LevelRow: View {
+  let store: ModuleDetailStore
+  let module: Module
+
+  var body: some View {
+    let levelName = ModuleText.levelName(store.levelRowBadge?.level ?? module.level)
+    if let end = store.lockEnd {
+      ReflowRow {
+        Text("Level")
+      } trailing: {
+        Text(levelName).foregroundStyle(.secondaryText)
+      }
+      .frame(minHeight: 44)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(Text("Level"))
+      .accessibilityValue(Text(levelName))
+      .accessibilityHint(
+        Text(verbatim: ModuleBadgeContent.lockedUntilSpoken(end, store.app.calendar)))
+    } else {
+      Button(action: store.openLevel) {
+        DisclosureRow(title: String(localized: "Level")) { Text(levelName) }
+      }
+      // One label and one value: the badge's own label ("Level Commit") made the row read "Level, Level Commit".
+      .accessibilityLabel(Text("Level"))
+      .accessibilityValue(Text(levelName))
+      .accessibilityHint(Text("Opens the level picker"))
     }
   }
 }
@@ -354,8 +409,39 @@ struct M2ModuleDetailView: View {
   #Preview("M2-Locked") {
     let model = PreviewData.model(.protected)
     return NavigationStack {
-      M2ModuleDetailView(store: ModuleDetailStore(app: model, slot: .gambling))
+      M2ModuleDetailView(
+        store: ModuleDetailStore(
+          app: model, slot: .gambling, gamblingList: PreviewData.gamblingList()))
     }
+  }
+
+  #Preview("M2-Locked · Porn web row") {
+    let model = PreviewData.model(.protected)
+    return NavigationStack {
+      M2ModuleDetailView(
+        store: ModuleDetailStore(
+          app: model, slot: .porn, gamblingList: PreviewData.gamblingList()))
+    }
+  }
+
+  #Preview("M2-Locked · dark") {
+    let model = PreviewData.model(.protected)
+    return NavigationStack {
+      M2ModuleDetailView(
+        store: ModuleDetailStore(
+          app: model, slot: .gambling, gamblingList: PreviewData.gamblingList()))
+    }
+    .preferredColorScheme(.dark)
+  }
+
+  #Preview("M2-Locked · AX5") {
+    let model = PreviewData.model(.protected)
+    return NavigationStack {
+      M2ModuleDetailView(
+        store: ModuleDetailStore(
+          app: model, slot: .gambling, gamblingList: PreviewData.gamblingList()))
+    }
+    .dynamicTypeSize(.accessibility5)
   }
 
   #Preview("M2-PendingChange") {

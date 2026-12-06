@@ -1,7 +1,9 @@
 import SwiftUI
 import UngoonCore
 
-/// O7 · Notification pre-prompt (half sheet). One reason line before SYS-Notif (ON-7); once per trigger.
+/// O7 · Notification pre-prompt (half sheet). One reason line before SYS-Notif (ON-7); once per trigger. Exactly one
+/// button, "Continue"; no close or cancel control. Swiping the sheet down returns without the system prompt
+/// (05 User Flows Q13).
 struct O7PrePromptView: View {
   @State private var store: PrePromptStore
   @Environment(\.dismiss) private var dismiss
@@ -12,8 +14,8 @@ struct O7PrePromptView: View {
   }
 
   var body: some View {
-    // Half sheet at standard sizes; at accessibility sizes the reason and both buttons need the full height.
-    // Either way the content scrolls when it doesn't fit, so "Turn on" and "Not now" stay reachable.
+    // Half sheet at standard sizes; at accessibility sizes the reason and the button need the full height.
+    // Either way the content scrolls when it doesn't fit, so "Continue" stays reachable.
     FitOrScroll { content.padding() }
       .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.medium])
   }
@@ -26,18 +28,13 @@ struct O7PrePromptView: View {
         .accessibilityHidden(true)
       Text(store.title).font(.title3.bold()).accessibilityAddTraits(.isHeader)
       Text(store.message)
-      PrimaryButton(title: String(localized: "Turn on")) {
-        Task {
-          await store.turnOn()
-          dismiss()
+      ForEach(store.actions, id: \.self) { title in
+        PrimaryButton(title: title) {
+          Task {
+            await store.continueTapped()
+            dismiss()
+          }
         }
-      }
-      Button {
-        dismiss()
-      } label: {
-        // 48, not 44: iOS draws a half sheet at about 0.96 scale (measured 2026-12-05: a 44 pt label is 42.2 pt
-        // on screen), so the label needs the margin to stay at least 44 pt tall where it is touched.
-        Text("Not now").frame(maxWidth: .infinity, minHeight: 48).tapTarget()
       }
     }
   }
@@ -55,13 +52,13 @@ struct O7PrePromptView: View {
       store: PrePromptStore(trigger: .partner, app: PreviewData.model(.partnerFor)))
   }
 
+  #Preview("O7-Partner-Supporter") {
+    O7PrePromptView(
+      store: PrePromptStore(trigger: .supporter, app: PreviewData.model(.supporter)))
+  }
+
   #Preview("O7-Allowance") {
     O7PrePromptView(
       store: PrePromptStore(trigger: .allowance, app: PreviewData.model(.protected)))
-  }
-
-  #Preview("O7-ShieldHandoff") {
-    O7PrePromptView(
-      store: PrePromptStore(trigger: .shieldHandoff, app: PreviewData.model(.protected)))
   }
 #endif

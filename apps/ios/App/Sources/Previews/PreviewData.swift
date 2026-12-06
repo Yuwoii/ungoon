@@ -7,12 +7,17 @@ import UngoonCore
   /// (Wed 3 Dec 2026, 14:02 Europe/Zurich). Names (Alex, Sam, Jo, Kim) are invented; no real data.
   enum PreviewData {
     enum Scenario: Hashable {
-      /// O1–O3: first launch, Screen Time not asked yet.
+      /// O1: first launch, intro not finished, Screen Time not asked.
       case fresh
-      /// O3-Resume … O6: approved, nothing set up yet.
-      case freshApproved
-      /// M1-Empty.
-      case empty
+      /// M1-Start: onboarded, no modules, supporting nobody, Screen Time never asked.
+      case start
+      /// M1-Supporter: no modules, account Alex, partner for Jo (open request) and Kim; Screen Time never
+      /// asked.
+      case supporter
+      /// M1-NeedsAccess: Gambling saved off at Lockdown ("needs access"), Screen Time never approved.
+      case needsAccess
+      /// M1-NoAccess without modules: approved once, revoked since (red only after a revoke).
+      case revokedStart
       /// Social Nudge, Gaming Commit, Gambling Lockdown (locked 30 d), Porn Lockdown; partner Sam.
       case protected
       case repaired
@@ -37,9 +42,12 @@ import UngoonCore
       case sosRunning
       case sosResumed
       case sosDone
-      /// X3-Saved: four urges ridden out this month (the one just saved included).
+      /// X3-Saved: four urge sessions this month, three answered: "You got through 2 of 3 urges this month."
       case urgesSaved
       case whyFilled
+      /// X4-Media: `whyFilled` plus two photos and a 24-s video on the general why (one with a caption) and one
+      /// photo on Gambling's why (in-memory files, see `PreviewData+WhyMedia.swift`).
+      case whyMedia
       case checking
       case takeover(TakeoverPhase)
     }
@@ -60,6 +68,25 @@ import UngoonCore
 
     static let samUnpairedNoticeID =
       UUID(uuidString: "6F1C2B9E-2D41-4D2A-9C8B-1A2B3C4D5E04") ?? UUID()
+
+    /// M1-Supporter: Jo (2 modules on) checked in 2 h ago and has an open 15-minute request; Kim's overview is the
+    /// fake default (no module on yet, so no 36 h alert line).
+    static var supporterOverviews: [UUID: FriendOverview] {
+      [
+        joID: FriendOverview(
+          friend: friendJo, lastCheckIn: clockNow - 2 * 3600,
+          thresholdHours: RuleConstants.heartbeatThresholdHours,
+          sharing: .perModule([
+            FriendModuleState(
+              id: .social, isEnabled: true, level: .nudge, lockedUntil: nil,
+              streak: StreakSummary(current: 12, best: 20)),
+            FriendModuleState(
+              id: .gaming, isEnabled: true, level: .commit, lockedUntil: nil,
+              streak: StreakSummary(current: 4, best: 9)),
+          ]), openRequest: unlockRequest,
+          counts30Days: UnlockCounts(requests: 1, approvals: 0, denials: 0), hardMoments30Days: 0)
+      ]
+    }
     /// Today 10:15 (the clock reads 14:02).
     static let samUnpairedNotice = PartnerNotice(
       id: samUnpairedNoticeID, counterpartName: "Sam", occurredAt: clockNow - (3 * 3600 + 47 * 60))
@@ -88,9 +115,11 @@ import UngoonCore
       service.partnerState = seed.partner
       service.friendList = seed.friends
       service.noticeRows = seed.notices.map { FakePartnerNoticeRow(notice: $0) }
+      service.overviews = seed.overviews
       let env = AppEnvironment.fake(
         screenTime: screenTime, partner: service,
-        notifications: FakeNotificationPermissionClient(current: seed.notifications), clock: clock)
+        notifications: FakeNotificationPermissionClient(current: seed.notifications), clock: clock,
+        media: InMemoryWhyMediaStore(items: seed.media))
       let model = AppModel(environment: env, snapshot: seed.snapshot)
       model.setAccount(seed.account)
       model.setMyPartner(seed.partner)
@@ -101,6 +130,28 @@ import UngoonCore
         notificationPermission: seed.notifications, appliedChange: seed.appliedChange,
         sosTimerStart: seed.sosStart, sosTimerResumed: seed.sosResumed,
         takeoverPhase: seed.takeover, isChecking: seed.isChecking, partnerNotices: seed.notices)
+      return model
+    }
+
+    /// B1 previews: the protected Home after iOS expired tokens. Gaming's refresh failed (M1-NeedsRepick through
+    /// MO-7), and the TestFlight Debug row shows three expiry messages (counts and dates only).
+    static func tokenExpiredModel() -> AppModel {
+      let model = model(.protected)
+      let at = model.now
+      model.debugSeed(
+        tokenRepickSlots: [.gaming],
+        tokenExpiryLog: TokenExpiryLog(entries: [
+          .init(at: at - 6 * 86_400, refreshed: 4, needsRepick: 0),
+          .init(at: at - 2 * 86_400, refreshed: 4, needsRepick: 0),
+          .init(at: at - 3600, refreshed: 3, needsRepick: 1),
+        ]))
+      return model
+    }
+
+    /// T1 Debug "Block-screen style" set to `variant` (Step 5 prep; written to the fake App Group key).
+    static func shieldStyleModel(_ variant: ShieldStyleVariant) -> AppModel {
+      let model = model(.protected)
+      model.debugShieldStyleVariant = variant
       return model
     }
 
@@ -187,6 +238,88 @@ import UngoonCore
       return WeakeningGateStore(app: model, request: request)
     }
 
+    /// X1-Shield-*: Get help for a fresh "Get help" hand-off from `slot`'s block screen (nil = no slot, PF-09).
+    /// `capReached` lowers the Nudge module's daily cap to today's opens (X1-Shield-CapReached).
+    static func getHelpStore(
+      _ scenario: Scenario, slot: ModuleSlot?, capReached: Bool = false, openToo: Bool = false
+    ) -> GetHelpStore {
+      let model = model(scenario)
+      if capReached, let slot, var module = model.modules[slot] {
+        module.nudge.openCap = max(1, model.runtime(for: slot).usage.nudgeOpens)
+        model.setUpModules([module])
+      }
+      // X1-Shield-OpenToo: another app of the module was opened; this hand-off's app is still blocked.
+      if openToo, let slot { model.debugSeedNudgeOpen(slot, target: Data([0x01])) }
+      let handoff = ShieldHandoff(slot: slot, target: openToo ? Data([0x02]) : nil, at: model.now)
+      return GetHelpStore(app: model, context: HelpContext(origin: .shield(handoff)))
+    }
+
+    /// X1-Home-* (and X2, X3, X5): Get help from Home, Settings, M2 or M7 (`origin`), on `phase` (nil = X1, or X2
+    /// when the scenario has a running urge guide).
+    static func helpStore(
+      _ scenario: Scenario, origin: HelpOrigin = .home, phase: GetHelpStore.Phase? = nil
+    ) -> GetHelpStore {
+      GetHelpStore(app: model(scenario), context: HelpContext(origin: origin), phase: phase)
+    }
+
+    enum NudgePauseState: Hashable { case breathing, ready, done }
+
+    /// S10 for Social (Nudge) in the protected scenario. `.ready` moves the preview clock past the pause.
+    static func nudgePauseStore(_ state: NudgePauseState) -> NudgePauseStore {
+      let model = model(.protected)
+      let handoff = ShieldHandoff(slot: .social, at: model.now)
+      switch state {
+      case .breathing:
+        return NudgePauseStore(app: model, handoff: handoff)
+      case .ready:
+        let store = NudgePauseStore(app: model, handoff: handoff)
+        (model.env.clock as? FixedClock)?.advance(by: TimeInterval(store.pauseSeconds))
+        return store
+      case .done:
+        let session = OpenedSession(
+          slot: .social, kind: .nudge,
+          until: model.now + TimeInterval(RuleConstants.nudgeSessionMinutes * 60))
+        return NudgePauseStore(app: model, handoff: handoff, phase: .done(session))
+      }
+    }
+
+    enum CommitReasonState: Hashable { case cooling, entry, tooShort, done, allowanceUsed }
+
+    /// S6 for Gaming (Commit) in the protected scenario. The wait is started (and, past S6-Cooling, over).
+    static func commitReasonStore(_ state: CommitReasonState) -> CommitReasonStore {
+      let model = model(.protected)
+      let handoff = ShieldHandoff(slot: .gaming, at: model.now)
+      model.startCommitWait(.gaming)
+      let clock = model.env.clock as? FixedClock
+      func waitOut() {
+        let left = model.runtime(for: .gaming).cooldown?.remainingSeconds(at: model.now) ?? 0
+        clock?.advance(by: TimeInterval(left))
+      }
+      switch state {
+      case .cooling:
+        clock?.advance(by: 12)
+        return CommitReasonStore(app: model, handoff: handoff)
+      case .entry:
+        waitOut()
+        return CommitReasonStore(
+          app: model, handoff: handoff, reason: "ranked match with Tim, then bed")
+      case .tooShort:
+        waitOut()
+        let store = CommitReasonStore(app: model, handoff: handoff, reason: "bored")
+        // S6-TooShort shows only after the field lost focus (never while typing).
+        store.reasonFieldLostFocus()
+        return store
+      case .done, .allowanceUsed:
+        let extended = state == .allowanceUsed
+        let minutes =
+          extended ? RuleConstants.commitExtensionMinutes : RuleConstants.commitSessionMaxMinutes
+        let session = OpenedSession(
+          slot: .gaming, kind: .commit, until: model.now + TimeInterval(minutes * 60),
+          isExtension: extended)
+        return CommitReasonStore(app: model, handoff: handoff, phase: .done(session))
+      }
+    }
+
   }
 
   // MARK: Partner side
@@ -226,9 +359,9 @@ import UngoonCore
       return FriendOverview(
         friend: friendJo,
         lastCheckIn: variant == .stale ? clockNow - 40 * 3600 : clockNow - 2 * 3600,
-        thresholdHours: 36,
+        thresholdHours: RuleConstants.heartbeatThresholdHours,
         sharing: sharing, openRequest: variant == .loaded ? unlockRequest : nil,
-        counts30Days: UnlockCounts(requests: 4, approvals: 3, denials: 1), sosSessions30Days: 2)
+        counts30Days: UnlockCounts(requests: 4, approvals: 3, denials: 1), hardMoments30Days: 2)
     }
 
     static func overviewStore(_ variant: FriendOverviewStore.Variant) -> FriendOverviewStore {
@@ -241,6 +374,66 @@ import UngoonCore
         kind.map { [PartnerAlert(id: UUID(), friendName: "Jo", kind: $0, at: clockNow - 3600)] }
         ?? []
       return AlertsStore(app: model(.partnerFor), friend: friendJo, alerts: alerts)
+    }
+
+    // MARK: M9 · Web blocking
+
+    enum WebBlockingState: String, CaseIterable, Hashable {
+      case defaultPorn, defaultGambling, defaultCustom, listCapped, invalidDomain, ownSitesFull
+      case noAccessRevoked, noAccessNever
+    }
+
+    /// A bundled-list stand-in: `count` fake domains, List v1 checked 5 Dec 2026 (the real file is read on the Mac).
+    static func gamblingList(count: Int = 40) -> BundledGamblingList.Loaded {
+      let domains = (1...max(1, count)).map { "casino\($0).example" }
+      return BundledGamblingList.Loaded(
+        domains: domains,
+        summary: GamblingListSummary(
+          version: 1, checked: "2026-12-05", count: min(count, WebFilterPlanner.gamblingDomainCap)),
+        problem: nil)
+    }
+
+    /// M9 in each state. Own sites are invented `.example` names (never real data).
+    static func webBlockingStore(_ state: WebBlockingState) -> WebBlockingStore {
+      switch state {
+      case .defaultPorn:
+        return WebBlockingStore(app: model(.protected), slot: .porn, gamblingList: gamblingList())
+      case .defaultGambling:
+        let app = model(.protected)
+        if var gambling = app.modules[.gambling] {
+          gambling.webFilter.customDomains = ["bet-example.com"]
+          app.setUpModules([gambling])
+        }
+        return WebBlockingStore(app: app, slot: .gambling, gamblingList: gamblingList())
+      case .defaultCustom:
+        let app = model(.protected)
+        var custom = Module.withDefaults(.custom1)
+        custom.customLabel = "Shopping"
+        custom.level = .commit
+        custom.webFilter.customDomains = ["shop-example.com", "deals.example"]
+        app.setUpModules([custom])
+        return WebBlockingStore(app: app, slot: .custom1, gamblingList: gamblingList())
+      case .listCapped:
+        return WebBlockingStore(
+          app: model(.protected), slot: .gambling, gamblingList: gamblingList(count: 62))
+      case .invalidDomain:
+        let draft = "https://example.com/poker"
+        return WebBlockingStore(
+          app: model(.protected), slot: .porn, gamblingList: gamblingList(), draft: draft,
+          addError: .invalid(suggestion: DomainValidator.suggestion(for: draft)))
+      case .ownSitesFull:
+        let app = model(.protected)
+        if var porn = app.modules[.porn] {
+          porn.webFilter.customDomains = Set((1...10).map { "site\($0).example" })
+          app.setUpModules([porn])
+        }
+        return WebBlockingStore(app: app, slot: .porn, gamblingList: gamblingList())
+      case .noAccessRevoked:
+        return WebBlockingStore(app: model(.noAccess), slot: .porn, gamblingList: gamblingList())
+      case .noAccessNever:
+        return WebBlockingStore(
+          app: model(.needsAccess), slot: .gambling, gamblingList: gamblingList())
+      }
     }
   }
 #endif

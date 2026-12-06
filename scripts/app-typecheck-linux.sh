@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# NUC/Linux: type-check every app source file that does not import SwiftUI/UIKit/UserNotifications/FamilyControls
-# (stores, AppModel, services, PreviewData) against UngoonCore, with the app target's settings (Swift 6, MainActor
+# NUC/Linux: type-check every app source file that does not import SwiftUI/UIKit/UserNotifications/BackgroundTasks/
+# FamilyControls/AVFoundation/AVKit/PhotosUI/ImageIO (stores, AppModel, services, PreviewData) against UngoonCore, with the app target's settings (Swift 6, MainActor
 # default isolation, approachable concurrency), then run AppTests (store tests) with swift-testing.
 # Darwin-only Foundation API is shimmed in the generated harness only. Views still need the Mac (Xcode).
 # Build output goes to $UNGOON_TYPECHECK_DIR (default /mnt/data/ungoon/app-typecheck, NUC root-disk rule).
@@ -12,7 +12,7 @@ mkdir -p "$DIR"
 rm -rf "$DIR/Sources" "$DIR/Tests"
 mkdir -p "$DIR/Sources/Ungoon" "$DIR/Tests/UngoonTests"
 cd "$ROOT/apps/ios/App/Sources"
-grep -rL 'import SwiftUI\|import UIKit\|import UserNotifications\|import FamilyControls\|import DeveloperToolsSupport' --include='*.swift' . |
+grep -rL 'import SwiftUI\|import UIKit\|import UserNotifications\|import BackgroundTasks\|import FamilyControls\|import DeveloperToolsSupport\|import AVFoundation\|import AVKit\|import PhotosUI\|import ImageIO' --include='*.swift' . |
   while read -r f; do ln -s "$PWD/${f#./}" "$DIR/Sources/Ungoon/$(echo "${f#./}" | tr / _)"; done
 grep -L 'import SwiftUI\|import UIKit\|import DeveloperToolsSupport' "$ROOT"/apps/ios/AppTests/*.swift |
   while read -r f; do ln -s "$f" "$DIR/Tests/UngoonTests/"; done
@@ -25,6 +25,14 @@ struct SystemNotificationPermissionClient: NotificationPermissionClient {
 }
 struct SystemExternalLinkClient: ExternalLinkClient {
   func open(_ link: URL) async -> Bool { false }
+}
+struct SystemLocalNotificationScheduler: LocalNotificationScheduler {
+  func replace(_ request: LocalNotificationRequest) async {}
+  func cancel(id: String) async {}
+}
+struct SystemBackgroundRefreshScheduler: BackgroundRefreshScheduler {
+  func submit(identifier: String, earliestBegin: Date) {}
+  func cancel(identifier: String) {}
 }
 extension String {
   nonisolated init(localized value: String) { self = value }
@@ -48,6 +56,22 @@ nonisolated func sysctlbyname(
   _ name: String, _ oldp: UnsafeMutableRawPointer?, _ oldlenp: UnsafeMutablePointer<Int>?,
   _ newp: UnsafeMutableRawPointer?, _ newlen: Int
 ) -> Int32 { -1 }
+nonisolated struct SystemMediaTranscoder: MediaTranscoder {
+  func prepareStill(_ data: Data) async throws -> PreparedStill { throw WhyMediaImportError.unsupported }
+  func videoDuration(of url: URL) async throws -> Double { .nan }
+  func exportVideo(
+    from input: URL, to output: URL, progress: @escaping @Sendable (Double) -> Void
+  ) async throws { throw WhyMediaImportError.unsupported }
+  func videoThumbnail(of url: URL) async throws -> Data { throw WhyMediaImportError.unsupported }
+}
+struct SystemBackgroundTimeClient: BackgroundTimeClient {
+  func begin(name: String) -> () -> Void { {} }
+}
+struct SystemWhyMediaAudioSession: WhyMediaAudioSession {
+  func useMuted() {}
+  func useSound() {}
+  func end() {}
+}
 extension URL {
   nonisolated static var applicationSupportDirectory: URL { URL(fileURLWithPath: NSTemporaryDirectory()) }
 }

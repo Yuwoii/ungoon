@@ -9,10 +9,25 @@ import UngoonCore
 final class ScriptedStateStorage: LocalStateStorage {
   var answer: LocalStateLoad
   private(set) var saved: [DeviceSnapshot] = []
+  /// TA-3b: the heartbeat context file (readable while the main state is not).
+  var heartbeatContext: HeartbeatContext?
+  private(set) var savedContexts: [HeartbeatContext] = []
 
-  init(answer: LocalStateLoad) { self.answer = answer }
+  init(answer: LocalStateLoad, heartbeatContext: HeartbeatContext? = nil) {
+    self.answer = answer
+    self.heartbeatContext = heartbeatContext
+  }
 
   func load() -> LocalStateLoad { answer }
+
+  func loadHeartbeatContext() -> HeartbeatContext? { heartbeatContext }
+
+  @discardableResult
+  func saveHeartbeatContext(_ context: HeartbeatContext) -> Bool {
+    savedContexts.append(context)
+    heartbeatContext = context
+    return true
+  }
 
   @discardableResult
   func save(_ snapshot: DeviceSnapshot) -> Bool {

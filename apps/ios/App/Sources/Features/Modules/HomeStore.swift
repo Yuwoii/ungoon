@@ -18,6 +18,16 @@ struct ModuleRowModel: Identifiable, Equatable {
   let streakDays: Int
   let status: ProtectionStatus
   let detail: String?
+  /// Level glyph and lock line (feedback #9): one glyph, a calendar line for an active lock period.
+  let badge: ModuleBadgeContent
+
+  /// VoiceOver value: the lines under the name, in order ("18 of 30 min left", "Locked until 3 March 2027"); empty
+  /// when the row shows neither.
+  func spokenValue(_ calendar: Calendar) -> String {
+    [detail, badge.lockedUntil.map { ModuleBadgeContent.lockedUntilSpoken($0, calendar) }]
+      .compactMap { $0 }
+      .joined(separator: ", ")
+  }
 }
 
 /// M1-UnpairedCard (PA-5): the sentence and, after a "Got it" that did not reach the server, the reason.
@@ -27,33 +37,89 @@ struct UnpairedCardModel: Identifiable, Equatable {
   var errorText: String?
 }
 
+/// M1-Supporter: one friend as P5 summarises them (name, state, last check-in, the fixed 36 h alert as information).
+struct SupporterFriendRow: Identifiable, Equatable {
+  let friend: FriendSummary
+  let stateText: String
+  let hasAlert: Bool
+  let lastCheckInText: String?
+  /// TA-3: describes the alert, never the phone's timing (TA-3b). With no module on, no alert is ever sent
+  /// (decision 3a), so the line says that instead. nil until the friend's P5 data is loaded.
+  let thresholdText: String?
+  var id: UUID { friend.id }
+}
+
 /// M1 Home.
 @Observable
 final class HomeStore {
-  enum Variant: String {
-    case empty = "M1-Empty"
+  /// First match wins (05 User Flows §1 M1, 2026-12-05).
+  enum Variant: String, CaseIterable {
+    /// No modules, supporting nobody: three cards.
+    case start = "M1-Start"
+    /// No modules, partner for at least one friend.
+    case supporter = "M1-Supporter"
+    /// A module is saved but Screen Time was never approved (amber).
+    case needsAccess = "M1-NeedsAccess"
     case protected = "M1-Protected"
     case repaired = "M1-Repaired"
     case notProtected = "M1-NotProtected"
     case needsRepick = "M1-NeedsRepick"
+    /// Access was approved before and is off now (red, T6).
     case noAccess = "M1-NoAccess"
   }
 
   let app: AppModel
-  var isAddPresented = false
+  /// FL-01b: one gate for every Home entry that needs Screen Time.
+  let gate: ScreenTimeAccessGate
+  /// "+", "Protect your first app", "Set up ›", "Allow…".
+  let flow: AddModuleFlowStore
   var repickItem: SlotItem?
-  var isAuthorizationPresented = false
+  /// FL-09b: the supporter path's sheet ("Supporting a friend? Enter a code"). While it is up, O7 waits.
+  var supporterFlow: SupporterOnboardingStore? {
+    didSet { if supporterFlow != nil { app.holdPrePrompts() } }
+  }
+  /// M1-Supporter: an open request opens P6.
+  var openRequest: PartnerRequest?
+  /// M1-Supporter: P5 data per friend, loaded with Home (fake partner service until Step 2D).
+  private(set) var friendOverviews: [UUID: FriendOverview] = [:]
 
-  init(app: AppModel) { self.app = app }
+  init(app: AppModel) {
+    self.app = app
+    let gate = ScreenTimeAccessGate(app: app)
+    self.gate = gate
+    flow = AddModuleFlowStore(app: app, gate: gate)
+  }
 
   var variant: Variant {
-    if app.authorization != .approved { return .noAccess }
-    if app.modules.isEmpty { return .empty }
+    if app.authorization != .approved {
+      if app.everApprovedScreenTime { return .noAccess }
+      if !app.modules.isEmpty { return .needsAccess }
+    }
+    if app.modules.isEmpty { return app.isSupportingSomeone ? .supporter : .start }
     if firstSlot(with: .notProtected) != nil { return .notProtected }
     if firstSlot(with: .needsRepick) != nil { return .needsRepick }
     if app.activeRepairNotice != nil { return .repaired }
     return .protected
   }
+
+  /// "(+)" shows on every variant (FL-01b: it is one of the gate's entries).
+  var showsAddButton: Bool { true }
+
+  /// "Get help" shows on every variant (SO-1); on M1-Supporter it is drawn smaller, never hidden.
+  var getHelpStyle: GetHelpStyle { variant == .supporter ? .link : .prominent }
+
+  /// O3-Resume on Home (ON-3, FL-01b "access found on foreground"): Screen Time is on now, but a module saved while
+  /// access was missing still waits (O3 was closed before access was turned on in Settings). Home offers
+  /// "Continue with {Module}" until it is set up. nil while the add-module flow is open.
+  var resumeModule: Module? {
+    guard app.authorization == .approved, flow.screen == nil else { return nil }
+    return flow.waitingModule
+  }
+
+  var resumeModuleName: String { resumeModule.map(ModuleText.name) ?? "" }
+
+  /// The module list shows only when there are modules.
+  var showsModules: Bool { variant != .start && variant != .supporter }
 
   /// The module the error/warning banner talks about.
   var bannerSlot: ModuleSlot? {
@@ -76,7 +142,11 @@ final class HomeStore {
       return ModuleRowModel(
         id: module.id, name: ModuleText.name(module), kind: module.kind, level: module.level,
         isEnabled: module.isEnabled, streakDays: app.streak(for: module.id).current, status: status,
-        detail: detail(for: module, status: status))
+        detail: detail(for: module, status: status),
+        badge: ModuleBadgeContent.make(
+          level: module.level, isEnabled: module.isEnabled,
+          activeLockEnd: module.hasActiveLockPeriod(at: app.now) ? module.lockPeriod?.end : nil,
+          place: .moduleRow, awaitsAccess: status == .needsAccess))
     }
   }
 
@@ -84,16 +154,14 @@ final class HomeStore {
     app.homeModules.first { app.protection(for: $0) == status }?.id
   }
 
-  /// "locked until 3 Mar", "18 of 30 min left", "4 of 10 opens used".
+  /// "18 of 30 min left", "4 of 10 opens used". Lockdown has none: its lock period is the row's calendar line
+  /// (`badge.lockedUntil`), not a detail text.
   private func detail(for module: Module, status: ProtectionStatus) -> String? {
     guard module.isEnabled, status != .needsAccess else { return nil }
     let runtime = app.runtime(for: module.id)
     switch module.level {
     case .lockdown:
-      guard module.hasActiveLockPeriod(at: app.now), let end = module.lockPeriod?.end else {
-        return nil
-      }
-      return String(localized: "Locked until \(Fmt.day(end, app.calendar))")
+      return nil
     case .commit:
       let left = String(runtime.allowanceRemainingMinutes(module: module))
       let total = String(module.commit.allowanceMinutes)
@@ -116,16 +184,71 @@ final class HomeStore {
       sentence: String(
         localized:
           """
-          \(notice.counterpartName) unpaired from you on \(when). You no longer see their modules or \
-          alerts.
+          \(notice.counterpartName) unpaired from you on \(when). You two no longer share levels, requests \
+          or alerts.
           """
       ),
       errorText: app.noticeDismissError.map { PartnerErrorText.message($0, calendar: app.calendar) }
     )
   }
 
-  /// Home loaded (FL-09 step 11a "the next time Home loads").
-  func load() async { await app.loadPartnerNotices() }
+  /// Home loaded (FL-09 step 11a "the next time Home loads"). M1-Supporter also loads each friend's P5 summary.
+  func load() async {
+    await app.loadPartnerNotices()
+    if variant == .supporter { await loadFriendOverviews() }
+  }
+
+  // MARK: M1-Supporter (ON-8)
+
+  func loadFriendOverviews() async {
+    var loaded: [UUID: FriendOverview] = [:]
+    for friend in app.friends {
+      if let overview = try? await app.env.partner.overview(friend: friend.id) {
+        loaded[friend.id] = overview
+      }
+    }
+    friendOverviews = loaded
+  }
+
+  var supporterRows: [SupporterFriendRow] {
+    app.friends.map { friend in
+      let overview = friendOverviews[friend.id]
+      let lastCheckIn: String? = overview.map { overview in
+        guard let last = overview.lastCheckIn else { return String(localized: "No check-in yet") }
+        return String(localized: "Last check-in \(Fmt.relative(last, now: app.now))")
+      }
+      let thresholdText: String? = overview.map { overview in
+        guard overview.hasEnabledModules else {
+          return String(localized: "\(friend.displayName) hasn't turned on any modules yet.")
+        }
+        let hours = String(overview.thresholdHours)
+        return String(localized: "You're alerted if there's no check-in for \(hours) h")
+      }
+      return SupporterFriendRow(
+        friend: friend,
+        stateText: friend.openAlerts > 0
+          ? String(localized: "\(friend.openAlerts) alerts") : String(localized: "ok"),
+        hasAlert: friend.openAlerts > 0,
+        lastCheckInText: lastCheckIn,
+        thresholdText: thresholdText)
+    }
+  }
+
+  /// Open requests from the friends (P6), oldest first.
+  var openRequests: [PartnerRequest] {
+    friendOverviews.values.compactMap(\.openRequest).sorted { $0.sentAt < $1.sentAt }
+  }
+
+  /// "Request: Gaming 15 min" (same sentences as P5).
+  func requestLine(_ request: PartnerRequest) -> String {
+    let module = ModuleText.partnerFacingName(request.slot)
+    switch request.kind {
+    case .unlock(let minutes, _):
+      return String(localized: "Request: \(module) \(String(minutes)) min")
+    case .weakening:
+      return String(localized: "Request: make \(module) less strict")
+    }
+  }
 
   /// "Got it".
   func dismissUnpairedCard() async {
@@ -151,24 +274,39 @@ final class HomeStore {
 
   // MARK: Intents
 
-  func openSOS() { app.openSOS() }
-
-  /// S5: a Commit-reason / Nudge-pause hand-off opens that module's M2 (S6 builds on it in Phase 1).
-  var handoffDetail: SlotItem? {
-    get { app.handoffSlot.map(SlotItem.init) }
-    set { if newValue == nil { app.clearHandoff() } }
-  }
+  func openHelp() { app.openHelp(.home) }
 
   func dismissRepairBanner() { app.dismissRepairNotice() }
 
-  /// M1-NoAccess "Turn back on": never approved → O2 prompt (no tamper event); revoked → T6 (TA-7).
-  func turnBackOn() {
-    if app.everApproved {
-      app.isTakeoverPresented = true
-    } else {
-      isAuthorizationPresented = true
-    }
+  /// "(+)", "Protect your first app" (M1-Start) and "Set up ›" (M1-Supporter): the add-module flow (FL-01b).
+  func addModule() { flow.start() }
+
+  /// M1-NeedsAccess "Allow…": the FL-01b gate again.
+  func allowAccess() async { await flow.allowAccess() }
+
+  /// O3-Resume on Home, "Continue with {Module}": access is on, so the gate is invisible and M3 opens at once.
+  func resumeWaitingModule() async { await flow.allowAccess() }
+
+  /// M1-Start "Add a partner": P1.
+  func addPartner() { app.selectedTab = .partner }
+
+  /// M1-Start "Supporting a friend? Enter a code" → the supporter path (FL-09b): P4-Entry with Paste, P2 if signed
+  /// out, P4-Confirm. Never asks for Screen Time (ON-8).
+  func enterCode() { supporterFlow = SupporterOnboardingStore(app: app) }
+
+  /// The supporter sheet has finished closing: O7-Partner queued by P4 is offered now (ON-7), and M1-Supporter
+  /// loads its friends' P5 data (Home stayed on screen under the sheet, so its `.task` does not run again).
+  func supporterFlowDismissed() {
+    guard supporterFlow == nil else { return }
+    app.presentQueuedPrePrompt()
+    if variant == .supporter { Task { await loadFriendOverviews() } }
   }
+
+  /// After P6 closes: the decided request leaves the list.
+  func requestSheetDismissed() { Task { await loadFriendOverviews() } }
+
+  /// M1-NoAccess "Turn back on": only shown after a revoke, so it is always T6 (TA-7).
+  func turnBackOn() { app.isTakeoverPresented = true }
 
   func repick() { repickItem = bannerSlot.map(SlotItem.init) }
 
@@ -180,46 +318,5 @@ final class HomeStore {
       await app.commit(module)
     }
     repickItem = nil
-  }
-}
-
-/// "(+) Add module" (M1, O4 "+ Custom"): a preset that isn't set up yet, or the next Custom slot with an on-device
-/// label (MO-4).
-@Observable
-final class AddModuleStore {
-  let app: AppModel
-  var customLabel = ""
-  var addedSlot: ModuleSlot?
-  var lockPeriodNeeded: ModuleSlot?
-
-  init(app: AppModel) { self.app = app }
-
-  var availablePresets: [ModuleSlot] { ModuleSlot.presets.filter { app.modules[$0] == nil } }
-  var canAddCustom: Bool { app.nextCustomSlot != nil }
-
-  var isLabelValid: Bool {
-    RuleConstants.customLabelLength.contains(
-      customLabel.trimmingCharacters(in: .whitespacesAndNewlines).count)
-  }
-
-  /// Adds the module at its D5 default level. If Lockdown needs a lock period first (LV-12), it is added **off**
-  /// and the detail screen asks for a lock period or a lower level.
-  func add(_ slot: ModuleSlot) async {
-    var module = Module.withDefaults(slot)
-    if slot.kind == .custom {
-      module.customLabel = customLabel.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-    if case .rejected(.lockdownWithoutPartnerNeedsLockPeriod) = app.gate(for: module) {
-      module.isEnabled = false
-      lockPeriodNeeded = slot
-    }
-    app.setUpModules([module])
-    await app.commit(module)
-    addedSlot = slot
-  }
-
-  func addCustom() async {
-    guard let slot = app.nextCustomSlot, isLabelValid else { return }
-    await add(slot)
   }
 }

@@ -64,13 +64,14 @@ struct P2SignInView: View {
       .buttonStyle(.borderedProminent)
       .tint(.primary)
       .disabled(store.phase == .working)
-      Text("or").foregroundStyle(.secondary).frame(maxWidth: .infinity)
+      Text("or").foregroundStyle(.secondaryText).frame(maxWidth: .infinity)
       TextField(text: $store.email, prompt: emailPrompt) { Text("Email") }
         .textContentType(.emailAddress)
         .keyboardType(.emailAddress)
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
         .textFieldStyle(.roundedBorder)
+        .fieldTapTarget()
         .accessibilityLabel(Text("Email"))
       SecondaryButton(title: String(localized: "Email me a link"), isEnabled: store.isEmailValid) {
         Task { await store.sendLink() }
@@ -108,11 +109,12 @@ struct P2SignInView: View {
       TextField(text: $store.displayName, prompt: Text("Alex")) { Text("Your name") }
         .textContentType(.nickname)
         .textFieldStyle(.roundedBorder)
+        .fieldTapTarget()
         .accessibilityLabel(Text("Your name"))
       Text("\(String(store.trimmedName.count))/\(String(Account.displayNameLength.upperBound))")
         .font(.caption.monospacedDigit())
         .frame(maxWidth: .infinity, alignment: .trailing)
-      Text("Only this name is shared. Use a nickname if you like.").foregroundStyle(.secondary)
+      Text("Only this name is shared. Use a nickname if you like.").foregroundStyle(.secondaryText)
       PrimaryButton(title: String(localized: "Continue"), isEnabled: store.isNameValid) {
         Task { await store.saveName() }
       }
@@ -182,13 +184,18 @@ struct P3InviteView: View {
         }
         .accessibilityLabel(Text("Copy code"))
       }
-      Text("or the link: \(invite.link.absoluteString)").font(.footnote).textSelection(.enabled)
-      Text(store.expiryText(invite)).foregroundStyle(.secondary)
+      // Only once the link's host is owned and live (`AppBrand.isInviteLinkLive`); until then the code alone.
+      if AppBrand.isInviteLinkLive {
+        Text("or the link: \(invite.link.absoluteString)").font(.footnote).textSelection(.enabled)
+      }
+      Text(store.expiryText(invite)).foregroundStyle(.secondaryText)
       ShareLink(item: store.shareText(invite)) {
-        Text("Share invite").frame(maxWidth: .infinity, minHeight: 44)
+        Text("Share invite").foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 44)
       }
       .buttonStyle(.borderedProminent)
-      Text("A new invite cancels this one.").font(.footnote).foregroundStyle(.secondary)
+      // White on the fixed primary fill, as `PrimaryButton` (4.5:1 in every appearance).
+      .tint(Color.primaryFill)
+      Text("A new invite cancels this one.").font(.footnote).foregroundStyle(.secondaryText)
     case .expired:
       Text("This invite expired.")
       PrimaryButton(title: String(localized: "Make a new invite")) { Task { await store.create() } }
@@ -241,13 +248,35 @@ struct P4AcceptInviteView: View {
     switch store.phase {
     case .entry, .checking, .failed:
       Text("Got a code from a friend?")
-      TextField(text: $store.code, prompt: Text(verbatim: "K7P2-XQ9M")) { Text("Invite code") }
-        .font(.title2.monospaced())
-        .textInputAutocapitalization(.characters)
-        .autocorrectionDisabled()
-        .textFieldStyle(.roundedBorder)
-        .accessibilityLabel(Text("Invite code, 8 characters"))
-        .onChange(of: store.code) { _, value in store.normaliseInput(value) }
+      ReflowRow {
+        TextField(text: $store.code, prompt: Text(verbatim: "K7P2-XQ9M")) { Text("Invite code") }
+          .font(.title2.monospaced())
+          .textInputAutocapitalization(.characters)
+          .autocorrectionDisabled()
+          .textFieldStyle(.roundedBorder)
+          .fieldTapTarget()
+          .accessibilityLabel(Text("Invite code, 8 characters"))
+          .onChange(of: store.code) { _, value in store.normaliseInput(value) }
+      } trailing: {
+        // The system Paste button (ON-8): the pasteboard is read only on this tap, never on appear, so iOS shows
+        // no paste alert (verified for UIPasteControl; UNVERIFIED for SwiftUI, Mac device check).
+        // `onPaste` is a plain nonisolated closure that SwiftUI may call off the main thread after loading the
+        // Transferable values. Written as-is in a view body it would be inferred @MainActor and Swift 6 would trap
+        // on the isolation check, so it is explicitly @Sendable (nonisolated) and hops to the main actor inside.
+        let invite = store
+        PasteButton(payloadType: String.self) { @Sendable items in
+          Task { @MainActor in invite.paste(items) }
+        }
+        .buttonBorderShape(.capsule)
+        // The system control is 34 pt high and takes no other size (`controlSize` does not change it, re-walk
+        // R2-10); the 44 pt row around it is layout only.
+        .frame(minHeight: 44)
+      }
+      if store.offersNoCode {
+        Button(action: store.noCodeTapped) {
+          Text("I don't have a code yet").frame(minHeight: 44)
+        }
+      }
       if case .failed = store.phase {
         StatusBanner(kind: .error, title: store.errorText)
       }
@@ -255,12 +284,12 @@ struct P4AcceptInviteView: View {
         title: String(localized: "Continue"), isEnabled: store.canContinue,
         isLoading: store.phase == .checking
       ) {
-        Task { await store.lookUp() }
+        Task { await store.continueTapped() }
       }
     case .confirm(let inviter), .accepting(let inviter):
       Text(
         """
-        You'll get \(inviter)'s unlock requests, SOS pings and alerts if protection goes off. \
+        You'll get \(inviter)'s unlock requests, hard-moment messages and alerts if protection goes off. \
         You'll see levels, streaks and states. Never apps, sites or screenshots.
         """
       )

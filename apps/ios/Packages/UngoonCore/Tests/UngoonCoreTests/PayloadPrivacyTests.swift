@@ -141,6 +141,126 @@ struct PayloadPrivacyTests {
     }
   }
 
+  /// D7 / Step 1: the hand-off target and the session token stay in the App Group. No outbound payload has a field
+  /// that could hold them, and their bytes never show up in what is sent.
+  @Test func handoffTargetAndSessionTokenNeverLeave() throws {
+    let token = Data("TOKEN-BYTES-0xC0FFEE".utf8)
+    let handoff = ShieldHandoffRecord(slot: .social, target: token, at: TS.now)
+    let session = SessionRequest(slot: .social, target: token, until: TS.now + 600, kind: .nudge)
+    #expect(handoff.target == token)
+    #expect(session.target == token)
+    let needles = [
+      token.base64EncodedString(), String(decoding: token, as: UTF8.self),
+      token.map { String(format: "%02x", $0) }.joined(),
+    ]
+    for (name, payload) in try Self.samplePayloads() {
+      let (object, text) = try Self.json(payload)
+      for needle in needles { #expect(!text.contains(needle), "\(name)") }
+      for key in Self.keys(in: object) {
+        let words = Set(key.lowercased().split(separator: "_").map(String.init))
+        #expect(
+          words.isDisjoint(with: ["target", "token", "handoff", "session"]), "\(name): \(key)")
+      }
+      // No stored property of a payload is raw bytes or an optional of raw bytes.
+      for child in Mirror(reflecting: payload).children {
+        let type = String(describing: Swift.type(of: child.value))
+        #expect(!type.contains("Data"), "\(name): \(child.label ?? "?") is \(type)")
+        let label = (child.label ?? "").lowercased()
+        #expect(!label.contains("target") && !label.contains("token"), "\(name): \(label)")
+      }
+    }
+  }
+
+  /// D7 / WB-4 (Round 1 Step 4): web filters reach the backend only as counts (enabled modules, shields) or as a
+  /// weakening code (`webFilterOff`, `removeCustomDomain`), never as a domain: not the user's own sites and not the
+  /// shipped gambling list.
+  @Test func webFiltersLeaveOnlyAsCountsOrCodes() throws {
+    let own = ["my-casino.example", "missed-adult.example"]
+    let list = ["mycasino.ch", "jackpots.ch", "bet.example"]
+    var porn = TS.module(.porn)
+    porn.webFilter = WebFilterSetting(adultFilter: true, customDomains: [own[1]])
+    var gambling = TS.module(.gambling, targets: .empty)
+    gambling.webFilter = WebFilterSetting(gamblingList: true, customDomains: [own[0]])
+    var unfiltered = [porn, gambling]
+    unfiltered[0].webFilter = .off
+    unfiltered[1].webFilter = WebFilterSetting(gamblingList: true)
+    func heartbeat(_ modules: [Module]) throws -> String {
+      try Self.json(
+        try HeartbeatPayload.make(
+          deviceID: Self.device, modules: modules, authorization: .approved,
+          selfCheck: SelfCheckReport(
+            discrepancies: [], expectedShieldCount: 2, appliedShieldCount: 2),
+          appVersion: "1.0.3", now: TS.now)
+      ).1
+    }
+    // The heartbeat does not change at all when own sites are added: they are not even counted.
+    #expect(try heartbeat([porn, gambling]) == heartbeat(unfiltered))
+    let payloads: [(String, any Encodable)] =
+      try [
+        ("heartbeat-web", try HeartbeatPayload.make(
+          deviceID: Self.device, modules: [porn, gambling], authorization: .approved,
+          selfCheck: nil, appVersion: "1.0.3", now: TS.now)),
+        ("tamper-filter-off", try TamperEventPayload.weakening(
+          .weakeningStarted, change: .webFilterOff, slot: .porn,
+          effectiveAt: TS.now + TS.hours(24), at: TS.now)),
+        ("tamper-site-removed", try TamperEventPayload.weakening(
+          .moduleWeakened, change: .removeCustomDomain, slot: .gambling, at: TS.now)),
+        ("request-site-removed", try WeakeningRequestPayload(
+          slot: .gambling, level: .lockdown, change: .removeCustomDomain, levelTo: nil,
+          reason: nil)),
+      ] + Self.samplePayloads()
+    for (name, payload) in payloads {
+      let (object, text) = try Self.json(payload)
+      for needle in own + list { #expect(!text.contains(needle), "\(name): \(needle)") }
+      for value in Self.stringValues(in: object) {
+        #expect(DomainValidator.normalise(value) == nil, "\(name): \(value) reads as a domain")
+        #expect(DomainValidator.suggestion(for: value) == nil, "\(name): \(value) holds a domain")
+      }
+      if let dict = object as? [String: Any] {
+        for (key, value) in dict where key.contains("count") {
+          #expect(value is NSNumber, "\(name): \(key) is not a number")
+        }
+      }
+    }
+  }
+
+  /// SO-3 / PR-2 (Round 1 Step 6): why media and anything derived from it (count, size, "has media" flag) never
+  /// leave the device. No key or allowlist entry may even name it.
+  static let mediaKeyWords = [
+    "media", "photo", "video", "why", "caption", "thumb", "image", "picture", "attachment",
+    "file", "size", "bytes", "duration",
+  ]
+
+  @Test func noOutboundKeyNamesWhyMedia() throws {
+    let sent = try Self.samplePayloads().flatMap { name, payload in
+      Self.keys(in: try Self.json(payload).0).map { (name, $0) }
+    }
+    let all = sent + OutboundPayloadKeys.allowlist.map { ("allowlist", $0) }
+    for (name, key) in all {
+      for word in Self.mediaKeyWords {
+        #expect(!key.lowercased().contains(word), "\(name): key \(key) names why media (\(word))")
+      }
+    }
+  }
+
+  /// No stored property of an outbound payload, at any depth, is raw bytes or a URL (Step 6: the media bytes and the
+  /// media folder can never ride along).
+  @Test func noOutboundPayloadHasDataOrURLField() throws {
+    func walk(_ value: Any, path: String, depth: Int, name: String) {
+      guard depth < 6 else { return }
+      for child in Mirror(reflecting: value).children {
+        let type = String(describing: Swift.type(of: child.value))
+        let here = "\(path).\(child.label ?? "?")"
+        #expect(!type.contains("Data"), "\(name): \(here) is \(type)")
+        #expect(!type.contains("URL"), "\(name): \(here) is \(type)")
+        walk(child.value, path: here, depth: depth + 1, name: name)
+      }
+    }
+    for (name, payload) in try Self.samplePayloads() {
+      walk(payload, path: name, depth: 0, name: name)
+    }
+  }
+
   @Test func customLabelAndDomainsNeverLeave() throws {
     for (name, payload) in try Self.samplePayloads() {
       let (_, text) = try Self.json(payload)
