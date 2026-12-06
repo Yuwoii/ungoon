@@ -16,6 +16,7 @@ struct M1StartCards: View {
       }
       .padding(.vertical, 4)
     }
+    .hearthRows()
     Section {
       Button(action: store.addPartner) {
         StartCardRow(
@@ -24,6 +25,7 @@ struct M1StartCards: View {
       }
       .buttonStyle(.plain)
     }
+    .hearthRows()
     Section {
       Button(action: store.enterCode) {
         StartCardRow(
@@ -32,6 +34,7 @@ struct M1StartCards: View {
       }
       .buttonStyle(.plain)
     }
+    .hearthRows()
   }
 }
 
@@ -73,6 +76,7 @@ struct M1SupporterSection: View {
     } header: {
       Text("You're supporting").foregroundStyle(.secondaryText)
     }
+    .hearthRows()
     if !store.openRequests.isEmpty {
       Section {
         ForEach(store.openRequests) { request in
@@ -90,6 +94,7 @@ struct M1SupporterSection: View {
       } header: {
         Text("Open requests").foregroundStyle(.secondaryText)
       }
+      .hearthRows()
     }
     Section {
       Button(action: store.addModule) {
@@ -99,6 +104,7 @@ struct M1SupporterSection: View {
       }
       .buttonStyle(.plain)
     }
+    .hearthRows()
   }
 }
 
@@ -115,7 +121,7 @@ struct SupporterFriendRowView: View {
           Text(row.stateText)
         } icon: {
           Image(systemName: row.hasAlert ? "exclamationmark.triangle.fill" : "checkmark.circle")
-            .foregroundStyle(row.hasAlert ? Color.orange : Color.green)
+            .foregroundStyle(row.hasAlert ? StatusTone.warn.color : StatusTone.ok.color)
         }
         .font(.subheadline)
       }

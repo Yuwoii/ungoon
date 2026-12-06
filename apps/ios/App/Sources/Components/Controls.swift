@@ -12,17 +12,21 @@ struct PrimaryButton: View {
 
   var body: some View {
     Button(role: role, action: action) {
-      PrimaryButtonLabel(title: title, isLoading: isLoading)
+      PrimaryButtonLabel(title: title, isLoading: isLoading, isDestructive: role == .destructive)
     }
     .buttonStyle(.borderedProminent)
-    .tint(role == .destructive ? Color.emergencyFill : Color.primaryFill)
+    .tint(role == .destructive ? Color.emergencyFill : Color.brand(HearthPaint.primaryButton.fill))
     .controlSize(.large)
     .disabled(!isEnabled || isLoading)
   }
 
-  /// The label's colour: white on the fill while the button can be tapped, `secondaryText` on the system's pale
-  /// disabled pill (which ignores the tint). White there was unreadable in light mode.
-  static func labelColor(isEnabled: Bool) -> Color { isEnabled ? .white : .secondaryText }
+  /// The label's colour. Enabled: `brand.onPrimary` on Sage (white in light, #1E1916 on light sage in dark), or white
+  /// on the dark fault red for a destructive button. Disabled: `secondaryText` on the system's pale disabled pill
+  /// (which ignores the tint); white there was unreadable in light mode.
+  static func labelColor(isEnabled: Bool, isDestructive: Bool = false) -> Color {
+    guard isEnabled else { return .secondaryText }
+    return isDestructive ? .white : Color.brand(HearthPaint.primaryButton.label)
+  }
 }
 
 /// `PrimaryButton`'s label. Its own view so it reads `isEnabled` from the environment: that covers the button's own
@@ -30,17 +34,19 @@ struct PrimaryButton: View {
 private struct PrimaryButtonLabel: View {
   let title: String
   let isLoading: Bool
+  let isDestructive: Bool
   @Environment(\.isEnabled) private var isEnabled
 
   var body: some View {
-    let color = PrimaryButton.labelColor(isEnabled: isEnabled)
+    let color = PrimaryButton.labelColor(isEnabled: isEnabled, isDestructive: isDestructive)
     HStack(spacing: 8) {
       if isLoading { ProgressView().tint(color) }
       Text(title)
     }
-    // Explicit: white on `primaryFill` (or the dark red) is at least 4.5:1 in light, dark and Increase Contrast.
-    // The system's own pairing was not: white on the accent was 3.5:1, and 1.9:1 in dark Increase Contrast.
-    // Disabled, the fill is the system's grey pill and the label is `secondaryText` (see `labelColor`).
+    // Explicit: `brand.onPrimary` on Sage is 6.2:1 (light) to 10.7:1 (dark + Increase Contrast), white on the dark
+    // fault red at least 6.5:1 (§2.2). The system's own pairing does not follow the tokens (white on a light-sage
+    // fill in dark mode would be under 3:1). Disabled, the fill is the system's grey pill and the label is
+    // `secondaryText` (see `labelColor`).
     .foregroundStyle(color)
     .frame(maxWidth: .infinity, minHeight: 44)
   }
@@ -87,33 +93,26 @@ private struct SecondaryButtonLabel: View {
 }
 
 extension Color {
-  /// Primary button fill (`PrimaryButton`, every filled blue button): a fixed dark blue under **white** text.
-  /// #0A5FD0 is 5.9:1 with white; Increase Contrast darkens it to #0050B8 (7.0:1). It does not follow the accent,
-  /// because the accent is light in dark mode (text on dark surfaces) and white on it would be under 3:1.
-  /// Interim, like `getHelp`: replaced by `brand.primary` once the direction is picked (D11).
-  static let primaryFill = Color(
-    UIColor { traits in
-      traits.accessibilityContrast == .high
-        ? UIColor(red: 0, green: 80 / 255, blue: 184 / 255, alpha: 1)
-        : UIColor(red: 10 / 255, green: 95 / 255, blue: 208 / 255, alpha: 1)
-    })
+  /// Secondary **text** (explanations, captions, hints): Hearth `surface.onSurfaceSecondary` (Stone #6E625A in light,
+  /// #C9BDB2 in dark; #5A4F48 / #DDD3CA with Increase Contrast). At least 5.0:1 on the ground, cards and Mist tiles
+  /// (§2.2), and 5.3:1 on the system grouped background of unstyled sheets. Replaces the interim darker grey of
+  /// build 2.
+  static var secondaryText: Color { Color.brand(HearthPaint.secondaryText) }
 
-  /// Secondary **text** (explanations, captions, hints). The system's secondary label is only about 3.4:1 on white
-  /// (NFR-8 asks 4.5:1 up to 17 pt), so this is the same grey with more ink: light #5F5F66 (6.3:1 on white, 5.7:1 on
-  /// the grouped background, 5.2:1 on a grey card), dark #A4A4AC (6.9:1 on #1C1C1E, 5.6:1 on #2C2C2E). Increase
-  /// Contrast: #48484D / #C2C2CA. Interim until `surface.onSurfaceSecondary` gets a brand value (D11).
-  static let secondaryText = Color(
-    UIColor { traits in
-      let high = traits.accessibilityContrast == .high
-      if traits.userInterfaceStyle == .dark {
-        return high
-          ? UIColor(red: 194 / 255, green: 194 / 255, blue: 202 / 255, alpha: 1)
-          : UIColor(red: 164 / 255, green: 164 / 255, blue: 172 / 255, alpha: 1)
-      }
-      return high
-        ? UIColor(red: 72 / 255, green: 72 / 255, blue: 77 / 255, alpha: 1)
-        : UIColor(red: 95 / 255, green: 95 / 255, blue: 102 / 255, alpha: 1)
-    })
+  /// "Get help" as a fill (`GetHelpButton` `.prominent`): Ember (`brand.accent`, #A2442E; #E8907A in dark). Used for
+  /// nothing else (§2.2). Replaces the interim deep pink (#C2185B).
+  static var getHelp: Color { Color.brand(HearthPaint.getHelpProminent.fill) }
+
+  /// "Get help" as **text** (`GetHelpButton` `.link`): the same Ember token, 5.7:1 on the light ground and 7.2:1 on the
+  /// dark one (§2.2).
+  static var getHelpText: Color { Color.brand(HearthPaint.getHelpLink) }
+
+  /// Body text (`surface.onSurface`: Cocoa #2B2521 in light, Oat #FBF6F0 in dark), for places that must set it
+  /// explicitly (inside a Button or NavigationLink the text would otherwise take the accent colour).
+  static var hearthText: Color { Color.brand(HearthPaint.text) }
+
+  /// Text and symbols on the Ember fill: white in light, #1E1916 in dark (6.2:1 / 7.2:1).
+  static var onGetHelp: Color { Color.brand(HearthPaint.getHelpProminent.label) }
 }
 
 extension ShapeStyle where Self == Color {
@@ -122,36 +121,14 @@ extension ShapeStyle where Self == Color {
 }
 
 extension Color {
-  /// Get help fill: a deep pink (#C2185B) that keeps white text at 5.9:1 in light and dark mode (WCAG AA 4.5:1 for
-  /// normal-size text; `.pink` is only about 3.5:1). Stays until the Step 5 tokens.
-  static let getHelp = Color(red: 194 / 255, green: 24 / 255, blue: 91 / 255)
-
-  /// Get help as **text** (`GetHelpButton` `.link`): the same deep pink on light backgrounds (5.9:1 on white), a
-  /// lighter pink (#FF6FA3, about 6.5:1 on the dark grouped cell #1C1C1E) on dark ones, where #C2185B would be only
-  /// about 3:1. Increase Contrast darkens / lightens it further.
-  static let getHelpText = Color(
-    UIColor { traits in
-      let high = traits.accessibilityContrast == .high
-      if traits.userInterfaceStyle == .dark {
-        return high
-          ? UIColor(red: 1, green: 156 / 255, blue: 192 / 255, alpha: 1)
-          : UIColor(red: 1, green: 111 / 255, blue: 163 / 255, alpha: 1)
-      }
-      return high
-        ? UIColor(red: 150 / 255, green: 14 / 255, blue: 68 / 255, alpha: 1)
-        : UIColor(red: 194 / 255, green: 24 / 255, blue: 91 / 255, alpha: 1)
-    })
-}
-
-extension Color {
-  /// Error **text** at small sizes (counters, footnotes): system red on white is only about 3.6:1. Light: #B3261E
-  /// (about 6.5:1 on white; #8C1D18 under Increase Contrast). Dark: system red, which is above 4.5:1 on black.
+  /// Error **text** at small sizes (counters, footnotes, destructive labels); a fault, so it stays red (NFR-8 "red
+  /// only for faults"). Values in `ErrorTextPalette`: #B3261E / #8C1D18 (IC) in light, #FF8A80 / #FFA59E (IC) in
+  /// dark. Plain system red is only about 3.6:1 on white and 4.44:1 on the dark Cocoa rows (#2B2521).
   static let errorText = Color(
     UIColor { traits in
-      if traits.userInterfaceStyle == .dark { return .systemRed }
-      return traits.accessibilityContrast == .high
-        ? UIColor(red: 140 / 255, green: 29 / 255, blue: 24 / 255, alpha: 1)
-        : UIColor(red: 179 / 255, green: 38 / 255, blue: 30 / 255, alpha: 1)
+      let rgb = ErrorTextPalette.value(
+        isDark: traits.userInterfaceStyle == .dark, isIncreasedContrast: traits.accessibilityContrast == .high)
+      return UIColor(red: rgb.red, green: rgb.green, blue: rgb.blue, alpha: 1)
     })
 
   /// Emergency call fill (X1 footer "Call 144" / "Call 112"): a dark red (#B3261E) under **white** text, about 6.5:1
@@ -168,8 +145,9 @@ extension Color {
 /// GetHelpButton (wireframes §2.1, SO-1, Round 1 Step 3): the **only** help entry, with the same label ("Get help"),
 /// icon (lifebuoy) and destination (X1 · Get help, `AppModel.openHelp`) everywhere. Replaces the old SOS pill.
 ///
-/// - `.prominent`: a pill, white on deep pink (M1, M7-Denied, T6, later S8-Offline / S9-NoAnswer).
-/// - `.link`: a row or text link in the same pink (M1-Supporter, where it is drawn smaller but never hidden; M2;
+/// - `.prominent`: a pill in Ember (`brand.accent`): white on #A2442E in light, #1E1916 on #E8907A in dark (M1,
+///   M7-Denied, T6, later S8-Offline / S9-NoAnswer).
+/// - `.link`: a row or text link in the same Ember (M1-Supporter, where it is drawn smaller but never hidden; M2;
 ///   M7; T1).
 ///
 /// VoiceOver reads "Get help. Tools for a strong urge, your partner and helplines." (label, then hint, so Voice
@@ -186,8 +164,8 @@ struct GetHelpButton: View {
       Button(action: action) {
         prominentLabel(isLarge: isLarge)
           .font(.headline)
-          // Explicit: inside a List row the row tint would otherwise colour the icon (blue on pink).
-          .foregroundStyle(.white)
+          // Explicit: inside a List row the row tint would otherwise colour the icon (Sage on Ember).
+          .foregroundStyle(Color.onGetHelp)
           .frame(maxWidth: .infinity, minHeight: 44)
           .padding(.horizontal, isLarge ? 0 : 8)
       }
@@ -254,7 +232,7 @@ private struct GetHelpAccessibility: ViewModifier {
   }
 }
 
-/// LevelBadge: the level word + its ring glyph (`LevelGlyph`) in the interim `level.*` colour; text + shape + colour,
+/// LevelBadge: the level word + its level dots (`LevelGlyph`) in Sage (`level.*`); text + number of dots + colour,
 /// never colour alone (NFR-8), and never red (red is for faults only). The level name stays on one line: it is never
 /// truncated or broken inside the word. The badge claims its width before its neighbours (rows reflow around it,
 /// see `ReflowStack`); only when even a full row is too narrow does the text scale down.
@@ -269,19 +247,20 @@ struct LevelBadge: View {
       Text(ModuleText.levelName(level))
         .textCase(.uppercase)
         // Explicit: inside a Button row the text would otherwise take the accent colour.
-        .foregroundStyle(Color.primary)
+        .foregroundStyle(BrandColor(HearthPaint.levelBadge.label))
         .lineLimit(1)
         .minimumScaleFactor(0.5)
     }
     .font(.caption.weight(.semibold))
     .padding(.horizontal, Spacing.xs)
     .padding(.vertical, Spacing.xxs)
-    .background(Color.brand(BrandToken.level(level)).opacity(0.12), in: Capsule())
+    .background(BrandColor(HearthPaint.levelBadge.fill), in: Capsule())
     // Never squeezed vertically either: a short height offer would otherwise trigger the scale-down.
     .fixedSize(horizontal: false, vertical: true)
     .layoutPriority(1)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(Text("Level \(ModuleText.levelName(level))"))
+    // The word only; `LevelGlyph` is hidden (`LevelBadgeAccessibility`).
+    .accessibilityLabel(Text(verbatim: LevelBadgeAccessibility.label(level)))
   }
 }
 
@@ -410,20 +389,26 @@ private struct OptionalAccessibilityFocus: ViewModifier {
   }
 }
 
-/// EmptyState: symbol, title, one sentence, one button. The symbol scales with the text (48 pt at the default size).
+/// EmptyState (§2.1, Hearth): the SF Symbol in Sage on a Mist tile, title, one sentence, one button. The tile scales
+/// with the text (64 pt with a 32 pt symbol at the default size).
 struct EmptyStateView: View {
   let symbol: String
   let title: String
   let message: String
   var actionTitle: String?
   var action: (() -> Void)?
-  @ScaledMetric(relativeTo: .largeTitle) private var symbolSize: CGFloat = 48
+  @ScaledMetric(relativeTo: .largeTitle) private var tileSide: CGFloat = 64
 
   var body: some View {
     VStack(spacing: Spacing.s) {
       Image(systemName: symbol)
-        .font(.system(size: symbolSize))
-        .foregroundStyle(.secondaryText)
+        .font(.system(size: tileSide / 2, weight: .medium))
+        .foregroundStyle(BrandColor(HearthPaint.iconTile.label))
+        .frame(width: tileSide, height: tileSide)
+        .background(
+          BrandColor(HearthPaint.iconTile.fill),
+          in: RoundedRectangle(cornerRadius: Radius.l, style: .continuous)
+        )
         .accessibilityHidden(true)
       Text(title).font(.title3.bold())
       Text(message).foregroundStyle(.secondaryText)
@@ -458,8 +443,8 @@ struct HeroSymbol: View {
 
   var body: some View {
     Image(systemName: name)
-      .font(.system(size: size))
-      .foregroundStyle(.tint)
+      .font(.system(size: size, weight: .medium))
+      .foregroundStyle(BrandColor(HearthPaint.mark))
       .frame(maxWidth: .infinity)
       .padding(.vertical, Spacing.xs)
       .accessibilityHidden(true)

@@ -53,8 +53,8 @@
       // Self-expiring (LV-3): "No opens left today" after midnight, or a lock end that has passed, reads as plain.
       // This extension cannot rewrite the App Group, so the app's next foreground is not waited for.
       let state = (slot.map(ShieldSharedState.subtitleState(for:)) ?? .plain).effective(at: Date())
-      // Step 5c prep: every colour and the mark come from one `ShieldStyleSpec` (the same spec `ShieldPreview`
-      // draws). Identical for every module and level except the glyph; texts unchanged (Steps 1 / 3).
+      // Step 5 (Hearth): every colour and the mark come from one `ShieldStyleSpec` (the same spec `ShieldPreview`
+      // draws). Identical for every module and level; only the texts change (Steps 1 / 3).
       let style = ShieldStyle.resolve(level: level, variant: styleVariant())
       let palette = style.palette
       return ShieldConfiguration(
@@ -73,13 +73,13 @@
     }
 
     /// The block-screen style. Only DEBUG and TestFlight (`DEBUG_TESTFLIGHT`) builds read the debug switch
-    /// (`debug.shieldStyleVariant`, T1 Settings › Debug, read only here); an App Store build is always Off (Step 1's
-    /// styling with the ring mark) until D11 picks a direction.
+    /// (`debug.shieldStyleVariant`, T1 Settings › Debug, read only here; missing / unknown = Hearth); an App Store
+    /// build is always Hearth (brief D11, 2026-12-06).
     static func styleVariant() -> ShieldStyleVariant {
       #if DEBUG || DEBUG_TESTFLIGHT
         ShieldSharedState.debugShieldStyleVariant()
       #else
-        .off
+        .hearth
       #endif
     }
 
@@ -131,11 +131,10 @@
       }
     }
 
-    /// The block-screen icon (feedback #1; Step 5c, same call site as Step 1's interim symbol): the code-drawn ring
-    /// mark with the level glyph (◔ Nudge, ◑ Commit, ● Lockdown), full colour, fixed colours, `.alwaysOriginal`, no
-    /// asset, no SF Symbol (`BrandMarkRenderer`). Off draws it in today's icon colours (#143C44 disk, #EBF0EF ring).
-    /// Lockdown is never red. UNVERIFIED on a device (PF-33): the icon's rendered size and whether iOS scales or
-    /// crops the bitmap.
+    /// The block-screen icon (feedback #1; Step 5, same call site as Step 1's interim symbol): the code-drawn {{APP}}
+    /// mark (open ring with a dot) on a disk, the same for every level; Hearth and Plain draw it Oat on Sage. Full
+    /// colour, fixed colours, `.alwaysOriginal`, no asset, no SF Symbol (`BrandMarkRenderer`). Never red.
+    /// UNVERIFIED on a device (PF-33): the icon's rendered size and whether iOS scales or crops the bitmap.
     static func icon(for style: ShieldStyleSpec) -> UIImage? {
       BrandMarkRenderer.image(for: style)
     }

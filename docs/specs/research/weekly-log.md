@@ -1,7 +1,7 @@
 ---
 type: log
 created: 2026-12-03
-updated: 2026-12-05
+updated: 2026-12-06
 project: Ungoon
 tags: [ungoon, log]
 ---
@@ -105,3 +105,31 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
 - Pending: Mac build of both specs (first compile of all PhotosUI / AVFoundation / AVKit / ImageIO code and every Step 6 view), the ImageIO no-GPS test, AppTests + previews; video size check (switch to `AVAssetWriter` if a 60-s clip is above about 25 MB, **UNVERIFIED**); TestFlight; owner on-device checks 1–16 and the **PF-34 device notes** (import times, file sizes, blur check).
 - Open questions for the owner: the overnight Step 6 decisions (6.1 = a: media stays only on this phone, not in the backup; 6.2 = yes: Delete account also erases the private journal, plus the T7 erase button); videos opened from Get help wait for ▶ (X4's own viewer starts them muted) — keep that?
 - Next 3 tasks: 1. Mac: xcodegen both specs, fix compile errors (importer and viewer first), AppTests + previews (ios-build-verify). 2. Mac: archive + TestFlight (Steps 1–4 and 6). 3. Owner: Step 6 device checklist 1–16 with real HEIC, Live Photo, iCloud-only and 4K inputs (results into PF-34); then Step 5 questions.
+
+## 2026-12-06 — NUC — Improvement Round 1 Step 5: Hearth (Mac checks pending)
+- Finished:
+  - Direction **A "Hearth"** picked by the owner. Step 5 specs applied (Brief D11; PRD NFR-8, NFR-14, PR-2, MO-4, WB-4, Q16; Flows inventory; Wireframes §2, §2.1, §2.2 rewritten for Hearth, §6, §10, §11, W-Q9, O1-Page2, M9; Tech Architecture AR-13, §6.1, §11, §13, A11; PF-33) and synced to `docs/specs/`.
+  - NUC code on branch `round1` (not committed by this session), in four code slices:
+    - 5.1 Hearth tokens in UngoonCore (interim teal and blue gone), levels as three dots.
+    - 5.2 the app-wide look (Oat ground, cards, SF Pro Rounded, Get help in Ember, KindIcon, AccentColor Sage via `gen-colorsets.sh`), with X2 always dark.
+    - 5.3 a light Mist block screen with a Sage "Close" and the code-drawn mark (the same for every level and style), plus the TestFlight debug switch Hearth · B · C · Plain.
+    - 5.4 the app icon via `gen-appicon.sh` (Any / Dark / Tinted), copy that says "never sent to {{APP}}" instead of "stays on this phone", and build number 3.
+  - Review fixes:
+    - M4 Sage check; M7 counter without orange; Home mark without a glass capsule.
+    - The Get help cover always gets an explicit colour scheme, with the phone's scheme passed in from RootView or T6 (no `nil` reset after X2).
+    - Dark error red is #FF8A80 (#FFA59E with Increase Contrast) instead of the system red, which was 4.44:1 on Cocoa.
+    - O1-Page2 now says "never sent to {{APP}}'s servers" (EN + DE).
+    - Spec fixes: the X2 ground is #1E1916 with Cocoa cards; toolbar buttons stay system, not round `surface.fill` buttons; the `BrandMarkRenderer` signature matches the code.
+  - Linux gate green: UngoonCore 394 tests; app typecheck 530 tests (529 at hand-off, plus the error-red contrast test); `check-no-sos`, `check-privacy-allowlist` and `check-why-media-guards` pass; String Catalog 707 keys, all with German. `backend/` and `api/` are unchanged and nothing was deployed. Build notes are in repo `docs/log/2026-12-06-round1-step5.md`; the Mac hand-off is `docs/MAC-HANDOFF-STEP5.md`.
+- Pending on the Mac:
+  - First compile of every SwiftUI and UIKit change, and xcodegen of both specs.
+  - AppTests and previews, then the walk in light, dark, AX5 and Increase Contrast. It includes X2 → X3 → hub → Home on a light-mode phone and the dark error red.
+  - Icon check, then the archive of build 3 (not uploaded).
+  - Owner PF-33 device checks: icon visibility, a sampled "Close" colour, the appearance switch.
+- Open questions for the owner:
+  - The orchestrator's Hearth decisions: the light Mist block screen (dark Cocoa fallback if it glares), one mark for every level, the derived dark set with X2 always dark, and the app icon Sage on Oat.
+  - Is it OK that the Home "+" stays the system toolbar button?
+- Next 3 tasks:
+  1. Mac: xcodegen both specs, fix compile errors, AppTests and the four-mode walk (ios-build-verify).
+  2. Mac: archive build 3 with the "Ungoon TestFlight" scheme; the owner uploads it.
+  3. Owner: Step 5 device checklist (results into PF-33). Then Step 7 (URL filter, [[08 Step 7 URL filter]]).

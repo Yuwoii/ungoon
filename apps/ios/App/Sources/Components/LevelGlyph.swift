@@ -1,14 +1,15 @@
 import SwiftUI
 import UngoonCore
 
-/// One part of the ring-mark level glyph (06 Wireframes §2 "Level badges", feedback #9), drawn from
-/// `LevelGlyphSpec`: Nudge = ring with a ⅓ arc, Commit = ⅔ arc, Lockdown = closed ring with a filled ("sealed")
-/// centre. The same numbers drive the block-screen mark (Step 5c), so both stay one family.
+/// One part of the level-dot glyph (06 Wireframes §2 "Level badges", feedback #9; Hearth 2026-12-06), drawn from
+/// `LevelGlyphSpec`: three dots in one colour that fill up with the level — Nudge ●○○, Commit ●●○, Lockdown ●●●.
+/// Filled dots are solid; unfilled dots are a ring (1.5 pt at the default size) in the same colour. Mac build pending:
+/// written on the NUC (2026-12-06), not compiled yet.
 nonisolated struct LevelGlyphShape: Shape {
   enum Part: Sendable {
-    /// The unfilled rest of the ring (`level.track`). Empty for a closed ring.
+    /// The rings of the unfilled dots (`level.track`). Empty for Lockdown.
     case track
-    /// The level arc, plus the centre disk for Lockdown (`level.*`).
+    /// The filled dots (`level.*`).
     case fill
   }
 
@@ -16,53 +17,44 @@ nonisolated struct LevelGlyphShape: Shape {
   let part: Part
 
   func path(in rect: CGRect) -> Path {
-    let side = min(rect.width, rect.height)
-    let centre = CGPoint(
-      x: rect.midX + (LevelGlyphSpec.opticalCentreX - 0.5) * side,
-      y: rect.midY + (LevelGlyphSpec.opticalCentreY - 0.5) * side)
-    let radius = side * LevelGlyphSpec.ringRadiusRatio
-    let lineWidth = side * LevelGlyphSpec.strokeRatio
-    let ringBox = CGRect(x: centre.x - radius, y: centre.y - radius, width: 2 * radius, height: 2 * radius)
-
-    switch part {
-    case .track:
-      guard !spec.isClosedRing else { return Path() }
-      return Path(ellipseIn: ringBox).strokedPath(StrokeStyle(lineWidth: lineWidth))
-    case .fill:
-      var ring = Path()
-      if spec.isClosedRing {
-        ring.addEllipse(in: ringBox)
-      } else {
-        // SwiftUI's y axis points down, so `clockwise: false` draws clockwise on screen (12 o'clock onwards).
-        ring.addArc(
-          center: centre, radius: radius,
-          startAngle: .degrees(LevelGlyphSpec.startAngleDegrees),
-          endAngle: .degrees(spec.endAngleDegrees), clockwise: false)
-      }
-      var path = ring.strokedPath(
-        StrokeStyle(
-          lineWidth: lineWidth, lineCap: LevelGlyphSpec.roundCaps && !spec.isClosedRing ? .round : .butt))
-      if spec.fillsCentre {
-        let diameter = side * spec.centreDiameterRatio
+    // One dot diameter = the frame's height, unless the frame is too narrow for the three dots and their gaps.
+    let diameter = min(rect.height, rect.width / LevelGlyphSpec.aspectRatio)
+    let width = diameter * LevelGlyphSpec.aspectRatio
+    let origin = CGPoint(x: rect.midX - width / 2, y: rect.midY - diameter / 2)
+    var path = Path()
+    for index in 0..<LevelGlyphSpec.dotCount {
+      let filled = spec.isFilled(index)
+      guard filled == (part == .fill) else { continue }
+      let unit = LevelGlyphSpec.dotCentre(index)
+      let centre = CGPoint(x: origin.x + unit.x * diameter, y: origin.y + unit.y * diameter)
+      if filled {
         path.addEllipse(
-          in: CGRect(
-            x: centre.x - diameter / 2, y: centre.y - diameter / 2, width: diameter, height: diameter))
+          in: CGRect(x: centre.x - diameter / 2, y: centre.y - diameter / 2, width: diameter, height: diameter))
+      } else {
+        let radius = diameter * LevelGlyphSpec.ringRadiusRatio
+        let ring = Path(
+          ellipseIn: CGRect(x: centre.x - radius, y: centre.y - radius, width: 2 * radius, height: 2 * radius))
+        path.addPath(ring.strokedPath(StrokeStyle(lineWidth: diameter * LevelGlyphSpec.ringStrokeRatio)))
       }
-      return path
     }
+    return path
   }
 }
 
 /// The level glyph, sized with the text it sits next to and hidden from VoiceOver (LevelBadge supplies the words).
-/// Interim colours: the teal `level.*` ramp on the `level.track` ring (no direction until D11).
+/// Sage (`level.*` and `level.track`, the same colour in Hearth): the number of filled dots carries the level.
 struct LevelGlyph: View {
   let level: Level
-  @ScaledMetric private var size: CGFloat
+  /// One dot's diameter; the glyph is `LevelGlyphSpec.aspectRatio` times as wide.
+  @ScaledMetric private var dotDiameter: CGFloat
 
-  /// `size` is the glyph's side at the default text size; it scales with `textStyle`.
-  init(level: Level, size: CGFloat = 14, relativeTo textStyle: Font.TextStyle = .caption) {
+  /// `dotDiameter` is the dot size at the default text size; it scales with `textStyle`.
+  init(
+    level: Level, dotDiameter: CGFloat = CGFloat(LevelGlyphSpec.defaultDotDiameter),
+    relativeTo textStyle: Font.TextStyle = .caption
+  ) {
     self.level = level
-    _size = ScaledMetric(wrappedValue: size, relativeTo: textStyle)
+    _dotDiameter = ScaledMetric(wrappedValue: dotDiameter, relativeTo: textStyle)
   }
 
   var body: some View {
@@ -71,7 +63,7 @@ struct LevelGlyph: View {
       LevelGlyphShape(spec: spec, part: .track).fill(BrandColor(.levelTrack))
       LevelGlyphShape(spec: spec, part: .fill).fill(BrandColor(BrandToken.level(level)))
     }
-    .frame(width: size, height: size)
+    .frame(width: dotDiameter * CGFloat(LevelGlyphSpec.aspectRatio), height: dotDiameter)
     .accessibilityHidden(true)
   }
 }
@@ -86,7 +78,7 @@ struct LevelGlyph: View {
             HStack {
               LevelBadge(level: level)
               Spacer()
-              LevelGlyph(level: level, size: 32, relativeTo: .title)
+              LevelGlyph(level: level, dotDiameter: 14, relativeTo: .title)
             }
           }
         }

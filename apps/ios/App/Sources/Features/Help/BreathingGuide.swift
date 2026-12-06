@@ -1,4 +1,5 @@
 import SwiftUI
+import UngoonCore
 
 /// X2 breathing guide: 4 s in, 4 s out. With Reduce Motion the circle becomes text (wireframes §10).
 struct BreathingGuide: View {
@@ -13,7 +14,8 @@ struct BreathingGuide: View {
         .font(.title2)
     } else {
       let circle = Circle()
-        .fill(.tint.opacity(0.25))
+        // Light sage: X2 is always drawn in the Hearth dark set, where `brand.primary` is #8CC2B3 (§2.2).
+        .fill(BrandColor(.brandPrimary).opacity(0.3))
         // 180 pt, never under 117 pt: "breathe out" (about 90 pt wide) keeps a margin inside the small circle.
         .frame(width: 180, height: 180)
         .scaleEffect(breathingIn ? 1.0 : 0.65)

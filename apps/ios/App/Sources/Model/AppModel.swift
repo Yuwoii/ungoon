@@ -1755,7 +1755,7 @@ extension AppModel {
       await scheduleCheckInReminder(delay: CheckInReminder.debugDelay)
     }
 
-    /// "Block-screen style" Off · A · B · C (Round 1 Step 5 prep; 06 Wireframes §2.2 "Debug switch"): the App Group
+    /// "Block-screen style" Hearth · B · C · Plain (Round 1 Step 5; 06 Wireframes §2.2 "Debug switch"): the App Group
     /// key `debug.shieldStyleVariant` that the ShieldConfiguration extension reads. Changes only the block screens
     /// and `ShieldPreview`, never the app's own screens; nothing is persisted in the device snapshot and nothing is
     /// sent to the backend (D7).

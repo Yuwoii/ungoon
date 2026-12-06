@@ -1,9 +1,10 @@
 // UIKit adapter for the brand tokens on the block screen (06 Wireframes §6 shared shield rules, §2.2; AR-13; Round 1
-// Step 5c prep). Compiled into the app AND the three extensions, ONLY by project.screentime.yml (flag
+// Step 5, Hearth 2026-12-06). Compiled into the app AND the three extensions, ONLY by project.screentime.yml (flag
 // UNGOON_FAMILY_CONTROLS), like every file in Extensions/Shared. UIKit only: no SwiftUI, no assets, no SF Symbols.
 // Every colour here is FIXED (non-dynamic): the shield is built once and may keep its appearance (forum 720771,
 // UNVERIFIED on iOS 27), so nothing may depend on light / dark (PF-33).
-// Compiled on the Mac 2026-12-05 (Xcode 27.2, device spec, Debug + TestFlight): no warnings. Runtime UNVERIFIED
+// Compiled on the Mac 2026-12-05 (Xcode 27.2, device spec, Debug + TestFlight): no warnings; the Hearth mark and
+// blur (2026-12-06) were written on the NUC and are NOT compiled yet. Runtime UNVERIFIED
 // until the device check (PF-33): which thread the shield extension calls this on, and the rendered icon.
 #if UNGOON_FAMILY_CONTROLS
   import UIKit
@@ -15,7 +16,7 @@
       self.init(red: rgb.red, green: rgb.green, blue: rgb.blue, alpha: 1)
     }
 
-    /// One block-screen colour slot: a brand value (fixed) or one of the system colours Step 1's Off style keeps.
+    /// One block-screen colour slot: a brand value (fixed) or one of the system colours Step 1's Plain style keeps.
     /// A factory, not a convenience init, so a system slot returns the named system colour ITSELF (`.label`, …),
     /// exactly the object Step 1 passed to `ShieldConfiguration`. A named system colour archives by name across the
     /// process boundary; a `UIColor(dynamicProvider:)` wrapper would carry a closure that cannot cross it (it may
@@ -32,46 +33,46 @@
   }
 
   extension UIBlurEffect.Style {
-    /// `ShieldBlurKind` → UIKit (Off: Step 1's `.systemThickMaterial`; brand directions: `.dark`).
+    /// `ShieldBlurKind` → UIKit (Plain: Step 1's `.systemThickMaterial`; Hearth: a light material, fixed whatever
+    /// the phone's setting; B / C: `.dark`).
     nonisolated init(_ kind: ShieldBlurKind) {
       switch kind {
       case .systemThickMaterial: self = .systemThickMaterial
+      case .lightMaterial: self = .systemMaterialLight
       case .dark: self = .dark
       }
     }
   }
 
-  /// Draws the ring mark (disk + level glyph) as a small bitmap for `ShieldConfiguration.icon`
-  /// (`BrandMarkGeometry` + `LevelGlyphSpec`, the same numbers as the app's `LevelGlyph` and `ShieldPreview`).
-  /// Full colour, `.alwaysOriginal` so iOS cannot re-tint it, no asset (forums 734995 / 762306: an image the
-  /// extension cannot load silently falls back to the default shield). Drawn at about the displayed size
-  /// (`BrandMarkGeometry.defaultPointSize`, 270 px) and cached per (level, colours, size), so a burst of shield
-  /// requests (app, category and web-domain shields) reuses one bitmap. `NSCache` is thread-safe and drops entries
-  /// under memory pressure, which suits the extension's small, undocumented memory budget.
+  /// Draws the {{APP}} mark (an open ring with a dot, on a disk) as a small bitmap for `ShieldConfiguration.icon`
+  /// (`BrandMarkGeometry`, the same numbers as `ShieldPreview` and the app icon). The same mark for every level
+  /// (Hearth, 2026-12-06): the level is in the title words. Full colour, `.alwaysOriginal` so iOS cannot re-tint it,
+  /// no asset (forums 734995 / 762306: an image the extension cannot load silently falls back to the default shield).
+  /// Drawn at about the displayed size (`BrandMarkGeometry.defaultPointSize`, 270 px) and cached per (colours, size),
+  /// so a burst of shield requests (app, category and web-domain shields) reuses one bitmap. `NSCache` is
+  /// thread-safe and drops entries under memory pressure, which suits the extension's small, undocumented memory
+  /// budget. Mac build pending: redrawn on the NUC (2026-12-06), not compiled yet.
   nonisolated enum BrandMarkRenderer {
     private nonisolated(unsafe) static let cache: NSCache<NSString, UIImage> = {
       let cache = NSCache<NSString, UIImage>()
-      // 3 levels × 4 block-screen styles.
-      cache.countLimit = 12
+      // One mark per block-screen style (Hearth, B, C; Plain shares Hearth's colours).
+      cache.countLimit = 4
       return cache
     }()
 
     static func image(
-      level: Level, disk: BrandRGB, ring: BrandRGB,
-      size: CGFloat = CGFloat(BrandMarkGeometry.defaultPointSize)
+      disk: BrandRGB, ring: BrandRGB, size: CGFloat = CGFloat(BrandMarkGeometry.defaultPointSize)
     ) -> UIImage {
       let key =
-        "\(level)|\(disk.red),\(disk.green),\(disk.blue)|\(ring.red),\(ring.green),\(ring.blue)|\(Double(size))"
+        "\(disk.red),\(disk.green),\(disk.blue)|\(ring.red),\(ring.green),\(ring.blue)|\(Double(size))"
         as NSString
       if let cached = cache.object(forKey: key) { return cached }
-      let image = draw(level: level, disk: disk, ring: ring, size: size)
+      let image = draw(disk: disk, ring: ring, size: size)
       cache.setObject(image, forKey: key)
       return image
     }
 
-    private static func draw(level: Level, disk: BrandRGB, ring: BrandRGB, size: CGFloat) -> UIImage
-    {
-      let spec = LevelGlyphSpec.spec(for: level)
+    private static func draw(disk: BrandRGB, ring: BrandRGB, size: CGFloat) -> UIImage {
       // Fixed traits: a light, @3x, standard-range format whatever the device's current appearance, so the bitmap
       // never depends on the trait collection it is built in.
       let format = UIGraphicsImageRendererFormat(for: UITraitCollection(userInterfaceStyle: .light))
@@ -79,74 +80,50 @@
       format.opaque = false
       format.preferredRange = .standard
 
-      let markRect = CGRect(x: 0, y: 0, width: size, height: size)
-      let diskColor = UIColor(disk).cgColor
-      let ringColor = UIColor(ring).cgColor
-      let trackColor = UIColor(ring).withAlphaComponent(CGFloat(LevelGlyphSpec.trackOpacity))
-        .cgColor
-
-      let drawn = UIGraphicsImageRenderer(bounds: markRect, format: format).image { context in
+      let iconRect = CGRect(x: 0, y: 0, width: size, height: size)
+      let drawn = UIGraphicsImageRenderer(bounds: iconRect, format: format).image { context in
         let cg = context.cgContext
 
         // Disk.
         let diskSide = size * CGFloat(BrandMarkGeometry.diskDiameterRatio)
-        cg.setFillColor(diskColor)
+        cg.setFillColor(UIColor(disk).cgColor)
         cg.fillEllipse(
           in: CGRect(
-            x: markRect.midX - diskSide / 2, y: markRect.midY - diskSide / 2, width: diskSide,
+            x: iconRect.midX - diskSide / 2, y: iconRect.midY - diskSide / 2, width: diskSide,
             height: diskSide))
 
-        // Glyph frame inside the disk.
-        let frame = BrandMarkGeometry.glyphFrame(markSide: Double(size))
+        // The mark's square inside the disk.
+        let frame = BrandMarkGeometry.markFrame(iconSide: Double(size))
         let side = CGFloat(frame.side)
-        let centre = CGPoint(
-          x: CGFloat(frame.x) + CGFloat(LevelGlyphSpec.opticalCentreX) * side,
-          y: CGFloat(frame.y) + CGFloat(LevelGlyphSpec.opticalCentreY) * side)
-        let radius = side * CGFloat(LevelGlyphSpec.ringRadiusRatio)
-        let lineWidth = side * CGFloat(LevelGlyphSpec.strokeRatio)
-        let ringBox = CGRect(
-          x: centre.x - radius, y: centre.y - radius, width: 2 * radius, height: 2 * radius)
-
-        cg.setLineWidth(lineWidth)
-
-        // Track: the unfilled rest of the ring, in the ring colour at reduced opacity (none for a closed ring).
-        if !spec.isClosedRing {
-          cg.setStrokeColor(trackColor)
-          cg.strokeEllipse(in: ringBox)
+        func point(_ unit: (x: Double, y: Double)) -> CGPoint {
+          CGPoint(x: CGFloat(frame.x) + CGFloat(unit.x) * side, y: CGFloat(frame.y) + CGFloat(unit.y) * side)
         }
 
-        // Level arc (Nudge ⅓, Commit ⅔) or closed ring (Lockdown).
-        cg.setStrokeColor(ringColor)
-        if spec.isClosedRing {
-          cg.strokeEllipse(in: ringBox)
-        } else {
-          // UIKit's y axis points down: `clockwise: true` runs clockwise on screen, from 12 o'clock.
-          let arc = UIBezierPath(
-            arcCenter: centre, radius: radius,
-            startAngle: CGFloat(LevelGlyphSpec.startAngleDegrees * .pi / 180),
-            endAngle: CGFloat(spec.endAngleDegrees * .pi / 180), clockwise: true)
-          arc.lineWidth = lineWidth
-          arc.lineCapStyle = LevelGlyphSpec.roundCaps ? .round : .butt
-          UIColor(ring).setStroke()
-          arc.stroke()
-        }
+        // Open ring: 300°, clockwise on screen from the gap's right end around the bottom (UIKit's y axis points
+        // down, so `clockwise: true` runs clockwise on screen).
+        let arc = UIBezierPath(
+          arcCenter: point(BrandMarkGeometry.centre),
+          radius: side * CGFloat(BrandMarkGeometry.ringRadiusRatio),
+          startAngle: CGFloat(BrandMarkGeometry.arcStartDegrees * .pi / 180),
+          endAngle: CGFloat(BrandMarkGeometry.arcEndDegrees * .pi / 180), clockwise: true)
+        arc.lineWidth = side * CGFloat(BrandMarkGeometry.strokeRatio)
+        arc.lineCapStyle = BrandMarkGeometry.roundCaps ? .round : .butt
+        UIColor(ring).setStroke()
+        arc.stroke()
 
-        // Sealed centre (Lockdown).
-        if spec.fillsCentre {
-          let diameter = side * CGFloat(spec.centreDiameterRatio)
-          cg.setFillColor(ringColor)
-          cg.fillEllipse(
-            in: CGRect(
-              x: centre.x - diameter / 2, y: centre.y - diameter / 2, width: diameter,
-              height: diameter))
-        }
+        // The dot in the gap.
+        let dot = point(BrandMarkGeometry.dotCentre)
+        let diameter = side * CGFloat(BrandMarkGeometry.dotDiameterRatio)
+        cg.setFillColor(UIColor(ring).cgColor)
+        cg.fillEllipse(
+          in: CGRect(x: dot.x - diameter / 2, y: dot.y - diameter / 2, width: diameter, height: diameter))
       }
       return drawn.withRenderingMode(.alwaysOriginal)
     }
 
-    /// The mark for one resolved block-screen style.
+    /// The mark for one resolved block-screen style (the same for every level).
     static func image(for style: ShieldStyleSpec) -> UIImage {
-      image(level: style.level, disk: style.palette.markDisk, ring: style.palette.markRing)
+      image(disk: style.palette.markDisk, ring: style.palette.markRing)
     }
   }
 #endif

@@ -17,6 +17,7 @@ struct FirstProtectionApplyView: View {
         VStack(alignment: .leading, spacing: 16) { content }
           .padding()
       }
+      .hearthGround()
       .navigationTitle(Text(verbatim: store.name))
       .navigationBarTitleDisplayMode(.inline)
     }

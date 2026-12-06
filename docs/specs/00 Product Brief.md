@@ -2,7 +2,7 @@
 type: product-brief
 status: decided
 created: 2026-12-03
-updated: 2026-12-05
+updated: 2026-12-06
 project: Ungoon
 working_name: Ungoon
 tags: [ungoon, product, brief, source-of-truth]
@@ -85,7 +85,7 @@ Changing a module to a *weaker* level is itself subject to that module's current
 ### D7. Privacy position — ✅ Decided 2026-12-03
 - All blocking and usage data stays **on the device**. The backend stores only accounts, pairings, squads, unlock requests, check-in heartbeats, module levels and states, and streak counts.
 - No ad SDKs and no third-party analytics in v1.
-- The **private on-device journal** (why notes and their photos and videos, Commit reasons, urge answers) never reaches {{APP}}'s backend. Why photos and videos stay **only on this phone** and are left out of the iPhone / iCloud backup; "Delete account" also erases the journal on the phone, and Settings has a separate erase. App copy promises only "{{APP}} never uploads your notes, photos or videos". (✅ Decided 2026-12-05 by the owner: why media stays on the device; backup and erase details **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**, [[07 Improvement Round 1#Step 6 — Photos and videos in your why]].)
+- The **private on-device journal** (why notes and their photos and videos, Commit reasons, urge answers) never reaches {{APP}}'s backend. Why photos and videos stay **only on this phone** and are left out of the iPhone / iCloud backup; "Delete account" also erases the journal on the phone, and Settings has a separate erase. App copy promises only "{{APP}} never uploads your notes, photos or videos". Screen Time picks, own sites, Custom names and why **text** are in the normal iPhone / iCloud backup (Apple's, not {{APP}}'s), so copy says they are **"never sent to {{APP}}"**, never that they "stay on this phone" (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**, Mac build-2 question 1, option c; applied 2026-12-06). (✅ Decided 2026-12-05 by the owner: why media stays on the device; backup and erase details **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**, [[07 Improvement Round 1#Step 6 — Photos and videos in your why]].)
 - This is the main difference from Covenant Eyes and Ever Accountable, which take screenshots, and should be a headline of the marketing.
 
 ### D8. Backend — ✅ Decided 2026-12-03
@@ -113,14 +113,16 @@ Friends beta: free. Store: honest pricing as the counter-position to QUITTR's ha
 - **Pro** around CHF 3–4 a month or CHF 25–30 a year: Lockdown periods, squads, AI coach.
 - A free option for under-18s (as Fortify offers).
 
-### D11. Visual identity — direction open; parts decided 2026-12-05 (overnight)
+### D11. Visual identity — ✅ Decided 2026-12-06: "Hearth"
 The look fixes the owner's TestFlight feedback #1 (block-screen icon barely visible), #2 (hard-to-read "Close"), #9 (red lock next to a grey lock) and #11 ("bland, like iOS Clock"). Detail: [[07 Improvement Round 1#Step 5 — New look]], [[06 Wireframes]] §2.2.
-- **Direction — open (owner question 5.1):** A "Harbour" (calm, warm; deep teal and cream; grows out of today's icon), B "Night Watch" (dark, premium; indigo with amber) or C "Buddy" (playful; sun yellow and ink), or a mix. Plan recommendation, **not decided**: A, with B's solid dark surface on the block screen only. The owner decides after looking at the picture board and switching the real block screen in the TestFlight build (Settings › Debug › "Block-screen style A/B/C"). The **3 tone words** are written here when the direction is picked.
-- **Red = fault only:** red means "not protected / error" (and Apple's own destructive buttons), never a level; **Lockdown is not red**. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** (question 5.2).
-- **One ring-mark family:** the {{APP}} ring mark is the brand device. It becomes the three level symbols (Nudge ⅓ arc, Commit ⅔ arc, Lockdown closed ring with a filled centre, one colour ramp), the block-screen icon and, later, the refined app icon. Shape and word carry the level; colour only supports it. A lock period is shown as a date, never as a second lock. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** (with question 5.2).
+- **Direction — ✅ Decided 2026-12-06 (owner):** **A "Hearth"** from the [picture board](https://claude.ai/artifact/CaTtxMygRm4bmSoESehnFJ). Tone words: **warm, soft, unhurried** ("a kind friend's kitchen at night, so a slip never feels like a scolding"). Palette: Oat #FBF6F0 ground, Cocoa #2B2521 text, Stone #6E625A quiet text, **Sage #2F6B5E** accent (white on it), Mist #E3EEE9 tint, **Ember #A2442E for "Get help" only**. Type: SF Pro Rounded (the system font's rounded design). Icons: rounded strokes (SF Symbols). The plan note called direction A "Harbour" (deep teal and cream); the owner's pick is the board's Hearth, which replaces it. B "Night Watch" and C "Buddy" are not built (their block screens stay only as TestFlight comparison styles).
+- **Levels = three dots filling up** (Nudge ●○○, Commit ●●○, Lockdown ●●●), one colour, no locks, no red (✅ owner 2026-12-06, from the board). This replaces the ring-arc "ring-mark family" of 2026-12-05. A lock period is shown as a date, never as a second lock.
+- **Mark = an open ring with a dot** (a loop, let go). It is the block-screen icon (the same for every level), the app icon (Sage on Oat, with dark and tinted versions) and the privacy-blur mark; it is no longer a level symbol (✅ owner 2026-12-06 for the mark; its uses **Decided 2026-12-06 (orchestrator, from the Hearth board — owner may overturn)**).
+- **Red = fault only:** red means "not protected / error" (and Apple's own destructive buttons), never a level; **Lockdown is not red**. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** (question 5.2). Ember is not used for faults.
 - **No mascot** anywhere in v1: not on block screens, not in the modules, not on the Partner tab. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** (question 5.3).
-- **Defaults unless the owner says otherwise** (**Proposed — owner to confirm**): the app follows the phone's light / dark setting; the block screen is always the same solid dark brand surface, the same for every level and module; today's teal ring icon is kept and refined; no third-party UI libraries and no custom fonts (system SF with `.rounded` / `.serif` designs only); brand colour sparingly, for primary actions and status, with system controls and pickers left unstyled (HIG Branding, verified, accessed 2026-12-05).
-- **Until the direction is picked** nothing app-wide changes look. Prepared now: one token structure with the three candidate sets ([[04 PRD]] NFR-14), the level symbols in an interim ramp from today's icon teal, the lock-period date line, and the TestFlight-only debug switch for the block screen.
+- **Block screen** **Decided 2026-12-06 (orchestrator, from the Hearth board — owner may overturn)**: the board's light **Mist** surface with a **Sage** "Close" button (white text) and a Sage "Get help" label, the same for every level and module, in fixed colours. This replaces the prep default "solid dark brand surface"; if the light screen glares on the phone at night, the fallback is a dark Cocoa surface with the same Sage button.
+- **App appearance** **Decided 2026-12-06 (orchestrator, from the Hearth board — owner may overturn)**: the app follows the phone's light / dark setting; the dark set is derived from the board's urge screen (dark ground #1E1916, Cocoa #2B2521 cards, Oat text, light sage #8CC2B3); every text pair meets NFR-8 in light, dark and Increase Contrast. The urge guide is always dark.
+- **Unchanged defaults (Proposed — owner to confirm):** no third-party UI libraries and no custom fonts (system SF, `.rounded` design); brand colour sparingly, for primary actions and status, with system controls and pickers left unstyled (HIG Branding, verified, accessed 2026-12-05).
 
 ---
 
@@ -151,13 +153,15 @@ The look fixes the owner's TestFlight feedback #1 (block-screen icon barely visi
 ## 4. Open questions
 - Final name, and a collision check before buying any domain.
 - Pricing (D10), before store launch.
-- Visual direction (D11; owner question 5.1), after the [picture board](https://claude.ai/artifact/CaTtxMygRm4bmSoESehnFJ) (bottom row "Block screens · §2.2") and the block-screen switch.
+- ~~Visual direction (D11; owner question 5.1).~~ **Resolved 2026-12-06:** "Hearth" (D11).
 
 Resolved on 2026-12-03: the heartbeat threshold (36 h default, D6) and whether the partner sees each module's level (yes, per module, D6). Changed on 2026-12-05: the threshold is **fixed at 36 h** with no setting; the partner sees it as information (D6).
 
 ---
 
 ## Changelog
+
+- **2026-12-06 (Improvement Round 1, Step 5):** **D11 closed: ✅ the owner picked "Hearth"** (direction A on the picture board; replaces the plan's name "Harbour"). Levels become three dots filling up; the mark is an open ring with a dot; Ember only for "Get help". **Decided 2026-12-06 (orchestrator, from the Hearth board — owner may overturn)**: light Mist block screen with a Sage "Close", one mark for every level, a dark app set, the urge guide always dark, the app icon Sage on Oat. D7: copy for picks, own sites and Custom names says "never sent to {{APP}}" (backup accepted, option c). Source: [[07 Improvement Round 1#Step 5 — New look]].
 
 - **2026-12-05 (Improvement Round 1, Step 5 prep):** new **D11 Visual identity**. The direction (A / B / C / mix) and the tone words stay **open** (question 5.1). **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: red only for faults, Lockdown not red, one ring-mark family for the level symbols (question 5.2 = yes) and no mascot anywhere (question 5.3 = nowhere). The step's defaults (app follows light / dark, solid dark block screen, teal ring icon kept, no third-party UI libraries or custom fonts) are recorded as Proposed. Source: [[07 Improvement Round 1#Step 5 — New look]].
 

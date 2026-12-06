@@ -11,20 +11,24 @@ struct P5FriendOverviewView: View {
 
   var body: some View {
     List {
-      switch store.phase {
-      case .loading:
-        LoadingRow(verb: String(localized: "Loading…"))
-      case .offline:
-        StatusBanner(
-          kind: .error,
-          title: String(localized: "You're offline. Partner features need a connection."))
-      case .error:
-        StatusBanner(
-          kind: .error, title: String(localized: "That didn't work. Try again in a moment."))
-      case .loaded(let overview):
-        loaded(overview)
+      Group {
+        switch store.phase {
+        case .loading:
+          LoadingRow(verb: String(localized: "Loading…"))
+        case .offline:
+          StatusBanner(
+            kind: .error,
+            title: String(localized: "You're offline. Partner features need a connection."))
+        case .error:
+          StatusBanner(
+            kind: .error, title: String(localized: "That didn't work. Try again in a moment."))
+        case .loaded(let overview):
+          loaded(overview)
+        }
       }
+      .hearthRows()
     }
+    .hearthGround()
     .navigationTitle(Text(verbatim: store.friend.displayName))
     .navigationBarTitleDisplayMode(.inline)
     .task {
@@ -162,6 +166,7 @@ struct P6RequestDecisionView: View {
         VStack(alignment: .leading, spacing: 16) { content }
           .padding()
       }
+      .hearthGround()
       .navigationTitle(title)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -262,34 +267,38 @@ struct P7AlertsView: View {
 
   var body: some View {
     List {
-      if let error = store.errorText {
-        StatusBanner(kind: .error, title: error)
-      }
-      if store.alerts.isEmpty, !store.isLoading {
-        Text("No alerts. Quiet is good.").foregroundStyle(.secondaryText)
-      }
-      ForEach(store.alerts) { alert in
-        VStack(alignment: .leading, spacing: 8) {
-          // The timestamp sits beside the sentence only while both fit on one line; otherwise under it.
-          ReflowRow(verticalAlignment: .top) {
-            HStack(alignment: .top) {
-              Image(systemName: store.symbol(alert)).accessibilityHidden(true)
-              Text(store.sentence(alert))
+      Group {
+        if let error = store.errorText {
+          StatusBanner(kind: .error, title: error)
+        }
+        if store.alerts.isEmpty, !store.isLoading {
+          Text("No alerts. Quiet is good.").foregroundStyle(.secondaryText)
+        }
+        ForEach(store.alerts) { alert in
+          VStack(alignment: .leading, spacing: 8) {
+            // The timestamp sits beside the sentence only while both fit on one line; otherwise under it.
+            ReflowRow(verticalAlignment: .top) {
+              HStack(alignment: .top) {
+                Image(systemName: store.symbol(alert)).accessibilityHidden(true)
+                Text(store.sentence(alert))
+              }
+            } trailing: {
+              Text(Fmt.dayTime(alert.at, store.app.calendar)).font(.caption).foregroundStyle(
+                .secondaryText)
             }
-          } trailing: {
-            Text(Fmt.dayTime(alert.at, store.app.calendar)).font(.caption).foregroundStyle(
-              .secondaryText)
-          }
-          .accessibilityElement(children: .combine)
-          if store.offersMessage(alert) {
-            ShareLink(item: store.messageText) {
-              Text("Message \(alert.friendName)").frame(minHeight: 44)
+            .accessibilityElement(children: .combine)
+            if store.offersMessage(alert) {
+              ShareLink(item: store.messageText) {
+                Text("Message \(alert.friendName)").frame(minHeight: 44)
+              }
+              .buttonStyle(.bordered)
             }
-            .buttonStyle(.bordered)
           }
         }
       }
+      .hearthRows()
     }
+    .hearthGround()
     .navigationTitle(Text("Alerts"))
     .navigationBarTitleDisplayMode(.inline)
     .task { if store.alerts.isEmpty { await store.load() } }
@@ -312,6 +321,7 @@ struct P8UnpairView: View {
         VStack(alignment: .leading, spacing: 16) { content }
           .padding()
       }
+      .hearthGround()
       .navigationTitle(Text("Unpair from \(store.partnerName)?"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -344,7 +354,6 @@ struct P8UnpairView: View {
       ) {
         Task { await store.unpair() }
       }
-      .tint(.red)
       .accessibilityLabel(Text("Unpair from \(store.partnerName)"))
     case .done:
       StatusBanner(

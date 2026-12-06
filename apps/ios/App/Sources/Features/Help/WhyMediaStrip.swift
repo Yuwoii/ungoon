@@ -111,7 +111,7 @@ struct WhyMediaStrip: View {
       }
       .padding(12)
       .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-      .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+      .background(BrandColor(.surfaceFill), in: RoundedRectangle(cornerRadius: Radius.s, style: .continuous))
     } else {
       VStack(spacing: 4) {
         icon()
@@ -122,7 +122,7 @@ struct WhyMediaStrip: View {
       .padding(6)
       .frame(maxWidth: .infinity, minHeight: 76)
       .aspectRatio(1, contentMode: .fit)
-      .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+      .background(BrandColor(.surfaceFill), in: RoundedRectangle(cornerRadius: Radius.s, style: .continuous))
     }
   }
 }
@@ -143,7 +143,7 @@ private struct WhyMediaThumbnailButton: View {
         store.openViewer(ref, autoplay: !isInsideGetHelp)
       } label: {
         WhyMediaThumbnail(store: store, ref: ref)
-          .contentShape(RoundedRectangle(cornerRadius: 10))
+          .contentShape(RoundedRectangle(cornerRadius: Radius.s, style: .continuous))
       }
       .buttonStyle(.plain)
       .accessibilityLabel(Text(verbatim: label))
@@ -199,7 +199,7 @@ struct WhyMediaThumbnail: View {
   @State private var image: UIImage?
 
   var body: some View {
-    Color.secondary.opacity(0.15)
+    Color.brand(.surfaceFill)
       .aspectRatio(1, contentMode: .fit)
       .overlay {
         if let image {
@@ -226,7 +226,7 @@ struct WhyMediaThumbnail: View {
           .padding(4)
         }
       }
-      .clipShape(RoundedRectangle(cornerRadius: 10))
+      .clipShape(RoundedRectangle(cornerRadius: Radius.s, style: .continuous))
       .frame(minWidth: 44, minHeight: 44)
       .accessibilityHidden(true)
       .task(id: ref.id) { image = store.thumbnailData(ref).flatMap(UIImage.init(data:)) }
@@ -260,6 +260,7 @@ struct WhyMediaCaptionEditor: View {
         }
         .padding()
       }
+      .hearthGround()
       .navigationTitle(Text("Caption"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {

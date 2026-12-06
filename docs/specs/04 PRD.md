@@ -2,7 +2,7 @@
 type: prd
 status: draft
 created: 2026-12-03
-updated: 2026-12-05
+updated: 2026-12-06
 project: Ungoon
 app_name_token: "{{APP}}"
 working_name: Ungoon
@@ -42,8 +42,11 @@ tags: [ungoon, prd, requirements, ios, v1]
 > [!important] Improvement Round 1, Step 6 (2026-12-05): photos and videos in your why
 > Applied from [[07 Improvement Round 1#Step 6 — Photos and videos in your why]] and [[research/round1/why-media]]. **✅ Decided 2026-12-05 (owner):** why media stays on the device. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: decision 1 = **(a)** why photos and videos stay **only on this phone** (left out of the iPhone / iCloud backup; on a new phone the user adds them again) · decision 2 = **yes to both**: "Delete account" also erases the private on-device journal, and Settings gets "Erase notes and photos on this phone" · the step's defaults: 6 items for the general why, 3 per module, videos ≤ 60 s (longer ones refused), videos start muted, library only (no in-app camera). Changed stories: SO-3, MO-5, PR-2, PR-4. App copy promises only "{{APP}} never uploads your notes, photos or videos" (never "never leaves the phone": the why **text** is still in the normal iPhone backup).
 
+> [!important] Improvement Round 1, Step 5 (2026-12-06): new look "Hearth"
+> Applied from [[07 Improvement Round 1#Step 5 — New look]], [[research/round1/visual]] and the [picture board](https://claude.ai/artifact/CaTtxMygRm4bmSoESehnFJ). **✅ Decided 2026-12-06 (owner):** direction **A "Hearth"** (the board's Hearth, not the plan's "Harbour"). **Decided 2026-12-06 (orchestrator, from the Hearth board — owner may overturn):** a light Mist block screen with a Sage "Close" button (replaces the prep default "solid dark block screen"), the same mark on every block screen, a matching dark app appearance, levels as three dots. Changed: NFR-8 (level = dots + word), NFR-14 (one set, Hearth; candidates B / C kept only for the debug switch), PR-2 (backup wording), MO-4 and WB-4 (copy "never sent to {{APP}}"), Q16 closed. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**, applied here: picks, own sites and Custom labels stay in the normal iPhone / iCloud backup (Mac build-2 question 1, option c).
+
 > [!important] Improvement Round 1, Step 5 prep (2026-12-05): new look, preparation only
-> Applied from [[07 Improvement Round 1#Step 5 — New look]] and [[research/round1/visual]]. **Open (owner question 5.1, not decided):** the visual direction (A "Harbour", B "Night Watch", C "Buddy" or a mix; brief D11); no direction is applied to the app. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: decision 2 = **yes** (Lockdown not red, red only for faults, one ring-mark family for the level symbols) · decision 3 = **no mascot anywhere**. Changed: NFR-8 (contrast by text size, all appearances incl. Increase Contrast, colour never alone, red only for faults). New: **NFR-14** design tokens (one token set shared by the app and the block-screen extension, three candidate sets A/B/C, the TestFlight debug switch). New open question **Q16** (direction).
+> Applied from [[07 Improvement Round 1#Step 5 — New look]] and [[research/round1/visual]]. **Open (owner question 5.1, not decided):** the visual direction (A "Harbour", B "Night Watch", C "Buddy" or a mix; brief D11); no direction is applied to the app (closed 2026-12-06: Hearth, see above). **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: decision 2 = **yes** (Lockdown not red, red only for faults, one ring-mark family for the level symbols) · decision 3 = **no mascot anywhere**. Changed: NFR-8 (contrast by text size, all appearances incl. Increase Contrast, colour never alone, red only for faults). New: **NFR-14** design tokens (one token set shared by the app and the block-screen extension, three candidate sets A/B/C, the TestFlight debug switch). New open question **Q16** (direction).
 
 ---
 
@@ -120,7 +123,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 
 #### ON-1 Why-first explainer — v1 · iOS
 *As a new user, I want to understand why {{APP}} needs Screen Time access before Apple asks, so that I can grant it with confidence.*
-- **Given** a fresh install, **when** I open the app, **then** I see an explainer of **2 pages** that says what {{APP}} does (shield apps and sites) and that **which apps or sites I pick never leave my phone** (brief D7), and "Continue" takes me **straight to Home** (✅ Decided 2026-12-05, owner: Home first; option B **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**).
+- **Given** a fresh install, **when** I open the app, **then** I see an explainer of **2 pages** that says what {{APP}} does (shield apps and sites) and that **which apps or sites I pick are never sent to {{APP}}** (brief D7; wording changed 2026-12-06 from "never leave my phone", since picks are in the normal iPhone backup, PR-2). Copy: "Apple hands {{APP}} sealed tokens, not app names. The apps and sites you block are never sent to {{APP}}'s servers." (servers, because the app itself does receive the tokens; changed 2026-12-06, review fix), and "Continue" takes me **straight to Home** (✅ Decided 2026-12-05, owner: Home first; option B **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**).
 - **Given** first launch, **then** **no authorisation request** is made: no Apple prompt, no module setup and no lock-period timer are forced (`requestAuthorization` call count = 0 until I protect something).
 - **Given** I tap "Protect your first app", "+", "Choose apps and sites" or "Turn on" while Screen Time is not approved, **then** a pre-alert (`O2-PreAlert`) with exactly **one** button "Continue" appears, and only that button calls `AuthorizationCenter.requestAuthorization(for: .individual)` (via `ScreenTimeAdapter`); swiping the sheet away returns to Home with nothing saved.
 - **Given** the pre-alert, **then** it states honestly that Screen Time access can be switched off in Settings at any time and that a partner would be told (brief D6; avoids an implied guarantee).
@@ -200,7 +203,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 
 #### MO-4 Custom module label stays on device — v1 · UngoonCore
 *As a user, I want to name a Custom module freely, so that it makes sense to me, without that name leaking.*
-- **Given** I name a Custom module (1–24 characters, e.g. "Reddit"), **then** the label is stored on device only; the backend and partner see it as "Custom 1", "Custom 2", "Custom 3".
+- **Given** I name a Custom module (1–24 characters, e.g. "Reddit"), **then** the label is stored on device only and is never sent to {{APP}} (it is in the normal iPhone backup, PR-2); the backend and partner see it as "Custom 1", "Custom 2", "Custom 3". Copy: "The name is never sent to {{APP}}. Your partner sees “Custom 1”." (changed 2026-12-06; was "The name stays on this phone.").
 - **Given** any outbound payload, **then** UngoonCore's payload allowlist (PR-1) rejects a free-text module label, and a unit test proves it.
 
 #### MO-5 Disable or delete a module — v1 · UngoonCore · iOS
@@ -335,7 +338,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 
 #### WB-4 Custom blocked domains ("your own sites") — v1 · UngoonCore · iOS (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**; was Proposed)
 *As a user, I want to add a site the list misses, so that I can close my own loopholes.*
-- **Given** the Porn, Gambling or a Custom module, **when** I add a domain such as `example.com`, **then** UngoonCore validates it (registrable domain, no path, max 253 chars) and it joins the shared web filter (WB-2), stored on device only.
+- **Given** the Porn, Gambling or a Custom module, **when** I add a domain such as `example.com`, **then** UngoonCore validates it (registrable domain, no path, max 253 chars) and it joins the shared web filter (WB-2), stored on device only and never sent to {{APP}} (it is in the normal iPhone backup, PR-2). M9's footer says "Sites are never sent to {{APP}}." (changed 2026-12-06; was "Sites stay on this phone.").
 - **Given** I type or paste a full address such as `https://example.com/poker`, **then** UngoonCore suggests the registrable domain ("Use example.com?") instead of only rejecting it; IP addresses and `localhost` are rejected.
 - **Given** custom domains, **then** at most **10** fit across all modules (the share of the 50-domain filter budget left after the 40 gambling domains; PF-13); adding an 11th is refused with "You can add 10 sites. Remove one first." (`M9-OwnSitesFull`). An own site that is already on the gambling list counts once. Sites picked with `FamilyActivityPicker` are tokens, not custom domains, and count against MO-3 instead.
 - **Given** adding an own site, **then** it is a strengthening and applies at once (LV-9); **given** removing one, **then** it is a weakening (LV-10, change kind `remove_custom_domain`).
@@ -644,6 +647,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 - **Given** typed reasons (LV-5), "why" notes **and their photos, videos, thumbnails, captions and metadata** (SO-3; media added 2026-12-05, Step 6), Custom labels (MO-4), urge outcomes and feelings (SO-2), where Get help was opened from and helpline taps (SO-1, SO-5; added 2026-12-05) and custom domains (WB-4), **then** none of them is ever sent to the backend, push or logs.
 - **Given** why media, **then** no **derived** data leaves the device either: no count, size, duration or "has media" flag in any payload, heartbeat or log (added 2026-12-05, Step 6). Because nothing is transmitted, the App Store privacy label needs **no** "Photos or Videos" entry: "Data that is processed only on device is not 'collected' and does not need to be disclosed" ([App privacy details](https://developer.apple.com/app-store/app-privacy-details/), verified (accessed 2026-12-05)).
 - **Given** the display name, **then** it is the only user-typed text the backend stores.
+- **Given** Screen Time picks (opaque tokens), own sites (WB-4), Custom labels (MO-4), why text and reasons, **then** they are part of the **normal iPhone / iCloud backup**, which Apple runs and {{APP}} never sees; only why photos and videos are left out of it (SO-3). App copy therefore says these items are **"never sent to {{APP}}"**, never that they "stay on this phone" or "never leave this phone" (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: Mac build-2 question 1, option (c) accept and change the copy; applied 2026-12-06).
 
 #### PR-3 No third-party analytics or ad SDKs — v1 · iOS · backend
 *As a user, I want no tracking, so that my data is not sold or profiled.*
@@ -703,9 +707,9 @@ Every story names the component that **owns the rule** (where the logic lives an
 
 #### NFR-8 Accessibility — v1 · iOS
 - **Given** all screens including shields, **then** they support Dynamic Type up to AX5 (shields within the template's limits), Bold Text, VoiceOver labels, and text contrast of **≥ 4.5:1 for text up to 17 pt and ≥ 3:1 for text of 18 pt or larger or bold**, in light, dark **and** Increase Contrast (HIG Accessibility and HIG Color, verified, accessed 2026-12-05: https://developer.apple.com/design/human-interface-guidelines/accessibility , https://developer.apple.com/design/human-interface-guidelines/color); level glyphs and other meaningful graphics ≥ 3:1 (**Proposed — owner to confirm**; changed 2026-12-05, Step 5 prep). The "Get help" button is reachable in one VoiceOver swipe from the top of home (VoiceOver label "Get help. Tools for a strong urge, your partner and helplines.").
-- **Given** a level, a protection status or an error, **then** colour never carries the meaning alone: a word and a shape go with it (level = ring glyph + word; status = symbol + word).
+- **Given** a level, a protection status or an error, **then** colour never carries the meaning alone: a word and a shape go with it (level = level-dot glyph + word; status = symbol + word; dots since 2026-12-06).
 - **Given** the app or a block screen, **then** red is used **only** for faults ("Not protected", Screen Time off, errors) and Apple's own destructive buttons; a level is never red, Lockdown included (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**, Step 5 decision 2).
-- **Given** the three level glyphs (Nudge ⅓ arc, Commit ⅔ arc, Lockdown closed ring with a filled centre), **then** they are told apart by shape in greyscale, and neighbouring level colours differ in lightness (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**).
+- **Given** the three level glyphs, **then** they are three dots in one colour that fill up: Nudge ●○○ (one filled), Commit ●●○ (two), Lockdown ●●● (three); unfilled dots are drawn as a ring in the same colour. They are told apart by the **number of filled dots** in greyscale and for colour-blind users, so all three levels may share one colour (✅ Decided 2026-12-06, owner: Hearth "levels = three dots filling up, no locks, no red"; replaces the ring-arc glyphs and the "neighbouring colours differ in lightness" rule of 2026-12-05).
 
 #### NFR-9 Localisation — v1 · iOS
 - **Given** v1 (from the friends beta on), **then** English and German strings ship in the String Catalog; every new screen needs German text that the owner reads once; the product name is always `{{APP}}` in source copy (brief D1). **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: **English + German**.
@@ -724,13 +728,13 @@ Every story names the component that **owns the rule** (where the logic lives an
 #### NFR-13 Bundle IDs — v1 · iOS
 - **Given** any place a bundle ID or App Group appears (`project.yml`, `project.screentime.yml`, entitlements, docs), **then** it uses the final prefix `ch.phish.ungoon` (brief D1, ✅ 2026-12-03) and exactly the 5 IDs plus the App Group listed there, so that every ID matches a registered App ID with the Family Controls (Distribution) capability enabled.
 
-#### NFR-14 Design tokens — v1 · iOS · UngoonCore · extension (added 2026-12-05, Step 5 prep; **Proposed — owner to confirm**; the values follow brief D11)
-- **Given** any brand colour, spacing, radius or motion value, **then** it comes from **one** token set in UngoonCore (`Design/BrandTokens.swift`, plain sRGB values, Foundation only) that the app **and** the ShieldConfiguration extension both use; views contain no hard-coded `.pink`, `.blue`, `.orange`, `.red` or inline corner radii once a direction is applied.
-- **Given** a colour token, **then** it has four values: light, dark, light with Increase Contrast and dark with Increase Contrast (HIG Color: "supply light and dark variants, and an increased contrast option for each variant", verified, accessed 2026-12-05). Block-screen tokens are fixed (one dark surface, no light/dark switch).
-- **Given** the three candidate directions A, B and C (brief D11), **then** each is a complete token set with the **same token names** ([[06 Wireframes]] §2.2). Until the owner picks, the app uses none of them: only the interim level ramp (today's icon teal) and the system colours.
-- **Given** every declared text/background pair in every direction and appearance, **then** a UngoonCore test recomputes WCAG 2 contrast and fails below the NFR-8 limits; it also fails if a level token lies in the red hue band, if `status.fault` does not, or if neighbouring level tokens are too close in greyscale.
-- **Given** a TestFlight build (`DEBUG_TESTFLIGHT`), **then** the hidden Settings › Debug row "Block-screen style" (Off · A · B · C) switches the block screens and `ShieldPreview` between the three directions (App Group key `debug.shieldStyleVariant`); an unknown value counts as Off. An App Store build has no such row and uses the D11 choice.
-- **Given** semantic system colours (label, secondary label, system backgrounds) and system controls, pickers and sheets, **then** they are not redefined or restyled (HIG Color, HIG Branding, verified, accessed 2026-12-05). No third-party UI library and no custom font (system SF with `.rounded` / `.serif` designs only).
+#### NFR-14 Design tokens — v1 · iOS · UngoonCore · extension (added 2026-12-05, Step 5 prep; values = Hearth since 2026-12-06, brief D11 ✅)
+- **Given** any brand colour, spacing, radius or motion value, **then** it comes from **one** token set in UngoonCore (`Design/BrandTokens.swift`, plain sRGB values, Foundation only) that the app **and** the ShieldConfiguration extension both use; views contain no hard-coded `.pink`, `.blue`, `.orange`, `.red`, `.accentColor` from the asset catalog's interim blue, or inline corner radii (Hearth is applied app-wide since Step 5, 2026-12-06; the Mac's interim blue accent and darker grey of build 2 are removed). The asset catalog's `AccentColor` is Sage with its dark value, generated from the same tokens so code and assets never drift.
+- **Given** a colour token, **then** it has four values: light, dark, light with Increase Contrast and dark with Increase Contrast (HIG Color: "supply light and dark variants, and an increased contrast option for each variant", verified, accessed 2026-12-05). Block-screen tokens are fixed (one Mist surface, no light/dark switch; PF-33).
+- **Given** the app, **then** it uses the **Hearth** token set ([[06 Wireframes]] §2.2) everywhere, in light and dark. The candidate block-screen sets B and C stay in UngoonCore only for the TestFlight debug switch; the old A "Harbour" set and the interim teal ramp are removed (2026-12-06).
+- **Given** every declared text/background pair in every direction and appearance, **then** a UngoonCore test recomputes WCAG 2 contrast and fails below the NFR-8 limits; it also fails if a level token lies in the red hue band, if `status.fault` does not, if `brand.accent` (Ember) equals `status.fault`, or if the three glyph specs do not have 1, 2 and 3 filled dots.
+- **Given** a TestFlight build (`DEBUG_TESTFLIGHT`), **then** the hidden Settings › Debug row "Block-screen style" (Hearth · B · C · Plain) switches the block screens and `ShieldPreview` (App Group key `debug.shieldStyleVariant`). A missing key, `"A"` or any unknown value means **Hearth** (the D11 choice); `"off"` means Plain (Step 1's system styling, for comparison). An App Store build has no such row and always uses Hearth (changed 2026-12-06).
+- **Given** semantic system colours (label, secondary label, system backgrounds) and system controls, pickers and sheets, **then** they are not redefined or restyled (HIG Color, HIG Branding, verified, accessed 2026-12-05). No third-party UI library and no custom font: Hearth uses the system font with the `.rounded` design (SF Pro Rounded) on the system text styles, so Dynamic Type still works.
 - **Given** the backend, **then** nothing about the look is sent or stored there (no backend or API change).
 
 ---
@@ -762,7 +766,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 | D8 Backend | ON-5, NFR-2, NFR-10 |
 | D9 Swiss gambling | WB-2 (D9b), SO-5 (D9c); D9a is v1.1 (§8) |
 | D10 Pricing | §8 (pre-launch) |
-| D11 Visual identity (direction open) | NFR-8, NFR-14 |
+| D11 Visual identity (Hearth, ✅ 2026-12-06) | NFR-8, NFR-14 |
 
 ## 8. Out of scope v1
 
@@ -803,7 +807,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 | Q13 | Age policy: free option for under-18s (brief D10) vs minimum age | Brief D10 | Decide with pricing before store launch |
 | Q14 | ~~Show SOS-Spielsucht helplines in v1 although D9 is v1.1?~~ **Decided 2026-12-04** | This PRD (SO-5) | Yes, helplines only: 0800 040 080, sos-spielsucht.ch, sos-jeu.ch (PF-30) |
 | Q15 | Local VPN in v1? **Open** — owner question 4.1 ([[07 Improvement Round 1#Step 4 — Website blocking]]); first check the developer account's entity type (Individual / Organization) | Owner feedback #5; PF-32 | Plan recommendation (not decided): no local VPN in v1; adult filter + 40 list sites + 10 own sites now, URL filter later (WB-6) |
-| Q16 | Visual direction: A "Harbour", B "Night Watch", C "Buddy" or a mix? **Open** — owner question 5.1 ([[07 Improvement Round 1#Step 5 — New look]]); the owner looks at the [picture board](https://claude.ai/artifact/CaTtxMygRm4bmSoESehnFJ) (bottom row "Block screens · §2.2") and switches the real block screen in Settings › Debug | Owner feedback #11; brief D11 | Plan recommendation (not decided): A, with B's solid dark surface on the block screen only |
+| Q16 | ~~Visual direction: A "Harbour", B "Night Watch", C "Buddy" or a mix?~~ **✅ Decided 2026-12-06 (owner): A "Hearth"** from the picture board — owner question 5.1 ([[07 Improvement Round 1#Step 5 — New look]]); the owner looks at the [picture board](https://claude.ai/artifact/CaTtxMygRm4bmSoESehnFJ) (bottom row "Block screens · §2.2") and switches the real block screen in Settings › Debug | Owner feedback #11; brief D11 | Hearth app-wide (light + dark), light Mist block screen with a Sage "Close" (Step 5, 2026-12-06) |
 
 ---
 

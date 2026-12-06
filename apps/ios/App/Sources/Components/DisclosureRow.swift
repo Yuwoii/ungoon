@@ -11,7 +11,7 @@ struct DisclosureRow<Value: View>: View {
   var body: some View {
     HStack(spacing: 6) {
       ReflowRow {
-        Text(title).foregroundStyle(Color.primary).multilineTextAlignment(.leading)
+        Text(title).foregroundStyle(Color.hearthText).multilineTextAlignment(.leading)
       } trailing: {
         value.foregroundStyle(.secondaryText).multilineTextAlignment(.leading)
       }

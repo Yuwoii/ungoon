@@ -234,7 +234,7 @@ final class WebBlockingStore {
   /// The add field is off while the list is full or access is missing.
   var canAdd: Bool { hasAccess && !isOwnSitesFull }
 
-  var footer: String { String(localized: "Sites stay on this phone.") }
+  var footer: String { String(localized: "Sites are never sent to \(AppBrand.name).") }
 
   /// The domain for display: a word joiner (U+2060) between all characters, so the text system adds no hyphen,
   /// and a zero-width space (U+200B) after each dot, the only place a line may break. Display only: never stored,

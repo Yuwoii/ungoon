@@ -28,6 +28,7 @@ struct CommitReasonView: View {
       .padding()
       .frame(maxWidth: .infinity, alignment: .leading)
     }
+    .hearthGround()
     // A tap anywhere outside the field ends typing (S6-TooShort shows once the field is left): on the whole scroll
     // area, also the empty part under the content, not only on the content block.
     .contentShape(Rectangle())
@@ -135,7 +136,8 @@ struct CommitReasonView: View {
     .onChange(of: store.reason) { _, _ in
       if store.takeReturnKey() { isFieldFocused = false }
     }
-    .accessibilityLabel(Text("Your reason, at least 15 characters. Stays on this phone."))
+    .accessibilityLabel(
+      Text("Your reason, at least 15 characters. Never sent to \(AppBrand.name)."))
     // Side by side while both fit; the counter under the hint otherwise (it broke into "31/15" and "+" at AX5).
     ReflowRow {
       Text("Only you see this.").foregroundStyle(.secondaryText)

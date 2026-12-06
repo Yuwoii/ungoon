@@ -36,12 +36,23 @@ struct GetHelpView: View {
   @ScaledMetric(relativeTo: .body) private var whyThumbnailSize: CGFloat = 72
   @Environment(\.dismiss) private var dismiss
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  /// The phone's light/dark setting, read by the presenter **outside** this cover and passed in. This view never reads
+  /// `\.colorScheme` about itself: it overrides that value (X2 forces dark), so its own reading would be the stale
+  /// override, not the phone (`UrgeGuideAppearance.isDark`).
+  private let phoneColorScheme: ColorScheme
 
   /// `helplines` nil = the bundled catalog, ordered for this entry (previews pass a missing file to show the
-  /// fail-closed state).
-  init(store: GetHelpStore, helplines: HelplinesStore? = nil) {
+  /// fail-closed state). `phoneColorScheme`: the presenter's `@Environment(\.colorScheme)` (RootView, T6).
+  init(store: GetHelpStore, phoneColorScheme: ColorScheme = .light, helplines: HelplinesStore? = nil) {
     _store = State(initialValue: store)
     _helplines = State(initialValue: helplines ?? store.makeHelplinesStore())
+    self.phoneColorScheme = phoneColorScheme
+  }
+
+  /// Always an explicit value, never nil: X2 → dark, every other phase → the phone's setting as passed in.
+  private var coverColorScheme: ColorScheme {
+    UrgeGuideAppearance.isDark(isGuide: store.phase == .guide, phoneIsDark: phoneColorScheme == .dark)
+      ? .dark : .light
   }
 
   var body: some View {
@@ -59,6 +70,7 @@ struct GetHelpView: View {
         }
         .padding()
       }
+      .hearthGround()
       // A stale guide or X3-Ask dropped by the model under this screen (a foreground long after) goes back to X1.
       .onChange(of: store.app.sosTimerStart) { _, _ in store.urgeStateChanged() }
       .onChange(of: store.app.urgeOutcomePendingSince) { _, _ in store.urgeStateChanged() }
@@ -98,9 +110,20 @@ struct GetHelpView: View {
     .fullScreenCover(item: Bindable(store.why).viewer, onDismiss: store.why.closeViewer) { _ in
       WhyMediaViewer(store: store.why)
     }
+    // X2 is always the Hearth dark set (§2.2): the dark ground #1E1916 (`surface.base` dark), Cocoa cards, Oat
+    // text, a light-sage breathing circle, in both phone settings; the hub, X3 and X5 keep the phone's setting. The
+    // environment line switches SwiftUI's colours at once; `.preferredColorScheme` (below) moves the cover's UIKit
+    // traits, so the status bar and the nav bar follow. Both always get an **explicit** value (`coverColorScheme`):
+    // withdrawing the preference with nil is an unreliable reset in SwiftUI (the cover could stay dark after X2), and
+    // the phone's scheme comes from the presenter, because this view's own `\.colorScheme` is the overridden one.
+    // Both presenters (RootView and T6) use `.fullScreenCover`. Mac walk: Step 5 hand-off, light-mode phone, X2 → X3
+    // → hub → close to Home.
+    .environment(\.colorScheme, coverColorScheme)
+    .hearthTypography()
     .environment(\.isInsideGetHelp, true)
     // §10: a full-screen cover is outside RootView's shield; X1 shows the why, Commit reasons and urge answers.
     .privateContentShield()
+    .preferredColorScheme(coverColorScheme)
   }
 
   private func close() {
@@ -165,9 +188,7 @@ struct GetHelpView: View {
         Text(note).font(.footnote).foregroundStyle(.secondaryText)
       }
     }
-    .padding()
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+    .hearthCard()
   }
 
   // MARK: Block 1
@@ -197,11 +218,11 @@ struct GetHelpView: View {
           if let why = store.whyPreview {
             Text(verbatim: Fmt.quoted(why))
               .font(.body.italic())
-              .foregroundStyle(Color.primary)
+              .foregroundStyle(Color.hearthText)
               .lineLimit(3)
               .multilineTextAlignment(.leading)
           } else {
-            Text("Write your why").foregroundStyle(Color.primary)
+            Text("Write your why").foregroundStyle(Color.hearthText)
           }
           Spacer(minLength: 0)
           Image(systemName: "chevron.right")
@@ -263,7 +284,7 @@ struct GetHelpView: View {
         } label: {
           HStack(spacing: 8) {
             // The same look as "Write your why" above: primary text, grey chevron.
-            Text("Add a partner").foregroundStyle(Color.primary)
+            Text("Add a partner").foregroundStyle(Color.hearthText)
             Spacer(minLength: 0)
             Image(systemName: "chevron.right")
               .font(.footnote.weight(.semibold))
@@ -346,8 +367,7 @@ private struct BlockHeader: View {
       .dynamicTypeSize(.accessibility5)
   }
   #Preview("X1-Home-Paired · why thumbnail, dark") {
-    GetHelpView(store: PreviewData.helpStore(.whyMedia))
-      .preferredColorScheme(.dark)
+    GetHelpView(store: PreviewData.helpStore(.whyMedia), phoneColorScheme: .dark)
   }
   #Preview("X1-Shield-LockActive · Gambling, own why photo") {
     GetHelpView(store: PreviewData.getHelpStore(.whyMedia, slot: .gambling))
@@ -362,16 +382,14 @@ private struct BlockHeader: View {
       .dynamicTypeSize(.accessibility5)
   }
   #Preview("X1-Home-Paired · dark") {
-    GetHelpView(store: PreviewData.helpStore(.protected))
-      .preferredColorScheme(.dark)
+    GetHelpView(store: PreviewData.helpStore(.protected), phoneColorScheme: .dark)
   }
   #Preview("X1-Home-Paired · Increase Contrast") {
     GetHelpView(store: PreviewData.helpStore(.protected))
       .environment(\._colorSchemeContrast, .increased)
   }
   #Preview("X1-Home-Paired · dark, Increase Contrast") {
-    GetHelpView(store: PreviewData.helpStore(.protected))
-      .preferredColorScheme(.dark)
+    GetHelpView(store: PreviewData.helpStore(.protected), phoneColorScheme: .dark)
       .environment(\._colorSchemeContrast, .increased)
   }
   #Preview("X1-Helplines-Unavailable") {

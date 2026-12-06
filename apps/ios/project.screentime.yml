@@ -17,6 +17,11 @@
 # (Distribution) capability enabled (brief D4).
 include:
   - path: project.yml
+# Build number, repeated from project.yml on purpose so the device spec states it too (XcodeGen merges the two
+# dictionaries; the values must match). Raise both for every TestFlight upload. Build 3 = Round 1 Step 5 (Hearth).
+settings:
+  base:
+    CURRENT_PROJECT_VERSION: "3"
 targets:
   Ungoon:
     settings:

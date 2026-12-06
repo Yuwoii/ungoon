@@ -1,54 +1,59 @@
 import Foundation
 
 /// The block-screen style the debug switch picks (06 Wireframes §2.2 "Debug switch"; T1 Settings › Debug, TestFlight
-/// only). The app writes `ShieldAppGroupKeys.debugShieldStyleVariant` (`"A"`, `"B"`, `"C"`; removed = Off); the
-/// ShieldConfiguration extension only reads it. Removed when brief D11 is closed.
+/// only): **Hearth · B · C · Plain**. The app writes `ShieldAppGroupKeys.debugShieldStyleVariant` (`"B"`, `"C"`,
+/// `"off"`; removed = Hearth); the ShieldConfiguration extension only reads it. App Store builds always use Hearth.
 public enum ShieldStyleVariant: String, Sendable, CaseIterable {
-  /// Step 1's styling (system blur, no background colour, system-blue button) with the ring mark as the icon.
-  case off
-  case a
+  /// ✅ Decided 2026-12-06 (owner, brief D11): the Hearth block screen. The default.
+  case hearth
+  /// B "Night Watch", debug comparison only.
   case b
+  /// C "Buddy", debug comparison only.
   case c
+  /// Step 1's system styling (system blur, no background colour, system-blue button) with the mark as the icon.
+  case plain
 
-  /// Parses the App Group string. Exactly `"A"`, `"B"` or `"C"`; anything else (nil, empty, lowercase, unknown)
-  /// counts as Off (after D11: the chosen direction).
+  /// Parses the App Group string. Exactly `"B"`, `"C"` or `"off"`; anything else (missing, empty, `"A"` from the
+  /// Step 5 prep, lowercase, unknown) is **Hearth**, so a stale or broken value can never leave the owner on a
+  /// comparison style.
   public init(appGroupValue: String?) {
     switch appGroupValue {
-    case "A": self = .a
     case "B": self = .b
     case "C": self = .c
-    default: self = .off
+    case "off": self = .plain
+    default: self = .hearth
     }
   }
 
-  /// The string the app writes; `nil` means "remove the key".
+  /// The string the app writes; `nil` means "remove the key" (Hearth).
   public var appGroupValue: String? {
     switch self {
-    case .off: nil
-    case .a: "A"
+    case .hearth: nil
     case .b: "B"
     case .c: "C"
+    case .plain: "off"
     }
   }
 
+  /// The colour family, or `nil` for Plain (system colours).
   public var direction: BrandDirection? {
     switch self {
-    case .off: nil
-    case .a: .a
+    case .hearth: .hearth
     case .b: .b
     case .c: .c
+    case .plain: nil
     }
   }
 }
 
 extension ShieldStyleVariant {
   /// Reads `ShieldAppGroupKeys.debugShieldStyleVariant` from `defaults` (the App Group suite on the phone). A
-  /// missing key, a non-string value or an unknown string counts as Off.
+  /// missing key, a non-string value or an unknown string counts as Hearth.
   public static func stored(in defaults: UserDefaults) -> ShieldStyleVariant {
     ShieldStyleVariant(appGroupValue: defaults.string(forKey: ShieldAppGroupKeys.debugShieldStyleVariant))
   }
 
-  /// Writes `"A"`, `"B"` or `"C"` under `ShieldAppGroupKeys.debugShieldStyleVariant`; Off removes the key. App
+  /// Writes `"B"`, `"C"` or `"off"` under `ShieldAppGroupKeys.debugShieldStyleVariant`; Hearth removes the key. App
   /// only (the TestFlight debug row); device-only, never sent to the backend (D7).
   public func store(in defaults: UserDefaults) {
     if let value = appGroupValue {
@@ -59,16 +64,17 @@ extension ShieldStyleVariant {
   }
 }
 
-/// The shield's blur style as a core value; the UIKit adapter maps it to `UIBlurEffect.Style`
-/// (`.systemThickMaterial` / `.dark`).
+/// The shield's blur style as a core value; the UIKit adapter maps it to `UIBlurEffect.Style`.
 public enum ShieldBlurKind: Sendable, Equatable {
-  /// Step 1 (Off): follows the system appearance.
+  /// Plain (Step 1): follows the system appearance (`.systemThickMaterial`).
   case systemThickMaterial
-  /// Brand directions: dark blur under an opaque `shield.surface`.
+  /// Hearth: a light material under the opaque Mist surface, whatever the phone's setting (§2.2, PF-33).
+  case lightMaterial
+  /// B / C: a dark blur under their opaque dark surface.
   case dark
 }
 
-/// System colours the Off style keeps from Step 1. The UIKit adapter maps them to `.label`, `.secondaryLabel`,
+/// System colours the Plain style keeps from Step 1. The UIKit adapter maps them to `.label`, `.secondaryLabel`,
 /// `.systemBlue` and `.white`; core never holds their values (they are dynamic and not redefined, HIG Color).
 public enum ShieldSystemColor: Sendable, Hashable {
   case label
@@ -77,7 +83,7 @@ public enum ShieldSystemColor: Sendable, Hashable {
   case white
 }
 
-/// One colour slot of a block screen: a system colour (Off only) or a fixed brand token with its value.
+/// One colour slot of a block screen: a system colour (Plain only) or a fixed brand token with its value.
 public enum ShieldPaint: Sendable, Hashable {
   case system(ShieldSystemColor)
   case brand(BrandToken, BrandRGB)
@@ -99,11 +105,10 @@ public enum ShieldPaint: Sendable, Hashable {
   }
 }
 
-/// Every colour of one block screen. Identical for every level and module (§6: only the ring glyph and the words
-/// change).
+/// Every colour of one block screen. Identical for every level and module (§2.2: only the words change).
 public struct ShieldPalette: Sendable, Equatable {
   public let blur: ShieldBlurKind
-  /// Opaque background; `nil` = no background colour (Step 1: blur only).
+  /// Opaque background; `nil` = no background colour (Plain: blur only).
   public let surface: ShieldPaint?
   public let title: ShieldPaint
   public let subtitle: ShieldPaint
@@ -112,33 +117,29 @@ public struct ShieldPalette: Sendable, Equatable {
   public let buttonLabel: ShieldPaint
   /// "Get help" label.
   public let secondaryLabel: ShieldPaint
-  /// The ring mark (icon): disk and ring, always fixed colours (`.alwaysOriginal`, no appearance variant, PF-33).
+  /// The mark (icon): disk and the open ring with a dot, always fixed colours (`.alwaysOriginal`, no appearance
+  /// variant, PF-33).
   public let markDisk: BrandRGB
   public let markRing: BrandRGB
 }
 
-/// What the ShieldConfiguration extension (and the in-app `ShieldPreview`) draw for one level (§6, §11).
+/// What the ShieldConfiguration extension (and the in-app `ShieldPreview`) draw for one level (§2.2, §6, §11). The
+/// palette and the mark are the same for every level; `level` only picks the Step 1 / 3 texts.
 public struct ShieldStyleSpec: Sendable, Equatable {
   public let variant: ShieldStyleVariant
   public let palette: ShieldPalette
-  /// The level glyph drawn in the mark; the only part that changes with the level.
-  public let glyph: LevelGlyphSpec
-
-  public var level: Level { glyph.level }
+  public let level: Level
 }
 
 public enum ShieldStyle {
-  /// Today's icon colours (deep teal disk, off-white ring), used by the Off style's mark.
-  public static let todayIconDisk = BrandRGB(hex: 0x143C44)
-  public static let todayIconRing = BrandRGB(hex: 0xEBF0EF)
-
   /// The block-screen style for `level` under `variant`. The palette does not depend on the level.
   public static func resolve(level: Level, variant: ShieldStyleVariant) -> ShieldStyleSpec {
-    ShieldStyleSpec(variant: variant, palette: palette(variant), glyph: .spec(for: level))
+    ShieldStyleSpec(variant: variant, palette: palette(variant), level: level)
   }
 
   public static func palette(_ variant: ShieldStyleVariant) -> ShieldPalette {
     guard let direction = variant.direction else {
+      // Plain: Step 1's system colours, with the Hearth mark (Oat on Sage) as the icon.
       return ShieldPalette(
         blur: .systemThickMaterial,
         surface: nil,
@@ -147,22 +148,21 @@ public enum ShieldStyle {
         button: .system(.systemBlue),
         buttonLabel: .system(.white),
         secondaryLabel: .system(.systemBlue),
-        markDisk: todayIconDisk,
-        markRing: todayIconRing)
+        markDisk: BrandPalette.shieldValue(.shieldMarkDisk, direction: .hearth),
+        markRing: BrandPalette.shieldValue(.shieldMarkRing, direction: .hearth))
     }
-    // Shield tokens are fixed, so any appearance gives the same value.
     func paint(_ token: BrandToken) -> ShieldPaint {
-      .brand(token, BrandPalette.value(token, direction: direction, appearance: .dark))
+      .brand(token, BrandPalette.shieldValue(token, direction: direction))
     }
     return ShieldPalette(
-      blur: .dark,
+      blur: direction == .hearth ? .lightMaterial : .dark,
       surface: paint(.shieldSurface),
       title: paint(.shieldTitle),
       subtitle: paint(.shieldSubtitle),
       button: paint(.shieldButton),
       buttonLabel: paint(.shieldButtonLabel),
       secondaryLabel: paint(.shieldSecondaryLabel),
-      markDisk: BrandPalette.value(.shieldMarkDisk, direction: direction, appearance: .dark),
-      markRing: BrandPalette.value(.shieldMarkRing, direction: direction, appearance: .dark))
+      markDisk: BrandPalette.shieldValue(.shieldMarkDisk, direction: direction),
+      markRing: BrandPalette.shieldValue(.shieldMarkRing, direction: direction))
   }
 }

@@ -46,6 +46,7 @@ struct SupporterNoCodeView: View {
         }
         .padding()
       }
+      .hearthGround()
       .navigationTitle(Text("Enter a code"))
       .navigationBarTitleDisplayMode(.inline)
     }

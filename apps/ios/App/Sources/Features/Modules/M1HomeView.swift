@@ -31,12 +31,14 @@ struct M1HomeView: View {
             action: { Task { await store.resumeWaitingModule() } })
         }
       }
+      .hearthRows()
       if let card = store.unpairedCard {
         Section {
           UnpairedCard(card: card) {
             Task { await store.dismissUnpairedCard() }
           }
         }
+        .hearthRows()
       }
       switch store.variant {
       case .start:
@@ -51,7 +53,14 @@ struct M1HomeView: View {
               ModuleRow(row: row, calendar: store.app.calendar)
             }
           }
+        } header: {
+          // The board's "Your modules" card label: quiet footnote, sentence case (§2.2 type).
+          Text("Your modules")
+            .font(.hearthFootnote)
+            .foregroundStyle(.secondaryText)
+            .textCase(nil)
         }
+        .hearthRows()
       }
       if store.showsModules {
         Section {
@@ -64,7 +73,7 @@ struct M1HomeView: View {
             // "Partner: none yet   Add ›" (wireframes M1): the row opens the Partner tab.
             Button(action: store.addPartner) {
               ReflowRow {
-                Text(store.partnerLine).foregroundStyle(Color.primary)
+                Text(store.partnerLine).foregroundStyle(Color.hearthText)
               } trailing: {
                 HStack(spacing: 6) {
                   Text("Add")
@@ -82,8 +91,10 @@ struct M1HomeView: View {
             Text(store.partnerLine)
           }
         }
+        .hearthRows()
       }
     }
+    .hearthGround()
     .navigationTitle(Text(verbatim: AppBrand.name))
     .navigationDestination(for: HomeRoute.self) { route in
       switch route {
@@ -98,6 +109,13 @@ struct M1HomeView: View {
       }
     }
     .toolbar {
+      // The brand mark in Home's header (§2.2 "Screens as on the board"), decorative: the title says the name.
+      // No shared Liquid Glass capsule (iOS 26+): in a glass bubble the mark would look like a button that does
+      // nothing, also to Voice Control users. Mac walk: check at iOS 26.5 and 27.
+      ToolbarItem(placement: .topBarLeading) {
+        BrandMarkView(side: 24, relativeTo: .headline)
+      }
+      .sharedBackgroundVisibility(.hidden)
       if store.showsAddButton {
         ToolbarItem(placement: .primaryAction) {
           Button(action: store.addModule) {
@@ -195,7 +213,7 @@ struct UnpairedCard: View {
         : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
       layout {
         Image(systemName: "exclamationmark.triangle.fill")
-          .foregroundStyle(.orange)
+          .foregroundStyle(StatusTone.warn.color)
           .font(.title3)
           .accessibilityHidden(true)
         Text(card.sentence)
@@ -224,9 +242,8 @@ struct ModuleRow: View {
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
       : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
     layout {
-      Image(systemName: ModuleText.symbol(row.kind))
-        .frame(width: 28)
-        .accessibilityHidden(true)
+      // KindIcon (§2.1): Sage symbol on a Mist tile, 40 pt at the default size; hidden (the row reads the name).
+      KindIcon(kind: row.kind, size: .row)
       VStack(alignment: .leading, spacing: 4) {
         // First line: name and badge, with the status column beside them. The lines below it (allowance, lock
         // period) take the row's full width, so the status column no longer squeezes them into two or three lines.
@@ -243,7 +260,10 @@ struct ModuleRow: View {
           }
           if !isLarge { Spacer(minLength: 0) }
           VStack(alignment: isLarge ? .leading : .trailing, spacing: 4) {
-            Text("\(String(row.streakDays)) d").font(.subheadline.monospacedDigit())
+            // Streak in Sage, as on the board (5.8:1 on the ground, 6.2:1 on a card).
+            Text("\(String(row.streakDays)) d")
+              .font(.subheadline.weight(.semibold).monospacedDigit())
+              .foregroundStyle(BrandColor(.brandPrimary))
             ProtectionDot(status: row.status)
           }
           // The status column gets its one-line width first; the name column takes what is left.
@@ -283,47 +303,51 @@ struct AddModuleSheet: View {
   var body: some View {
     NavigationStack {
       List {
-        if !flow.availablePresets.isEmpty {
-          Section {
-            ForEach(flow.availablePresets, id: \.self) { slot in
-              Button {
-                flow.choose(slot)
-              } label: {
-                ReflowRow {
-                  Label {
-                    Text(ModuleText.kindName(slot.kind))
-                  } icon: {
-                    Image(systemName: ModuleText.symbol(slot.kind))
+        Group {
+          if !flow.availablePresets.isEmpty {
+            Section {
+              ForEach(flow.availablePresets, id: \.self) { slot in
+                Button {
+                  flow.choose(slot)
+                } label: {
+                  ReflowRow {
+                    Label {
+                      Text(ModuleText.kindName(slot.kind))
+                    } icon: {
+                      Image(systemName: ModuleText.symbol(slot.kind))
+                    }
+                  } trailing: {
+                    LevelBadge(level: slot.kind.defaultLevel)
                   }
-                } trailing: {
-                  LevelBadge(level: slot.kind.defaultLevel)
+                  .frame(minHeight: 44)
                 }
-                .frame(minHeight: 44)
               }
+            } footer: {
+              Text("Levels are suggestions; change them any time.").foregroundStyle(.secondaryText)
             }
-          } footer: {
-            Text("Levels are suggestions; change them any time.").foregroundStyle(.secondaryText)
+          }
+          if flow.canAddCustom {
+            Section {
+              TextField(text: $flow.customLabel, prompt: Text("e.g. Shopping")) {
+                Text("Name")
+              }
+              .accessibilityLabel(Text("Name"))
+              .accessibilityHint(Text("Never sent to \(AppBrand.name)."))
+              Button(action: flow.chooseCustom) {
+                Text("Add custom module")
+              }
+              .disabled(!flow.isLabelValid)
+            } header: {
+              Text("Custom").foregroundStyle(.secondaryText)
+            } footer: {
+              Text("The name is never sent to \(AppBrand.name). Your partner sees “Custom 1”.")
+                .foregroundStyle(.secondaryText)
+            }
           }
         }
-        if flow.canAddCustom {
-          Section {
-            TextField(text: $flow.customLabel, prompt: Text("e.g. Shopping")) {
-              Text("Name")
-            }
-            .accessibilityLabel(Text("Name"))
-            .accessibilityHint(Text("Stays on this phone."))
-            Button(action: flow.chooseCustom) {
-              Text("Add custom module")
-            }
-            .disabled(!flow.isLabelValid)
-          } header: {
-            Text("Custom").foregroundStyle(.secondaryText)
-          } footer: {
-            Text("The name stays on this phone. Your partner sees “Custom 1”.").foregroundStyle(
-              .secondaryText)
-          }
-        }
+        .hearthRows()
       }
+      .hearthGround()
       .navigationTitle(Text("Add module"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {

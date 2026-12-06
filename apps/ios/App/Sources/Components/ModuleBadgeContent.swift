@@ -1,7 +1,7 @@
 import Foundation
 import UngoonCore
 
-/// Which level and lock markers a place shows (feedback #9, 06 Wireframes §2 "Level badges"): one ring glyph per
+/// Which level and lock markers a place shows (feedback #9, 06 Wireframes §2 "Level badges"): one level-dot glyph per
 /// module, never a lock glyph; a lock period is a calendar line ("Locked until 3 Mar") in secondary style. SwiftUI-free
 /// so AppTests can check the rule on Linux; the views only draw what this says.
 nonisolated struct ModuleBadgeContent: Sendable, Equatable {

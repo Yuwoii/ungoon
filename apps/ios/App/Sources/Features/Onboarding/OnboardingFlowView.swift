@@ -29,8 +29,9 @@ struct O1ExplainerView: View {
     @Bindable var store = store
     VStack(spacing: 16) {
       TabView(selection: $store.page) {
+        // Page 1 shows the {{APP}} mark (open ring with a dot, §2.2, 5f), page 2 its privacy symbol.
         page(
-          symbol: "shield.lefthalf.filled",
+          symbol: nil,
           title: String(localized: "A pause before the apps that pull you in."),
           text: String(
             localized:
@@ -42,13 +43,13 @@ struct O1ExplainerView: View {
         )
         .tag(0)
         page(
-          symbol: "lock.shield", title: String(localized: "What you pick stays here."),
+          symbol: "lock.shield", title: String(localized: "What you pick stays private."),
           text: String(
             localized:
               """
-              Apple hands \(AppBrand.name) sealed tokens, not app names. Which apps and sites you \
-              block never leave this phone. A partner, if you add one, sees levels, streaks and \
-              states. No apps, no sites, no screenshots.
+              Apple hands \(AppBrand.name) sealed tokens, not app names. The apps and sites you \
+              block are never sent to \(AppBrand.name)'s servers. A partner, if you add one, sees levels, \
+              streaks and states. No apps, no sites, no screenshots.
               """
           )
         )
@@ -65,6 +66,7 @@ struct O1ExplainerView: View {
       }
     }
     .padding()
+    .hearthGround()
     .toolbar {
       if store.page > 0 {
         ToolbarItem(placement: .cancellationAction) {
@@ -82,12 +84,12 @@ struct O1ExplainerView: View {
     }
   }
 
-  /// "Page 1 of 2" for VoiceOver (one element); the current dot is the label colour, the other a mid grey.
+  /// "Page 1 of 2" for VoiceOver (one element); the current dot is Sage, the others quiet text at reduced opacity.
   private var pageIndicator: some View {
     HStack(spacing: dotSize) {
       ForEach(0..<OnboardingStore.pageCount, id: \.self) { index in
         Circle()
-          .fill(index == store.page ? Color.primary : Color.secondaryText.opacity(0.45))
+          .fill(index == store.page ? Color.brand(.brandPrimary) : Color.secondaryText.opacity(0.45))
           .frame(width: dotSize, height: dotSize)
       }
     }
@@ -96,10 +98,17 @@ struct O1ExplainerView: View {
     .accessibilityLabel(Text("Page \(store.page + 1) of \(OnboardingStore.pageCount)"))
   }
 
-  private func page(symbol: String, title: String, text: String) -> some View {
+  /// `symbol` nil = the brand mark.
+  private func page(symbol: String?, title: String, text: String) -> some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 16) {
-        HeroSymbol(name: symbol)
+        if let symbol {
+          HeroSymbol(name: symbol)
+        } else {
+          BrandMarkView(side: 64, relativeTo: .largeTitle)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, Spacing.xs)
+        }
         Text(title).font(.title2.bold()).accessibilityAddTraits(.isHeader)
         Text(text)
       }

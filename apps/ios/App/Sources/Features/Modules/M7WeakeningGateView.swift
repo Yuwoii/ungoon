@@ -34,6 +34,7 @@ struct M7WeakeningGateView: View {
         }
         .padding()
       }
+      .hearthGround()
       .navigationTitle(Text("Make \(store.name) less strict"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -77,11 +78,25 @@ struct M7WeakeningGateView: View {
         .textFieldStyle(.roundedBorder)
         // Explicit: with a prompt, the field's own label closure is not what VoiceOver reads.
         .accessibilityLabel(Text("Reason"))
-        .accessibilityHint(Text("Stays on this phone."))
-        Text("\(String(store.reasonCount))/\(String(RuleConstants.commitReasonMinimumCharacters))+")
-          .font(.caption)
-          .foregroundStyle(store.isReasonValid ? Color.secondaryText : Color.orange)
-          .frame(maxWidth: .infinity, alignment: .trailing)
+        // The reason is in the normal iPhone backup (PRD PR-2): "never sent", never "stays on this phone".
+        .accessibilityHint(Text("Never sent to \(AppBrand.name)."))
+        // Same pattern as CommitReasonView: colour is never the only signal, and small orange text is under 4.5:1
+        // on the Hearth ground and cards (NFR-8). A symbol marks the threshold; the text stays secondary.
+        HStack(spacing: 4) {
+          Image(systemName: store.isReasonValid ? "checkmark.circle" : "xmark.circle")
+            .accessibilityHidden(true)
+          Text(
+            "\(String(store.reasonCount))/\(String(RuleConstants.commitReasonMinimumCharacters))+"
+          )
+          .monospacedDigit()
+        }
+        .font(.caption)
+        .foregroundStyle(.secondaryText)
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .accessibilityElement(children: .ignore)
+        // wireframes S6/M7: read as "8 of 15 characters".
+        .accessibilityLabel(
+          Text("\(store.reasonCount) of \(RuleConstants.commitReasonMinimumCharacters) characters"))
       }
       confirmButton
 

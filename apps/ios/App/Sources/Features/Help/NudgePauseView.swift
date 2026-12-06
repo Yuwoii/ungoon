@@ -29,6 +29,7 @@ struct NudgePauseView: View {
       .padding()
       .frame(maxWidth: .infinity)
     }
+    .hearthGround()
     .navigationTitle(Text(verbatim: store.title))
     .navigationBarTitleDisplayMode(.inline)
     .navigationBarBackButtonHidden(isDone)

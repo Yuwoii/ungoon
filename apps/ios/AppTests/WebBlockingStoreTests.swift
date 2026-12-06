@@ -59,6 +59,16 @@ struct WebBlockingStoreTests {
     for _ in 0..<500 where !condition() { await Task.yield() }
   }
 
+  // MARK: Footer copy (Step 5 slice 5.4, PRD PR-2: own sites are in the normal iPhone backup)
+
+  @Test("M9 footer says sites are never sent to {{APP}}, not that they stay on this phone")
+  func footerSaysNeverSent() async {
+    let (model, _, _) = await Self.app(modules: [Self.module(.porn)])
+    let store = Self.store(model, .porn)
+    #expect(store.footer == "Sites are never sent to \(AppBrand.name).")
+    #expect(!store.footer.contains("this phone"))
+  }
+
   // MARK: Adding (a strengthening, applied at once)
 
   @Test("Adding a valid site applies it through the adapter at once")

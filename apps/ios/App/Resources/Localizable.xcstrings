@@ -2521,18 +2521,18 @@
         }
       }
     },
-    "Apple hands %@ sealed tokens, not app names. Which apps and sites you block never leave this phone. A partner, if you add one, sees levels, streaks and states. No apps, no sites, no screenshots.": {
+    "Apple hands %@ sealed tokens, not app names. The apps and sites you block are never sent to %@'s servers. A partner, if you add one, sees levels, streaks and states. No apps, no sites, no screenshots.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple hands %@ sealed tokens, not app names. Which apps and sites you block never leave this phone. A partner, if you add one, sees levels, streaks and states. No apps, no sites, no screenshots."
+            "value": "Apple hands %1$@ sealed tokens, not app names. The apps and sites you block are never sent to %2$@'s servers. A partner, if you add one, sees levels, streaks and states. No apps, no sites, no screenshots."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple gibt %@ versiegelte Tokens, keine App-Namen. Welche Apps und Websites du sperrst, verlässt nie dieses iPhone. Ein Partner, falls du einen hinzufügst, sieht Stufen, Serien und Status. Keine Apps, keine Websites, keine Screenshots."
+            "value": "Apple gibt %1$@ versiegelte Tokens, keine App-Namen. Die Apps und Websites, die du sperrst, werden nie an die Server von %2$@ gesendet. Ein Partner, falls du einen hinzufügst, sieht Stufen, Serien und Status. Keine Apps, keine Websites, keine Screenshots."
           }
         }
       }
@@ -4809,6 +4809,22 @@
         }
       }
     },
+    "Never sent to %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Never sent to %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird nie an %@ gesendet."
+          }
+        }
+      }
+    },
     "not available": {
       "localizations": {
         "en": {
@@ -5105,18 +5121,18 @@
         }
       }
     },
-    "Sites stay on this phone.": {
+    "Sites are never sent to %@.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sites stay on this phone."
+            "value": "Sites are never sent to %@."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Websites bleiben auf diesem iPhone."
+            "value": "Websites werden nie an %@ gesendet."
           }
         }
       }
@@ -5293,6 +5309,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Nachricht ging nicht raus. Versuch es gleich nochmal."
+          }
+        }
+      }
+    },
+    "The name is never sent to %@. Your partner sees “Custom 1”.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The name is never sent to %@. Your partner sees “Custom 1”."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Name wird nie an %@ gesendet. Dein Partner sieht «Eigenes 1»."
           }
         }
       }
@@ -5657,6 +5689,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Website"
+          }
+        }
+      }
+    },
+    "What you pick stays private.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you pick stays private."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was du auswählst, bleibt privat."
           }
         }
       }
@@ -6667,18 +6715,18 @@
         }
       }
     },
-    "No account. Everything stays on this phone. You only need one to pair with a partner.": {
+    "No account. Nothing is sent to %@. You only need one to pair with a partner.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No account. Everything stays on this phone. You only need one to pair with a partner."
+            "value": "No account. Nothing is sent to %@. You only need one to pair with a partner."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kein Konto. Alles bleibt auf diesem iPhone. Du brauchst nur eines, um dich mit einem Partner zu verbinden."
+            "value": "Kein Konto. Nichts wird an %@ gesendet. Du brauchst nur eines, um dich mit einem Partner zu verbinden."
           }
         }
       }
@@ -8835,22 +8883,6 @@
         }
       }
     },
-    "Stays on this phone.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stays on this phone."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bleibt auf diesem iPhone."
-          }
-        }
-      }
-    },
     "Still want it?": {
       "localizations": {
         "en": {
@@ -9167,22 +9199,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Wartezeit ist noch nicht vorbei."
-          }
-        }
-      }
-    },
-    "The name stays on this phone. Your partner sees “Custom 1”.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The name stays on this phone. Your partner sees “Custom 1”."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Name bleibt auf diesem iPhone. Dein Partner sieht «Eigenes 1»."
           }
         }
       }
@@ -10083,22 +10099,6 @@
         }
       }
     },
-    "What you pick stays here.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What you pick stays here."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Was du auswählst, bleibt hier."
-          }
-        }
-      }
-    },
     "Why open it now?": {
       "localizations": {
         "en": {
@@ -10707,6 +10707,22 @@
         }
       }
     },
+    "Your modules": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your modules"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Module"
+          }
+        }
+      }
+    },
     "Your name": {
       "localizations": {
         "en": {
@@ -10771,18 +10787,18 @@
         }
       }
     },
-    "Your reason, at least 15 characters. Stays on this phone.": {
+    "Your reason, at least 15 characters. Never sent to %@.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your reason, at least 15 characters. Stays on this phone."
+            "value": "Your reason, at least 15 characters. Never sent to %@."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Grund, mindestens 15 Zeichen. Bleibt auf diesem iPhone."
+            "value": "Dein Grund, mindestens 15 Zeichen. Wird nie an %@ gesendet."
           }
         }
       }
@@ -11819,18 +11835,18 @@
         }
       }
     },
-    "Your why. Stays on this phone.": {
+    "Your why. Never sent to %@.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your why. Stays on this phone."
+            "value": "Your why. Never sent to %@."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Warum. Bleibt auf diesem iPhone."
+            "value": "Dein Warum. Wird nie an %@ gesendet."
           }
         }
       }

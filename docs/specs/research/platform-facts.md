@@ -2,7 +2,7 @@
 type: research
 status: fact-check
 created: 2026-12-03
-updated: 2026-12-05
+updated: 2026-12-06
 project: Ungoon
 app_name_token: "{{APP}}"
 working_name: Ungoon
@@ -61,7 +61,7 @@ tags: [ungoon, research, platform, ios, screen-time, android, play-policy, spiel
 | PF-30 | SOS-Spielsucht helpline | **verified**: 0800 040 080 (24 h, free, anonymous) | Single number DE+FR (+FL); device-only tel:/URL links | [sos-spielsucht.ch](https://www.sos-spielsucht.ch/de/) |
 | PF-31 | one sec PNAS 2023: −57 % opens, dismiss option strongest | **verified** (with caveats) | Intercept with one-tap dismiss + short delay; reflection message alone is not evidence-backed | [PNAS e2213114120](https://www.pnas.org/doi/10.1073/pnas.2213114120) |
 | PF-32 | A local VPN (`NEPacketTunnelProvider` DNS / SNI filter) is a supported way for a consumer app to block sites | **refuted** as a supported use (TN3120; Guideline 5.4 organization-only); technically deployable on unsupervised iPhones (TN3134) | Product decision for v1 is **open** (owner question 4.1, [[07 Improvement Round 1]] Step 4); the Step 4 build adds no Network Extension | [TN3120](https://developer.apple.com/documentation/technotes/tn3120-expected-use-cases-for-network-extension-packet-tunnel-providers) |
-| PF-33 | iOS draws the block screen from our `ShieldConfiguration` in a documented, predictable way | **partly-true**: the 9 fields are **verified**; icon size, tinting, cropping and appearance handling are undocumented (**UNVERIFIED**) | Code-drawn `.alwaysOriginal` ring mark, fixed colours, opaque dark surface; every shield choice checked on a device; TestFlight debug switch A/B/C ([[06 Wireframes]] §2.2; Round 1 Step 5 prep) | [ShieldConfiguration](https://developer.apple.com/tutorials/data/documentation/managedsettingsui/shieldconfiguration.json) |
+| PF-33 | iOS draws the block screen from our `ShieldConfiguration` in a documented, predictable way | **partly-true**: the 9 fields are **verified**; icon size, tinting, cropping and appearance handling are undocumented (**UNVERIFIED**) | Code-drawn `.alwaysOriginal` mark (same for every level), fixed colours, opaque light Mist surface (Hearth, 2026-12-06; was dark in the prep); every shield choice checked on a device; TestFlight debug switch Hearth / B / C / Plain ([[06 Wireframes]] §2.2; Round 1 Step 5) | [ShieldConfiguration](https://developer.apple.com/tutorials/data/documentation/managedsettingsui/shieldconfiguration.json) |
 | PF-34 | Why media (photos, videos) can be picked, stored and shown on the device without a library permission and without reaching extensions, backup or the backend | **verified** for the picker, the file-protection classes, the backup hint and the privacy label; transcode time and size **UNVERIFIED**; privacy-manifest reason codes **disputed** (avoided) | `PhotosPicker` without `photoLibrary`, no `NSPhotoLibrary*` key; copy the video inside the importing closure; `WhyMedia/` app-only, `.complete`, excluded from backup; no required-reason APIs ([[04 PRD]] SO-3, [[03 Tech Architecture]] §6.1; Round 1 Step 6) | [PhotoKit privacy](https://developer.apple.com/documentation/photokit/delivering-an-enhanced-privacy-experience-in-your-photos-app) |
 
 > [!danger] The finding that changes the most
@@ -204,6 +204,7 @@ tags: [ungoon, research, platform, ios, screen-time, android, play-policy, spiel
 - **Images in the extension (field report, UNVERIFIED):** an image must be built into the ShieldConfiguration target itself (forum 734995); an image the extension cannot load makes iOS show the default shield (forums 734995, 762306).
 - **systemBlue changed in iOS 26 (change verified, hex from mirrors):** #0088FF light / #0091FF dark (was #007AFF); white on #0088FF is 3.52:1 (local WCAG computation), below 4.5:1. That this alone explains the light-blue "Close" (owner feedback #2) is **UNVERIFIED** until a device screenshot is colour-sampled (plan U16).
 - **Design impact:** the icon is the {{APP}} ring mark drawn in code (`BrandMarkRenderer`, `.alwaysOriginal`, no asset, no appearance variant); block-screen colours are fixed, not dynamic; one opaque dark surface for every level; "Close" and "Get help" ≥ 4.5:1 against what they sit on; every choice is checked on a device, which is why TestFlight builds get the Settings › Debug switch "Block-screen style A/B/C" ([[03 Tech Architecture]] AR-13, [[06 Wireframes]] §2.2). Lockdown is never red (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**).
+- **Design impact since Step 5 (2026-12-06, "Hearth", brief D11 ✅ owner):** the icon is the {{APP}} mark (open ring with a dot, Oat on a Sage disk), the **same for every level**, still code-drawn and `.alwaysOriginal`; the surface is a fixed light **Mist** #E3EEE9 with a light blur style (replaces the dark surface above); "Close" = Sage #2F6B5E with white (6.2:1), "Get help" = Sage on Mist (5.2:1); the debug switch is Hearth (default) · B · C · Plain (**Decided 2026-12-06 (orchestrator, from the Hearth board — owner may overturn)**). Extra device questions: does Mist stay opaque under the light blur, and does a light block screen glare in a dark room (fallback: dark Cocoa surface, only `shield.*` values change)?
 - **Device results (Step 5 checks 1, 2, 11 and the developer check; pending):**
 
   | Check | Result |
@@ -211,10 +212,11 @@ tags: [ungoon, research, platform, ios, screen-time, android, play-policy, spiel
   | Icon clearly visible on every blocked app, light and dark phone setting | pending |
   | "Close" button colour sampled from a screenshot vs the colour we set | pending |
   | "Get help" looks tappable | pending |
-  | Styles A, B, C on the real block screen (debug switch) | pending |
+  | Styles Hearth, B, C, Plain on the real block screen (debug switch) | pending |
+  | Hearth: Mist stays opaque and readable under the light blur; no glare at night in dark mode | pending |
   | Appearance switched after the block screen was set up: does the shield follow? | pending |
   | Rendered icon size vs the bitmap (90 pt @3x = 270 px since 2026-12-05, was 180 pt): sharp, not cropped, not upscaled? Note the on-screen size in pt | pending |
-  | Off style (App Store build): title and subtitle still follow light / dark like Step 1 (the named system colours `.label` / `.secondaryLabel` are passed unchanged, not wrapped in a dynamic provider) | pending |
+  | Plain style (debug `"off"`; was the App Store default before 2026-12-06): title and subtitle still follow light / dark like Step 1 (the named system colours `.label` / `.secondaryLabel` are passed unchanged, not wrapped in a dynamic provider) | pending |
 - Sources (accessed 2026-12-05): [ShieldConfiguration](https://developer.apple.com/tutorials/data/documentation/managedsettingsui/shieldconfiguration.json), [forum 720771](https://developer.apple.com/forums/thread/720771), [forum 734995](https://developer.apple.com/forums/thread/734995), [HIG Color](https://developer.apple.com/design/human-interface-guidelines/color); [[research/round1/visual]] claims 1–6; [[07 Improvement Round 1]] U16, U17.
 
 ### PF-35 Screen Time passcode lock for "Apps with Screen Time access" (iOS 26.4): parked, UNVERIFIED

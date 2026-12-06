@@ -114,8 +114,11 @@
       return (try? JSONDecoder().decode(ShieldSubtitleState.self, from: data)) ?? .plain
     }
 
-    // MARK: Debug block-screen style `debug.shieldStyleVariant` (TestFlight only, Round 1 Step 5 prep): the app
-    // writes, ShieldConfiguration reads only (and only in DEBUG / DEBUG_TESTFLIGHT builds). Removed with D11.
+    // MARK: Debug block-screen style `debug.shieldStyleVariant` (TestFlight only, Round 1 Step 5; 06 Wireframes §2.2
+    // "Debug switch"): Hearth · B · C · Plain. The app writes (`"B"`, `"C"`, `"off"`; Hearth removes the key),
+    // ShieldConfiguration reads only (and only in DEBUG / DEBUG_TESTFLIGHT builds). A missing key, `"A"` (the old prep
+    // value) or any unknown value is Hearth; `"off"` is Plain. Removed with the other debug rows before the first App
+    // Store build.
 
     static func writeDebugShieldStyleVariant(_ variant: ShieldStyleVariant) {
       guard let defaults else { return }
@@ -123,7 +126,8 @@
     }
 
     static func debugShieldStyleVariant() -> ShieldStyleVariant {
-      guard let defaults else { return .off }
+      // No App Group container (misconfigured entitlement): the default look, never a comparison style.
+      guard let defaults else { return .hearth }
       return ShieldStyleVariant.stored(in: defaults)
     }
 

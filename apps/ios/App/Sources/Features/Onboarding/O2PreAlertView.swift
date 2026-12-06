@@ -26,6 +26,7 @@ struct ScreenTimeAccessGateView: View {
           )
           .padding()
         }
+        .hearthGround()
       case .resumed:
         ScrollView {
           // Two buttons by design (the one-button rule is for the pre-alert only): "Not now" is the visible way
@@ -38,6 +39,7 @@ struct ScreenTimeAccessGateView: View {
           }
           .padding()
         }
+        .hearthGround()
       case .idle:
         ProgressView()
       }

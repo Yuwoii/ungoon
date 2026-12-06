@@ -12,76 +12,80 @@ struct T1SettingsView: View {
 
   var body: some View {
     List {
-      // SO-1: the same "Get help" label and destination (X1) as on Home, drawn as a row (wireframes T1).
-      Section {
-        GetHelpButton(style: .link, action: store.openHelp)
-      }
-      Section {
-        NavigationLink {
-          T2AccountView(store: AccountStore(app: store.app))
-        } label: {
-          LabeledContent {
-            Text(store.accountValue)
+      Group {
+        // SO-1: the same "Get help" label and destination (X1) as on Home, drawn as a row (wireframes T1).
+        Section {
+          GetHelpButton(style: .link, action: store.openHelp)
+        }
+        Section {
+          NavigationLink {
+            T2AccountView(store: AccountStore(app: store.app))
           } label: {
-            Text("Account")
+            LabeledContent {
+              Text(store.accountValue)
+            } label: {
+              Text("Account")
+            }
+          }
+          NavigationLink {
+            T4NotificationsView(store: NotificationsStore(app: store.app))
+          } label: {
+            LabeledContent {
+              Text(store.notificationsValue)
+            } label: {
+              Text("Notifications")
+            }
+          }
+          NavigationLink {
+            T5ProtectionStatusView(store: ProtectionStatusStore(app: store.app))
+          } label: {
+            LabeledContent {
+              Text(store.protectionValue)
+            } label: {
+              Text("Protection status")
+            }
+          }
+          NavigationLink {
+            X4WhyView(store: WhyStore(app: store.app))
+          } label: {
+            Text("Your why")
           }
         }
-        NavigationLink {
-          T4NotificationsView(store: NotificationsStore(app: store.app))
-        } label: {
+        Section {
           LabeledContent {
-            Text(store.notificationsValue)
+            Text("coming soon")
           } label: {
-            Text("Notifications")
+            Text("Squads")
           }
+          .foregroundStyle(.secondaryText)
+          .accessibilityElement(children: .ignore)
+          .accessibilityLabel(Text("Squads, coming soon, dimmed"))
         }
-        NavigationLink {
-          T5ProtectionStatusView(store: ProtectionStatusStore(app: store.app))
-        } label: {
-          LabeledContent {
-            Text(store.protectionValue)
+        Section {
+          NavigationLink {
+            T7PrivacyView(store: EraseNotesStore(app: store.app))
           } label: {
-            Text("Protection status")
+            Text("Privacy and about")
           }
+        } footer: {
+          VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: store.versionLine)
+            #if DEBUG
+              Text(verbatim: AppBrand.bundleID)
+            #endif
+          }
+          .foregroundStyle(.secondaryText)
         }
-        NavigationLink {
-          X4WhyView(store: WhyStore(app: store.app))
-        } label: {
-          Text("Your why")
-        }
+        #if DEBUG
+          if store.hasFakes { debugSection }
+        #endif
+        #if DEBUG || DEBUG_TESTFLIGHT
+          testFlightDebugSection
+        #endif
       }
-      Section {
-        LabeledContent {
-          Text("coming soon")
-        } label: {
-          Text("Squads")
-        }
-        .foregroundStyle(.secondaryText)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Squads, coming soon, dimmed"))
-      }
-      Section {
-        NavigationLink {
-          T7PrivacyView(store: EraseNotesStore(app: store.app))
-        } label: {
-          Text("Privacy and about")
-        }
-      } footer: {
-        VStack(alignment: .leading, spacing: 2) {
-          Text(verbatim: store.versionLine)
-          #if DEBUG
-            Text(verbatim: AppBrand.bundleID)
-          #endif
-        }
-        .foregroundStyle(.secondaryText)
-      }
-      #if DEBUG
-        if store.hasFakes { debugSection }
-      #endif
-      #if DEBUG || DEBUG_TESTFLIGHT
-        testFlightDebugSection
-      #endif
+      .hearthRows()
     }
+    .hearthGround()
     .labeledContentStyle(.readable)
     .navigationTitle(Text("Settings"))
   }
@@ -219,43 +223,47 @@ struct T2AccountView: View {
 
   var body: some View {
     List {
-      switch store.phase {
-      case .exporting:
-        LoadingRow(verb: String(localized: "Collecting what our server holds about you…"))
-      case .deleted:
-        Section {
-          StatusBanner(
-            kind: .success, title: String(localized: "Your account is being deleted."),
-            message: String(
-              localized: "You're signed out. \(AppBrand.name) keeps working on this phone."))
-          PrimaryButton(title: String(localized: "OK"), action: store.acknowledge)
-        }
-      case .eraseFailed:
-        Section {
-          StatusBanner(
-            kind: .error, title: String(localized: "Your account is being deleted."),
-            message: String(
-              localized: "Your notes and photos on this phone couldn't be erased. Try again."))
-          PrimaryButton(title: String(localized: "Try again"), action: store.retryErase)
-        }
-      default:
-        if case .error(let message) = store.phase {
-          Section { StatusBanner(kind: .error, title: message) }
-        }
-        if let account = store.app.account {
-          signedIn(account)
-        } else {
+      Group {
+        switch store.phase {
+        case .exporting:
+          LoadingRow(verb: String(localized: "Collecting what our server holds about you…"))
+        case .deleted:
           Section {
-            Text(
-              "No account. Everything stays on this phone. You only need one to pair with a partner."
-            )
-            PrimaryButton(title: String(localized: "Sign in to pair")) {
-              store.isSignInPresented = true
+            StatusBanner(
+              kind: .success, title: String(localized: "Your account is being deleted."),
+              message: String(
+                localized: "You're signed out. \(AppBrand.name) keeps working on this phone."))
+            PrimaryButton(title: String(localized: "OK"), action: store.acknowledge)
+          }
+        case .eraseFailed:
+          Section {
+            StatusBanner(
+              kind: .error, title: String(localized: "Your account is being deleted."),
+              message: String(
+                localized: "Your notes and photos on this phone couldn't be erased. Try again."))
+            PrimaryButton(title: String(localized: "Try again"), action: store.retryErase)
+          }
+        default:
+          if case .error(let message) = store.phase {
+            Section { StatusBanner(kind: .error, title: message) }
+          }
+          if let account = store.app.account {
+            signedIn(account)
+          } else {
+            Section {
+              Text(
+                "No account. Nothing is sent to \(AppBrand.name). You only need one to pair with a partner."
+              )
+              PrimaryButton(title: String(localized: "Sign in to pair")) {
+                store.isSignInPresented = true
+              }
             }
           }
         }
       }
+      .hearthRows()
     }
+    .hearthGround()
     .labeledContentStyle(.readable)
     .navigationTitle(Text("Account"))
     .navigationBarTitleDisplayMode(.inline)
@@ -333,6 +341,7 @@ struct T2AccountView: View {
         }
         .padding()
       }
+      .hearthGround()
       .navigationTitle(Text("Delete account?"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -355,40 +364,44 @@ struct T4NotificationsView: View {
 
   var body: some View {
     List {
-      switch store.permission {
-      case .denied:
-        Section {
-          StatusBanner(
-            kind: .error, title: String(localized: "Notifications are off."),
-            message: String(localized: "Shield help, partner answers and alerts won't reach you."))
-          PrimaryButton(title: String(localized: "Open iOS Settings"), action: openSettings)
-        }
-      case .notDetermined:
-        Section {
-          Text("Notifications haven't been turned on yet.")
-          PrimaryButton(title: String(localized: "Turn on")) {
-            Task { await store.turnOn() }
+      Group {
+        switch store.permission {
+        case .denied:
+          Section {
+            StatusBanner(
+              kind: .error, title: String(localized: "Notifications are off."),
+              message: String(localized: "Shield help, partner answers and alerts won't reach you."))
+            PrimaryButton(title: String(localized: "Open iOS Settings"), action: openSettings)
           }
-        }
-      case .allowed:
-        Section {
-          LabeledContent {
-            Label {
-              Text("allowed")
-            } icon: {
-              Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+        case .notDetermined:
+          Section {
+            Text("Notifications haven't been turned on yet.")
+            PrimaryButton(title: String(localized: "Turn on")) {
+              Task { await store.turnOn() }
             }
-          } label: {
-            Text("Notifications")
+          }
+        case .allowed:
+          Section {
+            LabeledContent {
+              Label {
+                Text("allowed")
+              } icon: {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(StatusTone.ok.color)
+              }
+            } label: {
+              Text("Notifications")
+            }
           }
         }
+        Section {
+          SwitchRow(isOn: $store.discreet, title: Text("Discreet"))
+        } footer: {
+          Text(store.previewLine).foregroundStyle(.secondaryText)
+        }
       }
-      Section {
-        SwitchRow(isOn: $store.discreet, title: Text("Discreet"))
-      } footer: {
-        Text(store.previewLine).foregroundStyle(.secondaryText)
-      }
+      .hearthRows()
     }
+    .hearthGround()
     .labeledContentStyle(.readable)
     .navigationTitle(Text("Notifications"))
     .navigationBarTitleDisplayMode(.inline)
@@ -410,42 +423,46 @@ struct T5ProtectionStatusView: View {
 
   var body: some View {
     List {
-      switch store.variant {
-      case .checking:
-        LoadingRow(verb: String(localized: "Checking shields…"))
-      case .ok:
-        Section {
-          StatusBanner(kind: .success, title: store.summary, message: store.checkedLine)
-          repairCount
-        }
-        rows
-        Section {
-          SecondaryButton(title: String(localized: "Check now")) { Task { await store.checkNow() } }
-        }
-      case .repaired:
-        Section {
-          StatusBanner(kind: .success, title: store.summary, message: store.repairedDetail)
-          repairCount
-        }
-        rows
-        Section {
-          SecondaryButton(title: String(localized: "Check now")) { Task { await store.checkNow() } }
-        }
-      case .failed:
-        Section {
-          StatusBanner(kind: .error, title: store.summary, message: String(localized: "Try these:"))
-          ForEach(store.failedSteps, id: \.self) { step in Text(verbatim: step) }
-        }
-        rows
-        Section {
-          PrimaryButton(title: String(localized: "Check again")) { Task { await store.checkNow() } }
-          if store.failedSlot != nil {
-            SecondaryButton(
-              title: String(localized: "Re-pick \(store.failedName) apps"), action: store.repick)
+      Group {
+        switch store.variant {
+        case .checking:
+          LoadingRow(verb: String(localized: "Checking shields…"))
+        case .ok:
+          Section {
+            StatusBanner(kind: .success, title: store.summary, message: store.checkedLine)
+            repairCount
+          }
+          rows
+          Section {
+            SecondaryButton(title: String(localized: "Check now")) { Task { await store.checkNow() } }
+          }
+        case .repaired:
+          Section {
+            StatusBanner(kind: .success, title: store.summary, message: store.repairedDetail)
+            repairCount
+          }
+          rows
+          Section {
+            SecondaryButton(title: String(localized: "Check now")) { Task { await store.checkNow() } }
+          }
+        case .failed:
+          Section {
+            StatusBanner(kind: .error, title: store.summary, message: String(localized: "Try these:"))
+            ForEach(store.failedSteps, id: \.self) { step in Text(verbatim: step) }
+          }
+          rows
+          Section {
+            PrimaryButton(title: String(localized: "Check again")) { Task { await store.checkNow() } }
+            if store.failedSlot != nil {
+              SecondaryButton(
+                title: String(localized: "Re-pick \(store.failedName) apps"), action: store.repick)
+            }
           }
         }
       }
+      .hearthRows()
     }
+    .hearthGround()
     .navigationTitle(Text("Protection"))
     .navigationBarTitleDisplayMode(.inline)
     .sheet(item: $store.repickItem) { item in
@@ -492,6 +509,8 @@ struct T5ProtectionStatusView: View {
 struct T6TakeoverView: View {
   @State private var store: TakeoverStore
   @AccessibilityFocusState private var titleFocused: Bool
+  /// The phone's light/dark setting, passed into the Get help cover (X2 forces dark inside it).
+  @Environment(\.colorScheme) private var colorScheme
 
   init(store: TakeoverStore) {
     _store = State(initialValue: store)
@@ -527,10 +546,11 @@ struct T6TakeoverView: View {
       }
       .padding()
     }
+    .hearthGround()
     .interactiveDismissDisabled()
     .onAppear { titleFocused = true }
     .fullScreenCover(item: $store.helpContext) { context in
-      GetHelpView(store: GetHelpStore(app: store.app, context: context))
+      GetHelpView(store: GetHelpStore(app: store.app, context: context), phoneColorScheme: colorScheme)
     }
   }
 }
@@ -561,65 +581,69 @@ struct T7PrivacyView: View {
 
   private var list: some View {
     List {
-      Section {
-        Text("Name · module kinds · levels · states · streak counts · times")
-        DisclosureGroup {
-          ForEach(PrivacyFacts.outboundFields, id: \.self) { field in
-            Text(verbatim: field).font(.caption.monospaced())
+      Group {
+        Section {
+          Text("Name · module kinds · levels · states · streak counts · times")
+          DisclosureGroup {
+            ForEach(PrivacyFacts.outboundFields, id: \.self) { field in
+              Text(verbatim: field).font(.caption.monospaced())
+            }
+          } label: {
+            Text("Exact fields")
           }
-        } label: {
-          Text("Exact fields")
+        } header: {
+          Text("Leaves this phone (if paired)").foregroundStyle(.secondaryText)
         }
-      } header: {
-        Text("Leaves this phone (if paired)").foregroundStyle(.secondaryText)
+        Section {
+          Text(
+            "Apps, sites, your why and its photos and videos, reasons, Custom names, urge answers."
+          )
+          Text("No ads, no analytics SDKs.")
+        } header: {
+          Text("Never sent to \(AppBrand.name)").foregroundStyle(.secondaryText)
+        }
+        Section {
+          LabeledContent {
+            Text("coming before release")
+          } label: {
+            Text("Privacy policy")
+          }
+          LabeledContent {
+            Text(PrivacyFacts.gamblingListLine())
+          } label: {
+            Text("Gambling list")
+          }
+          LabeledContent {
+            Text("none (no third-party code)")
+          } label: {
+            Text("Licences")
+          }
+        }
+        // T7-Erased sits right at the erase row, where the user is when the sheet closes (the row is the last section,
+        // so a banner at the top was off screen, at AX sizes always). The banner announces itself when it appears.
+        Section {
+          if store.phase == .erased {
+            StatusBanner(
+              kind: .success, title: String(localized: "Erased from this phone."),
+              message: String(localized: "Your why is empty now."))
+            PrimaryButton(title: String(localized: "OK"), action: store.acknowledge)
+          }
+          if store.phase == .failed {
+            StatusBanner(kind: .error, title: String(localized: "Couldn't erase it. Try again."))
+          }
+          Button(role: .destructive, action: store.askErase) {
+            // The system's destructive red is only 3.6:1 on white; `errorText` is 6.5:1.
+            Text("Erase notes and photos on this phone")
+              .foregroundStyle(Color.errorText)
+              .frame(minHeight: 44)
+          }
+          .accessibilityHint(Text("Can't be undone."))
+          .id(Self.eraseRowID)
+        }
       }
-      Section {
-        Text(
-          "Apps, sites, your why and its photos and videos, reasons, Custom names, urge answers."
-        )
-        Text("No ads, no analytics SDKs.")
-      } header: {
-        Text("Never sent to \(AppBrand.name)").foregroundStyle(.secondaryText)
-      }
-      Section {
-        LabeledContent {
-          Text("coming before release")
-        } label: {
-          Text("Privacy policy")
-        }
-        LabeledContent {
-          Text(PrivacyFacts.gamblingListLine())
-        } label: {
-          Text("Gambling list")
-        }
-        LabeledContent {
-          Text("none (no third-party code)")
-        } label: {
-          Text("Licences")
-        }
-      }
-      // T7-Erased sits right at the erase row, where the user is when the sheet closes (the row is the last section,
-      // so a banner at the top was off screen, at AX sizes always). The banner announces itself when it appears.
-      Section {
-        if store.phase == .erased {
-          StatusBanner(
-            kind: .success, title: String(localized: "Erased from this phone."),
-            message: String(localized: "Your why is empty now."))
-          PrimaryButton(title: String(localized: "OK"), action: store.acknowledge)
-        }
-        if store.phase == .failed {
-          StatusBanner(kind: .error, title: String(localized: "Couldn't erase it. Try again."))
-        }
-        Button(role: .destructive, action: store.askErase) {
-          // The system's destructive red is only 3.6:1 on white; `errorText` is 6.5:1.
-          Text("Erase notes and photos on this phone")
-            .foregroundStyle(Color.errorText)
-            .frame(minHeight: 44)
-        }
-        .accessibilityHint(Text("Can't be undone."))
-        .id(Self.eraseRowID)
-      }
+      .hearthRows()
     }
+    .hearthGround()
     .labeledContentStyle(.readable)
     .navigationTitle(Text("Privacy"))
     .navigationBarTitleDisplayMode(.inline)
@@ -651,6 +675,7 @@ struct T7PrivacyView: View {
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
       }
+      .hearthGround()
       .navigationTitle(Text("Erase from this phone?"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -673,6 +698,11 @@ struct T7PrivacyView: View {
   #Preview("T1-Debug-BlockScreenStyleB") {
     NavigationStack {
       T1SettingsView(store: SettingsStore(app: PreviewData.shieldStyleModel(.b)))
+    }
+  }
+  #Preview("T1-Debug-BlockScreenStylePlain") {
+    NavigationStack {
+      T1SettingsView(store: SettingsStore(app: PreviewData.shieldStyleModel(.plain)))
     }
   }
   #Preview("T1-NoPartner") {

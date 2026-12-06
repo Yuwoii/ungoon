@@ -20,6 +20,7 @@ struct P2SignInView: View {
         VStack(alignment: .leading, spacing: 16) { content }
           .padding()
       }
+      .hearthGround()
       .navigationTitle(Text("Sign in to pair"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -144,6 +145,7 @@ struct P3InviteView: View {
         VStack(alignment: .leading, spacing: 16) { content }
           .padding()
       }
+      .hearthGround()
       .navigationTitle(Text("Invite a partner"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -190,11 +192,13 @@ struct P3InviteView: View {
       }
       Text(store.expiryText(invite)).foregroundStyle(.secondaryText)
       ShareLink(item: store.shareText(invite)) {
-        Text("Share invite").foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 44)
+        Text("Share invite")
+          .foregroundStyle(PrimaryButton.labelColor(isEnabled: true))
+          .frame(maxWidth: .infinity, minHeight: 44)
       }
       .buttonStyle(.borderedProminent)
-      // White on the fixed primary fill, as `PrimaryButton` (4.5:1 in every appearance).
-      .tint(Color.primaryFill)
+      // `brand.onPrimary` on Sage, as `PrimaryButton` (6.2:1 or more in every appearance, §2.2).
+      .tint(Color.brand(HearthPaint.primaryButton.fill))
       Text("A new invite cancels this one.").font(.footnote).foregroundStyle(.secondaryText)
     case .expired:
       Text("This invite expired.")
@@ -222,6 +226,7 @@ struct P4AcceptInviteView: View {
         VStack(alignment: .leading, spacing: 16) { content }
           .padding()
       }
+      .hearthGround()
       .navigationTitle(title)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {

@@ -19,20 +19,24 @@ struct M9WebBlockingView: View {
 
   var body: some View {
     List {
-      if store.variant == .noAccess {
-        noAccessSection
-      } else {
-        if store.showsFilterToggle {
-          filterSection
-        }
-        ownSitesSection
-        Section {
-          Text(store.footer)
-            .font(.footnote)
-            .foregroundStyle(.secondaryText)
+      Group {
+        if store.variant == .noAccess {
+          noAccessSection
+        } else {
+          if store.showsFilterToggle {
+            filterSection
+          }
+          ownSitesSection
+          Section {
+            Text(store.footer)
+              .font(.footnote)
+              .foregroundStyle(.secondaryText)
+          }
         }
       }
+      .hearthRows()
     }
+    .hearthGround()
     .navigationTitle(Text("Web blocking"))
     .navigationBarTitleDisplayMode(.inline)
     .sheet(item: $store.sheet) { sheet in
@@ -164,7 +168,8 @@ struct M9WebBlockingView: View {
           Image(systemName: "minus.circle")
         }
       }
-      .tint(.red)
+      // A removal: the fault red (`status.fault`), never a brand colour.
+      .tint(StatusTone.fault.color)
     }
   }
 

@@ -29,6 +29,7 @@ struct M6LockPeriodView: View {
         }
         .padding()
       }
+      .hearthGround()
       .navigationTitle(Text("Lock \(store.name)"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -156,11 +157,11 @@ struct M6LockPeriodView: View {
       // An unselected chip is a choice, not a disabled control: its label is the primary text colour (the grey
       // tint alone drew grey on grey, 3.2:1, the look of a disabled button).
       Text(title)
-        .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
+        .foregroundStyle(isSelected ? Color.brand(.brandPrimary) : Color.hearthText)
         .frame(maxWidth: .infinity, minHeight: 44)
     }
     .buttonStyle(.bordered)
-    .tint(isSelected ? Color.accentColor : Color.secondary)
+    .tint(isSelected ? Color.brand(.brandPrimary) : Color.secondaryText)
     .accessibilityLabel(Text(accessibility))
     .accessibilityAddTraits(isSelected ? .isSelected : [])
   }
