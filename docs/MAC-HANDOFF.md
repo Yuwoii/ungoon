@@ -165,7 +165,9 @@ green first (skill `ios-build-verify`, both specs).
        extensions.
 2. [ ] `CURRENT_PROJECT_VERSION` is `2` (raise it for every further upload; `project.yml` / `project.screentime.yml`).
 3. [ ] Archive with the **"Ungoon TestFlight"** scheme (TestFlight configuration = Release + `DEBUG_TESTFLIGHT`, so the
-       hidden Settings > Debug row "Opens left today = 0" is in the build). Never archive an App Store build with it.
+       Settings > Debug section is in the build, five rows in build 2: "Opens left today = 0", "Check-in reminder
+       after 2 min" (stays off: it needs a partner, and pairing is simulated until the partner service ships), the
+       token-expiry counts, "Block-screen style" and "Preview block screen"). Never archive an App Store build with it.
 4. [ ] SDK check before uploading: grep `ManagedSettings.swiftinterface` in the Xcode iPhoneOS SDK for
        `ShieldActionResponse` / `ShieldAction` cases, and note any `@available(iOS 27` case in the log note
        (`grep -rn "ShieldActionResponse" "$(xcrun --sdk iphoneos --show-sdk-path)"/System/Library/Frameworks/ManagedSettings.framework`).
@@ -174,6 +176,10 @@ green first (skill `ios-build-verify`, both specs).
 
        The block screen's 'Get help' button opens Ungoon. The first card lets the user open the app after a pause
        (Nudge) or a wait plus a reason (Commit); below it are tools for a strong urge and helplines.
+
+       Build 2 is for **internal** testers only. Before any external group (Beta App Review), add to the note:
+       the Settings > Debug section and its rows; that sign-in and pairing are simulated in this build; that the app
+       uses Family Controls with individual authorisation, not parental controls.
 
 6. [ ] Write the build number and the upload date into the log note; the owner then runs the on-device checks of
        Step 1 (vault `07 Improvement Round 1`).

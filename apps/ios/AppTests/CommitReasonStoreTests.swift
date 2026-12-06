@@ -151,10 +151,12 @@ struct CommitReasonStoreTests {
       app: harness.model,
       context: HelpContext(origin: .shield(ShieldHandoff(slot: .gaming, at: until + 1))))
     harness.clock.now = until + 1
+    // … and the 10 minutes came out of today's allowance (SC-3; Mac walk W-03: Home stayed at "30 of 30 min left").
+    let left = RuleConstants.allowanceDefaultMinutes - RuleConstants.commitSessionMaxMinutes
+    #expect(next.topCard == .commit(waitSeconds: 60, allowanceRemainingMinutes: left))
     #expect(
-      next.topCard
-        == .commit(
-          waitSeconds: 60, allowanceRemainingMinutes: RuleConstants.allowanceDefaultMinutes))
+      harness.model.runtime(for: .gaming).usage.allowanceUsedMinutes
+        == RuleConstants.commitSessionMaxMinutes)
   }
 
   @Test("Allowance used: the open is the 5-min extension (S6-AllowanceUsed)")

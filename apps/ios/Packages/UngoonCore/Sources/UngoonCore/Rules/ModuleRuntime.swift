@@ -159,9 +159,11 @@ public struct ModuleRuntime: Sendable, Codable, Hashable {
 
   /// LV-4 + LV-5 + LV-6: open after the cooldown with a typed reason (≥ 15 characters after trimming).
   ///
-  /// While allowance remains, the session lasts `min(remaining allowance, 10 min)`; once the allowance is used,
-  /// the open is an **extension** of 5 min and the day is no longer clean (ST-2). The reason itself is the
-  /// caller's to store on device; it is never part of any payload (PR-2).
+  /// While allowance remains, the session lasts `min(remaining allowance, 10 min)` and those minutes are taken
+  /// from today's allowance at once (SC-3: the open itself is the use, so the allowance is a real limit even where
+  /// nothing measures use; the monitor extension can only raise the figure, see `recordAllowanceUsed`). Once the
+  /// allowance is used, the open is an **extension** of 5 min and the day is no longer clean (ST-2). The reason
+  /// itself is the caller's to store on device; it is never part of any payload (PR-2).
   public mutating func completeCommitOpen(module: Module, reason: String, now: Date)
     throws(RuleError)
   {
@@ -176,6 +178,7 @@ public struct ModuleRuntime: Sendable, Codable, Hashable {
     let minutes: Int
     if left > 0 {
       minutes = min(left, RuleConstants.commitSessionMaxMinutes)
+      usage.allowanceUsedMinutes += minutes
     } else {
       minutes = RuleConstants.commitExtensionMinutes
       usage.commitExtensions += 1

@@ -49,7 +49,11 @@
           case .restricted, .unavailable, .networkError, .invalidAccountType,
             .authenticationMethodUnavailable, .authorizationConflict:
             throw .notAuthorized
-          default:
+          // Every case of the iOS 27.2 SDK is named (checked 2026-12-05). `.unauthorized` (iOS 26.4) is documented
+          // for the data-access APIs Ungoon never calls; like `.invalidArgument` it falls through to the status.
+          case .invalidArgument, .unauthorized:
+            break
+          @unknown default:
             break
           }
         }
@@ -60,9 +64,12 @@
 
     @MainActor private static func currentStatus() -> ScreenTimeAuthorization {
       switch AuthorizationCenter.shared.authorizationStatus {
-      case .approved: .approved
+      // `.approvedWithDataAccess` (iOS 26.4, EU only, needs an entitlement Ungoon does not have) "grants everything
+      // that `.approved` allows". Ungoon never asks for it and never reads `FamilyActivityData` (D7).
+      case .approved, .approvedWithDataAccess: .approved
       case .denied: .denied
-      default: .notDetermined
+      case .notDetermined: .notDetermined
+      @unknown default: .notDetermined
       }
     }
 
@@ -178,27 +185,27 @@
     // MARK: Token expiry (Backlog B1; PRD MO-7, FL-10 step 6a, R-3). App only: the Monitor extension never refreshes
     // (single writer, R-8).
     //
-    // Delivery (verified, Apple documentation JSON, accessed 2026-12-05): `ManagedSettingsStore.TokenExpiryMessage`
-    // (iOS 26.5) is a `NotificationCenter.AsyncMessage` "posted in NotificationCenter when ManagedSettingsStore
-    // tokens are expired". Its `Subject` type, identifier and properties are NOT documented, so this observes it by
-    // its `Notification.Name` (`AsyncMessage.name`): swift-foundation proposal 0011 says a posted message reaches
-    // `Notification` observers of the same name (with nil `userInfo` when the type has no `makeNotification`). The
-    // message's contents are never read, so the event names no slot and the app refreshes every enabled module.
-    // MAC/DEVICE TODO (B1 device check): confirm this compiles against the iOS 26.5+ SDK, that the name-based
-    // observer actually fires, and that `refresh(_:)` hands back usable tokens that survive the property-list round
-    // trip of `FamilyActivitySelection` after its token sets were replaced. All three are UNVERIFIED. Also confirm
-    // that refreshing still-valid tokens takes the `.unchanged` branch (quiet days add no "daily check" entry).
-    // Fallback that does not depend on this observer: `AppModel.refreshTokensDailyIfDue` runs the same refresh once a
-    // day on a foreground. MAC TODO: once the SDK shows the message's `Subject`, also try the typed observer
-    // (`NotificationCenter.default.messages(of:for: ManagedSettingsStore.TokenExpiryMessage.self)`) and keep
-    // whichever one fires during the B1 device check (Debug row: message entries vs "daily check" entries).
+    // Delivery (iOS 27.2 SDK, ManagedSettings.swiftinterface, checked on the Mac 2026-12-05):
+    // `ManagedSettingsStore.TokenExpiryMessage` (iOS 26.5) is a `NotificationCenter.AsyncMessage` with
+    // `Subject = ManagedSettingsStore`, a `static var name` and the identifier `.tokensDidExpire`; it declares no
+    // `makeMessage(_:)`, so Foundation's default (nil) applies. Measured with a stand-in message of the same shape
+    // (macOS 27.2.1 Foundation): a typed `messages(of:for:)` observer only fires when the sender posts the message
+    // itself; a `Notification.Name` observer fires for that AND for a plain `post(name:object:)`. How ManagedSettings
+    // posts is not visible in the SDK, so this observes by name, the superset (`TokenExpiryNotification.name`).
+    // The notification's contents are never read, so the event names no slot and the app refreshes every enabled
+    // module.
+    // Device check (B1, UNVERIFIED until then): that the observer fires at all, that `refresh(_:)` hands back
+    // usable tokens that survive the property-list round trip of `FamilyActivitySelection`, and that refreshing
+    // still-valid tokens takes the `.unchanged` branch (quiet days add no "daily check" entry). Fallback that does
+    // not depend on this observer: `AppModel.refreshTokensDailyIfDue` runs the same refresh once a day on a
+    // foreground.
 
     nonisolated func tokenExpiries() async -> AsyncStream<TokenExpiryEvent> {
       let (stream, continuation) = AsyncStream.makeStream(of: TokenExpiryEvent.self)
+      let name = TokenExpiryNotification.name
       let task = Task {
-        // Typed iOS 26.5+ observer (the message's static `name` is not concurrency-safe in Swift 6). Only the fact
-        // that a message arrived is used: never its contents (D7).
-        for await _ in NotificationCenter.default.messages(of: ManagedSettingsStore.self, for: .tokensDidExpire) {
+        // Only the fact that a notification arrived is used: never its object or userInfo (D7).
+        for await _ in NotificationCenter.default.notifications(named: name).map({ _ in () }) {
           Self.log.info("token expiry message")
           continuation.yield(TokenExpiryEvent())
         }

@@ -40,7 +40,7 @@ struct SupporterNoCodeView: View {
             .accessibilityHidden(true)
           Text("No code yet?").font(.title3.bold()).accessibilityAddTraits(.isHeader)
           Text(store.noCodeHint)
-          Text("The code has 8 characters and works for 24 hours.").foregroundStyle(.secondary)
+          Text("The code has 8 characters and works for 24 hours.").foregroundStyle(.secondaryText)
           PrimaryButton(title: String(localized: "Back to Home")) { dismiss() }
           SecondaryButton(title: String(localized: "I have a code now"), action: store.backToEntry)
         }

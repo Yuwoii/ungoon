@@ -34,18 +34,20 @@ struct WhyMediaStrip: View {
         }
         if !isWide { tile }
       }
+      // A new grid when the column mode changes: a live text-size change left thumbnails stacked on each other.
+      .id(isWide)
       if isWide { tile }
       if store.isImporting(into: target) {
         ProgressView(value: store.importingFraction)
           .accessibilityLabel(Text(store.importingTitle))
         Text("You can keep using \(AppBrand.name).")
           .font(.footnote)
-          .foregroundStyle(.secondary)
+          .foregroundStyle(.secondaryText)
       }
       if let count = store.mediaCountText(for: target) {
         Text(verbatim: count)
           .font(.footnote)
-          .foregroundStyle(.secondary)
+          .foregroundStyle(.secondaryText)
           .accessibilityLabel(Text("\(count) photos and videos"))
       }
       if let message = store.failureMessage(for: target) {
@@ -76,7 +78,8 @@ struct WhyMediaStrip: View {
           .font(.title3)
           .accessibilityHidden(true)
       } text: {
-        Text("Add photo or video")
+        // Three lines, slightly smaller if needed: "Foto oder Video hinzufügen" was cut off in the 76 pt tile.
+        Text("Add photo or video").lineLimit(3).minimumScaleFactor(0.7)
       }
       .contentShape(Rectangle())
     }
@@ -140,6 +143,7 @@ private struct WhyMediaThumbnailButton: View {
         store.openViewer(ref, autoplay: !isInsideGetHelp)
       } label: {
         WhyMediaThumbnail(store: store, ref: ref)
+          .contentShape(RoundedRectangle(cornerRadius: 10))
       }
       .buttonStyle(.plain)
       .accessibilityLabel(Text(verbatim: label))
@@ -151,8 +155,9 @@ private struct WhyMediaThumbnailButton: View {
       Menu {
         actions
       } label: {
+        // Fixed size: the circle is fixed at 26 pt, so the glyph must not grow with the text size.
         Image(systemName: "ellipsis")
-          .font(.caption.weight(.bold))
+          .font(.system(size: 13, weight: .bold))
           .foregroundStyle(.white)
           .frame(width: 26, height: 26)
           .background(.black.opacity(0.6), in: Circle())
@@ -204,7 +209,7 @@ struct WhyMediaThumbnail: View {
         } else {
           Image(systemName: ref.kind == .video ? "video" : "photo")
             .font(.title2)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.secondaryText)
         }
       }
       .overlay(alignment: .bottomLeading) {
@@ -239,10 +244,11 @@ struct WhyMediaCaptionEditor: View {
           TextField(text: $store.captionDraft, axis: .vertical) { Text("Caption") }
             .lineLimit(1...4)
             .textFieldStyle(.roundedBorder)
+            .accessibilityLabel(Text("Caption"))
             .submitLabel(.done)
           Text("\(String(store.captionCount))/\(String(WhyMediaRules.captionLimit))")
             .font(.caption.monospacedDigit())
-            .foregroundStyle(store.isCaptionTooLong ? Color.errorText : Color.secondary)
+            .foregroundStyle(store.isCaptionTooLong ? Color.errorText : Color.secondaryText)
             .frame(maxWidth: .infinity, alignment: .trailing)
           if store.isCaptionTooLong {
             Text("That's over 120 characters.").font(.footnote).foregroundStyle(Color.errorText)
@@ -250,7 +256,7 @@ struct WhyMediaCaptionEditor: View {
           // Shown once, not also as the field's hint (VoiceOver read it twice).
           Text("Read aloud by VoiceOver. Never uploaded.")
             .font(.footnote)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.secondaryText)
         }
         .padding()
       }

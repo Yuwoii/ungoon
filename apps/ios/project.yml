@@ -47,6 +47,9 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: ch.phish.ungoon
         SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
         TARGETED_DEVICE_FAMILY: "1"   # iPhone only; XcodeGen's target preset would write "1,2" over the project value
+        # Interim accent (Mac walk 2026-12-05, NFR-8): system blue darkened so blue text and pill labels reach 4.5:1.
+        # Replaced by the chosen direction's brand.accent once D11 is closed.
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
     info:
       path: App/Info.plist
       properties:

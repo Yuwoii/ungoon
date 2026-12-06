@@ -139,7 +139,7 @@ struct WhyMediaViewer: View {
 
   @ViewBuilder private var captionBar: some View {
     if let caption = store.viewer?.current?.caption {
-      Text(verbatim: "“\(caption)”")
+      Text(verbatim: Fmt.quoted(caption))
         .font(.body)
         .foregroundStyle(.white)
         .multilineTextAlignment(.leading)
@@ -176,7 +176,7 @@ private struct WhyMediaPhotoPage: View {
             .font(.largeTitle)
           Text("Can't show this right now.")
         }
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.secondaryText)
       }
       if showsPlayGlyph {
         Image(systemName: "play.circle.fill")
@@ -290,6 +290,9 @@ private final class LoopingPlayback {
 
   init(url: URL) {
     player.isMuted = true
+    // SO-3 / PR-2: why media stays on this phone. No AirPlay video to a TV or another screen, and no AirPlay
+    // button in the player (the default is true). Checked by scripts/check-why-media-guards.sh.
+    player.allowsExternalPlayback = false
     looper = AVPlayerLooper(player: player, templateItem: AVPlayerItem(url: url))
   }
 }

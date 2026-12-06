@@ -25,13 +25,18 @@ nonisolated struct ModuleBadgeContent: Sendable, Equatable {
   var calendarLineCount: Int { lockedUntil == nil ? 0 : 1 }
 
   /// `activeLockEnd`: the end of a lock period that is active now (nil when there is none or it has ended).
-  static func make(level: Level, isEnabled: Bool, activeLockEnd: Date?, place: Place) -> ModuleBadgeContent {
+  /// `awaitsAccess`: the module is saved but off because Screen Time access was never approved (M1-NeedsAccess); its
+  /// row still shows the level it was set up with (wireframes M1-NeedsAccess: "Gambling LOCKDOWN – needs access").
+  static func make(
+    level: Level, isEnabled: Bool, activeLockEnd: Date?, place: Place, awaitsAccess: Bool = false
+  ) -> ModuleBadgeContent {
     switch place {
     case .moduleRow:
       // A lock period belongs to Lockdown (LV-12); the row shows it only while the module is on.
       let lock = isEnabled && level == .lockdown ? activeLockEnd : nil
+      let showsLevel = isEnabled || awaitsAccess
       return ModuleBadgeContent(
-        level: isEnabled ? level : nil, showsLevelGlyph: isEnabled, lockedUntil: lock)
+        level: showsLevel ? level : nil, showsLevelGlyph: showsLevel, lockedUntil: lock)
     case .detailHeader:
       return ModuleBadgeContent(
         level: level, showsLevelGlyph: true, lockedUntil: isEnabled ? activeLockEnd : nil)
@@ -41,7 +46,9 @@ nonisolated struct ModuleBadgeContent: Sendable, Equatable {
   }
 
   /// Everything M2 shows about the level, header first.
-  static func detailPage(level: Level, isEnabled: Bool, activeLockEnd: Date?) -> [ModuleBadgeContent] {
+  static func detailPage(level: Level, isEnabled: Bool, activeLockEnd: Date?)
+    -> [ModuleBadgeContent]
+  {
     [Place.detailHeader, .detailLevelRow].map {
       make(level: level, isEnabled: isEnabled, activeLockEnd: activeLockEnd, place: $0)
     }

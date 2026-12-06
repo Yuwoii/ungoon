@@ -65,7 +65,7 @@ struct MainTabView: View {
   var body: some View {
     TabView(selection: $model.selectedTab) {
       Tab("Home", systemImage: "shield.lefthalf.filled", value: AppTab.home) {
-        NavigationStack { M1HomeView(store: screens.home) }
+        NavigationStack(path: $model.homePath) { M1HomeView(store: screens.home) }
       }
       Tab("Partner", systemImage: "person.2", value: AppTab.partner) {
         NavigationStack { P1PartnerHubView(store: screens.partnerHub) }

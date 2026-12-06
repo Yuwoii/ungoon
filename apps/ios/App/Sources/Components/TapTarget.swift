@@ -16,3 +16,22 @@ extension View {
       .contentShape(Rectangle())
   }
 }
+
+/// A text field whose 44 pt row is all tappable: `.fieldTapTarget()`.
+private struct FieldTapTarget: ViewModifier {
+  @FocusState private var isFocused: Bool
+
+  func body(content: Content) -> some View {
+    content
+      .focused($isFocused)
+      .frame(minHeight: TapTarget.minimumSide)
+      .contentShape(Rectangle())
+      .onTapGesture { isFocused = true }
+  }
+}
+
+extension View {
+  /// On a one-line `TextField` (a `.roundedBorder` field is only 34 pt high): the field sits in a 44 pt row and a
+  /// tap anywhere in that row starts typing.
+  func fieldTapTarget() -> some View { modifier(FieldTapTarget()) }
+}

@@ -32,7 +32,7 @@ struct UrgeOutcomeView: View {
     // The optional feeling comes first: tapping an outcome saves at once, so a row below the outcome buttons would
     // never be reached by someone reading top to bottom (SO-2, wireframes X3-Ask).
     VStack(alignment: .leading, spacing: 8) {
-      Text("The urge now (optional):").foregroundStyle(.secondary)
+      Text("The urge now (optional):").foregroundStyle(.secondaryText)
       ViewThatFits(in: .horizontal) {
         HStack(spacing: 8) { feelingButtons }
         VStack(alignment: .leading, spacing: 8) { feelingButtons }
@@ -45,7 +45,7 @@ struct UrgeOutcomeView: View {
     SecondaryButton(title: String(localized: "Not this time")) {
       store.answer(outcome: .notThisTime)
     }
-    Text("Only you see this.").foregroundStyle(.secondary)
+    Text("Only you see this.").foregroundStyle(.secondaryText)
     Button(action: store.skip) {
       Text("Skip").frame(maxWidth: .infinity, minHeight: 44)
     }
@@ -93,7 +93,7 @@ struct UrgeOutcomeView: View {
     if let comfort = store.savedComfort {
       VStack(alignment: .leading, spacing: 8) {
         Text(comfort).font(.title3)
-        Text(store.savedLine).foregroundStyle(.secondary)
+        Text(store.savedLine).foregroundStyle(.secondaryText)
       }
       .accessibilityElement(children: .combine)
       .accessibilityFocused(headerFocus)

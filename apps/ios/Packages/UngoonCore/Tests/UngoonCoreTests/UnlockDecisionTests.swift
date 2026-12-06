@@ -210,7 +210,7 @@ struct UnlockDecisionTests {
     #expect(
       UnlockEngine.decide(module: module, runtime: runtime, context: context(next))
         == .cooldown(
-          remainingSeconds: 60, step: 1, allowanceRemainingMinutes: 15, canRequestPartner: false))
+          remainingSeconds: 60, step: 1, allowanceRemainingMinutes: 5, canRequestPartner: false))
   }
 
   @Test(arguments: [(14, false), (15, true), (16, true)])
@@ -244,6 +244,44 @@ struct UnlockDecisionTests {
       module: module, reason: "one more round please", now: TS.now + 30)
     #expect(runtime.usage.commitExtensions == 1)
     #expect(runtime.sessionUntil == TS.now + 30 + TS.minutes(5))
+  }
+
+  /// SC-3 / LV-6 (Mac walk W-03): an open inside the allowance takes its minutes from today's allowance, so the
+  /// allowance runs out (30 min = 10 + 10 + 10) and the fourth open is the 5-min extension. It never went down
+  /// before, which made S6-AllowanceUsed unreachable.
+  @Test func opensUseUpTheAllowance() throws {
+    let module = TS.module(.gaming)
+    #expect(module.commit.allowanceMinutes == 30)
+    var time = TS.now
+    var runtime = ModuleRuntime(module: module, now: time, calendar: TS.cal)
+    for left in [20, 10, 0] {
+      runtime.startCommitCooldown(module: module, now: time)
+      time += TimeInterval(CommitCooldown.cooldown(forOpenIndex: runtime.usage.commitOpens))
+      try runtime.completeCommitOpen(module: module, reason: "reason long enough!", now: time)
+      #expect(runtime.sessionUntil == time + TS.minutes(10))
+      #expect(runtime.allowanceRemainingMinutes(module: module) == left)
+      #expect(runtime.usage.commitExtensions == 0)
+      time += TS.minutes(11)
+    }
+    runtime.startCommitCooldown(module: module, now: time)
+    time += TimeInterval(CommitCooldown.cooldown(forOpenIndex: runtime.usage.commitOpens))
+    try runtime.completeCommitOpen(module: module, reason: "reason long enough!", now: time)
+    #expect(runtime.sessionUntil == time + TS.minutes(5))
+    #expect(runtime.usage.commitExtensions == 1)
+    #expect(runtime.usage.allowanceUsedMinutes == 30)
+  }
+
+  /// A short last open takes only what is left; a later report from the monitor never lowers the figure.
+  @Test func cappedOpenUsesOnlyWhatIsLeft() throws {
+    let module = TS.module(.gaming)
+    var runtime = ModuleRuntime(module: module, now: TS.now, calendar: TS.cal)
+    runtime.recordAllowanceUsed(minutes: 27)
+    runtime.startCommitCooldown(module: module, now: TS.now)
+    try runtime.completeCommitOpen(
+      module: module, reason: "finishing a quick match", now: TS.now + 30)
+    #expect(runtime.usage.allowanceUsedMinutes == 30)
+    runtime.recordAllowanceUsed(minutes: 12)
+    #expect(runtime.allowanceRemainingMinutes(module: module) == 0)
   }
 
   @Test func zeroAllowanceMakesEveryOpenAnExtension() throws {
@@ -471,7 +509,7 @@ extension UnlockDecisionTests {
     // Second open of the day: 1 min.
     let later = TS.now + 30 + TS.minutes(10)
     #expect(
-      card(module, runtime, at: later) == .commit(waitSeconds: 60, allowanceRemainingMinutes: 15))
+      card(module, runtime, at: later) == .commit(waitSeconds: 60, allowanceRemainingMinutes: 5))
     #expect(card(module, runtime, at: later).stateID == "X1-Shield-Commit")
     // Allowance used → the next open is an extension (allowance 0).
     runtime.recordAllowanceUsed(minutes: 15)

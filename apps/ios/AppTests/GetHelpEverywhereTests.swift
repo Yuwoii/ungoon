@@ -107,7 +107,7 @@ struct GetHelpEverywhereTests {
     let store = try Self.store()
     let sos = try store.buttons(for: Self.line(store, "sos-spielsucht"))
     #expect(sos[0].accessibilityLabel == "Call SOS Spielsucht, 0800 040 080")
-    #expect(sos[1].accessibilityLabel.hasPrefix("Open sos-spielsucht.ch"))
+    #expect(sos[1].accessibilityLabel == "Website (German), opens sos-spielsucht.ch")
     let hand = try store.buttons(for: Self.line(store, "dargebotene-hand-143"))
     #expect(hand[1].accessibilityLabel == "Call English line (6–11 pm), 0800 143 000")
     #expect(hand[2].accessibilityLabel == "Chat with Die Dargebotene Hand")
@@ -279,7 +279,8 @@ struct GetHelpEverywhereTests {
       "%@ isn't a crisis service. In danger right now? Call 144 or 112.",
       "Get through the urge · 10 min", "Remember why", "Reach someone", "Did you get through it?",
       "Only you see this.", "Urge still strong? Get help", "Call", "Chat", "WhatsApp", "Write",
-      "Lower %@'s level", "Wait 24 h, then it changes", "Ask %@", "Updating the app usually fixes this.",
+      "Lower %@'s level", "Wait 24 h, then it changes", "Ask %@",
+      "Updating the app usually fixes this.",
     ]
     for key in keys {
       let entry = try #require(catalog[key] as? [String: Any], "missing key \(key)")

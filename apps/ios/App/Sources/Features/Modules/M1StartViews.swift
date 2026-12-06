@@ -10,7 +10,7 @@ struct M1StartCards: View {
     Section {
       VStack(alignment: .leading, spacing: 8) {
         Text("Protect your first app").font(.headline).accessibilityAddTraits(.isHeader)
-        Text("Pick a vice and what to block.").foregroundStyle(.secondary)
+        Text("Pick a vice and what to block.").foregroundStyle(.secondaryText)
         PrimaryButton(title: String(localized: "Start"), action: store.addModule)
           .accessibilityHint(Text("Protect your first app"))
       }
@@ -44,7 +44,7 @@ private struct StartCardRow: View {
     HStack(spacing: 12) {
       VStack(alignment: .leading, spacing: 4) {
         Text(title).font(.headline)
-        Text(detail).font(.subheadline).foregroundStyle(.secondary)
+        Text(detail).font(.subheadline).foregroundStyle(.secondaryText)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       Image(systemName: "chevron.right")
@@ -65,14 +65,13 @@ struct M1SupporterSection: View {
   var body: some View {
     Section {
       ForEach(store.supporterRows) { row in
-        NavigationLink {
-          P5FriendOverviewView(store: FriendOverviewStore(app: store.app, friend: row.friend))
-        } label: {
+        // By value, like every push from M1: the model owns Home's path (`AppModel.showHome`).
+        NavigationLink(value: HomeRoute.friend(row.friend)) {
           SupporterFriendRowView(row: row)
         }
       }
     } header: {
-      Text("You're supporting")
+      Text("You're supporting").foregroundStyle(.secondaryText)
     }
     if !store.openRequests.isEmpty {
       Section {
@@ -89,7 +88,7 @@ struct M1SupporterSection: View {
           }
         }
       } header: {
-        Text("Open requests")
+        Text("Open requests").foregroundStyle(.secondaryText)
       }
     }
     Section {
@@ -125,7 +124,7 @@ struct SupporterFriendRowView: View {
       }
       // TA-3: the fixed 36 h alert as information only.
       if let thresholdText = row.thresholdText {
-        Text(thresholdText).font(.footnote).foregroundStyle(.secondary)
+        Text(thresholdText).font(.footnote).foregroundStyle(.secondaryText)
       }
     }
     .frame(minHeight: 44)

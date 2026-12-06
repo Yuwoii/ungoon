@@ -105,14 +105,18 @@ struct HelplineTests {
     #expect(store.audienceNote(sos) == nil)
     #expect(store.websiteTitle(sos.websites[0]) == "sos-spielsucht.ch")
     #expect(store.websiteTitle(sos.websites[1]) == "sos-jeu.ch")
-    let english = Locale(identifier: "en")
+    // The visible title comes first (Mac walk W-07: the label was "Open sos-spielsucht.ch, German").
     #expect(
-      store.websiteAccessibilityLabel(sos.websites[0], locale: english)
-        == "Open sos-spielsucht.ch, German")
+      store.websiteAccessibilityLabel(sos.websites[0])
+        == "Website (German), opens sos-spielsucht.ch")
+    #expect(store.title(sos) == "SOS Spielsucht · 0800 040 080")
     let hand = try #require(store.helplines.first { $0.id == "dargebotene-hand-143" })
     #expect(store.availabilityLine(hand) == "Day and night · anonymous")
     let youth = try #require(store.helplines.first { $0.id == "pro-juventute-147" })
     #expect(store.audienceNote(youth) == "For young people")
+    // The name already ends in the number (Mac walk W-08: "Pro Juventute 147 · 147").
+    #expect(store.title(youth) == "Pro Juventute 147")
+    #expect(store.buttons(for: youth).first?.accessibilityLabel == "Call Pro Juventute 147")
     #expect(store.noticeTitle == nil && store.noticeMessage == nil)
     // German comes from the catalog itself.
     let german = HelplinesStore(

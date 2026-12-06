@@ -3,7 +3,8 @@
 // UNGOON_FAMILY_CONTROLS), like every file in Extensions/Shared. UIKit only: no SwiftUI, no assets, no SF Symbols.
 // Every colour here is FIXED (non-dynamic): the shield is built once and may keep its appearance (forum 720771,
 // UNVERIFIED on iOS 27), so nothing may depend on light / dark (PF-33).
-// Mac build pending (written on the NUC, 2026-12-05): nothing in this file has been compiled yet.
+// Compiled on the Mac 2026-12-05 (Xcode 27.2, device spec, Debug + TestFlight): no warnings. Runtime UNVERIFIED
+// until the device check (PF-33): which thread the shield extension calls this on, and the rendered icon.
 #if UNGOON_FAMILY_CONTROLS
   import UIKit
   import UngoonCore
@@ -68,7 +69,8 @@
       return image
     }
 
-    private static func draw(level: Level, disk: BrandRGB, ring: BrandRGB, size: CGFloat) -> UIImage {
+    private static func draw(level: Level, disk: BrandRGB, ring: BrandRGB, size: CGFloat) -> UIImage
+    {
       let spec = LevelGlyphSpec.spec(for: level)
       // Fixed traits: a light, @3x, standard-range format whatever the device's current appearance, so the bitmap
       // never depends on the trait collection it is built in.

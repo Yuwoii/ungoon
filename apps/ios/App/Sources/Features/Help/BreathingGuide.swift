@@ -14,8 +14,9 @@ struct BreathingGuide: View {
     } else {
       let circle = Circle()
         .fill(.tint.opacity(0.25))
-        .frame(width: 160, height: 160)
-        .scaleEffect(breathingIn ? 1.0 : 0.6)
+        // 180 pt, never under 117 pt: "breathe out" (about 90 pt wide) keeps a margin inside the small circle.
+        .frame(width: 180, height: 180)
+        .scaleEffect(breathingIn ? 1.0 : 0.65)
         .animation(.easeInOut(duration: 4), value: breathingIn)
       let cue = Text(
         breathingIn ? String(localized: "breathe in") : String(localized: "breathe out"))

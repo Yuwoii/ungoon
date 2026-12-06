@@ -245,7 +245,9 @@ final class ModuleDetailStore {
   /// "Pick apps" / "Re-pick apps": through the FL-01b gate when Screen Time is not approved; then M3 replaces the
   /// gate's sheet in one step.
   func openPicker() async {
-    guard await hasAccess() else { return }
+    // Never for a module that is gone (deleted while its page was still on screen): M3 would be a blank sheet.
+    guard module != nil, await hasAccess() else { return }
+    guard module != nil else { return }
     sheet = .picker
   }
 
@@ -322,9 +324,12 @@ final class ModuleDetailStore {
     }
   }
 
+  /// The page closes first (`isDeleted` → the view dismisses, the model pops Home's path), then the module goes.
   func confirmDelete() async {
-    await app.deleteModule(slot)
+    sheet = nil
+    webBlocking = nil
     isDeleted = true
+    await app.deleteModule(slot)
   }
 
   /// M2-Error "Try again": re-apply + self-check (TA-5).

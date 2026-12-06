@@ -18,7 +18,7 @@ final class OnboardingStore {
   enum Exit: Equatable {
     /// "Continue" on the last page.
     case finished
-    /// "Skip" on an earlier page.
+    /// "Skip" on either page.
     case skipped
     /// The supporter entry ("Supporting a friend? Enter a code", FL-09b).
     case supporter
@@ -56,6 +56,9 @@ final class OnboardingStore {
   func next() {
     if isLastPage { finishIntro(.finished) } else { page = min(page + 1, Self.pageCount - 1) }
   }
+
+  /// The back control on page 2: page 1 again.
+  func back() { page = max(page - 1, 0) }
 
   /// "Skip": straight to Home. Nothing on the intro pages needs to be read before Home (the honesty text is shown
   /// before Apple's prompt, on O2-PreAlert).

@@ -44,7 +44,7 @@ struct HelplineRow: View {
           .fixedSize(horizontal: false, vertical: true)
         Text(store.availabilityLine(line))
           .font(.subheadline)
-          .foregroundStyle(.secondary)
+          .foregroundStyle(.secondaryText)
           .accessibilityLabel(Text(store.availabilityAccessibilityLabel(line)))
       }
       if store.noticeBelongs(to: line), let title = store.noticeTitle {
@@ -55,14 +55,13 @@ struct HelplineRow: View {
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
-  /// "SOS Spielsucht · 0800 040 080"; a line without a number shows its name only.
-  private var title: String {
-    line.phoneDisplay.isEmpty ? line.name : "\(line.name) · \(line.phoneDisplay)"
-  }
+  /// "SOS Spielsucht · 0800 040 080"; a line without a number, or whose name ends in it ("Pro Juventute 147"),
+  /// shows its name only.
+  private var title: String { store.title(line) }
 
   /// The number is read digit by digit ("zero eight zero zero …"), not as "eight hundred".
   private var titleForSpeech: Text {
-    guard !line.phoneDisplay.isEmpty else { return Text(verbatim: line.name) }
+    guard store.showsNumberInTitle(line) else { return Text(verbatim: line.name) }
     let number = Text(verbatim: line.phoneDisplay).speechSpellsOutCharacters()
     return Text("\(line.name), \(number)")
   }
@@ -102,6 +101,8 @@ struct HelplineRow: View {
     }
     let spelled = Text(verbatim: number).speechSpellsOutCharacters()
     if item.channel == line.first(.phone) {
+      // "Call Pro Juventute 147": the name already ends in the number.
+      guard store.showsNumberInTitle(line) else { return Text("Call \(line.name)") }
       return Text("Call \(line.name), \(spelled)")
     }
     return Text("\(item.title), \(spelled)")
@@ -118,7 +119,7 @@ private struct EmergencyFooter: View {
       Divider()
       Text("\(AppBrand.name) isn't a crisis service. In danger right now? Call 144 or 112.")
         .font(.footnote)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.secondaryText)
         .fixedSize(horizontal: false, vertical: true)
       if store.isEmergencyNotice, let title = store.noticeTitle {
         StatusBanner(kind: .info, title: title, message: store.noticeMessage)

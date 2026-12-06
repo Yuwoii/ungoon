@@ -65,7 +65,7 @@ struct O2PreAlertView: View {
           .font(.title2.bold())
           .accessibilityAddTraits(.isHeader)
         Text(gate.preAlertHonesty)
-        Text(gate.preAlertNext).foregroundStyle(.secondary)
+        Text(gate.preAlertNext).foregroundStyle(.secondaryText)
         ForEach(gate.preAlertActions, id: \.self) { title in
           PrimaryButton(title: title) { Task { await gate.continueTapped() } }
         }

@@ -35,6 +35,7 @@ struct GetHelpView: View {
   /// Block 2's thumbnail (72 pt at the default size), follows Dynamic Type.
   @ScaledMetric(relativeTo: .body) private var whyThumbnailSize: CGFloat = 72
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   /// `helplines` nil = the bundled catalog, ordered for this entry (previews pass a missing file to show the
   /// fail-closed state).
@@ -62,8 +63,10 @@ struct GetHelpView: View {
       .onChange(of: store.app.sosTimerStart) { _, _ in store.urgeStateChanged() }
       .onChange(of: store.app.urgeOutcomePendingSince) { _, _ in store.urgeStateChanged() }
       .navigationTitle(Text("Get help"))
+      // At accessibility sizes the large title grows under the round close button: the bar's own (capped) title.
+      .navigationBarTitleDisplayMode(dynamicTypeSize.isAccessibilitySize ? .inline : .automatic)
       .toolbar {
-        if store.phase != .outcome {
+        if store.showsCloseButton {
           ToolbarItem(placement: .cancellationAction) {
             Button {
               if store.phase == .guide {
@@ -74,8 +77,7 @@ struct GetHelpView: View {
             } label: {
               Image(systemName: "xmark")
             }
-            .accessibilityLabel(
-              store.phase == .guide ? Text("Stop the guide") : Text("Close Get help"))
+            .accessibilityLabel(Text(store.closeButtonLabel))
           }
         }
       }
@@ -109,14 +111,18 @@ struct GetHelpView: View {
   // MARK: X1
 
   @ViewBuilder private var hub: some View {
+    // At accessibility sizes the purpose line alone fills the first screen, so the context card (what the user came
+    // for from a block screen) goes first there.
+    let cardFirst = dynamicTypeSize.isAccessibilitySize && store.cardTitle != nil
+    if cardFirst { liveContextCard }
     Text(
       "A strong urge feels urgent, but it rises and falls. Pick one thing below. You can close this any time."
     )
-    .foregroundStyle(.secondary)
+    .foregroundStyle(.secondaryText)
     .fixedSize(horizontal: false, vertical: true)
     .accessibilityFocused($phaseHeaderFocused)
     .onAppear { phaseHeaderFocused = true }
-    if store.cardTitle != nil { contextCard }
+    if !cardFirst, store.cardTitle != nil { liveContextCard }
     urgeBlock
     whyBlock
     reachSomeoneBlock
@@ -124,8 +130,15 @@ struct GetHelpView: View {
 
   // MARK: Block 0
 
+  /// The card follows the clock: when the open it shows ends while X1 stays on screen, it is drawn again (it kept
+  /// saying "Gaming is open until 21:24" after 21:24). The store waits and bumps observed state.
+  private var liveContextCard: some View {
+    contextCard.task(id: store.cardChangesAt) { await store.followCardClock() }
+  }
+
   @ViewBuilder private var contextCard: some View {
     VStack(alignment: .leading, spacing: 12) {
+      // Two elements: the title is the header, the detail plain text (combined, the header's label held both).
       VStack(alignment: .leading, spacing: 4) {
         if let title = store.cardTitle {
           Text(title)
@@ -133,10 +146,9 @@ struct GetHelpView: View {
             .accessibilityAddTraits(.isHeader)
         }
         if let detail = store.cardDetail {
-          Text(detail).foregroundStyle(.secondary)
+          Text(detail).foregroundStyle(.secondaryText)
         }
       }
-      .accessibilityElement(children: .combine)
       if let title = store.cardActionTitle {
         PrimaryButton(
           title: title, isEnabled: store.isCardActionEnabled, isLoading: store.isOpeningToo,
@@ -150,7 +162,7 @@ struct GetHelpView: View {
         StatusBanner(kind: .error, title: error)
       }
       if let note = store.cardNote {
-        Text(note).font(.footnote).foregroundStyle(.secondary)
+        Text(note).font(.footnote).foregroundStyle(.secondaryText)
       }
     }
     .padding()
@@ -168,7 +180,7 @@ struct GetHelpView: View {
         "Breathe along while the urge rises and falls. You don't have to fight it, just don't act on it yet."
       )
       .font(.subheadline)
-      .foregroundStyle(.secondary)
+      .foregroundStyle(.secondaryText)
       .fixedSize(horizontal: false, vertical: true)
     }
   }
@@ -183,7 +195,7 @@ struct GetHelpView: View {
       } label: {
         HStack(spacing: 8) {
           if let why = store.whyPreview {
-            Text(verbatim: "“\(why)”")
+            Text(verbatim: Fmt.quoted(why))
               .font(.body.italic())
               .foregroundStyle(Color.primary)
               .lineLimit(3)
@@ -194,7 +206,7 @@ struct GetHelpView: View {
           Spacer(minLength: 0)
           Image(systemName: "chevron.right")
             .font(.footnote.weight(.semibold))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.secondaryText)
             .accessibilityHidden(true)
         }
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -218,7 +230,7 @@ struct GetHelpView: View {
         Spacer(minLength: 0)
         Image(systemName: "chevron.right")
           .font(.footnote.weight(.semibold))
-          .foregroundStyle(.secondary)
+          .foregroundStyle(.secondaryText)
           .accessibilityHidden(true)
       }
       .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -242,7 +254,7 @@ struct GetHelpView: View {
         }
         Text(store.messageDisclosure)
           .font(.footnote)
-          .foregroundStyle(.secondary)
+          .foregroundStyle(.secondaryText)
           .fixedSize(horizontal: false, vertical: true)
       } else {
         Button {
@@ -250,15 +262,18 @@ struct GetHelpView: View {
           dismiss()
         } label: {
           HStack(spacing: 8) {
-            Text("Add a partner")
+            // The same look as "Write your why" above: primary text, grey chevron.
+            Text("Add a partner").foregroundStyle(Color.primary)
             Spacer(minLength: 0)
             Image(systemName: "chevron.right")
               .font(.footnote.weight(.semibold))
+              .foregroundStyle(.secondaryText)
               .accessibilityHidden(true)
           }
           .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
           .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
       }
       // Always shown, for every origin and every module (#13); context order (SO-5).
       HelplinesBlock(store: helplines)
@@ -274,7 +289,7 @@ private struct BlockHeader: View {
     Text(title)
       .font(.subheadline.weight(.semibold))
       .textCase(.uppercase)
-      .foregroundStyle(.secondary)
+      .foregroundStyle(.secondaryText)
       .padding(.top, 8)
       .accessibilityAddTraits(.isHeader)
   }

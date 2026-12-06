@@ -71,8 +71,8 @@
       return response(for: outcome)
     }
 
-    /// ManagedSettings → UngoonCore. Submenu case names are from Apple's documentation (iOS 26.4,
-    /// `first/second/thirdSecondarySubmenuItemPressed`); **UNVERIFIED against the Xcode 27.2 SDK** (Mac SDK grep).
+    /// ManagedSettings → UngoonCore. All five `ShieldAction` cases of the iOS 27.2 SDK (checked on the Mac
+    /// 2026-12-05): the two buttons and the three iOS 26.4 `first/second/thirdSecondarySubmenuItemPressed`.
     static func press(for action: ShieldAction) -> ShieldButtonPress {
       switch action {
       case .primaryButtonPressed: .primary

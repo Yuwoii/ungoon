@@ -27,7 +27,9 @@ struct GetHelpStoreTests {
         == .nudge(pauseSeconds: RuleConstants.nudgePauseDefaultSeconds, opensRemaining: left))
     #expect(left == RuleConstants.nudgeOpenCapDefault - 4)
     #expect(store.cardTitle == "Open Social after a pause")
-    #expect(store.cardDetail == "\(left) opens left today")
+    // Under the button, with a full stop (wireframes X1-Shield-Nudge; Mac walk W-19).
+    #expect(store.cardDetail == nil)
+    #expect(store.cardNote == "\(left) opens left today.")
     #expect(store.cardAction == .openAfterPause)
     #expect(store.isCardActionEnabled)
     store.performCardAction()

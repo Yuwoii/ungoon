@@ -56,10 +56,11 @@ struct NudgePauseView: View {
         if isOver {
           VStack(spacing: 8) {
             Text("Still want it?").font(.title2.bold())
-            Text("That's fine. It's your call.").foregroundStyle(.secondary)
+            Text("That's fine. It's your call.").foregroundStyle(.secondaryText)
           }
           .multilineTextAlignment(.center)
           .accessibilityElement(children: .combine)
+          .accessibilityAddTraits(.isHeader)
         } else {
           BreathingGuide(date: context.date)
             .accessibilityHidden(true)
@@ -77,9 +78,11 @@ struct NudgePauseView: View {
           ) {
             Task { await store.open() }
           }
+          .accessibilityLabel(Text(store.openButtonAccessibilityLabel))
+          .accessibilityInputLabels([Text(store.openButtonTitle)])
           Text(store.opensLeftText)
             .font(.footnote)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.secondaryText)
         }
         Button(action: store.close) {
           Text("Not now").frame(minHeight: 44)

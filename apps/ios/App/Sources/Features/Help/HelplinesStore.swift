@@ -157,13 +157,22 @@ final class HelplinesStore {
   /// "sos-spielsucht.ch": the site the link really leads to.
   func websiteTitle(_ site: HelplineChannel) -> String { site.displayHost ?? "" }
 
-  /// VoiceOver: "Open sos-spielsucht.ch, German" (the language named in the user's language).
-  func websiteAccessibilityLabel(_ site: HelplineChannel, locale: Locale = .current) -> String {
-    let host = site.displayHost ?? ""
-    guard let code = site.languages?.first,
-      let language = locale.localizedString(forLanguageCode: code)
-    else { return String(localized: "Open \(host)") }
-    return String(localized: "Open \(host), \(language)")
+  /// VoiceOver for a website button: its visible title first, then where it leads: "Website (German), opens
+  /// sos-spielsucht.ch" (WCAG 2.5.3: the label contains the visible text, so Voice Control finds it).
+  func websiteAccessibilityLabel(_ site: HelplineChannel) -> String {
+    let title = site.label?.resolved(language: language) ?? String(localized: "Website")
+    return String(localized: "\(title), opens \(site.displayHost ?? "")")
+  }
+
+  /// A line's heading shows its main number after the name, unless there is none or the name already ends in it
+  /// ("Pro Juventute 147" was "Pro Juventute 147 · 147").
+  func showsNumberInTitle(_ line: Helpline) -> Bool {
+    !line.phoneDisplay.isEmpty && !line.name.hasSuffix(" \(line.phoneDisplay)")
+  }
+
+  /// "SOS Spielsucht · 0800 040 080", "Pro Juventute 147", "SafeZone.ch".
+  func title(_ line: Helpline) -> String {
+    showsNumberInTitle(line) ? "\(line.name) · \(line.phoneDisplay)" : line.name
   }
 
   /// X1-Helplines-Unavailable (fails closed: the emergency footer stays).
@@ -201,7 +210,8 @@ final class HelplinesStore {
   /// Write (mail). Websites only for a line without chat, WhatsApp or mail (SOS Spielsucht: one per language);
   /// a line reached only through its website (SafeZone.ch) gets "Write".
   func buttons(for line: Helpline) -> [HelplineButton] {
-    let hasWriting = !line.channels(.chat).isEmpty || !line.channels(.whatsapp).isEmpty
+    let hasWriting =
+      !line.channels(.chat).isEmpty || !line.channels(.whatsapp).isEmpty
       || !line.channels(.mail).isEmpty
     let mainPhone = line.first(.phone)
     var result: [HelplineButton] = []
@@ -243,7 +253,9 @@ final class HelplinesStore {
     guard !isMain, let label = channel.label?.resolved(language: language) else {
       return HelplineButton(
         channel: channel, title: String(localized: "Call"),
-        accessibilityLabel: String(localized: "Call \(line.name), \(number)"))
+        accessibilityLabel: showsNumberInTitle(line)
+          ? String(localized: "Call \(line.name), \(number)")
+          : String(localized: "Call \(line.name)"))
     }
     let title =
       channel.hours.map { String(localized: "Call \(label) (\($0.resolved(language: language)))") }

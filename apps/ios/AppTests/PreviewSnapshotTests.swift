@@ -6,12 +6,14 @@
 //   TEST_RUNNER_PREVIEW_SNAPSHOTS=1        enable the suite
 //   TEST_RUNNER_PREVIEW_APPEARANCE=dark    light (default) | dark
 //   TEST_RUNNER_PREVIEW_TYPE_SIZE=ax5      default | xs | s | m | l | xl | xxl | xxxl | ax1 … ax5
+//   TEST_RUNNER_PREVIEW_CONTRAST=high      normal (default) | high (Increase Contrast)
 //   TEST_RUNNER_PREVIEW_FILTER=M1-,T7-     comma-separated preview-name prefixes (default: all)
 //   TEST_RUNNER_PREVIEW_SETTLE_MS=700      wait before the capture, per preview
 //   TEST_RUNNER_PREVIEW_OUT_DIR=/abs/dir   default <repo>/artifacts/previews
 //   TEST_RUNNER_PREVIEW_DUMP=1             also write <out>/preview-shape.txt (reflected Preview)
 //
-// Output: <out>/<PreviewName><suffix>.png with suffix "" | "~dark" | "~ax5" | "~dark~ax5", plus
+// Output: <out>/<PreviewName><suffix>.png with suffix "" | "~dark" | "~ax5" | "~dark~ax5" (and "~ic"
+// after the appearance when Increase Contrast is on, e.g. "~dark~ic"), plus
 // <out>/manifest<suffix>.json. The simulator shares the Mac's file system, so files land on the host.
 //
 // How: the `#Preview` macro emits one struct per preview that conforms to
@@ -64,6 +66,7 @@
       var summary: [String: Any] = ["rendered": manifest, "failed": failures]
       summary["appearance"] = options.appearance == .dark ? "dark" : "light"
       summary["typeSize"] = options.typeSizeName
+      summary["contrast"] = options.highContrast ? "high" : "normal"
       summary["discovered"] = "\(previews.count)"
       let data = try JSONSerialization.data(
         withJSONObject: summary, options: [.prettyPrinted, .sortedKeys])
@@ -93,6 +96,7 @@
     let appearance: UIUserInterfaceStyle
     let typeSizeName: String
     let typeSize: UIContentSizeCategory
+    let highContrast: Bool
     let filters: [String]
     let settle: Duration
     let outputDirectory: URL
@@ -102,6 +106,7 @@
       let size = environment["PREVIEW_TYPE_SIZE"] ?? "default"
       typeSizeName = Self.sizes[size] == nil ? "default" : size
       typeSize = Self.sizes[size] ?? .large
+      highContrast = environment["PREVIEW_CONTRAST"] == "high"
       filters = (environment["PREVIEW_FILTER"] ?? "")
         .split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
         .filter { !$0.isEmpty }
@@ -117,7 +122,8 @@
     }
 
     var suffix: String {
-      (appearance == .dark ? "~dark" : "") + (typeSizeName == "default" ? "" : "~" + typeSizeName)
+      (appearance == .dark ? "~dark" : "") + (highContrast ? "~ic" : "")
+        + (typeSizeName == "default" ? "" : "~" + typeSizeName)
     }
 
     func matches(_ name: String) -> Bool {
@@ -305,12 +311,15 @@
       window.windowLevel = .statusBar + 1
       window.overrideUserInterfaceStyle = options.appearance
       window.traitOverrides.preferredContentSizeCategory = options.typeSize
+      if options.highContrast { window.traitOverrides.accessibilityContrast = .high }
       UIView.setAnimationsEnabled(false)
     }
 
     func render(_ preview: DiscoveredPreview, to file: URL) async throws {
       guard let view = preview.makeView() else { throw PreviewSnapshotError.noViewInPreviewBody }
-      let host = UIHostingController(rootView: AnyView(view))
+      // A hosting controller outside a SwiftUI scene reports `scenePhase == .background`, which would put the
+      // privacy blur (`privateContentShield()`) over every private screen. A preview's own value still wins.
+      let host = UIHostingController(rootView: AnyView(view.environment(\.scenePhase, .active)))
       window.rootViewController = host
       window.makeKeyAndVisible()
       window.layoutIfNeeded()

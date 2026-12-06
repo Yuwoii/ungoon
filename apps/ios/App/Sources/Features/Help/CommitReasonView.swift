@@ -28,6 +28,12 @@ struct CommitReasonView: View {
       .padding()
       .frame(maxWidth: .infinity, alignment: .leading)
     }
+    // A tap anywhere outside the field ends typing (S6-TooShort shows once the field is left): on the whole scroll
+    // area, also the empty part under the content, not only on the content block.
+    .contentShape(Rectangle())
+    .onTapGesture { isFieldFocused = false }
+    // Dragging the page pulls the keyboard down, so "Open for 10 min" is never stuck under it.
+    .scrollDismissesKeyboard(.interactively)
     .navigationTitle(Text(verbatim: store.title))
     .navigationBarTitleDisplayMode(.inline)
     .navigationBarBackButtonHidden(isDone)
@@ -35,6 +41,15 @@ struct CommitReasonView: View {
       ToolbarItem(placement: .cancellationAction) {
         if isDone {
           Button(action: store.close) { Text("Close") }
+        }
+      }
+      // The field is multi-line, so Return can't end typing: the keyboard gets its own "Done".
+      ToolbarItemGroup(placement: .keyboard) {
+        Spacer()
+        Button {
+          isFieldFocused = false
+        } label: {
+          Text("Done")
         }
       }
     }
@@ -74,7 +89,8 @@ struct CommitReasonView: View {
       // when the wait is over.
       .onChange(of: minutesLeft) { _, minutes in
         if minutes > 0 {
-          AccessibilityNotification.Announcement(store.minutesLeftAnnouncement(minutes: minutes)).post()
+          AccessibilityNotification.Announcement(store.minutesLeftAnnouncement(minutes: minutes))
+            .post()
         }
       }
       .onChange(of: isWaitOver) { _, over in
@@ -85,24 +101,24 @@ struct CommitReasonView: View {
 
   @ViewBuilder private func cooling(now: Date) -> some View {
     let left = store.remainingSeconds(at: now)
-    Text("Wait first.").font(.title2.bold())
+    Text("Wait first.").font(.title2.bold()).accessibilityAddTraits(.isHeader)
     Text(verbatim: Fmt.clock(seconds: left))
       .font(.system(size: clockSize, weight: .light, design: .rounded).monospacedDigit())
       .lineLimit(1)
       .minimumScaleFactor(0.5)
       .frame(maxWidth: .infinity)
-      // VoiceOver hears whole minutes only (announced at most once a minute, wireframes S6).
-      .accessibilityLabel(Text(Fmt.duration(seconds: ((left + 59) / 60) * 60)))
+      // The label is what the screen shows ("27 sec", not "1 min"); only the announcements are once a minute.
+      .accessibilityLabel(Text(store.countdownAccessibilityText(secondsLeft: left)))
     Text(store.readyAtText(at: now))
     Text(
       "The wait only counts while \(AppBrand.name) is open. Away for more than 10 min, it starts again."
     )
-    .foregroundStyle(.secondary)
+    .foregroundStyle(.secondaryText)
     PrimaryButton(title: String(localized: "Write your reason"), isEnabled: false) {}
   }
 
   @ViewBuilder private func entry(now: Date) -> some View {
-    Text("Why open it now?").font(.title2.bold())
+    Text("Why open it now?").font(.title2.bold()).accessibilityAddTraits(.isHeader)
     TextField(
       text: $store.reason, prompt: Text("One sentence, for you"), axis: .vertical
     ) {
@@ -115,18 +131,23 @@ struct CommitReasonView: View {
     .onChange(of: isFieldFocused) { _, focused in
       if focused { store.reasonFieldFocused() } else { store.reasonFieldLostFocus() }
     }
+    // Return ends typing (one sentence; a multi-line field would only add a line break).
+    .onChange(of: store.reason) { _, _ in
+      if store.takeReturnKey() { isFieldFocused = false }
+    }
     .accessibilityLabel(Text("Your reason, at least 15 characters. Stays on this phone."))
-    HStack {
-      Text("Only you see this.").foregroundStyle(.secondary)
-      Spacer()
+    // Side by side while both fit; the counter under the hint otherwise (it broke into "31/15" and "+" at AX5).
+    ReflowRow {
+      Text("Only you see this.").foregroundStyle(.secondaryText)
+    } trailing: {
       // Colour is never the only signal (and red footnote text is under 4.5:1): a symbol shows the 15-character
       // threshold, the text stays secondary.
       HStack(spacing: 4) {
         Image(systemName: store.isReasonLongEnough ? "checkmark.circle" : "xmark.circle")
           .accessibilityHidden(true)
-        Text(verbatim: store.counterText).monospacedDigit()
+        Text(verbatim: store.counterText).monospacedDigit().lineLimit(1).fixedSize()
       }
-      .foregroundStyle(.secondary)
+      .foregroundStyle(.secondaryText)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(Text(store.counterAccessibilityText))
     }
@@ -143,12 +164,14 @@ struct CommitReasonView: View {
     ) {
       Task { await store.submit() }
     }
+    .accessibilityLabel(Text(store.openButtonAccessibilityLabel))
+    .accessibilityInputLabels([Text(store.openButtonTitle)])
     if store.isAllowanceUsed {
       Text(
         "Today's minutes are used: this is a 5-minute extension, and today won't be a clean day."
       )
       .font(.footnote)
-      .foregroundStyle(.secondary)
+      .foregroundStyle(.secondaryText)
     }
   }
 

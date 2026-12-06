@@ -22,14 +22,16 @@ struct M2ModuleDetailView: View {
           GetHelpButton(style: .link, action: store.openHelp)
         }
       }
-      banners
+      // Nothing below the header for a module that is gone (deleted): no empty state, no "Pick apps".
       if let module = store.module {
+        banners
         targetsSection(module)
         settingsSection(module)
         streakSection
         dangerSection(module)
       }
     }
+    .labeledContentStyle(.readable)
     .navigationTitle(Text(verbatim: store.name))
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
@@ -182,7 +184,7 @@ struct M2ModuleDetailView: View {
               .font(.headline)
             Text("You can make it stronger, not weaker, until then.")
               .font(.subheadline)
-              .foregroundStyle(.secondary)
+              .foregroundStyle(.secondaryText)
           }
           .accessibilityElement(children: .combine)
         }
@@ -220,37 +222,18 @@ struct M2ModuleDetailView: View {
       Button {
         Task { await store.openPicker() }
       } label: {
-        ReflowRow {
-          Text(store.targetsLine)
-        } trailing: {
+        DisclosureRow(title: store.targetsLine) {
           if store.variant == .locked { Text("Add") } else { Text("Edit") }
         }
-        .frame(minHeight: 44)
       }
     } header: {
-      Text("Targets")
+      Text("Targets").foregroundStyle(.secondaryText)
     }
   }
 
   private func settingsSection(_ module: Module) -> some View {
     Section {
-      Button(action: store.openLevel) {
-        ReflowRow {
-          Text("Level")
-        } trailing: {
-          // The word only: the header carries the glyph and the lock line.
-          Text(ModuleText.levelName(store.levelRowBadge?.level ?? module.level))
-            .foregroundStyle(.secondary)
-        }
-        .frame(minHeight: 44)
-      }
-      .disabled(store.lockEnd != nil)
-      // One label and one value: the badge's own label ("Level Commit") made the row read "Level, Level Commit".
-      .accessibilityLabel(Text("Level"))
-      .accessibilityValue(Text(ModuleText.levelName(module.level)))
-      .accessibilityHint(
-        store.lockEnd.map { Text(verbatim: ModuleBadgeContent.lockedUntilSpoken($0, store.app.calendar)) }
-          ?? Text("Opens the level picker"))
+      M2LevelRow(store: store, module: module)
       LabeledContent {
         Text(store.scheduleLine)
       } label: {
@@ -278,44 +261,26 @@ struct M2ModuleDetailView: View {
         Button {
           store.openLockPeriod()
         } label: {
-          ReflowRow {
-            Text("Lock period")
-          } trailing: {
-            if let end = store.lockEnd {
-              Text("Until \(Fmt.day(end, store.app.calendar)) · Extend")
+          DisclosureRow(title: String(localized: "Lock period")) {
+            // Inside a lock period the page already shows its end once (banner or header line): "Extend" only.
+            if store.lockEnd != nil {
+              Text("Extend")
             } else {
               Text("Set")
             }
           }
-          .frame(minHeight: 44)
         }
       }
       // Step 4: "Web blocking ›" opens M9. Stays enabled while locked: adding sites is a strengthening (LV-9);
       // M9 routes removals and "filter off" through M7.
       if store.showsWebBlocking {
         Button(action: store.openWebBlocking) {
-          ReflowRow {
-            Text("Web blocking")
-          } trailing: {
-            HStack(spacing: 6) {
-              Text(store.webLine)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.trailing)
-              Image(systemName: "chevron.right")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.tertiary)
-                .accessibilityHidden(true)
-            }
-          }
-          .frame(minHeight: 44)
-          .contentShape(Rectangle())
+          DisclosureRow(title: String(localized: "Web blocking")) { Text(store.webLine) }
         }
-        .foregroundStyle(.primary)
-        .accessibilityElement(children: .ignore)
+        // On the button itself, as the Level row: an extra element here put the row in the tree twice.
         .accessibilityLabel(Text("Web blocking"))
         .accessibilityValue(Text(store.webLine))
         .accessibilityHint(Text("Opens web blocking"))
-        .accessibilityAddTraits(.isButton)
       }
     }
   }
@@ -324,7 +289,7 @@ struct M2ModuleDetailView: View {
     Section {
       Text("\(String(store.streak.current)) d (best \(String(store.streak.best)))")
     } header: {
-      Text("Streak")
+      Text("Streak").foregroundStyle(.secondaryText)
     }
   }
 
@@ -335,9 +300,12 @@ struct M2ModuleDetailView: View {
           Task { await store.turnOff() }
         } label: {
           if let end = store.lockEnd {
+            // Disabled, but it carries the lock date: `secondaryText` (the system's disabled grey was 1.8:1).
             Text("Turn off (locked until \(Fmt.day(end, store.app.calendar)))")
+              .foregroundStyle(.secondaryText)
           } else {
-            Text("Turn off \(store.name)")
+            // The system's destructive red is only 3.6:1 on white; `errorText` is 6.5:1.
+            Text("Turn off \(store.name)").foregroundStyle(Color.errorText)
           }
         }
         .disabled(store.lockEnd != nil)
@@ -345,7 +313,7 @@ struct M2ModuleDetailView: View {
         Button(role: .destructive) {
           Task { await store.requestDelete() }
         } label: {
-          Text("Delete module")
+          Text("Delete module").foregroundStyle(Color.errorText)
         }
       }
     }
@@ -379,6 +347,38 @@ struct M2ModuleDetailView: View {
         onChangeLevel: { store.openLevel() })
     case .gate(let gate):
       M7WeakeningGateView(store: gate)
+    }
+  }
+}
+
+/// "Level  Commit": the word only (the header carries the glyph and the lock line). Inside a lock period the
+/// level can't change, so the row is plain text, not a dimmed button (a disabled row drew the word at 1.3:1).
+struct M2LevelRow: View {
+  let store: ModuleDetailStore
+  let module: Module
+
+  var body: some View {
+    let levelName = ModuleText.levelName(store.levelRowBadge?.level ?? module.level)
+    if let end = store.lockEnd {
+      ReflowRow {
+        Text("Level")
+      } trailing: {
+        Text(levelName).foregroundStyle(.secondaryText)
+      }
+      .frame(minHeight: 44)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(Text("Level"))
+      .accessibilityValue(Text(levelName))
+      .accessibilityHint(
+        Text(verbatim: ModuleBadgeContent.lockedUntilSpoken(end, store.app.calendar)))
+    } else {
+      Button(action: store.openLevel) {
+        DisclosureRow(title: String(localized: "Level")) { Text(levelName) }
+      }
+      // One label and one value: the badge's own label ("Level Commit") made the row read "Level, Level Commit".
+      .accessibilityLabel(Text("Level"))
+      .accessibilityValue(Text(levelName))
+      .accessibilityHint(Text("Opens the level picker"))
     }
   }
 }

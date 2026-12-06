@@ -31,7 +31,7 @@ private struct PrivacyCover: View {
       VStack(spacing: 12) {
         Image(systemName: "shield.lefthalf.filled")
           .font(.system(size: 56))
-          .foregroundStyle(.secondary)
+          .foregroundStyle(.secondaryText)
         Text(verbatim: AppBrand.name)
           .font(.title2.bold())
       }

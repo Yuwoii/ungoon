@@ -77,7 +77,8 @@ struct WebBlockingStoreTests {
     #expect(store.ownSitesCount == "1 of 10")
   }
 
-  @Test("An invalid site shows the inline error and the suggestion; 'Use example.com' fills the field")
+  @Test(
+    "An invalid site shows the inline error and the suggestion; 'Use example.com' fills the field")
   func invalidSiteShowsSuggestion() async {
     let (model, screenTime, _) = await Self.app(modules: [Self.module(.gambling)])
     let store = Self.store(model, .gambling)
@@ -110,7 +111,8 @@ struct WebBlockingStoreTests {
     }
   }
 
-  @Test("The 11th own site (across all modules) is refused: 'You can add 10 sites. Remove one first.'")
+  @Test(
+    "The 11th own site (across all modules) is refused: 'You can add 10 sites. Remove one first.'")
   func eleventhShowsFull() async {
     let porn = Self.module(.porn, own: Set((1...6).map { "p\($0).example" }))
     let gambling = Self.module(.gambling, own: Set((1...4).map { "g\($0).example" }))
@@ -120,6 +122,12 @@ struct WebBlockingStoreTests {
     #expect(!store.canAdd)
     #expect(store.ownSitesCount == "10 of 10")
     #expect(store.addErrorText == "You can add 10 sites. Remove one first.")
+    // A module that holds none of the ten says where they are (Mac walk W-07).
+    let full = Self.module(.gambling, own: Set((1...10).map { "g\($0).example" }))
+    let (other, _, _) = await Self.app(modules: [Self.module(.porn, own: []), full])
+    #expect(
+      Self.store(other, .porn).addErrorText
+        == "You can add 10 sites across all modules. Remove one in Gambling first.")
     store.draft = "eleventh.example"
     await store.addSite()
     #expect(store.addError == .full)
@@ -163,7 +171,9 @@ struct WebBlockingStoreTests {
     #expect(await screenTime.webPlan == plan)
   }
 
-  @Test("Turning the gambling list off routes to the M7 gate (.webFilterOff); turning it on applies at once")
+  @Test(
+    "Turning the gambling list off routes to the M7 gate (.webFilterOff); turning it on applies at once"
+  )
   func listOffRoutesToGate() async {
     let (model, screenTime, _) = await Self.app(modules: [Self.module(.gambling)])
     let store = Self.store(model, .gambling)
@@ -191,7 +201,8 @@ struct WebBlockingStoreTests {
     #expect(await offScreenTime.webPlan == .specific(domains: Set(Self.list.prefix(40))))
   }
 
-  @Test("WB-5: with Porn and Gambling on, the gated adult-filter-off leaves the gambling list applied")
+  @Test(
+    "WB-5: with Porn and Gambling on, the gated adult-filter-off leaves the gambling list applied")
   func weakeningOneLeavesTheOther() async {
     let (model, screenTime, _) = await Self.app(modules: [
       Self.module(.porn), Self.module(.gambling),
@@ -294,7 +305,8 @@ struct WebBlockingStoreTests {
       app: model, slot: .gambling, gamblingList: PreviewData.gamblingList(count: 62))
     #expect(capped.variant == .listCapped)
     #expect(capped.listCappedTitle == "Top 40")
-    #expect(capped.listCappedNote == "iOS lets an app block 50 sites by name. 10 are kept for your own.")
+    #expect(
+      capped.listCappedNote == "iOS lets an app block 50 sites by name. 10 are kept for your own.")
 
     // A list that could not be read (packaging bug) still gets an honest line, no invented version.
     let missing = WebBlockingStore(
@@ -391,8 +403,10 @@ struct WebBlockingStoreTests {
 struct ShieldApplierWebStoreGuardTests {
   @Test("ShieldApplier's code names no webContent, no ungoon.web, no web store")
   func shieldApplierNeverNamesTheWebStore() throws {
-    let tests = URL(fileURLWithPath: #filePath).resolvingSymlinksInPath().deletingLastPathComponent()
-    let file = tests.deletingLastPathComponent().appending(path: "Extensions/Shared/ShieldApplier.swift")
+    let tests = URL(fileURLWithPath: #filePath).resolvingSymlinksInPath()
+      .deletingLastPathComponent()
+    let file = tests.deletingLastPathComponent().appending(
+      path: "Extensions/Shared/ShieldApplier.swift")
     let source = try String(contentsOf: file, encoding: .utf8)
     let code = source.split(separator: "\n", omittingEmptySubsequences: false)
       .map { line -> Substring in
@@ -401,7 +415,9 @@ struct ShieldApplierWebStoreGuardTests {
       }
       .joined(separator: "\n")
     #expect(code.contains("struct ShieldOnlyStore"))
-    for needle in ["webContent", "ungoon.web", "webStoreName", "blockedByFilter", "WebFilterLedger"] {
+    for needle in [
+      "webContent", "ungoon.web", "webStoreName", "blockedByFilter", "WebFilterLedger",
+    ] {
       #expect(!code.contains(needle), "ShieldApplier code mentions \(needle)")
     }
   }

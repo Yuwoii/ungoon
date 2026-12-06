@@ -12,15 +12,37 @@ struct PrimaryButton: View {
 
   var body: some View {
     Button(role: role, action: action) {
-      HStack(spacing: 8) {
-        if isLoading { ProgressView() }
-        Text(title)
-      }
-      .frame(maxWidth: .infinity, minHeight: 44)
+      PrimaryButtonLabel(title: title, isLoading: isLoading)
     }
     .buttonStyle(.borderedProminent)
+    .tint(role == .destructive ? Color.emergencyFill : Color.primaryFill)
     .controlSize(.large)
     .disabled(!isEnabled || isLoading)
+  }
+
+  /// The label's colour: white on the fill while the button can be tapped, `secondaryText` on the system's pale
+  /// disabled pill (which ignores the tint). White there was unreadable in light mode.
+  static func labelColor(isEnabled: Bool) -> Color { isEnabled ? .white : .secondaryText }
+}
+
+/// `PrimaryButton`'s label. Its own view so it reads `isEnabled` from the environment: that covers the button's own
+/// `isEnabled` / `isLoading` and a `.disabled` set by a parent.
+private struct PrimaryButtonLabel: View {
+  let title: String
+  let isLoading: Bool
+  @Environment(\.isEnabled) private var isEnabled
+
+  var body: some View {
+    let color = PrimaryButton.labelColor(isEnabled: isEnabled)
+    HStack(spacing: 8) {
+      if isLoading { ProgressView().tint(color) }
+      Text(title)
+    }
+    // Explicit: white on `primaryFill` (or the dark red) is at least 4.5:1 in light, dark and Increase Contrast.
+    // The system's own pairing was not: white on the accent was 3.5:1, and 1.9:1 in dark Increase Contrast.
+    // Disabled, the fill is the system's grey pill and the label is `secondaryText` (see `labelColor`).
+    .foregroundStyle(color)
+    .frame(maxWidth: .infinity, minHeight: 44)
   }
 }
 
@@ -33,12 +55,70 @@ struct SecondaryButton: View {
 
   var body: some View {
     Button(role: role, action: action) {
-      Text(title).frame(maxWidth: .infinity, minHeight: 44)
+      SecondaryButtonLabel(title: title, isDestructive: role == .destructive)
     }
     .buttonStyle(.bordered)
     .controlSize(.large)
     .disabled(!isEnabled)
   }
+
+  /// The label's colour. Enabled: the accent (nil = the button's own tint), or `errorText` for a destructive one
+  /// (the system's red on its pale red pill is under 4.5:1). Disabled: `secondaryText`, the same as a disabled
+  /// `PrimaryButton` (the system's own disabled label was 1.5:1 on its pill, almost invisible).
+  static func labelColor(isEnabled: Bool, isDestructive: Bool) -> Color? {
+    guard isEnabled else { return .secondaryText }
+    return isDestructive ? .errorText : nil
+  }
+}
+
+/// `SecondaryButton`'s label. Its own view so it reads `isEnabled` from the environment (the button's own
+/// `isEnabled` and a `.disabled` set by a parent).
+private struct SecondaryButtonLabel: View {
+  let title: String
+  let isDestructive: Bool
+  @Environment(\.isEnabled) private var isEnabled
+
+  var body: some View {
+    let color = SecondaryButton.labelColor(isEnabled: isEnabled, isDestructive: isDestructive)
+    Text(title)
+      .foregroundStyle(color.map(AnyShapeStyle.init) ?? AnyShapeStyle(.tint))
+      .frame(maxWidth: .infinity, minHeight: 44)
+  }
+}
+
+extension Color {
+  /// Primary button fill (`PrimaryButton`, every filled blue button): a fixed dark blue under **white** text.
+  /// #0A5FD0 is 5.9:1 with white; Increase Contrast darkens it to #0050B8 (7.0:1). It does not follow the accent,
+  /// because the accent is light in dark mode (text on dark surfaces) and white on it would be under 3:1.
+  /// Interim, like `getHelp`: replaced by `brand.primary` once the direction is picked (D11).
+  static let primaryFill = Color(
+    UIColor { traits in
+      traits.accessibilityContrast == .high
+        ? UIColor(red: 0, green: 80 / 255, blue: 184 / 255, alpha: 1)
+        : UIColor(red: 10 / 255, green: 95 / 255, blue: 208 / 255, alpha: 1)
+    })
+
+  /// Secondary **text** (explanations, captions, hints). The system's secondary label is only about 3.4:1 on white
+  /// (NFR-8 asks 4.5:1 up to 17 pt), so this is the same grey with more ink: light #5F5F66 (6.3:1 on white, 5.7:1 on
+  /// the grouped background, 5.2:1 on a grey card), dark #A4A4AC (6.9:1 on #1C1C1E, 5.6:1 on #2C2C2E). Increase
+  /// Contrast: #48484D / #C2C2CA. Interim until `surface.onSurfaceSecondary` gets a brand value (D11).
+  static let secondaryText = Color(
+    UIColor { traits in
+      let high = traits.accessibilityContrast == .high
+      if traits.userInterfaceStyle == .dark {
+        return high
+          ? UIColor(red: 194 / 255, green: 194 / 255, blue: 202 / 255, alpha: 1)
+          : UIColor(red: 164 / 255, green: 164 / 255, blue: 172 / 255, alpha: 1)
+      }
+      return high
+        ? UIColor(red: 72 / 255, green: 72 / 255, blue: 77 / 255, alpha: 1)
+        : UIColor(red: 95 / 255, green: 95 / 255, blue: 102 / 255, alpha: 1)
+    })
+}
+
+extension ShapeStyle where Self == Color {
+  /// `.foregroundStyle(.secondaryText)`: see `Color.secondaryText`.
+  static var secondaryText: Color { Color.secondaryText }
 }
 
 extension Color {
@@ -97,25 +177,28 @@ extension Color {
 struct GetHelpButton: View {
   var style: GetHelpStyle = .prominent
   let action: () -> Void
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
     switch style {
     case .prominent:
+      let isLarge = dynamicTypeSize.isAccessibilitySize
       Button(action: action) {
-        label
+        prominentLabel(isLarge: isLarge)
           .font(.headline)
           // Explicit: inside a List row the row tint would otherwise colour the icon (blue on pink).
           .foregroundStyle(.white)
           .frame(maxWidth: .infinity, minHeight: 44)
-          .padding(.horizontal, 8)
+          .padding(.horizontal, isLarge ? 0 : 8)
       }
       .buttonStyle(.borderedProminent)
-      .buttonBorderShape(.capsule)
+      // A capsule's round ends cut into a two-line label, so the largest sizes get a rounded rectangle.
+      .buttonBorderShape(isLarge ? .roundedRectangle(radius: Radius.l) : .capsule)
       .tint(.getHelp)
       .modifier(GetHelpAccessibility())
     case .link:
       Button(action: action) {
-        label
+        linkLabel
           .font(.body.weight(.semibold))
           .foregroundStyle(Color.getHelpText)
           .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -132,6 +215,32 @@ struct GetHelpButton: View {
       Text("Get help")
     } icon: {
       Image(systemName: "lifepreserver")
+    }
+  }
+
+  /// The link's label: icon and text in a plain row. The text takes the rest of the row and grows downwards, so
+  /// "Hilfe holen" is never cut at AX5 (as a `Label` it wrapped early and lost the end of "Hilfe").
+  private var linkLabel: some View {
+    HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
+      Image(systemName: "lifepreserver")
+      Text("Get help")
+        .multilineTextAlignment(.leading)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+  }
+
+  /// At accessibility sizes the icon sits above the text and the text takes the pill's full width, so "Get help"
+  /// (or "Hilfe holen") wraps without being cut (it was clipped next to the icon at AX5).
+  @ViewBuilder private func prominentLabel(isLarge: Bool) -> some View {
+    if isLarge {
+      VStack(spacing: Spacing.xxs) {
+        Image(systemName: "lifepreserver")
+        Text("Get help")
+          .multilineTextAlignment(.center)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+    } else {
+      label
     }
   }
 }
@@ -151,9 +260,11 @@ private struct GetHelpAccessibility: ViewModifier {
 /// see `ReflowStack`); only when even a full row is too narrow does the text scale down.
 struct LevelBadge: View {
   let level: Level
+  /// Grows with the text size: at AX5 the glyph touched the first letter.
+  @ScaledMetric(relativeTo: .caption) private var glyphSpacing: CGFloat = Spacing.xxs
 
   var body: some View {
-    HStack(spacing: Spacing.xxs) {
+    HStack(spacing: glyphSpacing) {
       LevelGlyph(level: level)
       Text(ModuleText.levelName(level))
         .textCase(.uppercase)
@@ -192,7 +303,7 @@ struct LockPeriodLine: View {
     } icon: {
       Image(systemName: ModuleBadgeContent.lockLineSymbol)
     }
-    .foregroundStyle(.secondary)
+    .foregroundStyle(.secondaryText)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(
       Text(
@@ -210,7 +321,9 @@ struct ProtectionDot: View {
     Label {
       Text(Self.text(status))
     } icon: {
-      Image(systemName: Self.symbol(status)).foregroundStyle(Self.tint(status))
+      // Decorative: the word carries the status (the symbol read as "Remove" / "Selected" in the tree).
+      Image(systemName: Self.symbol(status)).foregroundStyle(Self.tint(status)).accessibilityHidden(
+        true)
     }
     .font(.caption)
   }
@@ -289,7 +402,8 @@ private struct OptionalAccessibilityFocus: ViewModifier {
 
   func body(content: Content) -> some View {
     if let binding {
-      content.accessibilityFocused(binding)
+      // A banner that takes focus is the header of the state that just swapped in (X3-Saved, X5).
+      content.accessibilityAddTraits(.isHeader).accessibilityFocused(binding)
     } else {
       content
     }
@@ -309,10 +423,10 @@ struct EmptyStateView: View {
     VStack(spacing: Spacing.s) {
       Image(systemName: symbol)
         .font(.system(size: symbolSize))
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.secondaryText)
         .accessibilityHidden(true)
       Text(title).font(.title3.bold())
-      Text(message).foregroundStyle(.secondary)
+      Text(message).foregroundStyle(.secondaryText)
       if let actionTitle, let action {
         PrimaryButton(title: actionTitle, action: action)
       }
@@ -363,6 +477,23 @@ struct CountdownText: View {
       Text(String(localized: "\(Fmt.duration(seconds: seconds)) left"))
     }
   }
+}
+
+/// `LabeledContent` whose value is `secondaryText` (4.5:1 or more) instead of the system's secondary label
+/// (about 3.4:1 on white). Layout stays the system's.
+struct ReadableLabeledContentStyle: LabeledContentStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    LabeledContent {
+      configuration.content.foregroundStyle(.secondaryText)
+    } label: {
+      configuration.label
+    }
+    .labeledContentStyle(.automatic)
+  }
+}
+
+extension LabeledContentStyle where Self == ReadableLabeledContentStyle {
+  static var readable: ReadableLabeledContentStyle { ReadableLabeledContentStyle() }
 }
 
 /// A system `Toggle` that assistive technology sees as exactly one switch with a label and a value.

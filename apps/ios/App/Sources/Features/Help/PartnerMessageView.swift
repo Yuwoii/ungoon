@@ -17,7 +17,7 @@ struct PartnerMessageView: View {
       if result != .sent {
         Text(store.messageDisclosure)
           .font(.footnote)
-          .foregroundStyle(.secondary)
+          .foregroundStyle(.secondaryText)
           .fixedSize(horizontal: false, vertical: true)
       }
     }

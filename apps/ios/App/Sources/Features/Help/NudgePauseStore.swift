@@ -84,11 +84,18 @@ final class NudgePauseStore {
     String(localized: "Open for \(RuleConstants.nudgeSessionMinutes) min")
   }
 
+  /// VoiceOver: "Open for 10 minutes" (wireframes S10; "min" was read as an abbreviation).
+  var openButtonAccessibilityLabel: String {
+    String(localized: "Open for \(RuleConstants.nudgeSessionMinutes) minutes")
+  }
+
   var opensLeftText: String { String(localized: "\(opensRemaining) opens left today") }
 
   /// VoiceOver, posted once when the pause ends (S10-Breathing → S10-Ready): the countdown's label is fixed, so
   /// without it a VoiceOver user would have to keep checking the dimmed button.
-  var pauseOverAnnouncement: String { String(localized: "Still want it? That's fine. It's your call.") }
+  var pauseOverAnnouncement: String {
+    String(localized: "Still want it? That's fine. It's your call.")
+  }
 
   /// S10-Done headline: "Social is open until 14:13."
   var doneTitle: String? {

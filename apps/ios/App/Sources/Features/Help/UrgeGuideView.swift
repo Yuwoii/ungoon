@@ -24,21 +24,26 @@ struct UrgeGuideView: View {
           .frame(maxWidth: .infinity)
           .accessibilityLabel(Text(store.accessibilityRemaining(at: now)))
           .accessibilityFocused(headerFocus)
+          // X2-Done: "Ten minutes are up." says it; "0 minutes left" would only repeat it.
+          .accessibilityHidden(left == 0)
         if left == 0 {
-          Text("Ten minutes are up.").font(.title3.bold())
+          Text("Ten minutes are up.")
+            .font(.title3.bold())
+            .multilineTextAlignment(.center)
+            .accessibilityAddTraits(.isHeader)
           PrimaryButton(title: String(localized: "Continue"), action: store.finishGuide)
         } else {
           if store.app.sosTimerResumed {
             Text("Welcome back. The timer kept going while you were away.")
               .multilineTextAlignment(.center)
-              .foregroundStyle(.secondary)
+              .foregroundStyle(.secondaryText)
           }
           BreathingGuide(date: context.date)
           Text(store.prompt(at: now))
             .font(.title3)
             .multilineTextAlignment(.center)
+          // Its own visible title is its label ("Stop"); the cover's x is "Stop the guide".
           SecondaryButton(title: String(localized: "Stop"), action: store.stop)
-            .accessibilityLabel(Text("Stop the guide"))
         }
         if store.showsLookAtWhy {
           // A quiet link (Step 6, wireframes X2): pushes X4; nothing plays by itself.
@@ -53,6 +58,8 @@ struct UrgeGuideView: View {
       .frame(maxWidth: .infinity)
       // X2-Done: told once, so someone breathing with their eyes closed hears it (VoiceOver).
       .onChange(of: left == 0) { _, done in
+        // The cover's x follows the countdown too (it leaves at 0); it is drawn outside this timeline.
+        store.guideClockChanged()
         if done {
           AccessibilityNotification.Announcement(String(localized: "Ten minutes are up.")).post()
         }

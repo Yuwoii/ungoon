@@ -36,6 +36,16 @@ else skip "swift not on PATH"; fi
 echo "== config"
 python3 -m json.tool .claude/settings.json >/dev/null && python3 -m json.tool .mcp.json >/dev/null && echo "   json ok"
 python3 -m json.tool apps/ios/App/Resources/Localizable.xcstrings >/dev/null && echo "   String Catalog ok"
+# Every key needs German (Mac walk 2026-12-05, W-02: 258 keys had none, so German screens mixed both languages).
+python3 - <<'PY' || { echo "   FAIL: String Catalog keys without German (list above)" >&2; exit 1; }
+import json, sys
+strings = json.load(open("apps/ios/App/Resources/Localizable.xcstrings"))["strings"]
+missing = [k for k, v in strings.items() if "de" not in v.get("localizations", {})]
+for key in missing[:20]:
+    print("   no German:", repr(key))
+print("   String Catalog: %d keys, %d without German" % (len(strings), len(missing)))
+sys.exit(1 if missing else 0)
+PY
 if python3 -c 'import yaml' 2>/dev/null; then
   python3 -c 'import yaml; [yaml.safe_load(open(f)) for f in ("apps/ios/project.yml","apps/ios/project.screentime.yml","api/openapi.yaml")]; print("   yaml parses")' \
     || { echo "   FAIL: YAML does not parse" >&2; exit 1; }

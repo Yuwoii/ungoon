@@ -28,11 +28,11 @@ struct P1PartnerHubView: View {
       Section {
         myPartner
       } header: {
-        Text("My partner")
+        Text("My partner").foregroundStyle(.secondaryText)
       }
       Section {
         if store.app.friends.isEmpty {
-          Text("Nobody yet.").foregroundStyle(.secondary)
+          Text("Nobody yet.").foregroundStyle(.secondaryText)
         }
         ForEach(store.app.friends) { friend in
           NavigationLink {
@@ -45,14 +45,16 @@ struct P1PartnerHubView: View {
           Button(action: store.enterCode) { Text("I have a code") }
         }
         if store.variant == .mutual {
-          Text("You look out for each other.").font(.footnote).foregroundStyle(.secondary)
+          Text("You look out for each other.").font(.footnote).foregroundStyle(.secondaryText)
         }
       } header: {
-        Text("I'm partner for")
+        Text("I'm partner for").foregroundStyle(.secondaryText)
       }
       if store.app.hasPartner {
         Section {
-          Button(role: .destructive, action: store.unpair) { Text("Unpair") }
+          Button(role: .destructive, action: store.unpair) {
+            Text("Unpair").foregroundStyle(Color.errorText)
+          }
         }
       }
     }
@@ -103,7 +105,7 @@ struct P1PartnerHubView: View {
         VStack(alignment: .leading, spacing: 8) {
           Text("Invite sent · \(invite.formattedCode)").font(.headline)
           Text("Expires \(Fmt.dayTime(invite.expiresAt, store.app.calendar))").foregroundStyle(
-            .secondary)
+            .secondaryText)
           ReflowStack {
             ShareLink(item: shareText) {
               Text("Share again").frame(minHeight: 44)
@@ -127,7 +129,7 @@ struct P1PartnerHubView: View {
             Text("\(link.displayName) · since \(Fmt.day(link.since, store.app.calendar))").font(
               .headline)
           }
-          Text("Sees: levels, streaks, states").foregroundStyle(.secondary)
+          Text("Sees: levels, streaks, states").foregroundStyle(.secondaryText)
         }
         .accessibilityElement(children: .combine)
       }
@@ -159,7 +161,7 @@ struct FriendRow: View {
           Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
         }
       } else {
-        Text("\(friend.modulesOn) modules · ok").foregroundStyle(.secondary)
+        Text("\(friend.modulesOn) modules · ok").foregroundStyle(.secondaryText)
       }
     }
     .frame(minHeight: 44)

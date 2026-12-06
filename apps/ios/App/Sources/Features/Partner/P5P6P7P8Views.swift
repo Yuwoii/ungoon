@@ -50,7 +50,7 @@ struct P5FriendOverviewView: View {
       // with no module on: then no alert is ever sent (decision 3a), and the section below says so.
       if overview.hasEnabledModules {
         Text("You're alerted if there's no check-in for \(String(overview.thresholdHours)) h")
-          .foregroundStyle(.secondary)
+          .foregroundStyle(.secondaryText)
       }
     }
     switch overview.sharing {
@@ -58,7 +58,7 @@ struct P5FriendOverviewView: View {
       Section {
         ProtectionDot(status: isProtected ? .protected : .notProtected)
         Text("\(modulesOn) modules on · best streak \(String(best)) d")
-        Text("\(name) shares only an overall state.").foregroundStyle(.secondary)
+        Text("\(name) shares only an overall state.").foregroundStyle(.secondaryText)
       }
     case .perModule(let rows):
       Section {
@@ -129,11 +129,12 @@ struct FriendModuleRow: View {
           if row.isEnabled {
             LevelBadge(level: row.level)
           } else {
-            Text("off").foregroundStyle(.secondary)
+            Text("off").foregroundStyle(.secondaryText)
           }
         }
         if let until = row.lockedUntil {
-          Text("until \(Fmt.day(until, calendar))").font(.subheadline).foregroundStyle(.secondary)
+          Text("until \(Fmt.day(until, calendar))").font(.subheadline).foregroundStyle(
+            .secondaryText)
         }
       }
     } trailing: {
@@ -191,10 +192,10 @@ struct P6RequestDecisionView: View {
         } else {
           Text("\(store.moduleName) for \(String(minutes)) min").font(.title3.bold())
         }
-        Text(store.sentText).foregroundStyle(.secondary)
+        Text(store.sentText).foregroundStyle(.secondaryText)
         TimelineView(.periodic(from: .now, by: 60)) { _ in
           let left = Int(store.request.expiresAt.timeIntervalSince(store.app.now))
-          Text("\(Fmt.duration(seconds: left)) left to answer").foregroundStyle(.secondary)
+          Text("\(Fmt.duration(seconds: left)) left to answer").foregroundStyle(.secondaryText)
         }
         PrimaryButton(
           title: String(localized: "Approve \(String(minutes)) min"),
@@ -218,7 +219,7 @@ struct P6RequestDecisionView: View {
         SecondaryButton(title: String(localized: "Deny"), role: .destructive) {
           Task { await store.deny() }
         }
-        Text("You'll never see which app.").font(.footnote).foregroundStyle(.secondary)
+        Text("You'll never see which app.").font(.footnote).foregroundStyle(.secondaryText)
       case .weakening(let from, let to):
         Text("\(name) wants to make \(store.moduleName) less strict:").font(.headline)
         ReflowStack {
@@ -232,7 +233,8 @@ struct P6RequestDecisionView: View {
         SecondaryButton(title: String(localized: "Deny"), role: .destructive) {
           Task { await store.deny() }
         }
-        Text("If you don't answer, nothing changes.").font(.footnote).foregroundStyle(.secondary)
+        Text("If you don't answer, nothing changes.").font(.footnote).foregroundStyle(
+          .secondaryText)
       }
       if case .error(let message) = store.phase {
         StatusBanner(kind: .error, title: message)
@@ -264,7 +266,7 @@ struct P7AlertsView: View {
         StatusBanner(kind: .error, title: error)
       }
       if store.alerts.isEmpty, !store.isLoading {
-        Text("No alerts. Quiet is good.").foregroundStyle(.secondary)
+        Text("No alerts. Quiet is good.").foregroundStyle(.secondaryText)
       }
       ForEach(store.alerts) { alert in
         VStack(alignment: .leading, spacing: 8) {
@@ -276,7 +278,7 @@ struct P7AlertsView: View {
             }
           } trailing: {
             Text(Fmt.dayTime(alert.at, store.app.calendar)).font(.caption).foregroundStyle(
-              .secondary)
+              .secondaryText)
           }
           .accessibilityElement(children: .combine)
           if store.offersMessage(alert) {

@@ -252,10 +252,19 @@ final class InviteStore {
   }
 }
 
-/// P1 / P3: prefilled share text, never a module, app, site or reason (PA-1).
+/// P1 / P3: prefilled share text, never a module, app, site or reason (PA-1). The link is in it only once invite
+/// links are live (`AppBrand.isInviteLinkLive`); until then the message carries the code alone.
 enum InviteText {
-  static func share(_ invite: Invite, from name: String) -> String {
-    String(
+  static func share(
+    _ invite: Invite, from name: String, withLink: Bool = AppBrand.isInviteLinkLive
+  ) -> String {
+    guard withLink else {
+      return String(
+        localized:
+          "Be my \(AppBrand.name) partner? Code \(invite.formattedCode) (valid 24 h). — \(name)"
+      )
+    }
+    return String(
       localized:
         """
         Be my \(AppBrand.name) partner? Code \(invite.formattedCode) or tap the link (valid 24 \

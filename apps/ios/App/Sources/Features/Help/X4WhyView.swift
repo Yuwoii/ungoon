@@ -20,8 +20,11 @@ struct X4WhyView: View {
             symbol: "heart.text.square",
             title: String(localized: "No why note yet."),
             message: String(localized: "A few words now help a lot later."),
-            actionTitle: String(localized: "Write one"), action: { store.begin(.general) })
-          WhyMediaStrip(store: store, target: .general)
+            actionTitle: String(localized: "Write one"), action: { store.begin(.general) }
+          )
+          // Card-wide: the separator otherwise starts at the first text of the centred empty state.
+          .fullWidthListSeparator()
+          WhyMediaStrip(store: store, target: .general).fullWidthListSeparator()
         }
       } else {
         content
@@ -29,7 +32,8 @@ struct X4WhyView: View {
       Section {
         EmptyView()
       } footer: {
-        Text("\(AppBrand.name) never uploads your notes, photos or videos.")
+        Text("\(AppBrand.name) never uploads your notes, photos or videos.").foregroundStyle(
+          .secondaryText)
       }
     }
     .navigationTitle(Text("Your why"))
@@ -63,15 +67,17 @@ struct X4WhyView: View {
         } label: {
           Text("Write your why")
         }
+        // Card-wide: the separator otherwise starts at the text of the tile in the row below.
+        .fullWidthListSeparator()
       } else {
-        Text(verbatim: "“\(store.app.whyNote)”").font(.title3)
+        Text(verbatim: Fmt.quoted(store.app.whyNote)).font(.title3).fullWidthListSeparator()
       }
-      WhyMediaStrip(store: store, target: .general)
+      WhyMediaStrip(store: store, target: .general).fullWidthListSeparator()
     }
     ForEach(store.moduleSections) { section in
       Section {
         if let text = section.text {
-          Text(verbatim: "“\(text)”")
+          Text(verbatim: Fmt.quoted(text))
           Button {
             store.begin(.module(section.slot))
           } label: {
@@ -87,7 +93,7 @@ struct X4WhyView: View {
         }
         WhyMediaStrip(store: store, target: .module(section.slot))
       } header: {
-        Text(verbatim: section.name)
+        Text(verbatim: section.name).foregroundStyle(.secondaryText)
       }
     }
     if !store.modulesWithoutNote.isEmpty {
@@ -100,7 +106,7 @@ struct X4WhyView: View {
           }
         }
       } footer: {
-        Text("Stays on this phone.")
+        Text("Stays on this phone.").foregroundStyle(.secondaryText)
       }
     }
   }
@@ -121,15 +127,16 @@ struct WhyEditor: View {
           TextField(text: $store.draft, axis: .vertical) { Text("Your why") }
             .lineLimit(6...14)
             .textFieldStyle(.roundedBorder)
-            .accessibilityHint(Text("Never uploaded."))
+            // wireframes O5/X4: the field reads "Your why. Stays on this phone."
+            .accessibilityLabel(Text("Your why. Stays on this phone."))
           Text("\(String(store.count))/\(String(AppModel.whyLimit))")
             .font(.caption.monospacedDigit())
-            .foregroundStyle(store.isTooLong ? Color.red : Color.secondary)
+            .foregroundStyle(store.isTooLong ? Color.errorText : Color.secondaryText)
             .frame(maxWidth: .infinity, alignment: .trailing)
           if store.isTooLong {
-            Text("That's over 1,000 characters.").font(.footnote).foregroundStyle(.red)
+            Text("That's over 1,000 characters.").font(.footnote).foregroundStyle(Color.errorText)
           }
-          Text("Never uploaded.").font(.footnote).foregroundStyle(.secondary)
+          Text("Never uploaded.").font(.footnote).foregroundStyle(.secondaryText)
         }
         .padding()
       }

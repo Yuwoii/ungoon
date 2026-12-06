@@ -7,4 +7,8 @@ nonisolated enum AppBrand {
   static let bundleID = BuildInfo.bundleIDPrefix
   /// Placeholder invite-link host (wireframes W-Q7): no domain has been bought.
   static let inviteLinkHost = "ungoon.app"
+  /// Whether invite links are shown and shared. **false** until the owner owns the host and it answers: a link on
+  /// a domain nobody controls must not be sent to a friend (it is dead today and could be someone else's page
+  /// tomorrow). While false, P3 and the share text carry the code only; P4 still reads a code out of a pasted link.
+  static let isInviteLinkLive = false
 }

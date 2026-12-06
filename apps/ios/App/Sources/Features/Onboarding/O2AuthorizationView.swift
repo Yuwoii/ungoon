@@ -31,7 +31,7 @@ struct O2AuthorizationView: View {
         Text("Waiting for Apple's prompt…").font(.headline)
         Text("Approve with Face ID or your passcode to turn on blocking.")
           .multilineTextAlignment(.center)
-          .foregroundStyle(.secondary)
+          .foregroundStyle(.secondaryText)
         Spacer()
       case .fake:
         fakeContent
@@ -53,7 +53,7 @@ struct O2AuthorizationView: View {
     VStack(alignment: .leading, spacing: 12) {
       Text(verbatim: "DEBUG · FakeScreenTimeAdapter")
         .font(.caption.monospaced())
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.secondaryText)
       Text("This build has no Family Controls. Pick what Apple “answers”:")
       PrimaryButton(title: String(localized: "Approve")) {
         Task { await store.fakeAnswer(.approve) }
@@ -67,7 +67,7 @@ struct O2AuthorizationView: View {
       }
       Text("Shown only when the build flag UNGOON_FAMILY_CONTROLS is off.")
         .font(.footnote)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.secondaryText)
     }
   }
 }

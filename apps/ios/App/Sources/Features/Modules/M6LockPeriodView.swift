@@ -36,7 +36,8 @@ struct M6LockPeriodView: View {
           Button {
             dismiss()
           } label: {
-            Text("Close")
+            // One wording in the add-module sheet (M4, M3 say "Cancel"); "Close" when opened from M2.
+            if store.isDraft { Text("Cancel") } else { Text("Close") }
           }
         }
       }
@@ -91,7 +92,7 @@ struct M6LockPeriodView: View {
         VStack(alignment: .leading, spacing: Spacing.xxs) {
           LockPeriodLine(until: lock.end, calendar: store.app.calendar, showsTime: true)
             .font(.headline)
-          Text(store.timeLeftText).foregroundStyle(.secondary)
+          Text(store.timeLeftText).foregroundStyle(.secondaryText)
         }
         .accessibilityElement(children: .combine)
       }
@@ -102,13 +103,13 @@ struct M6LockPeriodView: View {
           Text("New end")
         }
       }
-      Text(store.endsText(store.extendedPeriod)).foregroundStyle(.secondary)
+      Text(store.endsText(store.extendedPeriod)).foregroundStyle(.secondaryText)
       PrimaryButton(title: String(localized: "Extend"), isEnabled: store.extendedPeriod != nil) {
         Task { if await store.extend() { dismiss() } }
       }
       Text("There's no way to shorten or end a lock period. That's the point.")
         .font(.footnote)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.secondaryText)
     }
   }
 
@@ -152,7 +153,11 @@ struct M6LockPeriodView: View {
     title: String, isSelected: Bool, accessibility: String, action: @escaping () -> Void
   ) -> some View {
     Button(action: action) {
-      Text(title).frame(maxWidth: .infinity, minHeight: 44)
+      // An unselected chip is a choice, not a disabled control: its label is the primary text colour (the grey
+      // tint alone drew grey on grey, 3.2:1, the look of a disabled button).
+      Text(title)
+        .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
+        .frame(maxWidth: .infinity, minHeight: 44)
     }
     .buttonStyle(.bordered)
     .tint(isSelected ? Color.accentColor : Color.secondary)

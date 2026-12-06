@@ -19,9 +19,11 @@ struct OnboardingFlowView: View {
 
 // MARK: O1
 
-/// O1-Page1 (what it does) · O1-Page2 (privacy, "Continue" → Home). "Skip" on page 1 also goes to Home.
+/// O1-Page1 (what it does) · O1-Page2 (privacy, "Continue" → Home). "Skip" on either page also goes to Home; page 2
+/// has a back control (wireframes O1).
 struct O1ExplainerView: View {
   let store: OnboardingStore
+  @ScaledMetric(relativeTo: .body) private var dotSize: CGFloat = 8
 
   var body: some View {
     @Bindable var store = store
@@ -52,8 +54,10 @@ struct O1ExplainerView: View {
         )
         .tag(1)
       }
-      .tabViewStyle(.page(indexDisplayMode: .always))
-      .indexViewStyle(.page(backgroundDisplayMode: .always))
+      // The system's page dots float over the page: at the largest text sizes they sat on the scrolling text, and
+      // the current dot was faint in light mode. Own dots under the pages instead.
+      .tabViewStyle(.page(indexDisplayMode: .never))
+      pageIndicator
       if store.isLastPage {
         PrimaryButton(title: String(localized: "Continue"), action: store.next)
       } else {
@@ -62,13 +66,34 @@ struct O1ExplainerView: View {
     }
     .padding()
     .toolbar {
-      if !store.isLastPage {
-        ToolbarItem(placement: .primaryAction) {
-          Button(action: store.skip) { Text("Skip") }
-            .accessibilityLabel(Text("Skip the intro and go to Home"))
+      if store.page > 0 {
+        ToolbarItem(placement: .cancellationAction) {
+          Button(action: store.back) {
+            Image(systemName: "chevron.left")
+          }
+          .accessibilityLabel(Text("Back"))
         }
       }
+      ToolbarItem(placement: .primaryAction) {
+        // The label is the visible word (Voice Control: "say what you see"); where it leads is the hint.
+        Button(action: store.skip) { Text("Skip") }
+          .accessibilityHint(Text("Goes to Home."))
+      }
     }
+  }
+
+  /// "Page 1 of 2" for VoiceOver (one element); the current dot is the label colour, the other a mid grey.
+  private var pageIndicator: some View {
+    HStack(spacing: dotSize) {
+      ForEach(0..<OnboardingStore.pageCount, id: \.self) { index in
+        Circle()
+          .fill(index == store.page ? Color.primary : Color.secondaryText.opacity(0.45))
+          .frame(width: dotSize, height: dotSize)
+      }
+    }
+    .frame(minHeight: 20)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(Text("Page \(store.page + 1) of \(OnboardingStore.pageCount)"))
   }
 
   private func page(symbol: String, title: String, text: String) -> some View {
@@ -78,7 +103,6 @@ struct O1ExplainerView: View {
         Text(title).font(.title2.bold()).accessibilityAddTraits(.isHeader)
         Text(text)
       }
-      .padding(.bottom, 48)
     }
   }
 }
@@ -119,7 +143,11 @@ struct O3DeniedContent: View {
         )
         .font(.subheadline)
       } label: {
+        // 44 pt: the disclosure's own row was 28 pt high.
         Text("How to turn it on in Settings")
+          .multilineTextAlignment(.leading)
+          .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+          .contentShape(Rectangle())
       }
       PrimaryButton(title: String(localized: "Try again"), action: onTryAgain)
       SecondaryButton(title: secondaryTitle, action: onSecondary)

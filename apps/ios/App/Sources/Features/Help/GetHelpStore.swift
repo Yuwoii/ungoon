@@ -92,6 +92,10 @@ final class GetHelpStore {
   var feeling: UrgeFeeling?
   /// X3-Saved: what was just answered (nil = skipped), for the line after "Not this time".
   var savedOutcome: UrgeOutcome?
+  /// Counts what X2's timeline reports about the countdown (`guideClockChanged`). Observed by `isGuideOver`.
+  private var guideClockChanges = 0
+  /// Counts the ends of an open that `followCardClock` saw. Observed by `topCard`, so the card is drawn again.
+  private var cardClockChanges = 0
   /// X1-Shield-OpenToo: the lift is running.
   private(set) var isOpeningToo = false
   /// X1-Shield-OpenToo: the lift failed ("Couldn't open … Try again.").
@@ -145,6 +149,7 @@ final class GetHelpStore {
   /// The shield card (X1-Shield-*), recomputed on every read: it follows the trusted clock and the module's counters.
   /// nil when X1 was not opened from a block screen.
   var topCard: ShieldTopCard? {
+    _ = cardClockChanges
     guard handoff != nil else { return nil }
     return UnlockEngine.topCard(
       module: module, runtime: module.map { app.runtime(for: $0.id) },
@@ -223,8 +228,9 @@ final class GetHelpStore {
 
   private func shieldDetail(_ card: ShieldTopCard) -> String? {
     switch card {
-    case .nudge(_, let remaining):
-      String(localized: "\(remaining) opens left today")
+    case .nudge:
+      // "6 opens left today." sits under the button (`cardNote`, wireframes X1-Shield-Nudge).
+      nil
     case .capReached:
       String(localized: "It resets at midnight.")
     case .commit(let wait, _):
@@ -338,7 +344,56 @@ final class GetHelpStore {
     if cardAction == .askPartner || disabledAskTitle != nil {
       return String(localized: "Partner requests arrive in a later build.")
     }
+    // X1-Shield-Nudge: "6 opens left today." under "Pause, then open" (wireframes X1-Shield-Nudge).
+    if case .shield(.nudge(_, let remaining)) = contextCard {
+      return String(localized: "\(remaining) opens left today.")
+    }
     return nil
+  }
+
+  /// When the card's content changes by the clock alone: the end of the open it shows (X1-Shield-Open /
+  /// X1-Shield-OpenToo). The view redraws the card then. nil = nothing to wait for.
+  var cardChangesAt: Date? {
+    guard case .shield(.open(let until?)) = contextCard, app.now < until else { return nil }
+    return until
+  }
+
+  /// Waits for the end of the open the card shows, then makes every reader of the card draw again. The clock is not
+  /// observable state: an explicit `TimelineView` around the card did not redraw it in the running app (re-walk
+  /// R2-02: "Social is open until 16:47" was still there at 16:49). Checks the trusted clock again at least every
+  /// 30 s, so a suspended app or a clock that lags the wall clock cannot miss the end. Run from X1's `.task`.
+  func followCardClock(
+    sleep: (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+  ) async {
+    var waited = false
+    while let change = cardChangesAt {
+      waited = true
+      let remaining = change.timeIntervalSince(app.now)
+      do { try await sleep(.seconds(min(max(remaining, 0.25), 30))) } catch { return }
+    }
+    if waited { cardClockChanges += 1 }
+  }
+
+  /// X2-Done: the ten minutes are up. The clock is not observable state, so X2's own once-a-second timeline reports
+  /// the change (`guideClockChanged`); reading the counter here makes everything that depends on this (the cover's x)
+  /// redraw at 0, also outside that timeline.
+  var isGuideOver: Bool {
+    _ = guideClockChanges
+    return phase == .guide && secondsRemaining(at: app.now) == 0
+  }
+
+  /// X2's timeline saw the countdown reach 0 (or leave it: a new guide).
+  func guideClockChanged() { guideClockChanges += 1 }
+
+  /// The cover's close button (x). X1, X3-Saved and X5 have it ("Close Get help"); while X2 runs it ends the guide
+  /// and asks X3, like the visible "Stop" ("Stop the guide"). X3-Ask and X2-Done have none (wireframes X2-Done):
+  /// "Continue" is the one way on, so no control says "Close" and then asks a question.
+  var showsCloseButton: Bool { phase != .outcome && !isGuideOver }
+
+  /// VoiceOver label of the x: "Stop the guide" while X2 runs (the visible button is "Stop": no two controls share
+  /// a label), else "Close Get help".
+  var closeButtonLabel: String {
+    phase == .guide ? String(localized: "Stop the guide") : String(localized: "Close Get help")
   }
 
   /// LV-4 / LV-6: how long a Commit open lasts: up to 10 min while allowance remains, else the 5-min extension.
@@ -388,7 +443,7 @@ final class GetHelpStore {
   func repick() {
     guard case .generic = topCard else { return }
     app.closeHelp()
-    app.selectedTab = .home
+    app.showHome()
   }
 
   /// X1-Shield-Nudge → S10.

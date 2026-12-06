@@ -32,6 +32,10 @@ enum Fmt {
         allowed: [.days, .hours, .minutes, .seconds], width: .abbreviated, maximumUnitCount: 2))
   }
 
+  /// The user's own words in the language's quotation marks: “…” in English, «…» in German (Swiss style, as the
+  /// rest of the German UI). The marks live in the String Catalog.
+  static func quoted(_ text: String) -> String { String(localized: "“\(text)”") }
+
   /// "07:42" for the urge timer.
   static func clock(seconds: Int) -> String {
     let value = max(0, seconds)

@@ -1,28 +1,18 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "%@ %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ %@"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ %2$@"
-          }
-        }
-      }
-    },
     "%@ already has a partner. They can unpair first.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ already has a partner. They can unpair first."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat schon einen Partner. Die Verbindung muss zuerst beendet werden."
           }
         }
       }
@@ -34,6 +24,12 @@
             "state": "translated",
             "value": "%@ approves or denies."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ stimmt zu oder lehnt ab."
+          }
         }
       }
     },
@@ -43,6 +39,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ asks to unlock"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bittet ums Entsperren"
           }
         }
       }
@@ -70,6 +72,12 @@
             "state": "translated",
             "value": "%@ d"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Tg."
+          }
         }
       }
     },
@@ -79,6 +87,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ d (%@)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Tg. (%@)"
           }
         }
       }
@@ -90,6 +104,12 @@
             "state": "translated",
             "value": "%@ d (best %@)"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Tg. (Rekord %@)"
+          }
         }
       }
     },
@@ -100,6 +120,12 @@
             "state": "translated",
             "value": "%@ for %@ min"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ für %@ Min."
+          }
         }
       }
     },
@@ -109,6 +135,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ for %@ min · %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ für %@ Min. · %@"
           }
         }
       }
@@ -168,6 +200,12 @@
             "state": "translated",
             "value": "%@ is back online."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist wieder online."
+          }
         }
       }
     },
@@ -210,6 +248,12 @@
             "state": "translated",
             "value": "%@ is now at %@."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist jetzt auf %@."
+          }
         }
       }
     },
@@ -219,6 +263,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ is off. Nothing is shielded and the streak is frozen."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist aus. Nichts ist gesperrt und die Serie ist eingefroren."
           }
         }
       }
@@ -326,6 +376,12 @@
             "state": "translated",
             "value": "%@ isn't protected."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist nicht geschützt."
+          }
         }
       }
     },
@@ -351,6 +407,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ left to answer"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch %@ für die Antwort"
           }
         }
       }
@@ -378,6 +440,12 @@
             "state": "translated",
             "value": "%@ made %@ less strict: %@ → %@."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat %@ gelockert: %@ → %@."
+          }
         }
       }
     },
@@ -403,6 +471,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ min/day"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Min./Tag"
           }
         }
       }
@@ -586,6 +660,24 @@
               }
             }
           }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ Sek. Pause · %lld Öffnung pro Tag"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ Sek. Pause · %lld Öffnungen pro Tag"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -595,6 +687,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ said no. %@ stays at %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat Nein gesagt. %@ bleibt auf %@."
           }
         }
       }
@@ -606,6 +704,12 @@
             "state": "translated",
             "value": "%@ shares only an overall state."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ teilt nur einen Gesamtstatus."
+          }
         }
       }
     },
@@ -615,6 +719,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ started a 24 h change: %@ %@ → %@. Applies %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat eine 24-h-Änderung gestartet: %@ %@ → %@. Gilt ab %@."
           }
         }
       }
@@ -626,6 +736,12 @@
             "state": "translated",
             "value": "%@ stay at Lockdown."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bleiben auf Lockdown."
+          }
         }
       }
     },
@@ -635,6 +751,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ stays at %@ until they answer."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bleibt auf %@, bis die Antwort da ist."
           }
         }
       }
@@ -655,28 +777,18 @@
         }
       }
     },
-    "%@ unpaired from you on %@. You no longer see their modules or alerts.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ unpaired from you on %2$@. You no longer see their modules or alerts."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ hat die Verbindung mit dir am %2$@ beendet. Du siehst die Module und Warnungen nicht mehr."
-          }
-        }
-      }
-    },
     "%@ unpaired from you. You no longer see their modules or alerts.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ unpaired from you. You no longer see their modules or alerts."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat die Verbindung mit dir beendet. Du siehst die Module und Warnungen nicht mehr."
           }
         }
       }
@@ -688,6 +800,12 @@
             "state": "translated",
             "value": "%@ wants to make %@ less strict:"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ möchte %@ lockern:"
+          }
         }
       }
     },
@@ -697,6 +815,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ was told when you started."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ wurde beim Start informiert."
           }
         }
       }
@@ -708,6 +832,12 @@
             "state": "translated",
             "value": "%@ was told. Your streak carries on."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ wurde informiert. Deine Serie läuft weiter."
+          }
         }
       }
     },
@@ -717,6 +847,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ will be told that you unpaired. They won't get your requests or alerts any more. You can pair again later."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ erfährt, dass du die Verbindung beendet hast, und bekommt deine Anfragen und Warnungen nicht mehr. Du kannst dich später wieder verbinden."
           }
         }
       }
@@ -728,6 +864,12 @@
             "state": "translated",
             "value": "%@ · mutual"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · gegenseitig"
+          }
         }
       }
     },
@@ -738,12 +880,24 @@
             "state": "translated",
             "value": "%@ · since %@"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · seit %@"
+          }
         }
       }
     },
     "%@ → %@": {
       "localizations": {
         "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ → %@"
+          }
+        },
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ → %@"
@@ -758,6 +912,12 @@
             "state": "translated",
             "value": "%@ → %@ in %@"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ → %@ in %@"
+          }
         }
       }
     },
@@ -767,6 +927,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@'s phone hasn't checked in for %@ h. The app may have been removed."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das iPhone von %@ hat sich seit %@ h nicht gemeldet. Die App wurde vielleicht entfernt."
           }
         }
       }
@@ -778,6 +944,12 @@
             "state": "translated",
             "value": "%@'s picks stopped working (iOS changed them)."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Auswahl von %@ funktioniert nicht mehr (iOS hat sie geändert)."
+          }
         }
       }
     },
@@ -787,6 +959,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@'s protection is back on."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Schutz von %@ ist wieder an."
           }
         }
       }
@@ -798,6 +976,12 @@
             "state": "translated",
             "value": "%@'s protection was switched off."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Schutz von %@ wurde ausgeschaltet."
+          }
         }
       }
     },
@@ -807,6 +991,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@'s shield was missing at %@ and was put back."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Sperre von %@ fehlte um %@ und wurde wieder gesetzt."
           }
         }
       }
@@ -842,6 +1032,24 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%@, %@, streak %lld days, %@"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@, %@, Serie %lld Tag, %@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@, %@, Serie %lld Tage, %@"
                 }
               }
             }
@@ -936,6 +1144,12 @@
             "state": "translated",
             "value": "%@: %@ → %@"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: %@ → %@"
+          }
         }
       }
     },
@@ -958,6 +1172,24 @@
               }
             }
           }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@: %@ → %lld Öffnung pro Tag"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@: %@ → %lld Öffnungen pro Tag"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -968,6 +1200,12 @@
             "state": "translated",
             "value": "%@: fewer apps and sites"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: weniger Apps und Websites"
+          }
         }
       }
     },
@@ -977,6 +1215,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@: less strict settings"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: weniger strenge Einstellungen"
           }
         }
       }
@@ -1232,6 +1476,24 @@
               }
             }
           }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Modul an · längste Serie %@ Tg."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Module an · längste Serie %@ Tg."
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -1250,6 +1512,24 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld modules protected."
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Modul geschützt."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Module geschützt."
                 }
               }
             }
@@ -1276,6 +1556,24 @@
               }
             }
           }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Modul geschützt. %@ wurde informiert."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Module geschützt. %@ wurde informiert."
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -1294,6 +1592,24 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld modules · ok"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Modul · OK"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Module · OK"
                 }
               }
             }
@@ -1344,7 +1660,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld von %2$lld Zeichen"
+            "value": "%1$lld Zeichen, mindestens %2$lld"
           }
         }
       }
@@ -1504,6 +1820,24 @@
               }
             }
           }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Zeitfenster"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Zeitfenster"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -1546,35 +1880,11 @@
             "state": "translated",
             "value": "1 y"
           }
-        }
-      }
-    },
-    "1. Check again": {
-      "localizations": {
-        "en": {
+        },
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "1. Check again"
-          }
-        }
-      }
-    },
-    "2. Re-pick %@'s apps": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "2. Re-pick %@'s apps"
-          }
-        }
-      }
-    },
-    "3. Restart the iPhone": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3. Restart the iPhone"
+            "value": "1 Jahr"
           }
         }
       }
@@ -1586,6 +1896,12 @@
             "state": "translated",
             "value": "30 days: requests %@ · approved %@ · denied %@"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 Tage: Anfragen %@ · bewilligt %@ · abgelehnt %@"
+          }
         }
       }
     },
@@ -1595,6 +1911,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "A few honest words"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein paar ehrliche Worte"
           }
         }
       }
@@ -1654,6 +1976,12 @@
             "state": "translated",
             "value": "A lock period can't be shortened or ended early."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Sperrfrist kann nicht verkürzt oder vorzeitig beendet werden."
+          }
         }
       }
     },
@@ -1663,6 +1991,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "A new change replaced the old one. The 24 h started again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine neue Änderung hat die alte ersetzt. Die 24 h haben neu begonnen."
           }
         }
       }
@@ -1705,6 +2039,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "A partner approves unlocks and hears if protection goes off. They never see apps or sites."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Partner bewilligt Entsperrungen und erfährt, wenn der Schutz ausgeschaltet wird. Apps oder Websites sieht er nie."
           }
         }
       }
@@ -1804,6 +2144,12 @@
             "state": "translated",
             "value": "Account"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konto"
+          }
         }
       }
     },
@@ -1859,16 +2205,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "Add a module": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add a module"
           }
         }
       }
@@ -1964,7 +2300,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im Tab „Partner“ hinzufügen"
+            "value": "Im Tab «Partner» hinzufügen"
           }
         }
       }
@@ -2024,6 +2360,12 @@
             "state": "translated",
             "value": "Alerts"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warnungen"
+          }
         }
       }
     },
@@ -2062,6 +2404,24 @@
               }
             }
           }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Modul geschützt."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Alle %lld Module geschützt."
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -2071,6 +2431,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Allowance"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontingent"
           }
         }
       }
@@ -2098,6 +2464,12 @@
             "state": "translated",
             "value": "Already answered on your other device."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schon auf deinem anderen Gerät beantwortet."
+          }
         }
       }
     },
@@ -2107,6 +2479,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Always"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Immer"
           }
         }
       }
@@ -2154,7 +2532,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple gibt %@ versiegelte Tokens, keine App-Namen. Welche Apps und Websites du blockierst, verlässt nie dieses iPhone. Ein Partner, falls du einen hinzufügst, sieht Stufen, Serien und Zustände. Keine Apps, keine Websites, keine Screenshots."
+            "value": "Apple gibt %@ versiegelte Tokens, keine App-Namen. Welche Apps und Websites du sperrst, verlässt nie dieses iPhone. Ein Partner, falls du einen hinzufügst, sieht Stufen, Serien und Status. Keine Apps, keine Websites, keine Screenshots."
           }
         }
       }
@@ -2166,6 +2544,12 @@
             "state": "translated",
             "value": "Applies %@"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gilt ab %@"
+          }
         }
       }
     },
@@ -2176,6 +2560,12 @@
             "state": "translated",
             "value": "Applies at %@. You can cancel."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gilt ab %@. Du kannst abbrechen."
+          }
         }
       }
     },
@@ -2185,6 +2575,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Applies at %@. You can cancel. %@ is told."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gilt ab %@. Du kannst abbrechen. %@ wird informiert."
           }
         }
       }
@@ -2212,6 +2608,12 @@
             "state": "translated",
             "value": "Approve"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bewilligen"
+          }
         }
       }
     },
@@ -2221,6 +2623,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Approve %@ min"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Min. bewilligen"
           }
         }
       }
@@ -2232,6 +2640,12 @@
             "state": "translated",
             "value": "Approve for, menu, 5, 15, 30 or 60 minutes"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bewilligen für, Menü, 5, 15, 30 oder 60 Minuten"
+          }
         }
       }
     },
@@ -2241,6 +2655,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Approve for…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bewilligen für …"
           }
         }
       }
@@ -2267,6 +2687,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apps (Simulator fake)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apps (Simulator-Attrappe)"
           }
         }
       }
@@ -2326,6 +2752,12 @@
             "state": "translated",
             "value": "Ask again"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nochmals fragen"
+          }
         }
       }
     },
@@ -2351,6 +2783,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Asked %@ at %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ um %@ gefragt."
           }
         }
       }
@@ -2483,12 +2921,34 @@
         }
       }
     },
+    "Be my %@ partner? Code %@ (valid 24 h). — %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Be my %@ partner? Code %@ (valid 24 h). — %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bist du mein Partner bei %@? Code %@ (24 h gültig). — %@"
+          }
+        }
+      }
+    },
     "Be my %@ partner? Code %@ or tap the link (valid 24 h). %@ — %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Be my %@ partner? Code %@ or tap the link (valid 24 h). %@ — %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bist du mein Partner bei %@? Code %@ oder tippe auf den Link (24 h gültig). %@ — %@"
           }
         }
       }
@@ -2504,7 +2964,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zum Blockieren braucht es Zugriff auf Bildschirmzeit."
+            "value": "Zum Sperren braucht es Zugriff auf Bildschirmzeit."
           }
         }
       }
@@ -2708,6 +3168,12 @@
             "state": "translated",
             "value": "Cancel change"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderung abbrechen"
+          }
         }
       }
     },
@@ -2734,6 +3200,12 @@
             "state": "translated",
             "value": "Categories"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kategorien"
+          }
         }
       }
     },
@@ -2744,6 +3216,12 @@
             "state": "translated",
             "value": "Change applies in %@"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderung gilt in %@"
+          }
         }
       }
     },
@@ -2753,6 +3231,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Change cancelled. %@ stays as it is."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderung abgebrochen. %@ bleibt, wie es ist."
           }
         }
       }
@@ -2780,6 +3264,12 @@
             "state": "translated",
             "value": "Change pending"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderung ausstehend"
+          }
         }
       }
     },
@@ -2789,6 +3279,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Change request"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderungsanfrage"
           }
         }
       }
@@ -2820,7 +3316,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit %@ chatten"
+            "value": "%@, Chat"
           }
         }
       }
@@ -2832,6 +3328,12 @@
             "state": "translated",
             "value": "Check again"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nochmals prüfen"
+          }
         }
       }
     },
@@ -2841,6 +3343,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Check for an answer"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antwort prüfen"
           }
         }
       }
@@ -2852,6 +3360,12 @@
             "state": "translated",
             "value": "Check now"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt prüfen"
+          }
         }
       }
     },
@@ -2862,6 +3376,12 @@
             "state": "translated",
             "value": "Checked %@."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geprüft %@."
+          }
         }
       }
     },
@@ -2871,6 +3391,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Checking shields…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sperren werden geprüft …"
           }
         }
       }
@@ -2887,16 +3413,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wir prüfen, ob iOS die Sperren wirklich gesetzt hat."
-          }
-        }
-      }
-    },
-    "Choose lock period": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose lock period"
           }
         }
       }
@@ -2940,12 +3456,24 @@
             "state": "translated",
             "value": "Collecting what our server holds about you…"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wir sammeln, was unser Server über dich gespeichert hat …"
+          }
         }
       }
     },
     "Commit": {
       "localizations": {
         "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commit"
+          }
+        },
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Commit"
@@ -2960,6 +3488,12 @@
             "state": "translated",
             "value": "Confirm"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestätigen"
+          }
         }
       }
     },
@@ -2969,6 +3503,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Confirm (in %lld s)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestätigen (in %lld Sek.)"
           }
         }
       }
@@ -3000,7 +3540,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Weiter mit Apple"
+            "value": "Mit Apple fortfahren"
           }
         }
       }
@@ -3027,6 +3567,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn't export. Try again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export fehlgeschlagen. Versuch es nochmals."
           }
         }
       }
@@ -3070,6 +3616,12 @@
             "state": "translated",
             "value": "Couldn't send your answer. Try again."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Antwort konnte nicht gesendet werden. Versuch es nochmals."
+          }
         }
       }
     },
@@ -3111,6 +3663,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn't unpair. Try again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Verbindung konnte nicht beendet werden. Versuch es nochmals."
           }
         }
       }
@@ -3202,6 +3760,12 @@
             "state": "translated",
             "value": "Delete %@"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ löschen"
+          }
         }
       }
     },
@@ -3211,6 +3775,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Delete %@?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ löschen?"
           }
         }
       }
@@ -3222,6 +3792,12 @@
             "state": "translated",
             "value": "Delete account"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konto löschen"
+          }
         }
       }
     },
@@ -3231,6 +3807,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Delete account and data"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konto und Daten löschen"
           }
         }
       }
@@ -3242,6 +3824,12 @@
             "state": "translated",
             "value": "Delete account?"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konto löschen?"
+          }
         }
       }
     },
@@ -3251,6 +3839,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Delete everything"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles löschen"
           }
         }
       }
@@ -3262,6 +3856,12 @@
             "state": "translated",
             "value": "Delete module"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modul löschen"
+          }
         }
       }
     },
@@ -3271,6 +3871,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deny"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ablehnen"
           }
         }
       }
@@ -3330,6 +3936,12 @@
             "state": "translated",
             "value": "Discreet"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diskret"
+          }
         }
       }
     },
@@ -3339,6 +3951,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dismiss"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schliessen"
           }
         }
       }
@@ -3574,6 +4192,12 @@
             "state": "translated",
             "value": "Expires %@"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gültig bis %@"
+          }
         }
       }
     },
@@ -3583,6 +4207,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Export my data"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meine Daten exportieren"
           }
         }
       }
@@ -3609,6 +4239,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fix"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beheben"
           }
         }
       }
@@ -3812,6 +4448,12 @@
             "state": "translated",
             "value": "Got it"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verstanden"
+          }
         }
       }
     },
@@ -3826,7 +4468,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schwere Momente %@"
+            "value": "Schwierige Momente %@"
           }
         }
       }
@@ -3854,6 +4496,12 @@
             "state": "translated",
             "value": "Hey, how are you doing?"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hey, wie geht es dir?"
+          }
         }
       }
     },
@@ -3864,6 +4512,12 @@
             "state": "translated",
             "value": "Hey, saw the alert. All ok?"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hey, ich habe die Warnung gesehen. Alles OK?"
+          }
         }
       }
     },
@@ -3873,6 +4527,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Home"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übersicht"
           }
         }
       }
@@ -3916,6 +4576,12 @@
             "state": "translated",
             "value": "I'm partner for"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich bin Partner für"
+          }
         }
       }
     },
@@ -3925,6 +4591,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "If you don't answer, nothing changes."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn du nicht antwortest, ändert sich nichts."
           }
         }
       }
@@ -3984,6 +4656,12 @@
             "state": "translated",
             "value": "Invite sent · %@"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einladung gesendet · %@"
+          }
         }
       }
     },
@@ -4030,7 +4708,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mein Warum ansehen"
+            "value": "Dein Warum ansehen"
           }
         }
       }
@@ -4046,7 +4724,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um %@ zu senken, wartest du 24 h."
+            "value": "Um die Stufe von %@ zu senken, wartest du 24 h."
           }
         }
       }
@@ -4062,7 +4740,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um %@ zu senken, machst du zuerst eine kurze Pause."
+            "value": "Um die Stufe von %@ zu senken, machst du zuerst eine kurze Pause."
           }
         }
       }
@@ -4078,7 +4756,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um %@ zu senken, wartest du und schreibst einen Satz."
+            "value": "Um die Stufe von %@ zu senken, wartest du und schreibst einen Satz."
           }
         }
       }
@@ -4534,7 +5212,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schweizer Glücksspiel-Websites + grösste ausländische Casinos"
+            "value": "Schweizer + grösste ausländische Glücksspiel-Websites"
           }
         }
       }
@@ -5026,7 +5704,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ schreiben"
+            "value": "%@, Nachricht schreiben"
           }
         }
       }
@@ -5042,7 +5720,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ schreiben, öffnet %2$@"
+            "value": "%1$@, Nachricht schreiben, öffnet %2$@"
           }
         }
       }
@@ -5192,7 +5870,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du bekommst die Entsperranfragen von %@, Nachrichten über schwierige Momente und Warnungen, wenn der Schutz ausgeht. Du siehst Stufen, Serien und Zustände. Nie Apps, Websites oder Screenshots."
+            "value": "Du bekommst die Entsperranfragen von %@, Nachrichten über schwierige Momente und Warnungen, wenn der Schutz ausgeschaltet wird. Du siehst Stufen, Serien und Status. Nie Apps, Websites oder Screenshots."
           }
         }
       }
@@ -5240,7 +5918,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS hat die Sperre für %@ nicht gesetzt. Versuch es nochmal oder wähl die Apps in der Übersicht neu."
+            "value": "iOS hat die Sperre für %@ nicht gesetzt. Versuch es nochmals oder wähl die Apps in der Übersicht neu."
           }
         }
       }
@@ -5268,6 +5946,12 @@
             "state": "translated",
             "value": "Its picks may have changed."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Auswahl hat sich vielleicht geändert."
+          }
         }
       }
     },
@@ -5277,6 +5961,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Its picks, settings and streak history are removed from this phone."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auswahl, Einstellungen und Serienverlauf werden von diesem iPhone entfernt."
           }
         }
       }
@@ -5303,6 +5993,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keep it as it is"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So lassen, wie es ist"
           }
         }
       }
@@ -5362,6 +6058,12 @@
             "state": "translated",
             "value": "Level"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stufe"
+          }
         }
       }
     },
@@ -5419,6 +6121,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Loading…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laden …"
           }
         }
       }
@@ -5550,6 +6258,12 @@
             "state": "translated",
             "value": "Lockdown"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lockdown"
+          }
         }
       }
     },
@@ -5559,6 +6273,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lockdown without a partner needs a lock period."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lockdown ohne Partner braucht eine Sperrfrist."
           }
         }
       }
@@ -5666,6 +6386,12 @@
             "state": "translated",
             "value": "Make %@ less strict"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ lockern"
+          }
         }
       }
     },
@@ -5740,6 +6466,12 @@
             "state": "translated",
             "value": "More: delete"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr: löschen"
+          }
         }
       }
     },
@@ -5754,7 +6486,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Am meisten von einer Art: %@"
+            "value": "Grösste Gruppe: %@"
           }
         }
       }
@@ -5765,6 +6497,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "My partner"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mein Partner"
           }
         }
       }
@@ -5796,7 +6534,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Name · Modularten · Stufen · Zustände · Serien · Zeiten"
+            "value": "Name · Modularten · Stufen · Status · Serien · Zeiten"
           }
         }
       }
@@ -5808,6 +6546,12 @@
             "state": "translated",
             "value": "Needs access"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Braucht Zugriff"
+          }
         }
       }
     },
@@ -5817,6 +6561,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Needs re-picking"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu auswählen nötig"
           }
         }
       }
@@ -5924,6 +6674,12 @@
             "state": "translated",
             "value": "No account. Everything stays on this phone. You only need one to pair with a partner."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Konto. Alles bleibt auf diesem iPhone. Du brauchst nur eines, um dich mit einem Partner zu verbinden."
+          }
         }
       }
     },
@@ -5950,6 +6706,12 @@
             "state": "translated",
             "value": "No alerts. Quiet is good."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Warnungen. Ruhe ist gut."
+          }
         }
       }
     },
@@ -5959,6 +6721,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "No answer from %@ within 24 h. Nothing changed."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Antwort von %@ innert 24 h. Nichts wurde geändert."
           }
         }
       }
@@ -5970,6 +6738,12 @@
             "state": "translated",
             "value": "No change is pending."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Änderung ausstehend."
+          }
         }
       }
     },
@@ -5979,6 +6753,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "No check-in for %@ h."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seit %@ h keine Meldung."
           }
         }
       }
@@ -5995,16 +6775,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Noch kein Check-in"
-          }
-        }
-      }
-    },
-    "No level changes until then. Making it stricter still works.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No level changes until then. Making it stricter still works."
           }
         }
       }
@@ -6048,6 +6818,12 @@
             "state": "translated",
             "value": "No targets yet"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Ziele"
+          }
         }
       }
     },
@@ -6090,6 +6866,12 @@
             "state": "translated",
             "value": "Nobody yet."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch niemand."
+          }
         }
       }
     },
@@ -6100,6 +6882,12 @@
             "state": "translated",
             "value": "Not asked"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht gefragt"
+          }
         }
       }
     },
@@ -6109,6 +6897,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not checked"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht geprüft"
           }
         }
       }
@@ -6136,6 +6930,12 @@
             "state": "translated",
             "value": "Not protected"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht geschützt"
+          }
         }
       }
     },
@@ -6145,6 +6945,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not signed in"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht angemeldet"
           }
         }
       }
@@ -6181,16 +6987,6 @@
         }
       }
     },
-    "Nothing is protected yet.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nothing is protected yet."
-          }
-        }
-      }
-    },
     "Nothing picked": {
       "localizations": {
         "en": {
@@ -6214,6 +7010,12 @@
             "state": "translated",
             "value": "Nothing picked yet."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nichts ausgewählt."
+          }
         }
       }
     },
@@ -6223,6 +7025,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notifications"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mitteilungen"
           }
         }
       }
@@ -6234,6 +7042,12 @@
             "state": "translated",
             "value": "Notifications are off."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mitteilungen sind aus."
+          }
         }
       }
     },
@@ -6244,12 +7058,24 @@
             "state": "translated",
             "value": "Notifications haven't been turned on yet."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mitteilungen wurden noch nicht eingeschaltet."
+          }
         }
       }
     },
     "Nudge": {
       "localizations": {
         "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nudge"
+          }
+        },
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Nudge"
@@ -6300,7 +7126,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "ok"
+            "value": "OK"
           }
         }
       }
@@ -6449,22 +7275,6 @@
         }
       }
     },
-    "Open %@, %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open %@, %@"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ öffnen, %2$@"
-          }
-        }
-      }
-    },
     "Open requests": {
       "localizations": {
         "en": {
@@ -6487,6 +7297,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open Settings"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen öffnen"
           }
         }
       }
@@ -6530,6 +7346,12 @@
             "state": "translated",
             "value": "Open iOS Settings"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS-Einstellungen öffnen"
+          }
         }
       }
     },
@@ -6572,6 +7394,12 @@
             "state": "translated",
             "value": "Opens the level picker"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet die Stufenauswahl"
+          }
         }
       }
     },
@@ -6582,6 +7410,12 @@
             "state": "translated",
             "value": "Or add a partner: they approve unlocks instead."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oder füge einen Partner hinzu: Er bewilligt dann Entsperrungen."
+          }
         }
       }
     },
@@ -6591,6 +7425,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Other"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anderes"
           }
         }
       }
@@ -6630,6 +7470,12 @@
     "Partner": {
       "localizations": {
         "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partner"
+          }
+        },
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Partner"
@@ -6708,6 +7554,12 @@
             "state": "translated",
             "value": "Pause and opens"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause und Öffnungen"
+          }
         }
       }
     },
@@ -6733,6 +7585,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pending change"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausstehende Änderung"
           }
         }
       }
@@ -6765,16 +7623,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wähl einen Bereich und was gesperrt werden soll."
-          }
-        }
-      }
-    },
-    "Pick a vice to start with.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pick a vice to start with."
           }
         }
       }
@@ -6818,6 +7666,12 @@
             "state": "translated",
             "value": "Pick apps"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apps auswählen"
+          }
         }
       }
     },
@@ -6828,21 +7682,11 @@
             "state": "translated",
             "value": "Pick apps or a whole category."
           }
-        }
-      }
-    },
-    "Pick for %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pick for %@"
-          }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auswahl für %@"
+            "value": "Wähle Apps oder eine ganze Kategorie."
           }
         }
       }
@@ -6870,6 +7714,12 @@
             "state": "translated",
             "value": "Preview: “%@ asks to unlock Gaming for 15 min”"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschau: «%@ bittet, Gaming für 15 Min. zu entsperren»"
+          }
         }
       }
     },
@@ -6879,6 +7729,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Preview: “%@ asks to unlock a module for 15 min”"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschau: «%@ bittet, ein Modul für 15 Min. zu entsperren»"
           }
         }
       }
@@ -6894,7 +7750,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Datenschutz"
+            "value": "Datenschutz und Info"
           }
         }
       }
@@ -6938,6 +7794,12 @@
             "state": "translated",
             "value": "Problem"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Problem"
+          }
         }
       }
     },
@@ -6964,6 +7826,12 @@
             "state": "translated",
             "value": "Protected"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschützt"
+          }
         }
       }
     },
@@ -6973,6 +7841,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Protection"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schutzstatus"
           }
         }
       }
@@ -6984,6 +7858,12 @@
             "state": "translated",
             "value": "Protection is back on."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Schutz ist wieder an."
+          }
         }
       }
     },
@@ -6993,6 +7873,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Protection is off."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Schutz ist aus."
           }
         }
       }
@@ -7004,6 +7890,12 @@
             "state": "translated",
             "value": "Protection repaired: %@'s shield was missing and is back on."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schutz repariert: Die Sperre von %@ fehlte und ist wieder an."
+          }
         }
       }
     },
@@ -7013,6 +7905,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Protection status"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schutzstatus"
           }
         }
       }
@@ -7024,6 +7922,12 @@
             "state": "translated",
             "value": "Putting your shields back…"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Sperren werden wieder gesetzt …"
+          }
         }
       }
     },
@@ -7033,6 +7937,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Re-pick %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ neu auswählen"
           }
         }
       }
@@ -7044,6 +7954,12 @@
             "state": "translated",
             "value": "Re-pick %@ apps"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apps für %@ neu auswählen"
+          }
         }
       }
     },
@@ -7053,6 +7969,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Re-pick apps"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apps neu auswählen"
           }
         }
       }
@@ -7080,6 +8002,12 @@
             "state": "translated",
             "value": "Re-pick to keep it protected."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle neu aus, damit es geschützt bleibt."
+          }
         }
       }
     },
@@ -7106,6 +8034,12 @@
             "state": "translated",
             "value": "Ready now."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt bereit."
+          }
         }
       }
     },
@@ -7115,6 +8049,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reason"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grund"
           }
         }
       }
@@ -7138,6 +8078,24 @@
               }
             }
           }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Modul repariert."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Module repariert."
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -7147,6 +8105,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Repairs this month: %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reparaturen diesen Monat: %@"
           }
         }
       }
@@ -7222,6 +8186,12 @@
             "state": "translated",
             "value": "Sam"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sam"
+          }
         }
       }
     },
@@ -7248,6 +8218,12 @@
             "state": "translated",
             "value": "Saved · %@ now covers %@."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeichert · %@ umfasst jetzt %@."
+          }
         }
       }
     },
@@ -7257,6 +8233,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Schedule"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeitplan"
           }
         }
       }
@@ -7268,6 +8250,12 @@
             "state": "translated",
             "value": "Screen Time access for %@ was switched off, so nothing is blocked. %@ has been told. Your streaks restarted today."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Bildschirmzeit-Zugriff für %@ wurde ausgeschaltet, darum ist nichts gesperrt. %@ wurde informiert. Deine Serien haben heute neu begonnen."
+          }
         }
       }
     },
@@ -7277,6 +8265,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Screen Time access for %@ was switched off, so nothing is blocked. Your streaks restarted today."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Bildschirmzeit-Zugriff für %@ wurde ausgeschaltet, darum ist nichts gesperrt. Deine Serien haben heute neu begonnen."
           }
         }
       }
@@ -7352,6 +8346,12 @@
             "state": "translated",
             "value": "Sees: levels, streaks, states"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sieht: Stufen, Serien, Status"
+          }
         }
       }
     },
@@ -7378,6 +8378,12 @@
             "state": "translated",
             "value": "Send again"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nochmals senden"
+          }
         }
       }
     },
@@ -7387,6 +8393,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Send again (in %lld s)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nochmals senden (in %lld Sek.)"
           }
         }
       }
@@ -7414,6 +8426,12 @@
             "state": "translated",
             "value": "Sent %@ · expires %@"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesendet %@ · gültig bis %@"
+          }
         }
       }
     },
@@ -7423,6 +8441,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Set"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Festlegen"
           }
         }
       }
@@ -7434,6 +8458,12 @@
             "state": "translated",
             "value": "Set lock period"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sperrfrist festlegen"
+          }
         }
       }
     },
@@ -7444,6 +8474,12 @@
             "state": "translated",
             "value": "Settings"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen"
+          }
         }
       }
     },
@@ -7453,6 +8489,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Share again"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nochmals teilen"
           }
         }
       }
@@ -7480,6 +8522,12 @@
             "state": "translated",
             "value": "Share my data (JSON)"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meine Daten teilen (JSON)"
+          }
         }
       }
     },
@@ -7490,6 +8538,12 @@
             "state": "translated",
             "value": "Shield help, partner answers and alerts won't reach you."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hilfe von der Sperre, Antworten deines Partners und Warnungen erreichen dich nicht."
+          }
         }
       }
     },
@@ -7499,6 +8553,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Shown only when the build flag UNGOON_FAMILY_CONTROLS is off."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird nur gezeigt, wenn das Build-Flag UNGOON_FAMILY_CONTROLS aus ist."
           }
         }
       }
@@ -7526,6 +8586,12 @@
             "state": "translated",
             "value": "Sign in to pair first."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Melde dich zuerst an, um dich zu verbinden."
+          }
         }
       }
     },
@@ -7535,6 +8601,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sign out"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abmelden"
           }
         }
       }
@@ -7546,6 +8618,12 @@
             "state": "translated",
             "value": "Signed in"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angemeldet"
+          }
         }
       }
     },
@@ -7555,6 +8633,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Signed in with Apple"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Apple angemeldet"
           }
         }
       }
@@ -7566,6 +8650,12 @@
             "state": "translated",
             "value": "Signed in with email"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit E-Mail angemeldet"
+          }
         }
       }
     },
@@ -7575,6 +8665,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Simulated extra apps: %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulierte zusätzliche Apps: %@"
           }
         }
       }
@@ -7618,6 +8714,12 @@
             "state": "translated",
             "value": "Someone in your corner."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jemand an deiner Seite."
+          }
         }
       }
     },
@@ -7644,6 +8746,12 @@
             "state": "translated",
             "value": "Squads"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Squads"
+          }
         }
       }
     },
@@ -7653,6 +8761,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Squads, coming soon, dimmed"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Squads, kommt bald, ausgegraut"
           }
         }
       }
@@ -7712,6 +8826,12 @@
             "state": "translated",
             "value": "Starting a new change restarts the 24 hours."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine neue Änderung startet die 24 Stunden neu."
+          }
         }
       }
     },
@@ -7726,7 +8846,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bleibt auf diesem Telefon."
+            "value": "Bleibt auf diesem iPhone."
           }
         }
       }
@@ -7786,6 +8906,12 @@
             "state": "translated",
             "value": "Streak"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serie"
+          }
         }
       }
     },
@@ -7796,6 +8922,12 @@
             "state": "translated",
             "value": "Streak %@ d"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serie %@ Tg."
+          }
         }
       }
     },
@@ -7805,6 +8937,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Streak paused at %@ d"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serie pausiert bei %@ Tg."
           }
         }
       }
@@ -7848,6 +8986,12 @@
             "state": "translated",
             "value": "Take a breath first."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atme zuerst einmal durch."
+          }
         }
       }
     },
@@ -7858,6 +9002,12 @@
             "state": "translated",
             "value": "Talking to someone"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit jemandem reden"
+          }
         }
       }
     },
@@ -7867,6 +9017,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Targets"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ziele"
           }
         }
       }
@@ -7894,6 +9050,12 @@
             "state": "translated",
             "value": "That code doesn't work. Ask for a new one."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Code funktioniert nicht. Bitte um einen neuen."
+          }
         }
       }
     },
@@ -7903,6 +9065,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "That didn't work. Try again in a moment."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das hat nicht geklappt. Versuch es gleich nochmals."
           }
         }
       }
@@ -7962,6 +9130,12 @@
             "state": "translated",
             "value": "That's your own invite. Send it to a friend instead."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist deine eigene Einladung. Schick sie stattdessen einem Freund."
+          }
         }
       }
     },
@@ -7972,6 +9146,12 @@
             "state": "translated",
             "value": "The app may have been removed, or the phone is off."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App wurde vielleicht entfernt, oder das iPhone ist aus."
+          }
         }
       }
     },
@@ -7981,6 +9161,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "The cooldown isn't finished yet."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Wartezeit ist noch nicht vorbei."
           }
         }
       }
@@ -7996,7 +9182,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Name bleibt auf diesem iPhone. Dein Partner sieht «Custom 1»."
+            "value": "Der Name bleibt auf diesem iPhone. Dein Partner sieht «Eigenes 1»."
           }
         }
       }
@@ -8120,6 +9306,12 @@
             "state": "translated",
             "value": "This build has no Family Controls. Pick what Apple “answers”:"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Build hat kein Family Controls. Wähle, was Apple «antwortet»:"
+          }
         }
       }
     },
@@ -8178,6 +9370,12 @@
             "state": "translated",
             "value": "This module isn't protected."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Modul ist nicht geschützt."
+          }
         }
       }
     },
@@ -8204,6 +9402,12 @@
             "state": "translated",
             "value": "This request expired at %@ or was withdrawn. Nothing to do."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Anfrage ist um %@ abgelaufen oder wurde zurückgezogen. Nichts zu tun."
+          }
         }
       }
     },
@@ -8213,6 +9417,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "This was already answered, withdrawn or expired."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das wurde schon beantwortet, zurückgezogen oder ist abgelaufen."
           }
         }
       }
@@ -8224,6 +9434,12 @@
             "state": "translated",
             "value": "Throw: network"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fehler: Netzwerk"
+          }
         }
       }
     },
@@ -8233,6 +9449,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Throw: restricted"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fehler: eingeschränkt"
           }
         }
       }
@@ -8324,6 +9546,12 @@
             "state": "translated",
             "value": "Too many tries. Try again at %@."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu viele Versuche. Versuch es um %@ nochmals."
+          }
         }
       }
     },
@@ -8338,7 +9566,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nochmal versuchen"
+            "value": "Nochmals versuchen"
           }
         }
       }
@@ -8366,6 +9594,12 @@
             "state": "translated",
             "value": "Try these:"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versuch das:"
+          }
         }
       }
     },
@@ -8392,6 +9626,12 @@
             "state": "translated",
             "value": "Turn off %@"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ausschalten"
+          }
         }
       }
     },
@@ -8401,6 +9641,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Turn off (locked until %@)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausschalten (gesperrt bis %@)"
           }
         }
       }
@@ -8412,6 +9658,12 @@
             "state": "translated",
             "value": "Turn on"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einschalten"
+          }
         }
       }
     },
@@ -8421,6 +9673,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Turn on again"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wieder einschalten"
           }
         }
       }
@@ -8464,6 +9722,12 @@
             "state": "translated",
             "value": "Unlock request"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entsperranfrage"
+          }
         }
       }
     },
@@ -8490,6 +9754,12 @@
             "state": "translated",
             "value": "Unlock requests and alerts won't reach you in time."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entsperranfragen und Warnungen erreichen dich nicht rechtzeitig."
+          }
         }
       }
     },
@@ -8499,6 +9769,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unpair"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung beenden"
           }
         }
       }
@@ -8510,6 +9786,12 @@
             "state": "translated",
             "value": "Unpair from %@"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung mit %@ beenden"
+          }
         }
       }
     },
@@ -8519,6 +9801,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unpair from %@?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung mit %@ beenden?"
           }
         }
       }
@@ -8530,6 +9818,12 @@
             "state": "translated",
             "value": "Unpairing cancels the pending change to %@."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Beenden der Verbindung bricht die ausstehende Änderung an %@ ab."
+          }
         }
       }
     },
@@ -8540,15 +9834,11 @@
             "state": "translated",
             "value": "Unpairing cancels the pending changes to %@."
           }
-        }
-      }
-    },
-    "Until %@ · Extend": {
-      "localizations": {
-        "en": {
+        },
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Until %@ · Extend"
+            "value": "Das Beenden der Verbindung bricht die ausstehenden Änderungen an %@ ab."
           }
         }
       }
@@ -8559,6 +9849,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "View"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ansehen"
           }
         }
       }
@@ -8586,6 +9882,12 @@
             "state": "translated",
             "value": "Wait 24 hours"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24 Stunden warten"
+          }
         }
       }
     },
@@ -8595,6 +9897,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wait 24 hours instead"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stattdessen 24 Stunden warten"
           }
         }
       }
@@ -8622,6 +9930,12 @@
             "state": "translated",
             "value": "Wait grows"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartezeit wächst"
+          }
         }
       }
     },
@@ -8631,6 +9945,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wait: ready at %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warten: bereit um %@."
           }
         }
       }
@@ -8722,6 +10042,12 @@
             "state": "translated",
             "value": "Websites"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Websites"
+          }
         }
       }
     },
@@ -8796,6 +10122,12 @@
             "state": "translated",
             "value": "Why: %@"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warum: %@"
+          }
         }
       }
     },
@@ -8805,6 +10137,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Why? (at least %@ characters)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warum? (mindestens %@ Zeichen)"
           }
         }
       }
@@ -8832,6 +10170,12 @@
             "state": "translated",
             "value": "Withdraw request"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfrage zurückziehen"
+          }
         }
       }
     },
@@ -8841,6 +10185,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Without a partner nobody can approve an unlock, and the next change needs a lock period or a lower level."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Partner kann niemand eine Entsperrung bewilligen, und die nächste Änderung braucht eine Sperrfrist oder eine tiefere Stufe."
           }
         }
       }
@@ -8868,6 +10218,12 @@
             "state": "translated",
             "value": "Work"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arbeit"
+          }
         }
       }
     },
@@ -8877,6 +10233,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Works once · until %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gilt einmal · bis %@"
           }
         }
       }
@@ -9000,6 +10362,12 @@
             "state": "translated",
             "value": "You approved %@ min at %@."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast um %2$@ %1$@ Min. bewilligt."
+          }
         }
       }
     },
@@ -9010,6 +10378,12 @@
             "state": "translated",
             "value": "You approved at %@."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast um %@ bewilligt."
+          }
         }
       }
     },
@@ -9019,6 +10393,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "You can make it stronger, not weaker, until then."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bis dahin kannst du es strenger machen, aber nicht lockerer."
           }
         }
       }
@@ -9078,6 +10458,12 @@
             "state": "translated",
             "value": "You have no partner, so Lockdown needs a lock period (1 day to 1 year)."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast keinen Partner, darum braucht Lockdown eine Sperrfrist (1 Tag bis 1 Jahr)."
+          }
         }
       }
     },
@@ -9104,6 +10490,12 @@
             "state": "translated",
             "value": "You look out for each other."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ihr schaut aufeinander."
+          }
         }
       }
     },
@@ -9113,6 +10505,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "You said no at %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast um %@ Nein gesagt."
           }
         }
       }
@@ -9128,7 +10526,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du hast ihn in den Einstellungen eingeschaltet. Wählen wir aus, was blockiert wird."
+            "value": "Du hast ihn in den Einstellungen eingeschaltet. Wählen wir aus, was gesperrt wird."
           }
         }
       }
@@ -9140,6 +10538,12 @@
             "state": "translated",
             "value": "You'll never see which app."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du siehst nie, welche App."
+          }
         }
       }
     },
@@ -9150,6 +10554,12 @@
             "state": "translated",
             "value": "You're already partner for 5 people, the most for now."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du bist schon Partner für 5 Personen, das ist im Moment das Maximum."
+          }
         }
       }
     },
@@ -9159,6 +10569,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "You're no longer paired with %@. They were told."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du bist nicht mehr mit %@ verbunden. Die Person wurde informiert."
           }
         }
       }
@@ -9186,6 +10602,12 @@
             "state": "translated",
             "value": "You're offline. Partner features need a connection."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du bist offline. Partnerfunktionen brauchen eine Verbindung."
+          }
         }
       }
     },
@@ -9195,6 +10617,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "You're signed out. %@ keeps working on this phone."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du bist abgemeldet. %@ funktioniert auf diesem iPhone weiter."
           }
         }
       }
@@ -9318,6 +10746,12 @@
             "state": "translated",
             "value": "Your partner was told."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Partner wurde informiert."
+          }
         }
       }
     },
@@ -9348,7 +10782,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Grund, mindestens 15 Zeichen. Bleibt auf diesem Telefon."
+            "value": "Dein Grund, mindestens 15 Zeichen. Bleibt auf diesem iPhone."
           }
         }
       }
@@ -9359,6 +10793,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your streak carries on."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Serie läuft weiter."
           }
         }
       }
@@ -9417,6 +10857,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "allowed"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "erlaubt"
           }
         }
       }
@@ -9492,6 +10938,12 @@
             "state": "translated",
             "value": "coming soon"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kommt bald"
+          }
         }
       }
     },
@@ -9518,6 +10970,12 @@
             "state": "translated",
             "value": "filter + shield"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter + Sperre"
+          }
         }
       }
     },
@@ -9527,6 +10985,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "filter on"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter an"
           }
         }
       }
@@ -9570,6 +11034,12 @@
             "state": "translated",
             "value": "iOS didn't apply its shield."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS hat die Sperre nicht gesetzt."
+          }
         }
       }
     },
@@ -9580,25 +11050,11 @@
             "state": "translated",
             "value": "mutual"
           }
-        }
-      }
-    },
-    "needs access": {
-      "localizations": {
-        "en": {
+        },
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "needs access"
-          }
-        }
-      }
-    },
-    "no targets yet": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "no targets yet"
+            "value": "gegenseitig"
           }
         }
       }
@@ -9619,22 +11075,18 @@
         }
       }
     },
-    "not bundled yet": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "not bundled yet"
-          }
-        }
-      }
-    },
     "off": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "off"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aus"
           }
         }
       }
@@ -9672,6 +11124,7 @@
       }
     },
     "push.sos.custom": {
+      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -9688,6 +11141,7 @@
       }
     },
     "push.sos.discreet": {
+      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -9704,6 +11158,7 @@
       }
     },
     "push.sos.gambling": {
+      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -9720,6 +11175,7 @@
       }
     },
     "push.sos.gaming": {
+      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -9736,6 +11192,7 @@
       }
     },
     "push.sos.none": {
+      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -9752,6 +11209,7 @@
       }
     },
     "push.sos.porn": {
+      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -9768,6 +11226,7 @@
       }
     },
     "push.sos.social": {
+      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -9789,6 +11248,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "shield on"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sperre an"
           }
         }
       }
@@ -9816,6 +11281,12 @@
             "state": "translated",
             "value": "to"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bis"
+          }
         }
       }
     },
@@ -9825,6 +11296,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "until %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bis %@"
           }
         }
       }
@@ -9873,22 +11350,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "dein Partner"
-          }
-        }
-      }
-    },
-    "Skip the intro and go to Home": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skip the intro and go to Home"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Intro überspringen und zur Übersicht"
           }
         }
       }
@@ -10070,6 +11531,7 @@
       }
     },
     "push.sos.title": {
+      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -10225,6 +11687,262 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deine Notizen und Fotos auf diesem iPhone konnten nicht gelöscht werden. Versuch es nochmals."
+          }
+        }
+      }
+    },
+    "%@, opens %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, opens %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, öffnet %@"
+          }
+        }
+      }
+    },
+    "Open for %lld minutes": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Open for %lld minute"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Open for %lld minutes"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Für %lld Minute öffnen"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Für %lld Minuten öffnen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld opens left today.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld open left today."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld opens left today."
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Heute noch %lld Öffnung übrig."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Heute noch %lld Öffnungen übrig."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Page %lld of %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page %lld of %lld"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seite %lld von %lld"
+          }
+        }
+      }
+    },
+    "You can add %lld sites across all modules. Remove one in %@ first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can add %lld sites across all modules. Remove one in %@ first."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst über alle Module %lld Websites hinzufügen. Entferne zuerst eine in %@."
+          }
+        }
+      }
+    },
+    "Your why. Stays on this phone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your why. Stays on this phone."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Warum. Bleibt auf diesem iPhone."
+          }
+        }
+      }
+    },
+    "%@ unpaired from you on %@. You two no longer share levels, requests or alerts.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ unpaired from you on %2$@. You two no longer share levels, requests or alerts."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ hat die Verbindung mit dir am %2$@ beendet. Ihr teilt keine Stufen, Anfragen und Warnungen mehr."
+          }
+        }
+      }
+    },
+    "%lld. %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld. %2$@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld. %2$@"
+          }
+        }
+      }
+    },
+    "Goes to Home.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goes to Home."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geht zur Übersicht."
+          }
+        }
+      }
+    },
+    "Nothing can be made less strict until then. Making it stricter still works.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing can be made less strict until then. Making it stricter still works."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bis dahin kannst du nichts lockern. Strenger machen geht weiterhin."
+          }
+        }
+      }
+    },
+    "Re-pick %@'s apps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Re-pick %@'s apps"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apps von %@ neu auswählen"
+          }
+        }
+      }
+    },
+    "Restart the iPhone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restart the iPhone"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone neu starten"
+          }
+        }
+      }
+    },
+    "“%@”": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@»"
           }
         }
       }

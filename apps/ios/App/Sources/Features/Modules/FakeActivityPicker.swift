@@ -23,7 +23,7 @@ struct FakeActivityPicker: View {
         Section {
           Text(headerText)
             .font(.subheadline)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.secondaryText)
             .fixedSize(horizontal: false, vertical: true)
         }
       }
@@ -35,21 +35,21 @@ struct FakeActivityPicker: View {
           Text("Simulated extra apps: \(String(fake.extraApps))")
         }
       } header: {
-        Text("Apps (Simulator fake)")
+        Text("Apps (Simulator fake)").foregroundStyle(.secondaryText)
       }
       Section {
         ForEach(FakeSelection.categoryNames, id: \.self) { name in
           row(\.categories, name)
         }
       } header: {
-        Text("Categories")
+        Text("Categories").foregroundStyle(.secondaryText)
       }
       Section {
         ForEach(FakeSelection.siteNames, id: \.self) { name in
           row(\.sites, name)
         }
       } header: {
-        Text("Websites")
+        Text("Websites").foregroundStyle(.secondaryText)
       }
     }
     .onChange(of: fake) { _, value in

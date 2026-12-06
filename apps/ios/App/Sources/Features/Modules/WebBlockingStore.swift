@@ -228,11 +228,22 @@ final class WebBlockingStore {
   }
 
   var addPlaceholder: String { String(localized: "Add a site, like example.com") }
+  /// The field's prompt at accessibility type sizes, where `addPlaceholder` is a line above the field. Not translated.
+  static let exampleSite = "example.com"
 
   /// The add field is off while the list is full or access is missing.
   var canAdd: Bool { hasAccess && !isOwnSitesFull }
 
   var footer: String { String(localized: "Sites stay on this phone.") }
+
+  /// The domain for display: a word joiner (U+2060) between all characters, so the text system adds no hyphen,
+  /// and a zero-width space (U+200B) after each dot, the only place a line may break. Display only: never stored,
+  /// never used as the VoiceOver label.
+  func unhyphenated(_ domain: String) -> String {
+    domain.split(separator: ".", omittingEmptySubsequences: false)
+      .map { $0.map(String.init).joined(separator: "\u{2060}") }
+      .joined(separator: ".\u{200B}")
+  }
 
   func removeLabel(_ domain: String) -> String { String(localized: "Remove \(domain)") }
 
@@ -240,16 +251,32 @@ final class WebBlockingStore {
   var addErrorText: String? {
     switch addError {
     case .invalid: String(localized: "Use just the site, like example.com (no https, no /…)")
-    case .full:
-      String(localized: "You can add \(WebFilterPlanner.customDomainCap) sites. Remove one first.")
+    case .full: ownSitesFullText
     case .duplicate: String(localized: "That site is already on your list.")
     case .rejected(let text): text
     case nil:
-      isOwnSitesFull
-        ? String(
-          localized: "You can add \(WebFilterPlanner.customDomainCap) sites. Remove one first.")
-        : nil
+      isOwnSitesFull ? ownSitesFullText : nil
     }
+  }
+
+  /// Names of the other modules that hold own sites, in Home order. Module names only: on-device text (D7).
+  var otherModulesWithOwnSites: [String] {
+    app.homeModules
+      .filter { $0.id != slot && !$0.webFilter.customDomains.isEmpty }
+      .map(ModuleText.name)
+  }
+
+  /// M9-OwnSitesFull. The cap is shared by all modules, so when this module lists none of the 10 the message says
+  /// where they are ("… Remove one in Gambling first."); otherwise the user could not tell what to remove.
+  private var ownSitesFullText: String {
+    let cap = WebFilterPlanner.customDomainCap
+    let others = otherModulesWithOwnSites
+    guard ownSites.isEmpty, !others.isEmpty else {
+      return String(localized: "You can add \(cap) sites. Remove one first.")
+    }
+    let names = others.formatted(.list(type: .or))
+    return String(
+      localized: "You can add \(cap) sites across all modules. Remove one in \(names) first.")
   }
 
   /// M9-InvalidDomain: the site read from the text, if any.

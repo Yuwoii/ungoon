@@ -7,6 +7,18 @@ nonisolated enum AppTab: String, Sendable, Hashable {
   case home, partner, settings
 }
 
+/// A page pushed on the Home tab's stack by value, so the model can pop it (`AppModel.homePath`).
+nonisolated enum HomeRoute: Sendable, Hashable {
+  /// M2 · Module detail.
+  case module(ModuleSlot)
+  /// X4 · Your why (M1-NoAccess "Your why").
+  case why
+  /// T5 · Protection status (M1-NotProtected "Fix").
+  case protectionStatus
+  /// P5 · Friend overview (M1-Supporter's friend row).
+  case friend(FriendSummary)
+}
+
 /// T6 phases.
 nonisolated enum TakeoverPhase: Sendable, Hashable {
   case revoked, restoring, restored
@@ -128,6 +140,10 @@ final class AppModel {
 
   // MARK: Presentation
   var selectedTab: AppTab = .home
+  /// The Home tab's pushed pages (M2, X4, T5, P5): every push from M1 is by value. Owned here so a page whose module
+  /// is gone is popped (`deleteModule`) and "Go to Home" really lands on Home (`showHome`), whatever was pushed. A
+  /// view-destination `NavigationLink` on M1 would not be in this path, and `showHome` could not pop it.
+  var homePath: [HomeRoute] = []
   var isTakeoverPresented = false
   private(set) var takeoverPhase: TakeoverPhase = .revoked
   /// The root's one help cover (X1 · Get help, every entry). A shield hand-off is identified by its
@@ -885,9 +901,17 @@ extension AppModel {
     }
   }
 
-  /// MO-5: delete (after its gate).
+  /// "Go to Home" / "Back to Home": the Home tab, on M1 itself (anything pushed there is popped).
+  func showHome() {
+    selectedTab = .home
+    homePath.removeAll()
+  }
+
+  /// MO-5: delete (after its gate). The module's own page leaves Home's stack with it: a page for a module that no
+  /// longer exists must never stay on screen (Mac walk W-01: a ghost "Custom 1" page with a blank picker).
   func deleteModule(_ slot: ModuleSlot) async {
     await closeWeakeningRequest(slot)
+    homePath.removeAll { $0 == .module(slot) }
     modules.removeValue(forKey: slot)
     awaitingAccess.remove(slot)
     tokenRepickSlots.remove(slot)
@@ -1464,7 +1488,8 @@ extension AppModel {
   }
 
   private func recordLift(_ target: Data?, slot: ModuleSlot, until: Date) {
-    var lifted = liftedTargets[slot].flatMap { $0.until == until ? $0 : nil } ?? LiftedTargets(until: until)
+    var lifted =
+      liftedTargets[slot].flatMap { $0.until == until ? $0 : nil } ?? LiftedTargets(until: until)
     lifted.insert(target)
     liftedTargets[slot] = lifted
   }

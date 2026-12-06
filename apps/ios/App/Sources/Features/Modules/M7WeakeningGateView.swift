@@ -61,7 +61,7 @@ struct M7WeakeningGateView: View {
     case .nudge(let readyAt):
       Text("Take a breath first.")
       waitLine { Text("Ready at \(Fmt.time(readyAt, store.app.calendar)).") }
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.secondaryText)
       confirmButton
       SecondaryButton(title: String(localized: "Keep it as it is")) { dismiss() }
 
@@ -80,7 +80,7 @@ struct M7WeakeningGateView: View {
         .accessibilityHint(Text("Stays on this phone."))
         Text("\(String(store.reasonCount))/\(String(RuleConstants.commitReasonMinimumCharacters))+")
           .font(.caption)
-          .foregroundStyle(store.isReasonValid ? Color.secondary : Color.orange)
+          .foregroundStyle(store.isReasonValid ? Color.secondaryText : Color.orange)
           .frame(maxWidth: .infinity, alignment: .trailing)
       }
       confirmButton
@@ -92,7 +92,8 @@ struct M7WeakeningGateView: View {
         ) {
           Task { await store.askPartner() }
         }
-        Text("\(store.partnerName) approves or denies.").font(.footnote).foregroundStyle(.secondary)
+        Text("\(store.partnerName) approves or denies.").font(.footnote).foregroundStyle(
+          .secondaryText)
       }
       SecondaryButton(title: String(localized: "Wait 24 hours")) {
         Task { await store.waitInstead() }
@@ -107,13 +108,14 @@ struct M7WeakeningGateView: View {
         }
       }
       .font(.footnote)
-      .foregroundStyle(.secondary)
+      .foregroundStyle(.secondaryText)
 
     case .lockActive(let until):
       // A calendar line, never a lock glyph (feedback #9).
       LockPeriodLine(until: until, calendar: store.app.calendar, showsTime: true)
         .font(.headline)
-      Text("No level changes until then. Making it stricter still works.")
+      // Every weakening is locked, not only the level (removing a site, deleting the module).
+      Text("Nothing can be made less strict until then. Making it stricter still works.")
       Text("Struggling right now?").font(.headline)
 
     case .sent(_, let at):
@@ -124,7 +126,7 @@ struct M7WeakeningGateView: View {
       if let checkedAt = store.checkedAt {
         Text("Checked \(Fmt.time(checkedAt, store.app.calendar)).")
           .font(.footnote)
-          .foregroundStyle(.secondary)
+          .foregroundStyle(.secondaryText)
       }
       PrimaryButton(title: String(localized: "Check for an answer"), isLoading: store.isWorking) {
         Task { await store.checkAnswer() }

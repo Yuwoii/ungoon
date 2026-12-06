@@ -8,9 +8,11 @@
 #   3. `photoLibrary:` is passed anywhere in the app (PhotosPicker must run without library access, no prompt);
 #   4. project.yml / project.screentime.yml (or a checked-in Info.plist) carry NSPhotoLibrary*, NSCamera* or
 #      NSMicrophone* keys (no photo, camera or microphone permission in v1);
+#   6. a file under App/Sources that creates an AVPlayer / AVQueuePlayer does not also set
+#      `allowsExternalPlayback = false` (why videos never go to an AirPlay screen; the AVPlayer default is true);
 #   5. a PrivacyInfo.xcprivacy differs from its pinned copy (Step 6 leaves both manifests unchanged; a deliberate
 #      change updates the sha256 below in the same commit, after a privacy review).
-# Comments are ignored for 1–3. Run by scripts/verify.sh (static section).
+# Comments are ignored for 1–3 and 6. Run by scripts/verify.sh (static section).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 python3 - <<'PY'
@@ -70,6 +72,17 @@ scan(
 
 # 3. PhotosPicker without library access.
 scan(sorted((IOS / "App/Sources").rglob("*.swift")), r"\bphotoLibrary\s*:", "photoLibrary: argument")
+
+# 6. No AirPlay for why videos: every file that creates a player turns external playback off.
+creates_player = re.compile(r"\bAV(Queue)?Player\s*\(")
+turns_airplay_off = re.compile(r"\ballowsExternalPlayback\s*=\s*false\b")
+for path in sorted((IOS / "App/Sources").rglob("*.swift")):
+    code = [(number, line) for number, line in code_lines(path)]
+    made = [(number, line) for number, line in code if creates_player.search(line)]
+    if made and not any(turns_airplay_off.search(line) for _, line in code):
+        number, line = made[0]
+        offenders.append(
+            f"{path}:{number}: player without `allowsExternalPlayback = false` (AirPlay): {line.strip()}")
 
 # 4. No photo, camera or microphone usage keys.
 keys = re.compile(r"NS(PhotoLibrary|Camera|Microphone)\w*")

@@ -20,6 +20,14 @@ struct ModuleRowModel: Identifiable, Equatable {
   let detail: String?
   /// Level glyph and lock line (feedback #9): one glyph, a calendar line for an active lock period.
   let badge: ModuleBadgeContent
+
+  /// VoiceOver value: the lines under the name, in order ("18 of 30 min left", "Locked until 3 March 2027"); empty
+  /// when the row shows neither.
+  func spokenValue(_ calendar: Calendar) -> String {
+    [detail, badge.lockedUntil.map { ModuleBadgeContent.lockedUntilSpoken($0, calendar) }]
+      .compactMap { $0 }
+      .joined(separator: ", ")
+  }
 }
 
 /// M1-UnpairedCard (PA-5): the sentence and, after a "Got it" that did not reach the server, the reason.
@@ -138,7 +146,7 @@ final class HomeStore {
         badge: ModuleBadgeContent.make(
           level: module.level, isEnabled: module.isEnabled,
           activeLockEnd: module.hasActiveLockPeriod(at: app.now) ? module.lockPeriod?.end : nil,
-          place: .moduleRow))
+          place: .moduleRow, awaitsAccess: status == .needsAccess))
     }
   }
 
@@ -176,8 +184,8 @@ final class HomeStore {
       sentence: String(
         localized:
           """
-          \(notice.counterpartName) unpaired from you on \(when). You no longer see their modules or \
-          alerts.
+          \(notice.counterpartName) unpaired from you on \(when). You two no longer share levels, requests \
+          or alerts.
           """
       ),
       errorText: app.noticeDismissError.map { PartnerErrorText.message($0, calendar: app.calendar) }

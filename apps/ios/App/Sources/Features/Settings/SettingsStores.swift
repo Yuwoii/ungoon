@@ -245,6 +245,16 @@ final class ProtectionStatusStore {
   var failedSlot: ModuleSlot? { rows.first { $0.status.isFailing }?.id }
   var failedName: String { rows.first { $0.status.isFailing }?.name ?? "" }
 
+  /// T5-Failed "Try these:", numbered in the order shown. The re-pick step exists only when a module is failing
+  /// (not when only Screen Time access is off), so the numbers are counted, never written into the text: the list
+  /// read "1." then "3.".
+  var failedSteps: [String] {
+    var steps = [String(localized: "Check again")]
+    if failedSlot != nil { steps.append(String(localized: "Re-pick \(failedName)'s apps")) }
+    steps.append(String(localized: "Restart the iPhone"))
+    return steps.enumerated().map { String(localized: "\($0.offset + 1). \($0.element)") }
+  }
+
   var summary: String {
     if app.authorization != .approved { return String(localized: "Screen Time access is off.") }
     switch variant {
@@ -342,8 +352,9 @@ final class TakeoverStore {
 
   func notNow() { app.dismissTakeover() }
 
+  /// "Go to Home": M1 itself, also when T6 came up over a pushed page (Mac walk W-06: it stayed on Web blocking).
   func goHome() {
-    app.selectedTab = .home
+    app.showHome()
     app.dismissTakeover()
   }
 }

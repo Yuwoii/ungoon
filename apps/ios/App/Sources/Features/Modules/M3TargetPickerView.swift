@@ -5,6 +5,7 @@ import UngoonCore
 /// flag) or the Phase 0 fake. Over the cap, Done is disabled and nothing is saved (MO-3).
 struct M3TargetPickerView: View {
   @State private var store: TargetPickerStore
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   let onCancel: () -> Void
   let onDone: (PickerSelection) -> Void
 
@@ -27,7 +28,8 @@ struct M3TargetPickerView: View {
         FitOrScroll { footer.padding() }
           .background(.bar)
       }
-      .navigationTitle(Text("Pick for \(store.moduleName)"))
+      // The module's name alone: between "Cancel" and "Done" a longer title was cut ("Auswahl für Glüc…").
+      .navigationTitle(Text(verbatim: store.moduleName))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
@@ -64,9 +66,12 @@ struct M3TargetPickerView: View {
         .font(.subheadline)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-        Text("Tip: a category counts as one.")
-          .font(.footnote)
-          .foregroundStyle(.secondary)
+        // Not at accessibility sizes: the pinned bar then covered about 40 % of the screen.
+        if !dynamicTypeSize.isAccessibilitySize {
+          Text("Tip: a category counts as one.")
+            .font(.footnote)
+            .foregroundStyle(.secondaryText)
+        }
       case .nearCap:
         StatusBanner(
           kind: .warning,

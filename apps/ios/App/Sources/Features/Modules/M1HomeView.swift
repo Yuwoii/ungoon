@@ -46,9 +46,8 @@ struct M1HomeView: View {
       default:
         Section {
           ForEach(store.rows) { row in
-            NavigationLink {
-              M2ModuleDetailView(store: ModuleDetailStore(app: store.app, slot: row.id))
-            } label: {
+            // By value: the model owns Home's path, so a deleted module's page is popped with it.
+            NavigationLink(value: HomeRoute.module(row.id)) {
               ModuleRow(row: row, calendar: store.app.calendar)
             }
           }
@@ -57,24 +56,47 @@ struct M1HomeView: View {
       if store.showsModules {
         Section {
           if store.variant == .noAccess {
-            NavigationLink {
-              X4WhyView(store: WhyStore(app: store.app))
-            } label: {
+            NavigationLink(value: HomeRoute.why) {
               Text("Your why")
             }
           }
-          ReflowRow {
-            Text(store.partnerLine)
-          } trailing: {
-            if let hint = store.partnerHint {
-              Text(hint).font(.caption).foregroundStyle(.secondary)
+          if let hint = store.partnerHint {
+            // "Partner: none yet   Add ›" (wireframes M1): the row opens the Partner tab.
+            Button(action: store.addPartner) {
+              ReflowRow {
+                Text(store.partnerLine).foregroundStyle(Color.primary)
+              } trailing: {
+                HStack(spacing: 6) {
+                  Text("Add")
+                  Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .accessibilityHidden(true)
+                }
+              }
+              .frame(minHeight: 44)
+              .contentShape(Rectangle())
             }
+            .accessibilityLabel(Text(verbatim: "\(store.partnerLine), \(String(localized: "Add"))"))
+            .accessibilityHint(Text(hint))
+          } else {
+            Text(store.partnerLine)
           }
-          .accessibilityElement(children: .combine)
         }
       }
     }
     .navigationTitle(Text(verbatim: AppBrand.name))
+    .navigationDestination(for: HomeRoute.self) { route in
+      switch route {
+      case .module(let slot):
+        M2ModuleDetailView(store: ModuleDetailStore(app: store.app, slot: slot))
+      case .why:
+        X4WhyView(store: WhyStore(app: store.app))
+      case .protectionStatus:
+        T5ProtectionStatusView(store: ProtectionStatusStore(app: store.app))
+      case .friend(let friend):
+        P5FriendOverviewView(store: FriendOverviewStore(app: store.app, friend: friend))
+      }
+    }
     .toolbar {
       if store.showsAddButton {
         ToolbarItem(placement: .primaryAction) {
@@ -129,9 +151,7 @@ struct M1HomeView: View {
         kind: .error,
         title: String(localized: "\(store.bannerModuleName) isn't protected."),
         message: String(localized: "iOS didn't apply its shield."))
-      NavigationLink {
-        T5ProtectionStatusView(store: ProtectionStatusStore(app: store.app))
-      } label: {
+      NavigationLink(value: HomeRoute.protectionStatus) {
         Text("Fix")
       }
     case .needsRepick:
@@ -182,7 +202,7 @@ struct UnpairedCard: View {
           .frame(maxWidth: .infinity, alignment: .leading)
       }
       if let errorText = card.errorText {
-        Text(errorText).font(.subheadline).foregroundStyle(.secondary)
+        Text(errorText).font(.subheadline).foregroundStyle(.secondaryText)
       }
       PrimaryButton(title: String(localized: "Got it"), action: onDismiss)
     }
@@ -202,31 +222,40 @@ struct ModuleRow: View {
     let layout =
       isLarge
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-      : AnyLayout(HStackLayout(spacing: 12))
+      : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
     layout {
       Image(systemName: ModuleText.symbol(row.kind))
         .frame(width: 28)
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 4) {
-        // Name and badge share a line only while both fit; the badge drops under the name otherwise.
-        ReflowStack(stackedSpacing: 4) {
-          Text(row.name).font(.headline)
-          if let level = row.badge.level { LevelBadge(level: level) }
+        // First line: name and badge, with the status column beside them. The lines below it (allowance, lock
+        // period) take the row's full width, so the status column no longer squeezes them into two or three lines.
+        let firstLine =
+          isLarge
+          ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+          : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+        firstLine {
+          // The badge always sits under the name: side by side only short names fitted ("Social"), so rows of one
+          // list were laid out differently. The name wraps instead of being cut ("Social Me…" at AX5).
+          VStack(alignment: .leading, spacing: 4) {
+            Text(row.name).font(.headline).fixedSize(horizontal: false, vertical: true)
+            if let level = row.badge.level { LevelBadge(level: level) }
+          }
+          if !isLarge { Spacer(minLength: 0) }
+          VStack(alignment: isLarge ? .leading : .trailing, spacing: 4) {
+            Text("\(String(row.streakDays)) d").font(.subheadline.monospacedDigit())
+            ProtectionDot(status: row.status)
+          }
+          // The status column gets its one-line width first; the name column takes what is left.
+          .layoutPriority(1)
         }
         if let detail = row.detail {
-          Text(detail).font(.subheadline).foregroundStyle(.secondary)
+          Text(detail).font(.subheadline).foregroundStyle(.secondaryText)
         }
         if let end = row.badge.lockedUntil {
           LockPeriodLine(until: end, calendar: calendar).font(.subheadline)
         }
       }
-      if !isLarge { Spacer(minLength: 0) }
-      VStack(alignment: isLarge ? .leading : .trailing, spacing: 4) {
-        Text("\(String(row.streakDays)) d").font(.subheadline.monospacedDigit())
-        ProtectionDot(status: row.status)
-      }
-      // The status column gets its one-line width first; the name column takes what is left.
-      .layoutPriority(1)
     }
     .frame(minHeight: 44)
     .fullWidthListSeparator()
@@ -237,10 +266,11 @@ struct ModuleRow: View {
         \(row.name), \(ModuleText.levelName(row.level)), streak \(row.streakDays) days, \
         \(ProtectionDot.text(row.status))
         """
-      ))
-    // The lock line is read as the value: "… protected, Locked until 3 March 2027".
-    .accessibilityValue(
-      Text(verbatim: row.badge.lockedUntil.map { ModuleBadgeContent.lockedUntilSpoken($0, calendar) } ?? ""))
+      )
+    )
+    // What the row shows under the name is read as the value: "… protected, 18 of 30 min left" or
+    // "… protected, Locked until 3 March 2027".
+    .accessibilityValue(Text(verbatim: row.spokenValue(calendar)))
   }
 }
 
@@ -272,7 +302,7 @@ struct AddModuleSheet: View {
               }
             }
           } footer: {
-            Text("Levels are suggestions; change them any time.")
+            Text("Levels are suggestions; change them any time.").foregroundStyle(.secondaryText)
           }
         }
         if flow.canAddCustom {
@@ -287,9 +317,10 @@ struct AddModuleSheet: View {
             }
             .disabled(!flow.isLabelValid)
           } header: {
-            Text("Custom")
+            Text("Custom").foregroundStyle(.secondaryText)
           } footer: {
-            Text("The name stays on this phone. Your partner sees “Custom 1”.")
+            Text("The name stays on this phone. Your partner sees “Custom 1”.").foregroundStyle(
+              .secondaryText)
           }
         }
       }

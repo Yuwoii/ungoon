@@ -36,15 +36,15 @@ struct M8PendingChangeContent: View {
         Text(store.appliesText)
         if let change = store.change {
           CountdownText(until: change.appliesAt) { store.app.now }
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.secondaryText)
         }
-        if let told = store.partnerToldLine { Text(told).foregroundStyle(.secondary) }
+        if let told = store.partnerToldLine { Text(told).foregroundStyle(.secondaryText) }
         PrimaryButton(title: String(localized: "Cancel change")) {
           Task { await store.cancel() }
         }
         Text("Starting a new change restarts the 24 hours.")
           .font(.footnote)
-          .foregroundStyle(.secondary)
+          .foregroundStyle(.secondaryText)
       case .applied:
         StatusBanner(
           kind: .success,
@@ -59,7 +59,7 @@ struct M8PendingChangeContent: View {
           kind: .success,
           title: String(localized: "Change cancelled. \(store.name) stays as it is."))
       case .none:
-        Text("No change is pending.").foregroundStyle(.secondary)
+        Text("No change is pending.").foregroundStyle(.secondaryText)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)

@@ -71,9 +71,9 @@ struct M4LevelPickerView: View {
           if store.isSetup {
             EmptyView()
           } else if level == store.current.level {
-            Text("(current)").font(.caption).foregroundStyle(.secondary)
+            Text("(current)").font(.caption).foregroundStyle(.secondaryText)
           } else if level < store.current.level, isSelected {
-            Text("(less strict)").font(.caption).foregroundStyle(.secondary)
+            Text("(less strict)").font(.caption).foregroundStyle(.secondaryText)
           }
         }
         Text(ModuleText.levelSummary(level, module: store.current))

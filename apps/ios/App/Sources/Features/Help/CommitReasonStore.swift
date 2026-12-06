@@ -129,6 +129,9 @@ final class CommitReasonStore {
 
   var openButtonTitle: String { String(localized: "Open for \(openMinutes) min") }
 
+  /// VoiceOver: "Open for 10 minutes" ("min" was read as an abbreviation).
+  var openButtonAccessibilityLabel: String { String(localized: "Open for \(openMinutes) minutes") }
+
   /// "29/15+" next to the field.
   var counterText: String { "\(characterCount)/\(minimumCharacters)+" }
 
@@ -144,6 +147,10 @@ final class CommitReasonStore {
       localized:
         "A few more words: at least \(minimumCharacters) characters (\(characterCount) so far).")
   }
+
+  /// VoiceOver label of the S6-Cooling countdown: the time the screen shows, in words ("27 sec", "1 min, 5 sec").
+  /// It read "1 min" for a visible 00:27 (rounded up to whole minutes).
+  func countdownAccessibilityText(secondsLeft: Int) -> String { Fmt.duration(seconds: secondsLeft) }
 
   /// VoiceOver, S6-Cooling: "1 min left", posted when the whole minutes change (wireframes S6: at most once a minute).
   func minutesLeftAnnouncement(minutes: Int) -> String {
@@ -203,6 +210,16 @@ final class CommitReasonStore {
 
   /// The reason field lost focus: with 1–14 characters, S6-TooShort shows now.
   func reasonFieldLostFocus() { fieldLeft = characterCount > 0 }
+
+  /// The Return key in the (multi-line) reason field means "done typing", not a new line: the line break is taken
+  /// out again and the caller ends editing (true). Without it the keyboard could not be dismissed and S6-TooShort
+  /// never showed (Mac walk W-04). Pasted text keeps its words: every line break becomes a space.
+  func takeReturnKey() -> Bool {
+    guard reason.contains(where: \.isNewline) else { return false }
+    let endsTyping = reason.last?.isNewline == true
+    reason = reason.split(whereSeparator: \.isNewline).joined(separator: " ")
+    return endsTyping
+  }
 
   /// Ungoon is in front again: within 10 min the wait continues, after that it restarts at the same step.
   func sceneBecameActive() {

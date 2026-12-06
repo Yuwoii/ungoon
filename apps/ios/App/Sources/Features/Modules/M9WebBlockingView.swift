@@ -11,6 +11,7 @@ import UngoonCore
 struct M9WebBlockingView: View {
   @State private var store: WebBlockingStore
   @FocusState private var isFieldFocused: Bool
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   init(store: WebBlockingStore) {
     _store = State(initialValue: store)
@@ -28,7 +29,7 @@ struct M9WebBlockingView: View {
         Section {
           Text(store.footer)
             .font(.footnote)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.secondaryText)
         }
       }
     }
@@ -61,7 +62,7 @@ struct M9WebBlockingView: View {
       .frame(minHeight: 44)
       Text(store.filterDetail)
         .font(.subheadline)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.secondaryText)
         .fixedSize(horizontal: false, vertical: true)
       // M9-ListCapped: why only the top 40 of the bundled list are applied.
       if let note = store.listCappedNote {
@@ -104,7 +105,7 @@ struct M9WebBlockingView: View {
             .fixedSize(horizontal: false, vertical: true)
         } icon: {
           Image(systemName: "xmark.octagon.fill")
-            .foregroundStyle(.red)
+            .foregroundStyle(Color.errorText)
             .accessibilityHidden(true)
         }
         .font(.footnote)
@@ -125,19 +126,25 @@ struct M9WebBlockingView: View {
       } trailing: {
         Text(store.ownSitesCount).monospacedDigit()
       }
+      // Explicit: the system's header grey is 3.3:1 on the grouped background (as every header and footer here).
+      .foregroundStyle(.secondaryText)
       .accessibilityElement(children: .combine)
     }
   }
 
   private func ownSiteRow(_ domain: String) -> some View {
     HStack(spacing: 12) {
-      Text(verbatim: domain)
+      // A domain is never hyphenated ("deals.ex-ample" read as another site at the largest text sizes): it breaks
+      // after a dot only, and shrinks before it would be cut.
+      Text(verbatim: store.unhyphenated(domain))
+        .minimumScaleFactor(0.5)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityLabel(Text(verbatim: domain))
       Button {
         Task { await store.removeSite(domain) }
       } label: {
         Image(systemName: "minus.circle.fill")
-          .foregroundStyle(.red)
+          .foregroundStyle(Color.errorText)
           .tapTarget()
       }
       .buttonStyle(.borderless)
@@ -161,9 +168,27 @@ struct M9WebBlockingView: View {
     }
   }
 
+  /// One `TextField` for the whole life of the row. `ReflowRow` (`ViewThatFits`) built a second field once the typed
+  /// text no longer fitted beside "Add", and that one had no focus: typing stopped at about 30 characters. The layout
+  /// only follows the type size, never the text. At accessibility sizes the hint is a line above the field (it
+  /// wraps there; as the field's prompt it was shrunk to fit one line) and the prompt is only the example.
   private var addField: some View {
-    ReflowRow {
-      TextField(text: $store.draft, prompt: Text(store.addPlaceholder)) {
+    let isLarge = dynamicTypeSize.isAccessibilitySize
+    let layout =
+      isLarge
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+      : AnyLayout(HStackLayout(spacing: 8))
+    return layout {
+      if isLarge {
+        Text(store.addPlaceholder)
+          .foregroundStyle(.secondaryText)
+          .fixedSize(horizontal: false, vertical: true)
+          .accessibilityHidden(true)
+      }
+      TextField(
+        text: $store.draft,
+        prompt: isLarge ? Text(verbatim: WebBlockingStore.exampleSite) : Text(store.addPlaceholder)
+      ) {
         Text(store.addPlaceholder)
       }
       .focused($isFieldFocused)
@@ -174,18 +199,19 @@ struct M9WebBlockingView: View {
       .submitLabel(.done)
       .onSubmit { Task { await store.addSite() } }
       .disabled(!store.canAdd)
-      .frame(minHeight: 44)
+      .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
       // Explicit: with a prompt, the field's own label closure is not what VoiceOver reads.
       .accessibilityLabel(Text(store.addPlaceholder))
       .accessibilityValue(Text(verbatim: store.draft))
-    } trailing: {
+      let isAddOff = !store.canAdd || store.draft.trimmingCharacters(in: .whitespaces).isEmpty
       Button {
         Task { await store.addSite() }
       } label: {
-        Text("Add").tapTarget()
+        // Disabled: `secondaryText`, as every disabled button (the system's disabled label is under 2:1).
+        Text("Add").foregroundStyle(isAddOff ? Color.secondaryText : Color.accentColor).tapTarget()
       }
       .buttonStyle(.bordered)
-      .disabled(!store.canAdd || store.draft.trimmingCharacters(in: .whitespaces).isEmpty)
+      .disabled(isAddOff)
       .accessibilityHint(Text("Blocks this site right away."))
     }
   }
