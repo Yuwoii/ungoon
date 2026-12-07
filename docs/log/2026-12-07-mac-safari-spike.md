@@ -66,6 +66,9 @@ Hand-off: `docs/MAC-HANDOFF-SAFARI-SPIKE.md`. Branch `mac/2026-12-07-safari-spik
   -exportOptionsPlist <worktree>/artifacts/archive/ExportOptions-upload.plist -exportPath /tmp/ungoon-spike-3.1
   -allowProvisioningUpdates` (the same fallback as build 3).
 
+- **Build 1.0 (3.1) uploaded by the owner** on 2026-12-07 at 20:49 with that command: "Upload succeeded", no
+  errors or warnings. Build 3.2 is archived and not uploaded yet (it is for test 5d).
+
 ## Privacy review (privacy-reviewer agent, before the upload)
 - **No blockers.** No networking in the new code apart from the two `example.com` probe loads; the log holds
   counts, times, on/off state and error codes; heartbeat and partner payloads are untouched; `project.yml` is
