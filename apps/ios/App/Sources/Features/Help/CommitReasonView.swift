@@ -132,7 +132,8 @@ struct CommitReasonView: View {
     // The whole box starts typing, not only the text lines inside the padding (own focus binding, so not
     // `fieldTapTarget()`).
     .contentShape(Rectangle())
-    .onTapGesture { isFieldFocused = true }
+    // Simultaneous: a tap inside the text still reaches the field (cursor placement, selection).
+    .simultaneousGesture(TapGesture().onEnded { isFieldFocused = true })
     // S6-TooShort only once the user has finished typing (focus left), never on the first keystroke.
     .onChange(of: isFieldFocused) { _, focused in
       if focused { store.reasonFieldFocused() } else { store.reasonFieldLostFocus() }

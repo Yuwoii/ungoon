@@ -16,12 +16,11 @@ struct Step5FixModulesTests {
     #expect(store.ownSites == (1...10).map { "site\($0).example" })
   }
 
-  @Test("M9: the stacked domain breaks after each dot only, one line per label")
-  func stackedDomainLines() {
+  @Test("M9: a domain may break only after a dot, on at most one line per label")
+  func domainBreaksAfterDotsOnly() {
     let store = PreviewData.webBlockingStore(.defaultCustom)
-    let stacked = store.stackedDomain("shop-example.com")
-    #expect(stacked.split(separator: "\n").count == 2)
-    #expect(stacked.filter { $0 != "\u{2060}" } == "shop-example.\ncom")
+    let shown = store.unhyphenated("shop-example.com")
+    #expect(shown.filter { $0 != "\u{2060}" } == "shop-example.\u{200B}com")
     #expect(store.labelCount("shop-example.com") == 2)
     #expect(store.labelCount("deals.example.co.uk") == 4)
   }

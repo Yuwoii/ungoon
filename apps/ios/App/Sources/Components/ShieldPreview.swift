@@ -66,6 +66,7 @@ import UngoonCore
           Text(verbatim: content.title)
             .font(.title3.bold())
             .foregroundStyle(Color(palette.title))
+            .fixedSize(horizontal: false, vertical: true)
           Text(verbatim: content.subtitle)
             .font(.subheadline)
             .foregroundStyle(Color(palette.subtitle))
@@ -80,6 +81,7 @@ import UngoonCore
           Text(verbatim: content.primaryLabel)
             .font(.headline)
             .foregroundStyle(Color(palette.buttonLabel))
+            .padding(.vertical, Spacing.s)
             .frame(maxWidth: .infinity, minHeight: 50)
             .background(
               Color(palette.button),
@@ -92,6 +94,9 @@ import UngoonCore
       }
       .padding(Spacing.l)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
+      // A preview of a fixed, non-scrolling screen: capped at AX2 so the title, subtitle and both buttons all fit
+      // (at AX5 one of them was cut). Debug only (Settings › Debug); the real block screen is drawn by the system.
+      .dynamicTypeSize(...DynamicTypeSize.accessibility2)
       .background { ShieldPreviewBackground(palette: palette) }
       .accessibilityElement(children: .combine)
     }

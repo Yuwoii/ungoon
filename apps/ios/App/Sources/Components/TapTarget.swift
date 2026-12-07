@@ -26,7 +26,8 @@ private struct FieldTapTarget: ViewModifier {
       .focused($isFocused)
       .frame(minHeight: TapTarget.minimumSide)
       .contentShape(Rectangle())
-      .onTapGesture { isFocused = true }
+      // Simultaneous: a tap inside the text still reaches the field (cursor placement, selection).
+      .simultaneousGesture(TapGesture().onEnded { isFocused = true })
   }
 }
 

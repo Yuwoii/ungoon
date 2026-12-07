@@ -608,7 +608,8 @@ struct T7PrivacyView: View {
                 .rotationEffect(.degrees(showsFields ? 90 : 0))
                 .accessibilityHidden(true)
             }
-            .frame(minHeight: 44)
+            // No extra minHeight: a List row is already at least 44 pt, and the frame made this row taller than its
+            // siblings.
             .contentShape(Rectangle())
           }
           .foregroundStyle(Color.hearthText)

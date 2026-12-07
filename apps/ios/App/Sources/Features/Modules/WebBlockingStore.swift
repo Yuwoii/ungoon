@@ -256,16 +256,7 @@ final class WebBlockingStore {
       .joined(separator: ".\u{200B}")
   }
 
-  /// The fallback when `unhyphenated` does not fit on one line: one line per label, broken after each dot
-  /// ("deals.\nexample"), word joiners inside each label. With `lineLimit(labelCount)` a label too wide for its line
-  /// would need an extra line, so the text shrinks instead of breaking inside the label ("shop-exa / mple.com").
-  func stackedDomain(_ domain: String) -> String {
-    domain.split(separator: ".", omittingEmptySubsequences: false)
-      .map { $0.map(String.init).joined(separator: "\u{2060}") }
-      .joined(separator: ".\n")
-  }
-
-  /// The number of labels ("deals.example" = 2): the line limit of `stackedDomain`.
+  /// The number of labels ("deals.example" = 2): the line limit of an own-site row (at most one line per label).
   func labelCount(_ domain: String) -> Int {
     domain.split(separator: ".", omittingEmptySubsequences: false).count
   }

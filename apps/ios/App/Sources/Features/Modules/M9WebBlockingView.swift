@@ -139,17 +139,14 @@ struct M9WebBlockingView: View {
   private func ownSiteRow(_ domain: String) -> some View {
     HStack(spacing: 12) {
       // A domain is never hyphenated or broken inside a label ("shop-exa / mple.com" read as another site at the
-      // largest text sizes): one line when it fits, otherwise one line per label, shrunk before a label would break.
-      ViewThatFits(in: .horizontal) {
-        Text(verbatim: store.unhyphenated(domain))
-          .lineLimit(1)
-          .accessibilityLabel(Text(verbatim: domain))
-        Text(verbatim: store.stackedDomain(domain))
-          .lineLimit(store.labelCount(domain))
-          .minimumScaleFactor(0.5)
-          .accessibilityLabel(Text(verbatim: domain))
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
+      // largest text sizes): it may break only after a dot (`unhyphenated`), on at most one line per label. A label
+      // too wide for its line would need an extra line, so the text shrinks instead of breaking inside it. Long
+      // domains fill each line ("shop-example.verylongsubdomain. / co.uk"), not one label per line.
+      Text(verbatim: store.unhyphenated(domain))
+        .lineLimit(store.labelCount(domain))
+        .minimumScaleFactor(0.5)
+        .accessibilityLabel(Text(verbatim: domain))
+        .frame(maxWidth: .infinity, alignment: .leading)
       Button {
         Task { await store.removeSite(domain) }
       } label: {
@@ -214,7 +211,12 @@ struct M9WebBlockingView: View {
       .submitLabel(.done)
       .onSubmit { Task { await store.addSite() } }
       .disabled(!store.canAdd)
-      .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      // The Hearth input box (as M7, S6, X4, P2/P4): without it the empty field read as caption text. The whole box
+      // starts typing, not only the text line (simultaneous, so taps inside the text still place the cursor).
+      .hearthField()
+      .contentShape(Rectangle())
+      .simultaneousGesture(TapGesture().onEnded { if store.canAdd { isFieldFocused = true } })
       // Explicit: with a prompt, the field's own label closure is not what VoiceOver reads.
       .accessibilityLabel(Text(store.addPlaceholder))
       .accessibilityValue(Text(verbatim: store.draft))
@@ -222,8 +224,11 @@ struct M9WebBlockingView: View {
       Button {
         Task { await store.addSite() }
       } label: {
-        // Disabled: `secondaryText`, as every disabled button (the system's disabled label is under 2:1).
-        Text("Add").foregroundStyle(isAddOff ? Color.secondaryText : Color.accentColor).tapTarget()
+        // Disabled: the disabled-button label of `PrimaryButton` / `SecondaryButton` (body text, which the system
+        // fades on its pill: quiet text came out at 3.0:1, the system's own disabled label under 2:1).
+        Text("Add")
+          .foregroundStyle(isAddOff ? Color.brand(HearthPaint.disabledButtonLabel) : Color.accentColor)
+          .tapTarget()
       }
       .buttonStyle(.bordered)
       .disabled(isAddOff)
