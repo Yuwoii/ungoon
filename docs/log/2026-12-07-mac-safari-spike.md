@@ -67,7 +67,7 @@ Hand-off: `docs/MAC-HANDOFF-SAFARI-SPIKE.md`. Branch `mac/2026-12-07-safari-spik
   -allowProvisioningUpdates` (the same fallback as build 3).
 
 - **Build 1.0 (3.1) uploaded by the owner** on 2026-12-07 at 20:49 with that command: "Upload succeeded", no
-  errors or warnings. Build 3.2 is archived and not uploaded yet (it is for test 5d).
+  errors or warnings. Build 3.2 (same code plus the Reload 20× label fix) was uploaded by the owner at 21:34 the same way, for test 5d.
 
 ## Privacy review (privacy-reviewer agent, before the upload)
 - **No blockers.** No networking in the new code apart from the two `example.com` probe loads; the log holds
@@ -86,6 +86,7 @@ iOS version: **27.2.1**.
 | 2 | Shapes A and B at 5k / 47k / 100k | **Both shapes load at every size, up to 100k.** Single reloads all "ok" (table below); the extension was asked for the rules on every reload; no error 4097; no crash seen. **Reload 20×: A 47k 20/20** (mean 0.95 s, slowest 0.96 s), **A 100k 20/20** (mean 1.97 s, slowest 2.01 s), **B 100k 40/40** (mean 1.05 s, slowest 1.11 s). Not run at 20×: 5k (both shapes) and B 47k; the larger sizes passed. No memory figures (no Xcode on this phone). Shape A reloads take about twice as long as shape B at the same size, but both stay at or under 2 s. |
 | 3 | Blocking in Safari (shape A, 47k) | **All as expected.** Blocked: `bet365.com`, `www.bet365.com`, `m.bet365.com/en`, `pokerstars.ch`, `bücher.de` (Punycode entry), the canary `example.com/?ungoon-canary`, and `achdjlncc48.org` (entry 47,000, the last one loaded). Opens: `example.com`. Not blocked by us: `fndild86.ch` (entry 100,000, outside the 47k) showed Safari's "server can't be found" page, which is what a non-existent address shows without a rule. **Blocked page, as the owner read it out:** "Safari can't open the page. The error was: 'The URL was blocked by a content blocker.'" (exact punctuation to be confirmed by a screenshot). |
 | 4 | Other places | **As the plan expects** (tested with `bücher.de`, which is only in the Safari blocker's list). Blocked with the content-blocker page: Safari private tab, link from Mail. Opens (not covered): Chrome, Firefox, in-app browser (Instagram or Discord). Link in WhatsApp or Telegram: "as expected"; the owner did not say whether the app handed it to Safari. First round with `bet365.com`: blocked everywhere, but in Chrome, Firefox and the in-app browsers it was Ungoon's existing ManagedSettings block screen, because that domain is in both lists. |
+| 5 | **Hard gate:** `isEnabled` after each change | **Passes: the app sees every change, on its first read after it comes back to the foreground.** (a) Extension switched off in Settings: "off" on the first read, 7 s after leaving the app; `bücher.de` then opens. (b) Switched back on: "on" on the first read; Safari asked the extension for the rules by itself 3 s after the switch, and `bücher.de` was blocked again without the app reloading. (c) Phone restarted: "on". (d) Build 3.2 installed over 3.1 from TestFlight: "on". After the restart and after the update Safari did **not** ask the extension again (`served` stayed at 91); whether the old rules still block after an update is checked at the start of test 6. Reads happen only while the app runs, so "does it update while the app is closed" is test 9. |
 | 12 | Both protections on the same site (first evidence, from test 4) | In Safari and from Mail, `bet365.com` shows the **content-blocker page**, not Ungoon's block screen: the Safari blocker acts first. Outside Safari the ManagedSettings block screen shows as before. Full test: pending. |
 
 Single reloads (iPhone, iOS 27.2.1, build time = JSON built and written on the device):
@@ -106,6 +107,14 @@ Notes on test 2:
 - Switching "Allow Extension" on made Safari ask the extension for the rules at once (first `served` entry, about
   4 s after the switch), without the app doing anything.
 - The six single reloads ran within 40 s of each other and none was ignored.
+- **"Open setup" has a rate limit.** During test 5 a third `openExtensionsSettings` call 7 s after the second
+  failed with `SFErrorDomain 6` (`SFErrorMaximumAttemptsExceeded`), eight taps in a row, and nothing opened. It
+  worked again 15 s after the previous successful call. Earlier calls 19 s or more apart all worked. Slice 3 must
+  handle this error (for example, ask the user to wait a few seconds) instead of showing a dead button.
+- **Owner observation: the extension rows in Settings are greyed out.** On the Safari extensions page in Settings
+  the owner cannot tap our extension or any other; only the app's "Open setup" deep link reaches the switch. Cause
+  not established (Ungoon's Screen Time web filter was active on this phone at the time). To be narrowed down in
+  test 12.
 - **Label mistake in build 3.1 (agent's bug):** the "Reload 20×" log line prints the pickers, not the file on
   disk. Both 20× runs in the first log reloaded the B 100k file (it was the last one built); the line that says
   "A 100k" is wrong. Fixed in the 3.2 archive.
