@@ -105,6 +105,21 @@ extension StatusTone {
   /// The tone's colour: system green / orange / red, neutral = secondary label. Red only for `.fault`.
   /// System colours resolve per appearance themselves, so no appearance is needed here.
   var color: Color { Color(BrandResolver.statusColor(token)) }
+
+  /// Status **graphics** (StatusBanner symbols, ProtectionDot icons): the same system colour, always in its Increase
+  /// Contrast variant, so the symbol reaches 3:1 (NFR-8 "meaningful graphics ≥ 3:1"). Plain orange / green on their
+  /// own 12 % banner tint were about 2.0:1 in light; the IC variants are 3.6 to 4.1:1 there and about 4.5:1 on white.
+  /// Dark mode only gets lighter (higher contrast). Tints keep `color`.
+  nonisolated var graphicColor: Color { Color(uiColor: graphicUIColor) }
+
+  /// `graphicColor` as a trait-resolved UIColor (tested in AppTests). Nonisolated: UIKit may resolve it off the main
+  /// actor.
+  nonisolated var graphicUIColor: UIColor {
+    let base = UIColor(BrandResolution.system(BrandResolver.statusColor(token)))
+    return UIColor { traits in
+      base.resolvedColor(with: traits.modifyingTraits { $0.accessibilityContrast = .high })
+    }
+  }
 }
 
 /// One spring for appearing and disappearing; with Reduce Motion a short crossfade instead (no movement, no

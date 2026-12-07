@@ -71,11 +71,16 @@ struct M7WeakeningGateView: View {
       VStack(alignment: .leading, spacing: 4) {
         Text("Why? (at least \(String(RuleConstants.commitReasonMinimumCharacters)) characters)")
           .font(.headline)
-        TextField(text: $store.reason, prompt: Text("A few honest words"), axis: .vertical) {
+        // `fieldPrompt()`: the system placeholder grey was 1.7:1 on the field; `hearthField()` is the Hearth box.
+        TextField(
+          text: $store.reason, prompt: Text("A few honest words").fieldPrompt(), axis: .vertical
+        ) {
           Text("Reason")
         }
         .lineLimit(3...6)
-        .textFieldStyle(.roundedBorder)
+        .hearthField()
+        // The whole box starts typing, not only the text lines inside the padding.
+        .fieldTapTarget()
         // Explicit: with a prompt, the field's own label closure is not what VoiceOver reads.
         .accessibilityLabel(Text("Reason"))
         // The reason is in the normal iPhone backup (PRD PR-2): "never sent", never "stays on this phone".

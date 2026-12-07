@@ -16,6 +16,9 @@ struct O2AuthorizationView: View {
   var body: some View {
     // Scrolls when the content is taller than the screen or sheet (largest type sizes); centred otherwise.
     FitOrScroll { content.padding() }
+      // Fill the sheet, then paint the Hearth ground (the gate sheet is otherwise system white / black, §2.2).
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .hearthGround()
       .accessibilityElement(children: .contain)
       .task {
         if store.phase == .idle { await store.start() }

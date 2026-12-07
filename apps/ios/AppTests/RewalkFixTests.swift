@@ -53,10 +53,11 @@ struct RewalkFixTests {
     #expect(store.countdownAccessibilityText(secondsLeft: 65) == Fmt.duration(seconds: 65))
   }
 
-  @Test("R2-07: every disabled button label is secondaryText, primary and secondary alike")
+  @Test("R2-07: every disabled button label is the same colour, primary and secondary alike")
   func disabledLabelsMatch() {
-    #expect(sameColor(SecondaryButton.labelColor(isEnabled: false, isDestructive: false), .secondaryText))
-    #expect(sameColor(SecondaryButton.labelColor(isEnabled: false, isDestructive: true), .secondaryText))
+    let disabled = Color.brand(HearthPaint.disabledButtonLabel)
+    #expect(sameColor(SecondaryButton.labelColor(isEnabled: false, isDestructive: false), disabled))
+    #expect(sameColor(SecondaryButton.labelColor(isEnabled: false, isDestructive: true), disabled))
     #expect(
       sameColor(
         SecondaryButton.labelColor(isEnabled: false, isDestructive: false),

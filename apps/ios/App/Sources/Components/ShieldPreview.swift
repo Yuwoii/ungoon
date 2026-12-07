@@ -69,8 +69,12 @@ import UngoonCore
           Text(verbatim: content.subtitle)
             .font(.subheadline)
             .foregroundStyle(Color(palette.subtitle))
+            .fixedSize(horizontal: false, vertical: true)
         }
         .multilineTextAlignment(.center)
+        // The words get their room before the two Spacers: at AX5 the subtitle was cut to "Get help opens…" while
+        // the Spacers held empty space. No ScrollView: the real block screen does not scroll either.
+        .layoutPriority(1)
         Spacer()
         VStack(spacing: Spacing.s) {
           Text(verbatim: content.primaryLabel)

@@ -14,8 +14,10 @@ struct BreathingGuide: View {
         .font(.title2)
     } else {
       let circle = Circle()
-        // Light sage: X2 is always drawn in the Hearth dark set, where `brand.primary` is #8CC2B3 (§2.2).
-        .fill(BrandColor(.brandPrimary).opacity(0.3))
+        // Solid light sage: X2 is always drawn in the Hearth dark set, where `brand.primary` is #8CC2B3 (§2.2),
+        // 8.7:1 on the #1E1916 ground (IC #A6D4C7, 10.7:1). The 30 % tint it had was a dim #414B45 disc at 1.9:1.
+        // S10 (phone's setting) draws Sage #2F6B5E on Oat in light, 5.8:1.
+        .fill(BrandColor(.brandPrimary))
         // 180 pt, never under 117 pt: "breathe out" (about 90 pt wide) keeps a margin inside the small circle.
         .frame(width: 180, height: 180)
         .scaleEffect(breathingIn ? 1.0 : 0.65)
@@ -30,8 +32,10 @@ struct BreathingGuide: View {
         }
         .accessibilityHidden(true)
       } else {
+        // The cue on the circle is `brand.onPrimary` (the declared pair): #1E1916 on light sage 8.7:1 (IC 10.7:1),
+        // white on Sage 6.2:1. Under the circle (above) it stays body text on the ground.
         circle
-          .overlay { cue }
+          .overlay { cue.foregroundStyle(BrandColor(.brandOnPrimary)) }
           .accessibilityHidden(true)
       }
     }

@@ -47,6 +47,12 @@ final class AddModuleFlowStore {
   var availablePresets: [ModuleSlot] { ModuleSlot.presets.filter { app.modules[$0] == nil } }
   var canAddCustom: Bool { app.nextCustomSlot != nil }
 
+  /// What the partner will see for the next Custom module ("Custom 2" when Custom 1 is taken; PA-4, MO-4), for the
+  /// "+" sheet's privacy footer. "Custom 1" when none is free: the Custom section is hidden then.
+  var nextCustomPartnerName: String {
+    ModuleText.partnerFacingName(app.nextCustomSlot ?? .custom1)
+  }
+
   var isLabelValid: Bool {
     RuleConstants.customLabelLength.contains(
       customLabel.trimmingCharacters(in: .whitespacesAndNewlines).count)

@@ -41,7 +41,7 @@ struct P2SignInView: View {
   /// Verbatim on purpose: a localized-key `Text` turns an email address into a link and draws it in the tint
   /// colour, so the empty field looked filled in. The string still comes from the catalog.
   private var emailPrompt: Text {
-    Text(verbatim: String(localized: "you@example.com"))
+    Text(verbatim: String(localized: "you@example.com")).fieldPrompt()
   }
 
   @ViewBuilder private var content: some View {
@@ -71,14 +71,19 @@ struct P2SignInView: View {
         .keyboardType(.emailAddress)
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
-        .textFieldStyle(.roundedBorder)
+        .hearthField()
         .fieldTapTarget()
         .accessibilityLabel(Text("Email"))
       SecondaryButton(title: String(localized: "Email me a link"), isEnabled: store.isEmailValid) {
         Task { await store.sendLink() }
       }
     case .emailSent(let email):
-      Text("We sent a link to \(email). Open it on this iPhone. It works once, for 1 hour.")
+      // The address without automatic hyphens (it broke as "example.-com" at AX5); VoiceOver reads the plain one.
+      Text(
+        "We sent a link to \(SignInStore.unhyphenatedEmail(email)). Open it on this iPhone. It works once, for 1 hour."
+      )
+      .accessibilityLabel(
+        Text("We sent a link to \(email). Open it on this iPhone. It works once, for 1 hour."))
       TimelineView(.periodic(from: .now, by: 1)) { _ in
         let now = store.app.now
         SecondaryButton(
@@ -107,9 +112,9 @@ struct P2SignInView: View {
       PrimaryButton(title: String(localized: "Send a new link")) { Task { await store.sendLink() } }
     case .displayName:
       Text("What should your partner see?").font(.headline)
-      TextField(text: $store.displayName, prompt: Text("Alex")) { Text("Your name") }
+      TextField(text: $store.displayName, prompt: Text("Alex").fieldPrompt()) { Text("Your name") }
         .textContentType(.nickname)
-        .textFieldStyle(.roundedBorder)
+        .hearthField()
         .fieldTapTarget()
         .accessibilityLabel(Text("Your name"))
       Text("\(String(store.trimmedName.count))/\(String(Account.displayNameLength.upperBound))")
@@ -244,6 +249,19 @@ struct P4AcceptInviteView: View {
     }
   }
 
+  /// `brand.primary` as it resolves in light mode, in either colour scheme (Increase Contrast still applies), so the
+  /// Paste button's white label keeps 4.5:1 or more in dark mode too.
+  nonisolated private static var pasteTint: Color {
+    Color(
+      UIColor { traits in
+        UIColor(
+          BrandResolver.resolve(
+            HearthPaint.primaryButton.fill,
+            appearance: BrandResolver.appearance(
+              isDark: false, isIncreasedContrast: traits.accessibilityContrast == .high)))
+      })
+  }
+
   private var title: Text {
     if case .confirm(let inviter) = store.phase { return Text("Be \(inviter)'s partner?") }
     return Text("Enter a code")
@@ -254,14 +272,16 @@ struct P4AcceptInviteView: View {
     case .entry, .checking, .failed:
       Text("Got a code from a friend?")
       ReflowRow {
-        TextField(text: $store.code, prompt: Text(verbatim: "K7P2-XQ9M")) { Text("Invite code") }
-          .font(.title2.monospaced())
-          .textInputAutocapitalization(.characters)
-          .autocorrectionDisabled()
-          .textFieldStyle(.roundedBorder)
-          .fieldTapTarget()
-          .accessibilityLabel(Text("Invite code, 8 characters"))
-          .onChange(of: store.code) { _, value in store.normaliseInput(value) }
+        TextField(text: $store.code, prompt: Text(verbatim: "K7P2-XQ9M").fieldPrompt()) {
+          Text("Invite code")
+        }
+        .font(.title2.monospaced())
+        .textInputAutocapitalization(.characters)
+        .autocorrectionDisabled()
+        .hearthField()
+        .fieldTapTarget()
+        .accessibilityLabel(Text("Invite code, 8 characters"))
+        .onChange(of: store.code) { _, value in store.normaliseInput(value) }
       } trailing: {
         // The system Paste button (ON-8): the pasteboard is read only on this tap, never on appear, so iOS shows
         // no paste alert (verified for UIPasteControl; UNVERIFIED for SwiftUI, Mac device check).
@@ -273,6 +293,10 @@ struct P4AcceptInviteView: View {
           Task { @MainActor in invite.paste(items) }
         }
         .buttonBorderShape(.capsule)
+        // The system control always draws a white label and dims its tint in dark mode: the light-sage accent gave
+        // 3.0:1. So it is tinted with the light-mode Sage in both schemes: white on #2F6B5E is 6.2:1, on the
+        // Increase Contrast #24564B 8.4:1 (darker still where the system dims it in dark).
+        .tint(Self.pasteTint)
         // The system control is 34 pt high and takes no other size (`controlSize` does not change it, re-walk
         // R2-10); the 44 pt row around it is layout only.
         .frame(minHeight: 44)

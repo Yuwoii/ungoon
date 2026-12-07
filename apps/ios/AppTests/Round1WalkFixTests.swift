@@ -168,8 +168,8 @@ struct Round1WalkFixTests {
     // Step 5 (Hearth): `brand.onPrimary` on Sage, no longer plain white (white on the light-sage dark fill is < 3:1).
     #expect(sameColor(PrimaryButton.labelColor(isEnabled: true), .brand(HearthPaint.primaryButton.label)))
     // Disabled, the system draws a pale pill (it ignores the tint): a light label on it was unreadable in light mode.
-    #expect(sameColor(PrimaryButton.labelColor(isEnabled: false), .secondaryText))
-    #expect(!sameColor(PrimaryButton.labelColor(isEnabled: true), .secondaryText))
+    #expect(sameColor(PrimaryButton.labelColor(isEnabled: false), .brand(HearthPaint.disabledButtonLabel)))
+    #expect(!sameColor(PrimaryButton.labelColor(isEnabled: true), .brand(HearthPaint.disabledButtonLabel)))
   }
 
   @Test("P3: no invite link is shown or shared while its host is not live; the code still pairs")

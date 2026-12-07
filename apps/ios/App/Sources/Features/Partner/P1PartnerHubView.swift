@@ -77,7 +77,8 @@ struct P1PartnerHubView: View {
       case .enterCode:
         P4AcceptInviteView(store: AcceptInviteStore(app: store.app))
       case .unpair:
-        P8UnpairView(store: UnpairStore(app: store.app))
+        // P8-Done's "Invite a partner" swaps this sheet for P3 (or P2 first), as P2 hands over to P3.
+        P8UnpairView(store: UnpairStore(app: store.app), onInvite: store.invite)
       }
     }
   }
@@ -162,7 +163,7 @@ struct FriendRow: View {
         Label {
           Text("\(friend.openAlerts) alerts")
         } icon: {
-          Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(StatusTone.warn.color)
+          Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(StatusTone.warn.graphicColor)
         }
       } else {
         Text("\(friend.modulesOn) modules · ok").foregroundStyle(.secondaryText)

@@ -383,10 +383,12 @@ struct T4NotificationsView: View {
         case .allowed:
           Section {
             LabeledContent {
-              Label {
+              // A plain HStack, not a `Label`: as a List row's value a `Label` left about 130 pt of blank card under
+              // the one row (T4-Allowed).
+              HStack(spacing: 6) {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(StatusTone.ok.graphicColor)
+                  .accessibilityHidden(true)
                 Text("allowed")
-              } icon: {
-                Image(systemName: "checkmark.circle.fill").foregroundStyle(StatusTone.ok.color)
               }
             } label: {
               Text("Notifications")
@@ -559,6 +561,9 @@ struct T6TakeoverView: View {
 /// runs the one private-journal erase (`EraseNotesStore`, T7-EraseNotes / T7-Erased).
 struct T7PrivacyView: View {
   @State private var store: EraseNotesStore
+  /// "Exact fields" is open.
+  @State private var showsFields = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   init(store: EraseNotesStore) {
     _store = State(initialValue: store)
@@ -579,17 +584,39 @@ struct T7PrivacyView: View {
     }
   }
 
+  private func toggleFields() {
+    if reduceMotion {
+      showsFields.toggle()
+    } else {
+      withAnimation { showsFields.toggle() }
+    }
+  }
+
   private var list: some View {
     List {
       Group {
         Section {
           Text("Name · module kinds · levels · states · streak counts · times")
-          DisclosureGroup {
+          // Our own row, not a `DisclosureGroup`: in a List its chevron accessory was a second, unlabelled button.
+          Button(action: toggleFields) {
+            HStack {
+              Text("Exact fields")
+              Spacer()
+              Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondaryText)
+                .rotationEffect(.degrees(showsFields ? 90 : 0))
+                .accessibilityHidden(true)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+          }
+          .foregroundStyle(Color.hearthText)
+          .accessibilityValue(showsFields ? Text("Expanded") : Text("Collapsed"))
+          if showsFields {
             ForEach(PrivacyFacts.outboundFields, id: \.self) { field in
               Text(verbatim: field).font(.caption.monospaced())
             }
-          } label: {
-            Text("Exact fields")
           }
         } header: {
           Text("Leaves this phone (if paired)").foregroundStyle(.secondaryText)

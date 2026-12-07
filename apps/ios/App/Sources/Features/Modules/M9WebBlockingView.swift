@@ -138,17 +138,25 @@ struct M9WebBlockingView: View {
 
   private func ownSiteRow(_ domain: String) -> some View {
     HStack(spacing: 12) {
-      // A domain is never hyphenated ("deals.ex-ample" read as another site at the largest text sizes): it breaks
-      // after a dot only, and shrinks before it would be cut.
-      Text(verbatim: store.unhyphenated(domain))
-        .minimumScaleFactor(0.5)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityLabel(Text(verbatim: domain))
+      // A domain is never hyphenated or broken inside a label ("shop-exa / mple.com" read as another site at the
+      // largest text sizes): one line when it fits, otherwise one line per label, shrunk before a label would break.
+      ViewThatFits(in: .horizontal) {
+        Text(verbatim: store.unhyphenated(domain))
+          .lineLimit(1)
+          .accessibilityLabel(Text(verbatim: domain))
+        Text(verbatim: store.stackedDomain(domain))
+          .lineLimit(store.labelCount(domain))
+          .minimumScaleFactor(0.5)
+          .accessibilityLabel(Text(verbatim: domain))
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
       Button {
         Task { await store.removeSite(domain) }
       } label: {
+        // Quiet `secondaryText` (5.9:1 light, 8.3:1 dark on the card), not red: removing a site is a weakening that
+        // goes to M7, not a fault (§2.2 "red only for faults").
         Image(systemName: "minus.circle.fill")
-          .foregroundStyle(Color.errorText)
+          .foregroundStyle(Color.secondaryText)
           .tapTarget()
       }
       .buttonStyle(.borderless)
@@ -192,7 +200,9 @@ struct M9WebBlockingView: View {
       }
       TextField(
         text: $store.draft,
-        prompt: isLarge ? Text(verbatim: WebBlockingStore.exampleSite) : Text(store.addPlaceholder)
+        // `fieldPrompt()`: the system placeholder grey was 1.7:1 on the card.
+        prompt: (isLarge
+          ? Text(verbatim: WebBlockingStore.exampleSite) : Text(store.addPrompt)).fieldPrompt()
       ) {
         Text(store.addPlaceholder)
       }
@@ -219,13 +229,15 @@ struct M9WebBlockingView: View {
       .disabled(isAddOff)
       .accessibilityHint(Text("Blocks this site right away."))
     }
+    // A `TextField` is no separator anchor: without this the line under the row started at "Add".
+    .fullWidthListSeparator()
   }
 
   // MARK: M9-NoAccess
 
   private var noAccessSection: some View {
     Section {
-      StatusBanner(kind: .error, title: store.noAccessMessage)
+      StatusBanner(kind: store.noAccessBannerKind, title: store.noAccessMessage)
       PrimaryButton(title: store.noAccessButtonTitle) {
         Task { await store.resolveAccess() }
       }

@@ -241,11 +241,18 @@ struct WhyMediaCaptionEditor: View {
     NavigationStack {
       ScrollView {
         VStack(alignment: .leading, spacing: 8) {
-          TextField(text: $store.captionDraft, axis: .vertical) { Text("Caption") }
-            .lineLimit(1...4)
-            .textFieldStyle(.roundedBorder)
-            .accessibilityLabel(Text("Caption"))
-            .submitLabel(.done)
+          TextField(
+            text: $store.captionDraft, prompt: Text("Caption").fieldPrompt(), axis: .vertical
+          ) {
+            Text("Caption")
+          }
+          .lineLimit(1...4)
+          // The Hearth input (§2.2: card fill, `Radius.m`); the system `.roundedBorder` was a pure-black box in dark.
+          .hearthField()
+          // The whole 44 pt box starts typing, not only the text line inside the padding.
+          .fieldTapTarget()
+          .accessibilityLabel(Text("Caption"))
+          .submitLabel(.done)
           Text("\(String(store.captionCount))/\(String(WhyMediaRules.captionLimit))")
             .font(.caption.monospacedDigit())
             .foregroundStyle(store.isCaptionTooLong ? Color.errorText : Color.secondaryText)

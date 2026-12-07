@@ -121,7 +121,7 @@ struct SupporterFriendRowView: View {
           Text(row.stateText)
         } icon: {
           Image(systemName: row.hasAlert ? "exclamationmark.triangle.fill" : "checkmark.circle")
-            .foregroundStyle(row.hasAlert ? StatusTone.warn.color : StatusTone.ok.color)
+            .foregroundStyle(row.hasAlert ? StatusTone.warn.graphicColor : StatusTone.ok.graphicColor)
         }
         .font(.subheadline)
       }
@@ -134,6 +134,8 @@ struct SupporterFriendRowView: View {
       }
     }
     .frame(minHeight: 44)
+    // The trailing state `Label` otherwise starts the separator at "ok" / "1 alert", not under the name.
+    .fullWidthListSeparator()
     .accessibilityElement(children: .combine)
   }
 }

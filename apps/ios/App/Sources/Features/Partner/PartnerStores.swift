@@ -143,6 +143,22 @@ final class SignInStore {
     return parts.count == 2 && parts[1].contains(".") && !parts[0].isEmpty
   }
 
+  /// The address for display (P2-EmailSent): a word joiner (U+2060) between all characters, so the text system adds
+  /// no hyphen ("you@example.-com" at AX5), and a zero-width space (U+200B) after "@" and each ".", the only places a
+  /// line may break. As `WebBlockingStore.unhyphenated`. Display only: never sent, never the VoiceOver label.
+  static func unhyphenatedEmail(_ address: String) -> String {
+    var result = ""
+    var previous: Character?
+    for character in address {
+      if let previous {
+        result.append(previous == "@" || previous == "." ? "\u{200B}" : "\u{2060}")
+      }
+      result.append(character)
+      previous = character
+    }
+    return result
+  }
+
   var trimmedName: String { displayName.trimmingCharacters(in: .whitespacesAndNewlines) }
   var isNameValid: Bool { Account.displayNameLength.contains(trimmedName.count) }
 
@@ -655,6 +671,10 @@ final class AlertsStore {
     default: true
     }
   }
+
+  /// P7-SOS: a hard moment is the one item whose "Message" is the full-width primary button (`[[ Message Alex ]]` in
+  /// 06 Wireframes); every other item offers it as a secondary button.
+  func messageIsPrimary(_ alert: PartnerAlert) -> Bool { alert.kind == .sos }
 
   var messageText: String { String(localized: "Hey, saw the alert. All ok?") }
 }

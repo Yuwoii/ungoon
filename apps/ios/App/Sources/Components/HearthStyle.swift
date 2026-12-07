@@ -40,12 +40,28 @@ nonisolated enum HearthPaint {
   /// The {{APP}} mark in the app (Home header, privacy blur, onboarding): Sage.
   static let mark: BrandToken = .brandPrimary
 
+  /// The label of a disabled `PrimaryButton` / `SecondaryButton`: body text. The buttons keep the system's bordered
+  /// styles in every state (one view, so VoiceOver focus stays), and those fade a disabled label to about 75 % on
+  /// their pale pill: quiet text (Stone) came out at 2.9–3.0:1, faded body text stays at 4.5:1 or more and still
+  /// reads as disabled.
+  static let disabledButtonLabel: BrandToken = .surfaceOnSurface
+  /// StatusBanner's action: Sage on an opaque card capsule (6.2:1 light to 9.3:1 dark + IC), so the banner's status
+  /// tint never sits under the label (Sage on the system's grey pill over the tint was 4.3–4.4:1).
+  static let bannerAction = HearthPair(fill: .surfaceCard, label: .brandPrimary)
+  /// Text inputs (`hearthField()`): body text on the card colour, `Radius.m` corners (§2.2).
+  static let field = HearthPair(fill: .surfaceCard, label: .surfaceOnSurface)
+  /// The input's boundary: quiet text, at least 3:1 against the card and the ground (non-text contrast) in every
+  /// appearance (5.5:1 or more); `surface.separator` is only 1.2–1.9:1.
+  static let fieldBorder: BrandToken = .surfaceOnSurfaceSecondary
+
   /// Every token this file hands to the app's own screens. None is a shield token (block screens are styled only by
   /// `ShieldStyleSpec`) and none is a status token (status stays the system colours).
   static var appTokens: [BrandToken] {
     [
       ground, card, text, secondaryText, separator, primaryButton.fill, primaryButton.label, getHelpProminent.fill,
       getHelpProminent.label, getHelpLink, levelBadge.fill, levelBadge.label, iconTile.fill, iconTile.label, mark,
+      disabledButtonLabel, bannerAction.fill, bannerAction.label, field.fill, field.label,
+      fieldBorder,
     ]
   }
 }

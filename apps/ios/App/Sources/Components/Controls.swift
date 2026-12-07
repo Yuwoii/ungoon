@@ -11,20 +11,23 @@ struct PrimaryButton: View {
   let action: () -> Void
 
   var body: some View {
-    Button(role: role, action: action) {
+    let button = Button(role: role, action: action) {
       PrimaryButtonLabel(title: title, isLoading: isLoading, isDestructive: role == .destructive)
     }
-    .buttonStyle(.borderedProminent)
-    .tint(role == .destructive ? Color.emergencyFill : Color.brand(HearthPaint.primaryButton.fill))
-    .controlSize(.large)
-    .disabled(!isEnabled || isLoading)
+    // One style in every state: swapping styles with if/else would replace the Button whenever it turns on or off
+    // (P2 "Send again" countdown, S6 / P8 loading), and VoiceOver focus would jump away from it.
+    button
+      .buttonStyle(.borderedProminent)
+      .tint(role == .destructive ? Color.emergencyFill : Color.brand(HearthPaint.primaryButton.fill))
+      .controlSize(.large)
+      .disabled(!isEnabled || isLoading)
   }
 
   /// The label's colour. Enabled: `brand.onPrimary` on Sage (white in light, #1E1916 on light sage in dark), or white
-  /// on the dark fault red for a destructive button. Disabled: `secondaryText` on the system's pale disabled pill
-  /// (which ignores the tint); white there was unreadable in light mode.
+  /// on the dark fault red for a destructive button. Disabled: `HearthPaint.disabledButtonLabel` (body text), which
+  /// the system fades on its pale disabled pill; white there was unreadable in light mode.
   static func labelColor(isEnabled: Bool, isDestructive: Bool = false) -> Color {
-    guard isEnabled else { return .secondaryText }
+    guard isEnabled else { return Color.brand(HearthPaint.disabledButtonLabel) }
     return isDestructive ? .white : Color.brand(HearthPaint.primaryButton.label)
   }
 }
@@ -45,8 +48,8 @@ private struct PrimaryButtonLabel: View {
     }
     // Explicit: `brand.onPrimary` on Sage is 6.2:1 (light) to 10.7:1 (dark + Increase Contrast), white on the dark
     // fault red at least 6.5:1 (§2.2). The system's own pairing does not follow the tokens (white on a light-sage
-    // fill in dark mode would be under 3:1). Disabled, the fill is the system's grey pill and the label is
-    // `secondaryText` (see `labelColor`).
+    // fill in dark mode would be under 3:1). Disabled, the system fades the label on its pale pill, so it starts
+    // from body text (see `labelColor`).
     .foregroundStyle(color)
     .frame(maxWidth: .infinity, minHeight: 44)
   }
@@ -60,19 +63,21 @@ struct SecondaryButton: View {
   let action: () -> Void
 
   var body: some View {
-    Button(role: role, action: action) {
+    let button = Button(role: role, action: action) {
       SecondaryButtonLabel(title: title, isDestructive: role == .destructive)
     }
-    .buttonStyle(.bordered)
-    .controlSize(.large)
-    .disabled(!isEnabled)
+    // One style in every state (see `PrimaryButton`: a style swap would move VoiceOver focus).
+    button
+      .buttonStyle(.bordered)
+      .controlSize(.large)
+      .disabled(!isEnabled)
   }
 
   /// The label's colour. Enabled: the accent (nil = the button's own tint), or `errorText` for a destructive one
-  /// (the system's red on its pale red pill is under 4.5:1). Disabled: `secondaryText`, the same as a disabled
-  /// `PrimaryButton` (the system's own disabled label was 1.5:1 on its pill, almost invisible).
+  /// (the system's red on its pale red pill is under 4.5:1). Disabled: `HearthPaint.disabledButtonLabel`, the same
+  /// as a disabled `PrimaryButton` (the system's own disabled label was 1.5:1 on its pill, almost invisible).
   static func labelColor(isEnabled: Bool, isDestructive: Bool) -> Color? {
-    guard isEnabled else { return .secondaryText }
+    guard isEnabled else { return Color.brand(HearthPaint.disabledButtonLabel) }
     return isDestructive ? .errorText : nil
   }
 }
@@ -89,6 +94,73 @@ private struct SecondaryButtonLabel: View {
     Text(title)
       .foregroundStyle(color.map(AnyShapeStyle.init) ?? AnyShapeStyle(.tint))
       .frame(maxWidth: .infinity, minHeight: 44)
+  }
+}
+
+/// A pill that does not cut a two-line label: a capsule, or a `Radius.l` rounded rectangle at accessibility sizes
+/// (as `GetHelpButton` does).
+private func hearthPill(isLarge: Bool) -> AnyShape {
+  isLarge ? AnyShape(RoundedRectangle(cornerRadius: Radius.l, style: .continuous)) : AnyShape(Capsule())
+}
+
+/// StatusBanner's action: Sage on an opaque card pill. The system `.bordered` pill is a translucent grey that mixed
+/// with the banner's 12 % status tint, and Sage on that mix was 4.3–4.4:1 (M1-NoAccess, P1-NotificationsOff,
+/// X4-ImportFailed). On the card it is the declared pair: 6.2:1 (light) to 9.3:1 (dark + IC) in every banner kind.
+private struct BannerActionButtonStyle: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    BannerActionBody(label: configuration.label, isPressed: configuration.isPressed)
+  }
+}
+
+private struct BannerActionBody: View {
+  let label: ButtonStyleConfiguration.Label
+  let isPressed: Bool
+  @Environment(\.isEnabled) private var isEnabled
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+  var body: some View {
+    let shape = hearthPill(isLarge: dynamicTypeSize.isAccessibilitySize)
+    label
+      .foregroundStyle(BrandColor(isEnabled ? HearthPaint.bannerAction.label : HearthPaint.secondaryText))
+      .multilineTextAlignment(.leading)
+      .padding(.horizontal, Spacing.m)
+      .padding(.vertical, Spacing.xs)
+      .frame(minWidth: 44, minHeight: 44)
+      .background(BrandColor(HearthPaint.bannerAction.fill), in: shape)
+      .contentShape(shape)
+      .opacity(isPressed ? 0.7 : 1)
+  }
+}
+
+extension Text {
+  /// A `TextField` prompt in `secondaryText` (5.9:1 on the field's card fill in light, 8.2:1 in dark); the system
+  /// placeholder grey is under 4.5:1. `TextField("…", text: $x, prompt: Text("…").fieldPrompt())`.
+  func fieldPrompt() -> Text {
+    foregroundStyle(Color.secondaryText)
+  }
+}
+
+extension View {
+  /// The Hearth text-input box (§2.2 "inputs": `Radius.m`): body text on the card colour with a 1 pt quiet-text
+  /// boundary (at least 5.5:1 against the card and the ground in every appearance, so the field is found: non-text
+  /// 3:1), at least 44 pt high. Replaces `.textFieldStyle(.roundedBorder)` and bare system fields; on a `TextEditor`
+  /// also add `.scrollContentBackground(.hidden)` at the call site so the card fill shows.
+  func hearthField() -> some View {
+    modifier(HearthFieldModifier())
+  }
+}
+
+private struct HearthFieldModifier: ViewModifier {
+  func body(content: Content) -> some View {
+    let shape = RoundedRectangle(cornerRadius: Radius.m, style: .continuous)
+    content
+      .textFieldStyle(.plain)
+      .foregroundStyle(BrandColor(HearthPaint.field.label))
+      .padding(.horizontal, Spacing.s)
+      .padding(.vertical, Spacing.xs)
+      .frame(minHeight: 44)
+      .background(BrandColor(HearthPaint.field.fill), in: shape)
+      .overlay { shape.strokeBorder(BrandColor(HearthPaint.fieldBorder), lineWidth: 1) }
   }
 }
 
@@ -320,7 +392,9 @@ struct ProtectionDot: View {
     }
   }
 
-  static func tint(_ status: ProtectionStatus) -> Color { StatusTone(status).color }
+  /// The symbol's colour: the status colour's Increase Contrast variant (`graphicColor`), so the "Protected" check is
+  /// 4.5:1 on a white card instead of 2.2:1 (NFR-8 graphics ≥ 3:1).
+  static func tint(_ status: ProtectionStatus) -> Color { StatusTone(status).graphicColor }
 }
 
 /// StatusBanner: info, success, warning or error, with an optional action; announced to VoiceOver on appear.
@@ -346,7 +420,8 @@ struct StatusBanner: View {
       : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
     layout {
       Image(systemName: kind.symbol)
-        .foregroundStyle(kind.tone.color)
+        // The IC variant: plain orange / green on their own 12 % tint were about 2:1 in light (now 3.6:1 or more).
+        .foregroundStyle(kind.tone.graphicColor)
         .font(.title3)
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 6) {
@@ -354,9 +429,9 @@ struct StatusBanner: View {
         if let message { Text(message).font(.subheadline) }
         if let actionTitle, let action {
           Button(action: action) {
-            Text(actionTitle).frame(minHeight: 44)
+            Text(actionTitle)
           }
-          .buttonStyle(.bordered)
+          .buttonStyle(BannerActionButtonStyle())
         }
       }
     }

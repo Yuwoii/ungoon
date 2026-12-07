@@ -46,21 +46,24 @@ struct M1HomeView: View {
       case .supporter:
         M1SupporterSection(store: store)
       default:
-        Section {
-          ForEach(store.rows) { row in
-            // By value: the model owns Home's path, so a deleted module's page is popped with it.
-            NavigationLink(value: HomeRoute.module(row.id)) {
-              ModuleRow(row: row, calendar: store.app.calendar)
+        // M1-NoAccess with no modules: no "Your modules" header over an empty section.
+        if store.showsModuleList {
+          Section {
+            ForEach(store.rows) { row in
+              // By value: the model owns Home's path, so a deleted module's page is popped with it.
+              NavigationLink(value: HomeRoute.module(row.id)) {
+                ModuleRow(row: row, calendar: store.app.calendar)
+              }
             }
+          } header: {
+            // The board's "Your modules" card label: quiet footnote, sentence case (§2.2 type).
+            Text("Your modules")
+              .font(.hearthFootnote)
+              .foregroundStyle(.secondaryText)
+              .textCase(nil)
           }
-        } header: {
-          // The board's "Your modules" card label: quiet footnote, sentence case (§2.2 type).
-          Text("Your modules")
-            .font(.hearthFootnote)
-            .foregroundStyle(.secondaryText)
-            .textCase(nil)
+          .hearthRows()
         }
-        .hearthRows()
       }
       if store.showsModules {
         Section {
@@ -213,7 +216,7 @@ struct UnpairedCard: View {
         : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
       layout {
         Image(systemName: "exclamationmark.triangle.fill")
-          .foregroundStyle(StatusTone.warn.color)
+          .foregroundStyle(StatusTone.warn.graphicColor)
           .font(.title3)
           .accessibilityHidden(true)
         Text(card.sentence)
@@ -328,7 +331,7 @@ struct AddModuleSheet: View {
           }
           if flow.canAddCustom {
             Section {
-              TextField(text: $flow.customLabel, prompt: Text("e.g. Shopping")) {
+              TextField(text: $flow.customLabel, prompt: Text("e.g. Shopping").fieldPrompt()) {
                 Text("Name")
               }
               .accessibilityLabel(Text("Name"))
@@ -340,8 +343,11 @@ struct AddModuleSheet: View {
             } header: {
               Text("Custom").foregroundStyle(.secondaryText)
             } footer: {
-              Text("The name is never sent to \(AppBrand.name). Your partner sees “Custom 1”.")
-                .foregroundStyle(.secondaryText)
+              // The slot this module will get ("Custom 2" when Custom 1 is taken), not always "Custom 1" (PA-4).
+              Text(
+                "The name is never sent to \(AppBrand.name). Your partner sees “\(flow.nextCustomPartnerName)”."
+              )
+              .foregroundStyle(.secondaryText)
             }
           }
         }

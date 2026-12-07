@@ -5313,18 +5313,19 @@
         }
       }
     },
-    "The name is never sent to %@. Your partner sees “Custom 1”.": {
+    "The name is never sent to %@. Your partner sees “%@”.": {
+      "comment": "M3 add-module sheet, Custom name footer. %1$@ = app name, %2$@ = the partner-facing name of the next Custom module (e.g. Custom 2).",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The name is never sent to %@. Your partner sees “Custom 1”."
+            "value": "The name is never sent to %1$@. Your partner sees “%2$@”."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Name wird nie an %@ gesendet. Dein Partner sieht «Eigenes 1»."
+            "value": "Der Name wird nie an %1$@ gesendet. Dein Partner sieht «%2$@»."
           }
         }
       }
@@ -11959,6 +11960,75 @@
           "stringUnit": {
             "state": "translated",
             "value": "«%@»"
+          }
+        }
+      }
+    },
+    "Expanded": {
+      "comment": "T7 Exact fields row, VoiceOver value when open.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expanded"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgeklappt"
+          }
+        }
+      }
+    },
+    "Collapsed": {
+      "comment": "T7 Exact fields row, VoiceOver value when closed.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collapsed"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingeklappt"
+          }
+        }
+      }
+    },
+    "Last known state": {
+      "comment": "P5 stale: header over the greyed module rows when the partner's data is old.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last known state"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuletzt bekannter Status"
+          }
+        }
+      }
+    },
+    "web.addPrompt": {
+      "comment": "M9 add field placeholder only, inside the field (short in German so it fits one line)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a site, like example.com"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Website, z. B. example.com"
           }
         }
       }

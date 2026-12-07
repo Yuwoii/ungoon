@@ -168,7 +168,15 @@ struct M6LockPeriodView: View {
     }
     .buttonStyle(.bordered)
     .buttonBorderShape(.roundedRectangle(radius: Radius.s))
-    .tint(isSelected ? Color.brand(.brandPrimary) : Color.secondaryText)
+    // The selected chip sits on opaque Mist (`surface.tint`) under a Mist wash, so its Sage label is the declared
+    // pair brand.primary on surface.tint (5.2:1 light, ≥ 4.5:1 in all four appearances). A Sage wash over Oat drew
+    // #D6DDD6 under Sage text: 4.48:1 in light.
+    .tint(isSelected ? Color.brand(.surfaceTint) : Color.secondaryText)
+    .background {
+      if isSelected {
+        RoundedRectangle(cornerRadius: Radius.s, style: .continuous).fill(Color.brand(.surfaceTint))
+      }
+    }
     .overlay {
       if isSelected {
         RoundedRectangle(cornerRadius: Radius.s, style: .continuous)

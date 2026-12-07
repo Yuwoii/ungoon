@@ -121,13 +121,18 @@ struct CommitReasonView: View {
   @ViewBuilder private func entry(now: Date) -> some View {
     Text("Why open it now?").font(.title2.bold()).accessibilityAddTraits(.isHeader)
     TextField(
-      text: $store.reason, prompt: Text("One sentence, for you"), axis: .vertical
+      text: $store.reason, prompt: Text("One sentence, for you").fieldPrompt(), axis: .vertical
     ) {
       Text("Your reason")
     }
     .lineLimit(3...6)
-    .textFieldStyle(.roundedBorder)
+    // The Hearth input (§2.2: card fill, `Radius.m`); the system `.roundedBorder` was a pure-black box in dark.
+    .hearthField()
     .focused($isFieldFocused)
+    // The whole box starts typing, not only the text lines inside the padding (own focus binding, so not
+    // `fieldTapTarget()`).
+    .contentShape(Rectangle())
+    .onTapGesture { isFieldFocused = true }
     // S6-TooShort only once the user has finished typing (focus left), never on the first keystroke.
     .onChange(of: isFieldFocused) { _, focused in
       if focused { store.reasonFieldFocused() } else { store.reasonFieldLostFocus() }

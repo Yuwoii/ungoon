@@ -302,14 +302,14 @@ struct GetHelpView: View {
   }
 }
 
-/// A block's small header ("REMEMBER WHY", "REACH SOMEONE").
+/// A block's small header ("Remember why", "Reach someone"): Footnote 13 in quiet text, sentence case, never upper
+/// case (Wireframes §2.2 Type).
 private struct BlockHeader: View {
   let title: String
 
   var body: some View {
     Text(title)
-      .font(.subheadline.weight(.semibold))
-      .textCase(.uppercase)
+      .font(.hearthFootnote.weight(.semibold))
       .foregroundStyle(.secondaryText)
       .padding(.top, 8)
       .accessibilityAddTraits(.isHeader)
@@ -318,59 +318,72 @@ private struct BlockHeader: View {
 
 // Previews use PreviewData, which is DEBUG-only (it must not ship in Release).
 #if DEBUG
+  /// Previews only: hands the canvas's own light/dark setting in as the phone's, as RootView does in the app.
+  /// GetHelpView never reads `\.colorScheme` itself, so without this every dark render showed the light set.
+  /// Previews that pass `phoneColorScheme` themselves force a scheme on purpose and do not use it.
+  private struct GetHelpPreview: View {
+    let store: GetHelpStore
+    var helplines: HelplinesStore?
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+      GetHelpView(store: store, phoneColorScheme: colorScheme, helplines: helplines)
+    }
+  }
+
   #Preview("X1-Shield-Nudge") {
-    GetHelpView(store: PreviewData.getHelpStore(.protected, slot: .social))
+    GetHelpPreview(store: PreviewData.getHelpStore(.protected, slot: .social))
   }
   #Preview("X1-Shield-CapReached") {
-    GetHelpView(store: PreviewData.getHelpStore(.protected, slot: .social, capReached: true))
+    GetHelpPreview(store: PreviewData.getHelpStore(.protected, slot: .social, capReached: true))
   }
   #Preview("X1-Shield-Commit") {
-    GetHelpView(store: PreviewData.getHelpStore(.protected, slot: .gaming))
+    GetHelpPreview(store: PreviewData.getHelpStore(.protected, slot: .gaming))
   }
   #Preview("X1-Shield-Lockdown-Paired") {
-    GetHelpView(store: PreviewData.getHelpStore(.protected, slot: .porn))
+    GetHelpPreview(store: PreviewData.getHelpStore(.protected, slot: .porn))
   }
   #Preview("X1-Shield-Lockdown-Solo") {
-    GetHelpView(store: PreviewData.getHelpStore(.unpairedCard, slot: .porn))
+    GetHelpPreview(store: PreviewData.getHelpStore(.unpairedCard, slot: .porn))
   }
   #Preview("X1-Shield-LockActive") {
-    GetHelpView(store: PreviewData.getHelpStore(.unpairedCard, slot: .gambling))
+    GetHelpPreview(store: PreviewData.getHelpStore(.unpairedCard, slot: .gambling))
   }
   #Preview("X1-Shield-Open") {
-    GetHelpView(store: PreviewData.getHelpStore(.socialOff, slot: .social))
+    GetHelpPreview(store: PreviewData.getHelpStore(.socialOff, slot: .social))
   }
   #Preview("X1-Shield-OpenToo") {
-    GetHelpView(store: PreviewData.getHelpStore(.protected, slot: .social, openToo: true))
+    GetHelpPreview(store: PreviewData.getHelpStore(.protected, slot: .social, openToo: true))
   }
   #Preview("X1-Shield-Generic") {
-    GetHelpView(store: PreviewData.getHelpStore(.protected, slot: nil))
+    GetHelpPreview(store: PreviewData.getHelpStore(.protected, slot: nil))
   }
-  #Preview("X1-Home-Paired") { GetHelpView(store: PreviewData.helpStore(.protected)) }
-  #Preview("X1-Home-Solo") { GetHelpView(store: PreviewData.helpStore(.soloSocial)) }
+  #Preview("X1-Home-Paired") { GetHelpPreview(store: PreviewData.helpStore(.protected)) }
+  #Preview("X1-Home-Solo") { GetHelpPreview(store: PreviewData.helpStore(.soloSocial)) }
   #Preview("X1-Home-Paired · Gambling M2") {
-    GetHelpView(store: PreviewData.helpStore(.protected, origin: .module(.gambling)))
+    GetHelpPreview(store: PreviewData.helpStore(.protected, origin: .module(.gambling)))
   }
   #Preview("X1-Home-Paired · from M7") {
-    GetHelpView(store: PreviewData.helpStore(.protected, origin: .weakeningGate(.porn)))
+    GetHelpPreview(store: PreviewData.helpStore(.protected, origin: .weakeningGate(.porn)))
   }
   #Preview("X1-Home-Solo · from M7, lock active") {
-    GetHelpView(store: PreviewData.helpStore(.unpairedCard, origin: .weakeningGate(.gambling)))
+    GetHelpPreview(store: PreviewData.helpStore(.unpairedCard, origin: .weakeningGate(.gambling)))
   }
   #Preview("X1-Home · why filled") {
-    GetHelpView(store: PreviewData.helpStore(.whyFilled))
+    GetHelpPreview(store: PreviewData.helpStore(.whyFilled))
   }
   #Preview("X1-Home-Paired · why thumbnail") {
-    GetHelpView(store: PreviewData.helpStore(.whyMedia))
+    GetHelpPreview(store: PreviewData.helpStore(.whyMedia))
   }
   #Preview("X1-Home-Paired · why thumbnail, AX5") {
-    GetHelpView(store: PreviewData.helpStore(.whyMedia))
+    GetHelpPreview(store: PreviewData.helpStore(.whyMedia))
       .dynamicTypeSize(.accessibility5)
   }
   #Preview("X1-Home-Paired · why thumbnail, dark") {
     GetHelpView(store: PreviewData.helpStore(.whyMedia), phoneColorScheme: .dark)
   }
   #Preview("X1-Shield-LockActive · Gambling, own why photo") {
-    GetHelpView(store: PreviewData.getHelpStore(.whyMedia, slot: .gambling))
+    GetHelpPreview(store: PreviewData.getHelpStore(.whyMedia, slot: .gambling))
   }
   #Preview("X1 · why viewer from the thumbnail") {
     let store = PreviewData.helpStore(.whyMedia)
@@ -378,14 +391,14 @@ private struct BlockHeader: View {
     WhyMediaViewer(store: store.why)
   }
   #Preview("X1-Home-Paired · AX5") {
-    GetHelpView(store: PreviewData.helpStore(.protected))
+    GetHelpPreview(store: PreviewData.helpStore(.protected))
       .dynamicTypeSize(.accessibility5)
   }
   #Preview("X1-Home-Paired · dark") {
     GetHelpView(store: PreviewData.helpStore(.protected), phoneColorScheme: .dark)
   }
   #Preview("X1-Home-Paired · Increase Contrast") {
-    GetHelpView(store: PreviewData.helpStore(.protected))
+    GetHelpPreview(store: PreviewData.helpStore(.protected))
       .environment(\._colorSchemeContrast, .increased)
   }
   #Preview("X1-Home-Paired · dark, Increase Contrast") {
@@ -394,13 +407,13 @@ private struct BlockHeader: View {
   }
   #Preview("X1-Helplines-Unavailable") {
     let store = PreviewData.helpStore(.protected)
-    GetHelpView(
+    GetHelpPreview(
       store: store, helplines: HelplinesStore(links: store.app.env.links, data: nil))
   }
   #Preview("X1-Helplines-CannotCall") {
     let store = PreviewData.helpStore(.protected)
     let lines = store.makeHelplinesStore()
-    GetHelpView(
+    GetHelpPreview(
       store: store,
       helplines: HelplinesStore(
         links: store.app.env.links, notice: lines.helplines.first.map { .cannotCall($0) }))
