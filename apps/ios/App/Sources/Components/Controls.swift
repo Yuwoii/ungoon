@@ -493,6 +493,9 @@ struct SwitchRow<Label: View>: View {
 
   var body: some View {
     Toggle(isOn: $isOn) { label }
+      // §2.2: toggles are tinted `brand.primary` (Sage). The AccentColor asset does not reach a UISwitch, which would
+      // stay the system green of `status.ok`.
+      .tint(Color.brand(.brandPrimary))
       .accessibilityRepresentation {
         Toggle(isOn: $isOn) { accessibilityLabel }
       }

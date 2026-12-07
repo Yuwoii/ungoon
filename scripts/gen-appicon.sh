@@ -15,15 +15,18 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 PLAN="$TMP/appicon-plan.json"
 
+# `-P` (Python 3.11+) keeps the script's folder off the import path. macOS ships Python 3.9, which rejects it.
+PYFLAG=""
+python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' && PYFLAG="-P"
 cd "$ROOT/apps/ios/Packages/UngoonCore"
 if [ "${1:-}" = "--check" ]; then
   UNGOON_APPICON_PLAN="$PLAN" swift test --filter AppIconAssetTests >/dev/null
-  python3 -P "$ROOT/scripts/gen-appicon.py" "$PLAN" "$ICONSET" --check
+  python3 $PYFLAG "$ROOT/scripts/gen-appicon.py" "$PLAN" "$ICONSET" --check
   echo "gen-appicon: OK (PNGs match the plan)"
   exit 0
 fi
 UNGOON_WRITE_APPICON=1 UNGOON_APPICON_PLAN="$PLAN" swift test --filter AppIconAssetTests >/dev/null || true
-python3 -P "$ROOT/scripts/gen-appicon.py" "$PLAN" "$ICONSET"
+python3 $PYFLAG "$ROOT/scripts/gen-appicon.py" "$PLAN" "$ICONSET"
 # Re-run the suite now that every PNG exists, so a real failure is reported.
 UNGOON_APPICON_PLAN="" swift test --filter AppIconAssetTests
 git -C "$ROOT" status --short -- "$ICONSET"

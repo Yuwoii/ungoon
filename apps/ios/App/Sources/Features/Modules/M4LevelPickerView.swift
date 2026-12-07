@@ -105,7 +105,7 @@ struct M4LevelPickerView: View {
       .overlay(
         RoundedRectangle(cornerRadius: Radius.l, style: .continuous)
           .strokeBorder(
-            isSelected ? Color.brand(.brandPrimary) : Color.brand(.surfaceSeparator),
+            isSelected ? Color.brand(.brandPrimary) : Color.brand(HearthPaint.separator),
             lineWidth: isSelected ? 2 : 1)
       )
       .contentShape(Rectangle())

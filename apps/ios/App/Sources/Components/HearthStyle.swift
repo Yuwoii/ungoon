@@ -22,6 +22,8 @@ nonisolated enum HearthPaint {
   static let text: BrandToken = .surfaceOnSurface
   /// Quiet text: explanations, captions, section labels (Stone in light, #C9BDB2 in dark).
   static let secondaryText: BrandToken = .surfaceOnSurfaceSecondary
+  /// Row separators (`hearthRows()`) and the unselected M4 card border.
+  static let separator: BrandToken = .surfaceSeparator
 
   /// `PrimaryButton` (`[[ Label ]]`): white on Sage in light, #1E1916 on light sage in dark (6.2:1 / 8.7:1).
   static let primaryButton = HearthPair(fill: .brandPrimary, label: .brandOnPrimary)
@@ -42,7 +44,7 @@ nonisolated enum HearthPaint {
   /// `ShieldStyleSpec`) and none is a status token (status stays the system colours).
   static var appTokens: [BrandToken] {
     [
-      ground, card, text, secondaryText, primaryButton.fill, primaryButton.label, getHelpProminent.fill,
+      ground, card, text, secondaryText, separator, primaryButton.fill, primaryButton.label, getHelpProminent.fill,
       getHelpProminent.label, getHelpLink, levelBadge.fill, levelBadge.label, iconTile.fill, iconTile.label, mark,
     ]
   }

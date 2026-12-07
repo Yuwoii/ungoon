@@ -161,8 +161,10 @@ extension View {
   /// List rows on the Hearth card colour (`surface.card`: white in light, Cocoa #2B2521 in dark). Apply on a
   /// `Section` (or a `ForEach`) inside a list that uses `hearthGround()`: the system's dark row grey (#1C1C1E) is
   /// almost the same as the dark ground and would make the cards disappear.
+  /// Row separators use `surface.separator` (§2.2), so the stronger Increase Contrast separator applies too.
   func hearthRows() -> some View {
     listRowBackground(Color.brand(HearthPaint.card))
+      .listRowSeparatorTint(Color.brand(HearthPaint.separator))
   }
 
   /// A Hearth card outside a List: `surface.card` with `Radius.l` corners (22 pt, continuous).

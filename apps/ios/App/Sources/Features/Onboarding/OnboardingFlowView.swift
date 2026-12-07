@@ -84,12 +84,13 @@ struct O1ExplainerView: View {
     }
   }
 
-  /// "Page 1 of 2" for VoiceOver (one element); the current dot is Sage, the others quiet text at reduced opacity.
+  /// "Page 1 of 2" for VoiceOver (one element); the current dot is body text (Cocoa / Oat), the others quiet text at
+  /// reduced opacity: 5.1:1 or more apart in every mode (a Sage current dot was 2.9:1 apart in dark).
   private var pageIndicator: some View {
     HStack(spacing: dotSize) {
       ForEach(0..<OnboardingStore.pageCount, id: \.self) { index in
         Circle()
-          .fill(index == store.page ? Color.brand(.brandPrimary) : Color.secondaryText.opacity(0.45))
+          .fill(index == store.page ? Color.hearthText : Color.secondaryText.opacity(0.45))
           .frame(width: dotSize, height: dotSize)
       }
     }
