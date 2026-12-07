@@ -29,3 +29,6 @@ backend/supabase/.branches/
 
 # stray CLI state when supabase is run from the repo root (the real project is backend/supabase)
 /supabase/
+
+# Step 7 slice 0 spike: generated test list (scripts/safari-blocker/spike-domains.py)
+apps/ios/Spike/SafariBlocker/spike-domains.txt

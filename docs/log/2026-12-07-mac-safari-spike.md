@@ -1,0 +1,75 @@
+# 2026-12-07 — Mac: Step 7 slice 0, Safari blocker spike
+
+Hand-off: `docs/MAC-HANDOFF-SAFARI-SPIKE.md`. Branch `mac/2026-12-07-safari-spike` (worktree
+`../ungoon-safari-spike`, from `nuc/round1` at `65c0853`). Not pushed, never merged into `round1`.
+
+## Status
+- **Built and archived.** The 12 iPhone tests are **in progress**; the results table below is filled in as the owner
+  runs them.
+- **Change of plan: TestFlight instead of a development build.** The owner's iPhone cannot connect to the Mac (its
+  data link is broken), so a development install is not possible. The spike goes out as TestFlight internal builds
+  **1.0 (3.1)** and **1.0 (3.2)** (same code; 3.2 exists only for test 5d, "install a newer build over it"). Build
+  number 4 stays free for the real build 4. The owner uploads; the agent does not.
+- Without a cable there is no debugger and no Xcode memory gauge. What that changes:
+  - Test 9 uses a **"Locked-phone test"** button instead of `_simulateLaunchForTaskWithIdentifier`: the app takes a
+    background-task assertion, the owner locks the phone, and 20 s later the app reads the state and reloads. The
+    spike also runs the same check whenever iOS grants the real heartbeat background run, and on its own
+    `BGAppRefreshTask` (`ch.phish.ungoon.safari-spike`) if iOS ever starts it.
+  - Test 2 has no memory figures.
+  - Results come back through the debug screen's "Copy whole log" and "Share log file" buttons.
+
+## What was built
+- **Extension target `SafariBlocker`** in `apps/ios/project.screentime.yml` only: `app-extension`, bundle ID
+  `ch.phish.ungoon.SafariBlocker`, point `com.apple.Safari.content-blocker`, principal class
+  `SafariBlocker.ContentBlockerRequestHandler`, display name "Ungoon Web Blocker", entitlement App Group
+  `group.ch.phish.ungoon` only. `project.yml` is untouched.
+- **`Extensions/SafariBlocker/ContentBlockerRequestHandler.swift`** serves `<App Group>/blocker/rules.json`, or the
+  bundled canary-only `fallback.json` if that file is missing or unreadable. No parsing, no networking. Spike only:
+  it writes `blocker/served.txt` (a count, a time, "rules" or "fallback") so the app can show when Safari last asked
+  for the rules.
+- **Spike code** in `apps/ios/Spike/SafariBlocker/` (compiled only by the device spec, flag `UNGOON_SAFARI_SPIKE`):
+  - `SafariSpike.swift`: rule builder (shapes A and B, canary first), atomic write (`rules.json.tmp` → `rename`),
+    reload, state, the log, the background checks.
+  - `SafariSpikeProbe.swift`: "Test now", an `SFSafariViewController` (hidden child, or a sheet) whose
+    `didCompleteInitialLoad` result says blocked or loaded.
+  - `SafariSpikeView.swift`: the debug screen, reached from Settings › Debug › "Safari blocker spike".
+- **Test list.** `scripts/safari-blocker/spike-domains.py` writes `Spike/SafariBlocker/spike-domains.txt`
+  (100,000 domains, gitignored, bundled in the app for the spike only).
+- **Info.plist.** `BGTaskSchedulerPermittedIdentifiers` now lists `ch.phish.ungoon.heartbeat` and
+  `ch.phish.ungoon.safari-spike` in the device build (checked in the generated plist).
+
+## Checks on the Mac
+- Device build (Debug, generic iOS, unsigned): **0 errors, 0 compiler warnings.**
+- `UNGOON_SIM="iPhone 18 Pro" scripts/verify.sh` on the branch: **passes** (the Simulator spec does not see the spike).
+- `swift-format` and SwiftLint: no warnings in the new files.
+- The built app holds `PlugIns/SafariBlocker.appex` with the content-blocker point, `fallback.json` and
+  `spike-domains.txt`.
+- **Rule JSON accepted by WebKit on macOS** (`WKContentRuleListStore.compileContentRuleList`, the same compiler
+  family Safari uses; this is not the iPhone result):
+
+  | Shape | Size | Rules | JSON size | Compiles on the Mac |
+  |---|---|---|---|---|
+  | A | 5k | 2 | 89 KB | yes |
+  | A | 47k | 11 | 841 KB | yes |
+  | A | 100k | 21 | 1.8 MB | yes |
+  | B | 5k | 5,001 | 622 KB | yes |
+  | B | 47k | 47,001 | 5.8 MB | yes |
+  | B | 100k | 100,001 | 12.4 MB | yes |
+
+## Archives (not uploaded by the agent)
+- `artifacts/archive/Ungoon-spike-3.1.xcarchive` and `Ungoon-spike-3.2.xcarchive` (gitignored): scheme
+  "Ungoon TestFlight", **ARCHIVE SUCCEEDED**, 0 compiler warnings. Each holds `PlugIns/SafariBlocker.appex` with
+  the content-blocker point, signed with the App Group entitlement only.
+- The build number is passed on the command line (`CURRENT_PROJECT_VERSION=3.1` / `3.2`); the specs still say 3.
+- The owner said the App ID `ch.phish.ungoon.SafariBlocker` was already registered. Automatic signing found it.
+- Upload (owner): `xcodebuild -exportArchive -archivePath <worktree>/artifacts/archive/Ungoon-spike-3.1.xcarchive
+  -exportOptionsPlist <worktree>/artifacts/archive/ExportOptions-upload.plist -exportPath /tmp/ungoon-spike-3.1
+  -allowProvisioningUpdates` (the same fallback as build 3).
+
+## Privacy review (privacy-reviewer agent, before the upload)
+- **No blockers.** No networking in the new code apart from the two `example.com` probe loads; the log holds
+  counts, times, on/off state and error codes; heartbeat and partner payloads are untouched; `project.yml` is
+  untouched.
+- Kept as it is for the spike, and raised for slice 3 (see "For the NUC"): the canary URL carries the app's name.
+- Before build 4 goes on the phone: tap "Remove rules (canary only)" and "Clear log" in the spike screen, so the
+  test files don't stay in the App Group and the app's documents.

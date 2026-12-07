@@ -17,6 +17,16 @@ struct UngoonApp: App {
     // `BGTaskSchedulerPermittedIdentifiers` (project.yml, project.screentime.yml).
     .backgroundTask(.appRefresh(BackgroundCheckIn.taskIdentifier)) { [model] in
       await model.backgroundCheckIn()
+      #if UNGOON_SAFARI_SPIKE
+        // Spike test 9: also runs whenever iOS grants the real heartbeat background run.
+        await SafariSpikeSystem.runBackgroundTest(label: "HEARTBEAT-BG")
+      #endif
     }
+    #if UNGOON_SAFARI_SPIKE
+      // Step 7 slice 0 spike, test 9: state + reload inside a background run.
+      .backgroundTask(.appRefresh(SafariSpikeSystem.backgroundTaskID)) {
+        await SafariSpikeSystem.runBackgroundTest()
+      }
+    #endif
   }
 }

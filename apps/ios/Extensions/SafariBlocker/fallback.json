@@ -1,0 +1,1 @@
+[{"trigger":{"url-filter":"^https?://example\\.com/.*ungoon-canary"},"action":{"type":"block"}}]

@@ -137,6 +137,13 @@ struct T1SettingsView: View {
         } label: {
           Text(verbatim: "Preview block screen")
         }
+        #if UNGOON_SAFARI_SPIKE
+          NavigationLink {
+            SafariSpikeView()
+          } label: {
+            Text(verbatim: "Safari blocker spike")
+          }
+        #endif
       } header: {
         Text(verbatim: "Debug").foregroundStyle(.secondaryText)
       } footer: {
