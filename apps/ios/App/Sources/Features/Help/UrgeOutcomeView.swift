@@ -67,7 +67,7 @@ struct UrgeOutcomeView: View {
           Text(Self.title(feeling))
         }
         .frame(minHeight: 44)
-        .foregroundStyle(Color.hearthText)
+        .foregroundStyle(Color.bodyText)
         .fontWeight(isSelected ? .semibold : .regular)
       }
       .buttonStyle(.bordered)

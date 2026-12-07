@@ -218,11 +218,11 @@ struct GetHelpView: View {
           if let why = store.whyPreview {
             Text(verbatim: Fmt.quoted(why))
               .font(.body.italic())
-              .foregroundStyle(Color.hearthText)
+              .foregroundStyle(Color.bodyText)
               .lineLimit(3)
               .multilineTextAlignment(.leading)
           } else {
-            Text("Write your why").foregroundStyle(Color.hearthText)
+            Text("Write your why").foregroundStyle(Color.bodyText)
           }
           Spacer(minLength: 0)
           Image(systemName: "chevron.right")
@@ -284,7 +284,7 @@ struct GetHelpView: View {
         } label: {
           HStack(spacing: 8) {
             // The same look as "Write your why" above: primary text, grey chevron.
-            Text("Add a partner").foregroundStyle(Color.hearthText)
+            Text("Add a partner").foregroundStyle(Color.bodyText)
             Spacer(minLength: 0)
             Image(systemName: "chevron.right")
               .font(.footnote.weight(.semibold))

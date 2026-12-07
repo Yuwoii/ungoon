@@ -90,7 +90,7 @@ struct O1ExplainerView: View {
     HStack(spacing: dotSize) {
       ForEach(0..<OnboardingStore.pageCount, id: \.self) { index in
         Circle()
-          .fill(index == store.page ? Color.hearthText : Color.secondaryText.opacity(0.45))
+          .fill(index == store.page ? Color.bodyText : Color.secondaryText.opacity(0.45))
           .frame(width: dotSize, height: dotSize)
       }
     }

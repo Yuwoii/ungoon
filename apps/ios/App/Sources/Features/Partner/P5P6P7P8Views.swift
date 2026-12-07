@@ -74,7 +74,7 @@ struct P5FriendOverviewView: View {
             // which took it to 4.0:1 and the "until" line to 2.1:1, past what Increase Contrast can fix. The level
             // badge keeps its own tokens; the header says the state is the last known one.
             FriendModuleRow(row: row, calendar: store.app.calendar)
-              .foregroundStyle(store.variant == .stale ? Color.secondaryText : Color.hearthText)
+              .foregroundStyle(store.variant == .stale ? Color.secondaryText : Color.bodyText)
           }
         }
       } header: {

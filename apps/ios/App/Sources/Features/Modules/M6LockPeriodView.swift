@@ -163,7 +163,7 @@ struct M6LockPeriodView: View {
         Text(title)
       }
       .fontWeight(isSelected ? .semibold : .regular)
-      .foregroundStyle(isSelected ? Color.brand(.brandPrimary) : Color.hearthText)
+      .foregroundStyle(isSelected ? Color.brand(.brandPrimary) : Color.bodyText)
       .frame(maxWidth: .infinity, minHeight: 44)
     }
     .buttonStyle(.bordered)

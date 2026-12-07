@@ -76,7 +76,7 @@ struct M1HomeView: View {
             // "Partner: none yet   Add ›" (wireframes M1): the row opens the Partner tab.
             Button(action: store.addPartner) {
               ReflowRow {
-                Text(store.partnerLine).foregroundStyle(Color.hearthText)
+                Text(store.partnerLine).foregroundStyle(Color.bodyText)
               } trailing: {
                 HStack(spacing: 6) {
                   Text("Add")

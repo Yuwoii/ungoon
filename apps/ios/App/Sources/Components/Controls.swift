@@ -179,9 +179,10 @@ extension Color {
   /// dark one (§2.2).
   static var getHelpText: Color { Color.brand(HearthPaint.getHelpLink) }
 
-  /// Body text (`surface.onSurface`: Cocoa #2B2521 in light, Oat #FBF6F0 in dark), for places that must set it
-  /// explicitly (inside a Button or NavigationLink the text would otherwise take the accent colour).
-  static var hearthText: Color { Color.brand(HearthPaint.text) }
+  /// Body text: the system label colour (owner decision 2026-12-07: body text stays system, not Cocoa/Oat; it follows
+  /// dark mode, Increase Contrast and the system's own controls). For places that must set it explicitly (inside a
+  /// Button or NavigationLink the text would otherwise take the accent colour).
+  static var bodyText: Color { .primary }
 
   /// Text and symbols on the Ember fill: white in light, #1E1916 in dark (6.2:1 / 7.2:1).
   static var onGetHelp: Color { Color.brand(HearthPaint.getHelpProminent.label) }

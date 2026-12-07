@@ -6084,18 +6084,18 @@
         }
       }
     },
-    "Leaves this phone (if paired)": {
+    "Leaves this phone (if signed in)": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leaves this phone (if paired)"
+            "value": "Leaves this phone (if signed in)"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verlässt dieses iPhone (wenn verbunden)"
+            "value": "Verlässt dieses iPhone (wenn angemeldet)"
           }
         }
       }

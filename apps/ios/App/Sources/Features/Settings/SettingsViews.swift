@@ -612,7 +612,7 @@ struct T7PrivacyView: View {
             // siblings.
             .contentShape(Rectangle())
           }
-          .foregroundStyle(Color.hearthText)
+          .foregroundStyle(Color.bodyText)
           .accessibilityValue(showsFields ? Text("Expanded") : Text("Collapsed"))
           if showsFields {
             ForEach(PrivacyFacts.outboundFields, id: \.self) { field in
@@ -620,7 +620,7 @@ struct T7PrivacyView: View {
             }
           }
         } header: {
-          Text("Leaves this phone (if paired)").foregroundStyle(.secondaryText)
+          Text("Leaves this phone (if signed in)").foregroundStyle(.secondaryText)
         }
         Section {
           Text(
