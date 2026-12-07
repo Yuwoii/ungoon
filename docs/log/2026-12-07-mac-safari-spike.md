@@ -76,3 +76,33 @@ Hand-off: `docs/MAC-HANDOFF-SAFARI-SPIKE.md`. Branch `mac/2026-12-07-safari-spik
 - Kept as it is for the spike, and raised for slice 3 (see "For the NUC"): the canary URL carries the app's name.
 - Before build 4 goes on the phone: tap "Remove rules (canary only)" and "Clear log" in the spike screen, so the
   test files don't stay in the App Group and the app's documents.
+
+## Results on the owner's iPhone (TestFlight build 1.0 (3.1))
+iOS version: **27.2.1**.
+
+| # | Test | Result |
+|---|---|---|
+| 1 | "Open setup" | **Works.** It lands directly on the extension's own page, which shows the app name "Ungoon" and one switch, **"Allow Extension"**. Switching it on makes a second switch appear, **"Allow in Private Browsing"**. The page shows no path (no back-button trail). Nothing about profiles is shown there. `isEnabled` read "on" after the owner switched it on and still "on" after returning to the app. Screenshot: pending. |
+| 2 | Shapes A and B at 5k / 47k / 100k | **In progress.** Single reloads, all "ok", extension asked for the rules every time (the `served` count went up by one per reload), no error 4097, no crash seen. See the table below. Reload 20×: **B 100k 40/40 ok** (two runs, mean 1.05 s and 1.04 s, slowest 1.11 s). A and the smaller sizes at 20×: pending. No memory figures (no Xcode on this phone). |
+
+Single reloads (iPhone, iOS 27.2.1, build time = JSON built and written on the device):
+
+| Shape | Size | Rules | JSON | Build | Reload | Result |
+|---|---|---|---|---|---|---|
+| A | 5k | 2 | 89 KB | 0.05 s | 0.14 s | ok |
+| A | 47k | 11 | 841 KB | 0.06 s | 0.94 s | ok |
+| A | 100k | 21 | 1.8 MB | 0.07 s | 1.96 s | ok |
+| B | 5k | 5,001 | 622 KB | 0.06 s | 0.08 s | ok |
+| B | 47k | 47,001 | 5.8 MB | 0.09 s | 0.50 s | ok |
+| B | 100k | 100,001 | 12.4 MB | 0.16 s | 1.04 s | ok |
+
+Notes on test 2:
+- **A reload reports "ok" while the extension is switched off.** Before the owner allowed the extension, two
+  reloads returned success in 0.01–0.02 s and the extension was never asked (`served: never`). So a successful
+  reload does not prove that Safari loaded the rules; only `isEnabled` plus a block test does.
+- Switching "Allow Extension" on made Safari ask the extension for the rules at once (first `served` entry, about
+  4 s after the switch), without the app doing anything.
+- The six single reloads ran within 40 s of each other and none was ignored.
+- **Label mistake in build 3.1 (agent's bug):** the "Reload 20×" log line prints the pickers, not the file on
+  disk. Both 20× runs in the first log reloaded the B 100k file (it was the last one built); the line that says
+  "A 100k" is wrong. Fixed in the 3.2 archive.

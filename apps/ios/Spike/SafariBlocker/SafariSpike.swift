@@ -189,6 +189,7 @@ final class SafariSpikeStore {
   private(set) var isBusy = false
   private(set) var stateText = "?"
   private(set) var lines: [String] = []
+  private(set) var lastBuilt = UserDefaults.standard.string(forKey: "spike.lastBuilt") ?? "unknown"
 
   private var lastPolled = ""
   private let probe = SafariSpikeProbe()
@@ -264,6 +265,8 @@ final class SafariSpikeStore {
       note("Build \(shape.rawValue) \(size.label): FAILED \(error)")
       return
     }
+    lastBuilt = "\(shape.rawValue) \(size.label)"
+    UserDefaults.standard.set(lastBuilt, forKey: "spike.lastBuilt")
     let reloadBegin = clock.now
     let failure = await SafariSpikeSystem.reload()
     let reloadTime = clock.now - reloadBegin
@@ -283,7 +286,7 @@ final class SafariSpikeStore {
     var slowest = Duration.zero
     var total = Duration.zero
     var errors: [String: Int] = [:]
-    note("Reload 20× start (\(shape.rawValue) \(size.label) as last built)")
+    note("Reload 20× start (file on disk: \(lastBuilt))")
     for index in 1...20 {
       let begin = clock.now
       let failure = await SafariSpikeSystem.reload()
