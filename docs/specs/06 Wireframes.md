@@ -245,6 +245,8 @@ Screens that are only on the device (M2–M10 settings, X2–X4, S6) have **no**
 | `brand.accent` | Ember #A2442E | #E8907A | #8E3B27 | #F0A893 |
 | `brand.onAccent` | #FFFFFF | #1E1916 | #FFFFFF | #1E1916 |
 
+> **✅ Decided 2026-12-07 (owner, Mac build-3 question 2): body text is the system label.** Body text uses `Color.bodyText` (= `.primary`, black / white), not `surface.onSurface` Cocoa / Oat, and secondary buttons keep the **system** bordered pill. Hearth keeps grounds, cards, Sage, fields and banners. Why: Hearth text would have to be set by hand on every text, alerts / menus / titles / glass toolbars stay system anyway, and Cocoa against black is a tiny visible gain. Contrast checks keep the Sage label on the secondary pill (4.81:1 light on Oat, the lowest margin in the app). T7's list header is now "Leaves this phone (if signed in)" (DE "Verlässt dieses iPhone (wenn angemeldet)"), because name and account leave at sign-in.
+
 **Declared contrast pairs** (UngoonCore test; every appearance; NFR-8). Text ≥ 4.5:1 (or ≥ 3:1 where marked large / bold); graphics ≥ 3:1:
 
 | Pair | Light | Dark | Light + IC | Dark + IC |
@@ -612,8 +614,8 @@ Retired 2026-12-05 (Step 2). Modules are added one at a time from Home through t
 │ ‹                              Skip  │
 │   Why are you doing this?            │
 │   Future you will read this in a     │
-│   weak moment. Stays on this         │
-│   phone.                             │
+│   weak moment. Never sent to         │
+│   {{APP}}.                           │
 │  ┌────────────────────────────┐      │
 │  │ e.g. "I want my evenings   │      │
 │  │ back for Lea and climbing."│      │
@@ -1762,7 +1764,7 @@ Added 2026-12-05 (Step 4). Removing a site is a weakening, so it goes through M7
 │ LAST 30 DAYS                         │
 │  Extensions 2 · Requests 1 (✓1)      │
 ├──────────────────────────────────────┤
-│ YOUR REASONS (only on this phone)    │
+│ YOUR REASONS (never sent to {{APP}}) │
 │  2 Dec 21:14 "finishing a ranked     │
 │  match with Tim"                     │
 └──────────────────────────────────────┘
@@ -3745,7 +3747,7 @@ Retired 2026-12-05 (Step 2, ✅ owner): the check-in is fixed at 36 h with no se
 ┌── T7-Default ────────────────────────┐
 │ ‹ Settings   Privacy                 │
 ├──────────────────────────────────────┤
-│ LEAVES THIS PHONE (if paired)        │
+│ LEAVES THIS PHONE (if signed in)     │
 │   Name · module kinds · levels ·     │
 │   states · streak counts · times     │
 ├──────────────────────────────────────┤

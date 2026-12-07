@@ -133,3 +133,17 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
   1. Mac: xcodegen both specs, fix compile errors, AppTests and the four-mode walk (ios-build-verify).
   2. Mac: archive build 3 with the "Ungoon TestFlight" scheme; the owner uploads it.
   3. Owner: Step 5 device checklist (results into PF-33). Then Step 7 (URL filter, [[08 Step 7 URL filter]]).
+
+## 2026-12-07 — NUC: build 3 done, Step 7 becomes a Safari blocker, spike hand-off
+- Finished:
+  - Account type is Individual. Step 7 changed from the Apple URL filter ([[08 Step 7 URL filter]], deferred, forum question posted) to a **Safari content blocker** ([[09 Step 7 Safari blocker]]); owner answered its 3 questions yes / yes / yes.
+  - Mac built, checked and archived **build 3** (578 app tests, 394 core tests, 0 warnings, 253 screens in 6 modes); the owner uploaded it with `xcodebuild -exportArchive`. Mac commits fetched into `round1`.
+  - Owner decisions: T7 header "Leaves this phone (if signed in)"; body text stays the system label (Wireframes §2.2). Wireframes O5-Empty and M10 now say "never sent to {{APP}}"; note 07 debug row names Hearth · B · C · Plain.
+  - Hand-off for slice 0 (Safari blocker spike on the owner's iPhone): `docs/MAC-HANDOFF-SAFARI-SPIKE.md`, test list from `scripts/safari-blocker/spike-domains.py`.
+- Open questions for the owner:
+  - Block-screen default style (Hearth or "Off") after checking build 3 on the phone.
+  - The other Hearth questions (one mark for every level, derived dark colours, the icon, the Home "+").
+- Next 3 tasks:
+  1. Owner: build 3 phone checks (Mac log "On the phone"), register App ID `ch.phish.ungoon.SafariBlocker`.
+  2. Mac + owner: Safari blocker spike, 12 device tests.
+  3. NUC: slice 1 (UngoonCore seam, rule builder, classifier) in parallel, if the owner agrees.

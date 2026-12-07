@@ -446,6 +446,20 @@ TestFlight (after onboarding): repeat 1, 3, 4, 5, 7, 7b; delete the app and conf
 
 ## 13. Owner decisions (max 3)
 
+> [!warning] Owner decision 2026-12-07: URL filter deferred
+> The owner chose a **Safari content blocker** (on-device list, no server, no Apple onboarding, works inside Safari's engine so another VPN can't get around it) for now. The URL filter in this note moves to a **later update**. No server or domain is bought now. The forum question (O2) was posted anyway on 2026-12-07; its answer is still worth keeping for the later update. The decisions below stay on file for when the URL filter comes back.
+
+> [!success] Owner answers 2026-12-07
+> Developer account: **Individual** (checked by the owner), so O2 (the Apple question) is now the critical path.
+> 1. **Yes**: server + domain, under the stated conditions (Apple answer or 14 days, and the restart test passes).
+> 2. **Careful list** (~42k).
+> 3. **Changed from the recommendation:**
+>    - Switched off on purpose → partner told at once (as recommended).
+>    - **Stopped working (fault) → no partner alert at all.** The user still sees "Not working" at once. The "4 h" and "more than twice a week" escalations are dropped.
+>    - **Server or Apple-relay problem → the partner IS told, as a quiet notification** (`interruptionLevel = .passive`, no sound, not time-sensitive), e.g. "Ungoon's website filter service has a problem right now. Nothing {name} did." Plus a quiet "restored" when it is back.
+>    - Open risk, told to the owner: a deliberate trick (e.g. another VPN app knocking the filter out) can look like a fault and would then reach nobody. If the Mac test (device test 5) shows "switched off" and "broken" cannot be told apart, the neutral fallback in §6.2 needs a new owner answer, because "fault = no alert" would also silence real switch-offs.
+> §6.2 and §6.3 are to be updated to this when Step 7 is built (notification type `web_filter_service_problem` at passive level; `web_filter_fault` stays user-only).
+
 1. **Hosting and domain (D8 sub-decision).** May the website filter run on its own small rented server (Hetzner in Germany, about **€8–9 a month** incl. backups) with a domain you buy (**ungoon.app**, about CHF 15–30 a year, bought for 5–10 years)? It holds no personal data and cannot see sites. The domain is a **long-term commitment**: once Apple has approved the server, changing the domain or its names means weeks of new approval.
    **Recommendation: yes**, after slice 0 (Apple's answer, or 14 days without one) and after the free Mac test shows the filter survives a restart acceptably (gate 1a). The Mac test goes ahead now.
 2. **How big the porn list is.** The careful list (about 42,000 sites, very few mistakes) or the huge one (about 940,000 sites, more coverage, but it also blocks things like character.ai, Tinder and RedNote unless we clean it)?
