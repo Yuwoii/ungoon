@@ -19,20 +19,24 @@ struct M9WebBlockingView: View {
 
   var body: some View {
     List {
-      if store.variant == .noAccess {
-        noAccessSection
-      } else {
-        if store.showsFilterToggle {
-          filterSection
-        }
-        ownSitesSection
-        Section {
-          Text(store.footer)
-            .font(.footnote)
-            .foregroundStyle(.secondaryText)
+      Group {
+        if store.variant == .noAccess {
+          noAccessSection
+        } else {
+          if store.showsFilterToggle {
+            filterSection
+          }
+          ownSitesSection
+          Section {
+            Text(store.footer)
+              .font(.footnote)
+              .foregroundStyle(.secondaryText)
+          }
         }
       }
+      .hearthRows()
     }
+    .hearthGround()
     .navigationTitle(Text("Web blocking"))
     .navigationBarTitleDisplayMode(.inline)
     .sheet(item: $store.sheet) { sheet in
@@ -134,17 +138,22 @@ struct M9WebBlockingView: View {
 
   private func ownSiteRow(_ domain: String) -> some View {
     HStack(spacing: 12) {
-      // A domain is never hyphenated ("deals.ex-ample" read as another site at the largest text sizes): it breaks
-      // after a dot only, and shrinks before it would be cut.
+      // A domain is never hyphenated or broken inside a label ("shop-exa / mple.com" read as another site at the
+      // largest text sizes): it may break only after a dot (`unhyphenated`), on at most one line per label. A label
+      // too wide for its line would need an extra line, so the text shrinks instead of breaking inside it. Long
+      // domains fill each line ("shop-example.verylongsubdomain. / co.uk"), not one label per line.
       Text(verbatim: store.unhyphenated(domain))
+        .lineLimit(store.labelCount(domain))
         .minimumScaleFactor(0.5)
-        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityLabel(Text(verbatim: domain))
+        .frame(maxWidth: .infinity, alignment: .leading)
       Button {
         Task { await store.removeSite(domain) }
       } label: {
+        // Quiet `secondaryText` (5.9:1 light, 8.3:1 dark on the card), not red: removing a site is a weakening that
+        // goes to M7, not a fault (§2.2 "red only for faults").
         Image(systemName: "minus.circle.fill")
-          .foregroundStyle(Color.errorText)
+          .foregroundStyle(Color.secondaryText)
           .tapTarget()
       }
       .buttonStyle(.borderless)
@@ -164,7 +173,8 @@ struct M9WebBlockingView: View {
           Image(systemName: "minus.circle")
         }
       }
-      .tint(.red)
+      // A removal: the fault red (`status.fault`), never a brand colour.
+      .tint(StatusTone.fault.color)
     }
   }
 
@@ -187,7 +197,9 @@ struct M9WebBlockingView: View {
       }
       TextField(
         text: $store.draft,
-        prompt: isLarge ? Text(verbatim: WebBlockingStore.exampleSite) : Text(store.addPlaceholder)
+        // `fieldPrompt()`: the system placeholder grey was 1.7:1 on the card.
+        prompt: (isLarge
+          ? Text(verbatim: WebBlockingStore.exampleSite) : Text(store.addPrompt)).fieldPrompt()
       ) {
         Text(store.addPlaceholder)
       }
@@ -199,7 +211,12 @@ struct M9WebBlockingView: View {
       .submitLabel(.done)
       .onSubmit { Task { await store.addSite() } }
       .disabled(!store.canAdd)
-      .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      // The Hearth input box (as M7, S6, X4, P2/P4): without it the empty field read as caption text. The whole box
+      // starts typing, not only the text line (simultaneous, so taps inside the text still place the cursor).
+      .hearthField()
+      .contentShape(Rectangle())
+      .simultaneousGesture(TapGesture().onEnded { if store.canAdd { isFieldFocused = true } })
       // Explicit: with a prompt, the field's own label closure is not what VoiceOver reads.
       .accessibilityLabel(Text(store.addPlaceholder))
       .accessibilityValue(Text(verbatim: store.draft))
@@ -207,20 +224,25 @@ struct M9WebBlockingView: View {
       Button {
         Task { await store.addSite() }
       } label: {
-        // Disabled: `secondaryText`, as every disabled button (the system's disabled label is under 2:1).
-        Text("Add").foregroundStyle(isAddOff ? Color.secondaryText : Color.accentColor).tapTarget()
+        // Disabled: the disabled-button label of `PrimaryButton` / `SecondaryButton` (body text, which the system
+        // fades on its pill: quiet text came out at 3.0:1, the system's own disabled label under 2:1).
+        Text("Add")
+          .foregroundStyle(isAddOff ? Color.brand(HearthPaint.disabledButtonLabel) : Color.accentColor)
+          .tapTarget()
       }
       .buttonStyle(.bordered)
       .disabled(isAddOff)
       .accessibilityHint(Text("Blocks this site right away."))
     }
+    // A `TextField` is no separator anchor: without this the line under the row started at "Add".
+    .fullWidthListSeparator()
   }
 
   // MARK: M9-NoAccess
 
   private var noAccessSection: some View {
     Section {
-      StatusBanner(kind: .error, title: store.noAccessMessage)
+      StatusBanner(kind: store.noAccessBannerKind, title: store.noAccessMessage)
       PrimaryButton(title: store.noAccessButtonTitle) {
         Task { await store.resolveAccess() }
       }

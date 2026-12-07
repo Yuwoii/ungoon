@@ -210,8 +210,12 @@ final class WebBlockingStore {
 
   // MARK: Own sites (WB-4)
 
-  /// This module's own sites, sorted for a stable list.
-  var ownSites: [String] { (module?.webFilter.customDomains ?? []).sorted() }
+  /// This module's own sites, sorted naturally (site2 before site10) for a stable list.
+  var ownSites: [String] {
+    (module?.webFilter.customDomains ?? []).sorted {
+      $0.localizedStandardCompare($1) == .orderedAscending
+    }
+  }
 
   /// Distinct own sites across all modules (the cap is shared).
   var ownSitesUsed: Int { WebFilterPlanner.customDomains(in: Array(app.modules.values)).count }
@@ -228,13 +232,20 @@ final class WebBlockingStore {
   }
 
   var addPlaceholder: String { String(localized: "Add a site, like example.com") }
+  /// The field's visible prompt at standard sizes: the same English, a shorter German that fits on one line
+  /// ("Website, z. B. example.com"). The field's label and the AX-size hint keep `addPlaceholder` (with the verb).
+  var addPrompt: String {
+    String(
+      localized: "web.addPrompt", defaultValue: "Add a site, like example.com",
+      comment: "M9 add field placeholder only, inside the field (short in German so it fits one line)")
+  }
   /// The field's prompt at accessibility type sizes, where `addPlaceholder` is a line above the field. Not translated.
   static let exampleSite = "example.com"
 
   /// The add field is off while the list is full or access is missing.
   var canAdd: Bool { hasAccess && !isOwnSitesFull }
 
-  var footer: String { String(localized: "Sites stay on this phone.") }
+  var footer: String { String(localized: "Sites are never sent to \(AppBrand.name).") }
 
   /// The domain for display: a word joiner (U+2060) between all characters, so the text system adds no hyphen,
   /// and a zero-width space (U+200B) after each dot, the only place a line may break. Display only: never stored,
@@ -243,6 +254,11 @@ final class WebBlockingStore {
     domain.split(separator: ".", omittingEmptySubsequences: false)
       .map { $0.map(String.init).joined(separator: "\u{2060}") }
       .joined(separator: ".\u{200B}")
+  }
+
+  /// The number of labels ("deals.example" = 2): the line limit of an own-site row (at most one line per label).
+  func labelCount(_ domain: String) -> Int {
+    domain.split(separator: ".", omittingEmptySubsequences: false).count
   }
 
   func removeLabel(_ domain: String) -> String { String(localized: "Remove \(domain)") }
@@ -294,6 +310,15 @@ final class WebBlockingStore {
     switch accessRoute {
     case .turnBackOn: String(localized: "Screen Time access is off, so no sites are blocked.")
     case .allowAccess: String(localized: "Blocking sites needs Screen Time access.")
+    }
+  }
+
+  /// Amber when access was never approved (nothing was turned off, as M1-NeedsAccess, ON-3); red only when it was
+  /// approved and is now off (a fault, §2.2 "red only for faults").
+  var noAccessBannerKind: StatusBannerKind {
+    switch accessRoute {
+    case .turnBackOn: .error
+    case .allowAccess: .warning
     }
   }
 

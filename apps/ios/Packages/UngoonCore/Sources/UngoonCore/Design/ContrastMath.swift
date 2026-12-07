@@ -15,18 +15,14 @@ public enum ContrastMath {
     return (max(a, b) + 0.05) / (min(a, b) + 0.05)
   }
 
-  /// Perceived lightness in greyscale: CIE L* (0 = black, 100 = white) from the relative luminance. Used to check
-  /// that neighbouring level steps stay apart when colour is not seen (NFR-8, §10 greyscale check).
+  /// Perceived lightness in greyscale: CIE L* (0 = black, 100 = white) from the relative luminance (§10 greyscale
+  /// check). Hearth draws every level in the same Sage, so the levels are told apart by their filled dots, not by L*.
   public static func greyscaleLightness(_ color: BrandRGB) -> Double {
     let y = relativeLuminance(color)
     let epsilon = 216.0 / 24389.0
     let kappa = 24389.0 / 27.0
     return y > epsilon ? 116 * pow(y, 1.0 / 3.0) - 16 : y * kappa
   }
-
-  /// Minimum L* gap between neighbouring `level.*` steps (Nudge ↔ Commit ↔ Lockdown) in one appearance. 10 keeps the
-  /// §2.2 interim dark ramp (Commit #8CC7BF, Lockdown #B9E3DD: about 11 apart) and still separates the steps.
-  public static let minimumNeighbourLightnessGap: Double = 10
 
   /// HSL hue in degrees, 0..<360; `nil` for an achromatic colour (grey, black, white).
   public static func hue(_ color: BrandRGB) -> Double? {
@@ -56,9 +52,11 @@ public enum ContrastMath {
     return delta / (1 - abs(2 * lightness - 1))
   }
 
-  /// The red band (hue 345°…360° or 0°…12°, saturation ≥ 0.3). Only `status.fault` may sit in it: levels, brand
-  /// surfaces and "Get help" are never red (§2, decision 5.2). The upper bound stays below the accessible system
-  /// orange (#C93400, about 15°), so `status.warn` reads as orange, not as a fault.
+  /// The red band (hue 345°…360° or 0°…12°, saturation ≥ 0.3). `status.fault` sits in it; levels, surfaces and
+  /// `brand.primary` never do (§2, decision 5.2). Ember (`brand.accent`, about 11°) is a brick hue at the band's
+  /// edge: §2.2 keeps it apart from faults by use (only "Get help", with its lifebuoy and word, never an error) and
+  /// the tests check it is never equal to `status.fault`. The upper bound stays below the accessible system orange
+  /// (#C93400, about 15°), so `status.warn` reads as orange, not as a fault.
   public static let redBandLowerBound: Double = 345
   public static let redBandUpperBound: Double = 12
   public static let redBandMinimumSaturation: Double = 0.3

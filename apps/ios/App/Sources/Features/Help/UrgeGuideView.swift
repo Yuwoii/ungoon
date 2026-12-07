@@ -9,8 +9,8 @@ struct UrgeGuideView: View {
   let store: GetHelpStore
   /// GetHelpView's phase header focus: the countdown takes VoiceOver focus when X2 appears.
   let headerFocus: AccessibilityFocusState<Bool>.Binding
-  /// The countdown follows Dynamic Type (64 pt at the default size).
-  @ScaledMetric(relativeTo: .largeTitle) private var clockSize: CGFloat = 64
+  /// The countdown follows Dynamic Type (Hearth timer: 72 pt Light at the default size, §2.2).
+  @ScaledMetric(relativeTo: .largeTitle) private var clockSize: CGFloat = 72
 
   var body: some View {
     TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -18,7 +18,7 @@ struct UrgeGuideView: View {
       let left = store.secondsRemaining(at: now)
       VStack(spacing: 24) {
         Text(verbatim: Fmt.clock(seconds: left))
-          .font(.system(size: clockSize, weight: .light, design: .rounded).monospacedDigit())
+          .font(.hearthTimer(size: clockSize))
           .lineLimit(1)
           .minimumScaleFactor(0.5)
           .frame(maxWidth: .infinity)

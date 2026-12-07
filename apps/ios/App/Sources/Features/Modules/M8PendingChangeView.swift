@@ -14,6 +14,7 @@ struct M8PendingChangeView: View {
       M8PendingChangeContent(store: store)
         .padding()
     }
+    .hearthGround()
     .navigationTitle(Text("Pending change"))
     .navigationBarTitleDisplayMode(.inline)
   }

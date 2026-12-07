@@ -1,11 +1,11 @@
 import Foundation
 import UngoonCore
 
-// The SwiftUI-free half of `ShieldPreview` (06 Wireframes §11, Round 1 Step 5c prep): what goes into the 9 shield
+// The SwiftUI-free half of `ShieldPreview` (06 Wireframes §11, Round 1 Step 5; Hearth 2026-12-06): what goes into the 9 shield
 // template slots for one level and debug variant. Kept here so the Linux typecheck and AppTests cover it.
 // DEBUG and TestFlight (`DEBUG_TESTFLIGHT`) only, like the debug row that opens it; never in an App Store build.
 #if DEBUG || DEBUG_TESTFLIGHT
-  /// One block screen as the ShieldConfiguration extension would fill it: the style (colours + glyph) from the
+  /// One block screen as the ShieldConfiguration extension would fill it: the style (colours + mark) from the
   /// **same** `ShieldStyle.resolve(level:variant:)` the extension calls, plus English sample texts.
   ///
   /// The texts mirror the extension's plain (no app-written state) S1–S3 copy for a sample module. They are verbatim
@@ -59,9 +59,14 @@ import UngoonCore
       }
     }
 
-    /// "Off", "A", "B", "C".
+    /// "Hearth", "B", "C", "Plain" (verbatim, owner testing only).
     static func variantLabel(_ variant: ShieldStyleVariant) -> String {
-      variant.appGroupValue ?? "Off"
+      switch variant {
+      case .hearth: "Hearth"
+      case .b: "B"
+      case .c: "C"
+      case .plain: "Plain"
+      }
     }
   }
 #endif

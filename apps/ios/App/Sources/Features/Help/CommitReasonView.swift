@@ -28,6 +28,7 @@ struct CommitReasonView: View {
       .padding()
       .frame(maxWidth: .infinity, alignment: .leading)
     }
+    .hearthGround()
     // A tap anywhere outside the field ends typing (S6-TooShort shows once the field is left): on the whole scroll
     // area, also the empty part under the content, not only on the content block.
     .contentShape(Rectangle())
@@ -120,13 +121,19 @@ struct CommitReasonView: View {
   @ViewBuilder private func entry(now: Date) -> some View {
     Text("Why open it now?").font(.title2.bold()).accessibilityAddTraits(.isHeader)
     TextField(
-      text: $store.reason, prompt: Text("One sentence, for you"), axis: .vertical
+      text: $store.reason, prompt: Text("One sentence, for you").fieldPrompt(), axis: .vertical
     ) {
       Text("Your reason")
     }
     .lineLimit(3...6)
-    .textFieldStyle(.roundedBorder)
+    // The Hearth input (§2.2: card fill, `Radius.m`); the system `.roundedBorder` was a pure-black box in dark.
+    .hearthField()
     .focused($isFieldFocused)
+    // The whole box starts typing, not only the text lines inside the padding (own focus binding, so not
+    // `fieldTapTarget()`).
+    .contentShape(Rectangle())
+    // Simultaneous: a tap inside the text still reaches the field (cursor placement, selection).
+    .simultaneousGesture(TapGesture().onEnded { isFieldFocused = true })
     // S6-TooShort only once the user has finished typing (focus left), never on the first keystroke.
     .onChange(of: isFieldFocused) { _, focused in
       if focused { store.reasonFieldFocused() } else { store.reasonFieldLostFocus() }
@@ -135,7 +142,8 @@ struct CommitReasonView: View {
     .onChange(of: store.reason) { _, _ in
       if store.takeReturnKey() { isFieldFocused = false }
     }
-    .accessibilityLabel(Text("Your reason, at least 15 characters. Stays on this phone."))
+    .accessibilityLabel(
+      Text("Your reason, at least 15 characters. Never sent to \(AppBrand.name)."))
     // Side by side while both fit; the counter under the hint otherwise (it broke into "31/15" and "+" at AX5).
     ReflowRow {
       Text("Only you see this.").foregroundStyle(.secondaryText)

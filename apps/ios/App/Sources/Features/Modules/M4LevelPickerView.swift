@@ -34,6 +34,7 @@ struct M4LevelPickerView: View {
     NavigationStack {
       ScrollView {
         VStack(alignment: .leading, spacing: 12) {
+          header
           ForEach(Level.allCases, id: \.self) { level in
             card(level)
           }
@@ -41,6 +42,7 @@ struct M4LevelPickerView: View {
         }
         .padding()
       }
+      .hearthGround()
       .navigationTitle(Text("\(ModuleText.name(store.current)) level"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -55,6 +57,16 @@ struct M4LevelPickerView: View {
     }
   }
 
+  /// §2.1: KindIcon (row size) next to the module name. The icon is decorative; the name is a header.
+  private var header: some View {
+    HStack(spacing: 12) {
+      KindIcon(kind: store.current.kind, size: .row)
+      Text(verbatim: ModuleText.name(store.current))
+        .font(.headline)
+        .accessibilityAddTraits(.isHeader)
+    }
+  }
+
   private func card(_ level: Level) -> some View {
     let isSelected = store.selected == level
     return Button {
@@ -63,7 +75,10 @@ struct M4LevelPickerView: View {
       VStack(alignment: .leading, spacing: 6) {
         ReflowRow {
           HStack {
-            Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
+            // §2.2: the selected card carries a Sage check; the others an empty quiet circle. Decorative: the
+            // button's `.isSelected` trait says which one is chosen.
+            Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+              .foregroundStyle(isSelected ? Color.brand(.brandPrimary) : Color.secondaryText)
               .accessibilityHidden(true)
             LevelBadge(level: level)
           }
@@ -82,10 +97,15 @@ struct M4LevelPickerView: View {
       }
       .padding()
       .frame(maxWidth: .infinity, alignment: .leading)
+      // Hearth level card (§2.2): `surface.card` with `Radius.l`; the selected card has a 2 pt Sage border.
       .background(
-        RoundedRectangle(cornerRadius: 12)
+        BrandColor(HearthPaint.card),
+        in: RoundedRectangle(cornerRadius: Radius.l, style: .continuous)
+      )
+      .overlay(
+        RoundedRectangle(cornerRadius: Radius.l, style: .continuous)
           .strokeBorder(
-            isSelected ? Color.accentColor : Color.secondary.opacity(0.3),
+            isSelected ? Color.brand(.brandPrimary) : Color.brand(HearthPaint.separator),
             lineWidth: isSelected ? 2 : 1)
       )
       .contentShape(Rectangle())

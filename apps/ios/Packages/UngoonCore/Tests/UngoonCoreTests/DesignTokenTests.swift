@@ -3,8 +3,8 @@ import Testing
 
 @testable import UngoonCore
 
-/// 06 Wireframes §2.2 + §10, PRD NFR-8 / NFR-14, 03 Tech Architecture AR-13 (Step 5 prep): tokens, contrast, level
-/// glyphs and the block-screen style.
+/// 06 Wireframes §2.2 + §10, PRD NFR-8 / NFR-14, 03 Tech Architecture AR-13 + §11 (Step 5, Hearth 2026-12-06):
+/// tokens, contrast, level dots and the block-screen style.
 @Suite("Design tokens")
 struct DesignTokenTests {
   private static func rgb(_ hex: UInt32) -> BrandRGB { BrandRGB(hex: hex) }
@@ -75,66 +75,82 @@ struct DesignTokenTests {
     #expect(!ContrastMath.isInRedBand(Self.rgb(0x143C44)))
     #expect(!ContrastMath.isInRedBand(Self.rgb(0x8E8E93)))  // grey: no hue
     #expect(!ContrastMath.isInRedBand(Self.rgb(0xFFB547)))  // amber
+    #expect(!ContrastMath.isInRedBand(Self.rgb(0x2F6B5E)))  // Sage
   }
 
   // MARK: - Every token has a value
 
-  @Test func everyTokenHasAValueInEveryDirectionAndAppearance() {
-    #expect(BrandToken.allCases.count == 24)
-    for direction in BrandDirection.allCases {
-      for appearance in BrandAppearance.allCases {
-        for token in BrandToken.allCases {
-          let value = BrandPalette.value(token, direction: direction, appearance: appearance)
-          #expect((0...1).contains(value.red) && (0...1).contains(value.green) && (0...1).contains(value.blue))
-        }
+  @Test func everyTokenHasAValueInEveryAppearance() {
+    #expect(BrandToken.allCases.count == 27)
+    for appearance in BrandAppearance.allCases {
+      for token in BrandToken.allCases {
+        let value = BrandPalette.value(token, appearance: appearance)
+        #expect((0...1).contains(value.red) && (0...1).contains(value.green) && (0...1).contains(value.blue))
       }
     }
-    // Every group of §2.2 is present, four tokens each, eight for the shield.
+    // Every group of §2.2 is present: seven surface tokens since 2026-12-06, eight for the shield.
     let groups = Dictionary(grouping: BrandToken.allCases, by: \.group).mapValues(\.count)
-    #expect(groups == [.brand: 4, .surface: 4, .level: 4, .status: 4, .shield: 8])
+    #expect(groups == [.brand: 4, .surface: 7, .level: 4, .status: 4, .shield: 8])
     // Raw values are the spec names.
     #expect(BrandToken(rawValue: "surface.onSurfaceSecondary") == .surfaceOnSurfaceSecondary)
+    #expect(BrandToken(rawValue: "surface.tint") == .surfaceTint)
+    #expect(BrandToken(rawValue: "surface.fill") == .surfaceFill)
+    #expect(BrandToken(rawValue: "surface.separator") == .surfaceSeparator)
     #expect(BrandToken(rawValue: "shield.markRing") == .shieldMarkRing)
+    // Only Hearth has app colours; B and C are block screens only.
+    #expect(BrandDirection.allCases == [.hearth, .b, .c])
   }
 
   @Test func shieldTokensAreFixedAcrossAppearances() {
-    for direction in BrandDirection.allCases {
-      for token in BrandToken.allCases where token.group == .shield {
-        let values = Set(
-          BrandAppearance.allCases.map {
-            BrandPalette.value(token, direction: direction, appearance: $0)
-          })
-        #expect(values.count == 1, "\(direction) \(token.rawValue)")
-      }
+    for token in BrandToken.allCases where token.group == .shield {
+      let values = Set(BrandAppearance.allCases.map { BrandPalette.value(token, appearance: $0) })
+      #expect(values == [BrandPalette.shieldValue(token, direction: .hearth)], "\(token.rawValue)")
     }
   }
 
-  @Test func candidateBaseColoursAreVerbatim() {
-    func light(_ token: BrandToken, _ direction: BrandDirection) -> String {
-      BrandPalette.value(token, direction: direction, appearance: .light).hexString
+  /// §2.2 "Hearth app colours", verbatim (light · dark · light + IC · dark + IC).
+  @Test func hearthAppColoursAreVerbatim() {
+    let expected: [BrandToken: [String]] = [
+      .surfaceBase: ["#FBF6F0", "#1E1916", "#FBF6F0", "#1E1916"],
+      .surfaceCard: ["#FFFFFF", "#2B2521", "#FFFFFF", "#2B2521"],
+      .surfaceTint: ["#E3EEE9", "#2E3B36", "#E3EEE9", "#2E3B36"],
+      .surfaceFill: ["#EFE6DC", "#3A322D", "#EFE6DC", "#3A322D"],
+      .surfaceSeparator: ["#EDE4DA", "#3A322D", "#CFC3B6", "#5A4F48"],
+      .surfaceOnSurface: ["#2B2521", "#FBF6F0", "#2B2521", "#FFFFFF"],
+      .surfaceOnSurfaceSecondary: ["#6E625A", "#C9BDB2", "#5A4F48", "#DDD3CA"],
+      .brandPrimary: ["#2F6B5E", "#8CC2B3", "#24564B", "#A6D4C7"],
+      .brandOnPrimary: ["#FFFFFF", "#1E1916", "#FFFFFF", "#1E1916"],
+      .brandAccent: ["#A2442E", "#E8907A", "#8E3B27", "#F0A893"],
+      .brandOnAccent: ["#FFFFFF", "#1E1916", "#FFFFFF", "#1E1916"],
+    ]
+    let order: [BrandAppearance] = [.light, .dark, .lightHighContrast, .darkHighContrast]
+    #expect(order == BrandAppearance.allCases)
+    for (token, hexes) in expected {
+      #expect(order.map { BrandPalette.value(token, appearance: $0).hexString } == hexes, "\(token.rawValue)")
     }
-    #expect(light(.brandPrimary, .a) == "#1F4E4A")
-    #expect(light(.brandPrimary, .b) == "#3B2A8C")
-    #expect(light(.brandPrimary, .c) == "#FFD43B")
-    #expect(light(.brandAccent, .a) == "#C2522D")
-    #expect(light(.brandAccent, .b) == "#FFB547")
-    #expect(light(.brandAccent, .c) == "#E4572E")
-    #expect(light(.surfaceBase, .a) == "#F6F1E7")
-    #expect(light(.surfaceBase, .c) == "#F7F3EA")
-    #expect(BrandPalette.value(.surfaceBase, direction: .b, appearance: .dark).hexString == "#14102B")
-    // C's coral takes ink text only.
-    #expect(light(.brandOnAccent, .c) == "#1B1B1B")
+    // Named base colours of the board.
+    #expect(Hearth.oat.hexString == "#FBF6F0")
+    #expect(Hearth.cocoa.hexString == "#2B2521")
+    #expect(Hearth.stone.hexString == "#6E625A")
+    #expect(Hearth.sage.hexString == "#2F6B5E")
+    #expect(Hearth.mist.hexString == "#E3EEE9")
+    #expect(Hearth.ember.hexString == "#A2442E")
+    #expect(BrandPalette.value(.surfaceBase, appearance: .light) == Hearth.oat)
+    #expect(BrandPalette.value(.surfaceOnSurface, appearance: .light) == Hearth.cocoa)
+    #expect(BrandPalette.value(.surfaceOnSurfaceSecondary, appearance: .light) == Hearth.stone)
+    #expect(BrandPalette.value(.brandPrimary, appearance: .light) == Hearth.sage)
+    #expect(BrandPalette.value(.brandPrimary, appearance: .dark) == Hearth.lightSage)
+    #expect(BrandPalette.value(.surfaceTint, appearance: .light) == Hearth.mist)
+    #expect(BrandPalette.value(.brandAccent, appearance: .light) == Hearth.ember)
+    #expect(BrandPalette.value(.surfaceBase, appearance: .dark) == Hearth.night)
   }
 
-  @Test func candidateBlockScreensAreVerbatim() {
-    func shield(_ token: BrandToken, _ direction: BrandDirection) -> String {
-      BrandPalette.value(token, direction: direction, appearance: .light).hexString
-    }
+  @Test func blockScreensAreVerbatim() {
     let expected: [BrandDirection: [BrandToken: String]] = [
-      .a: [
-        .shieldSurface: "#12302F", .shieldTitle: "#F6F1E7", .shieldSubtitle: "#C9D9D4", .shieldButton: "#F6F1E7",
-        .shieldButtonLabel: "#12302F", .shieldSecondaryLabel: "#F2B8A0", .shieldMarkDisk: "#143C44",
-        .shieldMarkRing: "#EBF0EF",
+      .hearth: [
+        .shieldSurface: "#E3EEE9", .shieldTitle: "#1E4A41", .shieldSubtitle: "#4A5A55", .shieldButton: "#2F6B5E",
+        .shieldButtonLabel: "#FFFFFF", .shieldSecondaryLabel: "#2F6B5E", .shieldMarkDisk: "#2F6B5E",
+        .shieldMarkRing: "#FBF6F0",
       ],
       .b: [
         .shieldSurface: "#14102B", .shieldTitle: "#FFFFFF", .shieldSubtitle: "#CBC3F0", .shieldButton: "#FFB547",
@@ -148,47 +164,91 @@ struct DesignTokenTests {
       ],
     ]
     for (direction, tokens) in expected {
+      #expect(tokens.count == 8)
       for (token, hex) in tokens {
-        #expect(shield(token, direction) == hex, "\(direction) \(token.rawValue)")
+        #expect(BrandPalette.shieldValue(token, direction: direction).hexString == hex, "\(direction) \(token.rawValue)")
       }
+    }
+    // The old A "Harbour" block screen is gone.
+    for direction in BrandDirection.allCases {
+      #expect(BrandPalette.shieldValue(.shieldSurface, direction: direction).hexString != "#12302F")
     }
   }
 
   // MARK: - Declared pairs (NFR-8)
 
-  @Test func declaredPairsPassInEveryDirectionAndAppearance() {
-    #expect(BrandPalette.declaredPairs.count == 5)
-    for direction in BrandDirection.allCases {
-      for appearance in BrandAppearance.allCases {
-        for pair in BrandPalette.declaredPairs {
-          let foreground = BrandPalette.value(pair.foreground, direction: direction, appearance: appearance)
-          let background = BrandPalette.value(pair.background, direction: direction, appearance: appearance)
-          let value = Self.ratio(foreground, background)
-          #expect(
-            value >= pair.requirement.minimumRatio,
-            "\(direction) \(appearance) \(pair.foreground.rawValue) on \(pair.background.rawValue) = \(value)")
-        }
+  @Test func declaredPairsPassInEveryAppearance() {
+    #expect(BrandPalette.declaredPairs.count == 15)
+    for appearance in BrandAppearance.allCases {
+      for pair in BrandPalette.declaredPairs {
+        let foreground = BrandPalette.value(pair.foreground, appearance: appearance)
+        let background = BrandPalette.value(pair.background, appearance: appearance)
+        let value = Self.ratio(foreground, background)
+        #expect(
+          value >= pair.requirement.minimumRatio,
+          "\(appearance) \(pair.foreground.rawValue) on \(pair.background.rawValue) = \(value)")
       }
     }
   }
 
-  @Test func shieldPairsPass() {
+  /// §2.2 "Declared contrast pairs" numbers (rounded to one decimal), so a value edit that keeps the minimum but
+  /// silently changes the published table fails.
+  @Test func declaredPairsMatchTheSpecTable() {
+    // The spec rounds half up from the exact ratio (7.549… prints as 7.55 → 7.6), so compare within 0.06.
+    struct Ratios: Equatable {
+      let values: [Double]
+      static func == (lhs: Ratios, rhs: Ratios) -> Bool {
+        lhs.values.count == rhs.values.count && zip(lhs.values, rhs.values).allSatisfy { abs($0 - $1) <= 0.06 }
+      }
+    }
+    func r(_ fg: BrandToken, _ bg: BrandToken) -> Ratios {
+      Ratios(
+        values: BrandAppearance.allCases.map {
+          Self.ratio(BrandPalette.value(fg, appearance: $0), BrandPalette.value(bg, appearance: $0))
+        })
+    }
+    #expect(r(.surfaceOnSurface, .surfaceBase) == Ratios(values: [14.1, 16.2, 14.1, 17.4]))
+    #expect(r(.surfaceOnSurface, .surfaceCard) == Ratios(values: [15.1, 14.1, 15.1, 15.1]))
+    #expect(r(.surfaceOnSurfaceSecondary, .surfaceBase) == Ratios(values: [5.5, 9.5, 7.4, 11.8]))
+    #expect(r(.surfaceOnSurfaceSecondary, .surfaceCard) == Ratios(values: [5.9, 8.2, 7.9, 10.3]))
+    #expect(r(.surfaceOnSurfaceSecondary, .surfaceTint) == Ratios(values: [5.0, 6.4, 6.7, 7.9]))
+    #expect(r(.brandOnPrimary, .brandPrimary) == Ratios(values: [6.2, 8.7, 8.4, 10.7]))
+    #expect(r(.brandPrimary, .surfaceBase) == Ratios(values: [5.8, 8.7, 7.8, 10.7]))
+    #expect(r(.brandPrimary, .surfaceCard) == Ratios(values: [6.2, 7.6, 8.4, 9.3]))
+    #expect(r(.brandPrimary, .surfaceTint) == Ratios(values: [5.2, 5.8, 7.1, 7.2]))
+    #expect(r(.brandOnAccent, .brandAccent) == Ratios(values: [6.2, 7.2, 7.5, 8.9]))
+    #expect(r(.brandAccent, .surfaceBase) == Ratios(values: [5.7, 7.2, 7.0, 8.9]))
+  }
+
+  @Test func shieldPairsPassInEveryBlockScreen() {
     for direction in BrandDirection.allCases {
       for pair in BrandPalette.shieldPairs {
-        let foreground = BrandPalette.value(pair.foreground, direction: direction, appearance: .dark)
-        let background = BrandPalette.value(pair.background, direction: direction, appearance: .dark)
+        let foreground = BrandPalette.shieldValue(pair.foreground, direction: direction)
+        let background = BrandPalette.shieldValue(pair.background, direction: direction)
         let value = Self.ratio(foreground, background)
         #expect(
           value >= pair.requirement.minimumRatio,
           "\(direction) \(pair.foreground.rawValue) on \(pair.background.rawValue) = \(value)")
         // Text on a shield is always held to 4.5, the mark to 3.
-        if pair.foreground == .shieldMarkRing {
-          #expect(value >= 3)
-        } else {
-          #expect(value >= 4.5)
-        }
+        #expect(value >= (pair.foreground == .shieldMarkRing ? 3 : 4.5))
       }
     }
+    // Hearth: the Sage disk reads on the Mist surface (feedback #1, "disk on Mist 5.2:1").
+    let pair = BrandPalette.hearthShieldIconPair
+    let disk = BrandPalette.shieldValue(pair.foreground, direction: .hearth)
+    let surface = BrandPalette.shieldValue(pair.background, direction: .hearth)
+    #expect(Self.ratio(disk, surface) >= 3)
+    #expect(Self.approx(Self.ratio(disk, surface), 5.2, tolerance: 0.05))
+    // §2.2 table: title 8.4, subtitle 6.1, Close 6.2, Get help 5.2, mark on disk 5.8.
+    func hearth(_ fg: BrandToken, _ bg: BrandToken) -> Double {
+      Self.ratio(
+        BrandPalette.shieldValue(fg, direction: .hearth), BrandPalette.shieldValue(bg, direction: .hearth))
+    }
+    #expect(Self.approx(hearth(.shieldTitle, .shieldSurface), 8.4, tolerance: 0.05))
+    #expect(Self.approx(hearth(.shieldSubtitle, .shieldSurface), 6.1, tolerance: 0.05))
+    #expect(Self.approx(hearth(.shieldButtonLabel, .shieldButton), 6.2, tolerance: 0.05))
+    #expect(Self.approx(hearth(.shieldSecondaryLabel, .shieldSurface), 5.2, tolerance: 0.05))
+    #expect(Self.approx(hearth(.shieldMarkRing, .shieldMarkDisk), 5.8, tolerance: 0.05))
   }
 
   @Test func requirementMinimums() {
@@ -197,91 +257,28 @@ struct DesignTokenTests {
     #expect(BrandContrastRequirement.graphic.minimumRatio == 3)
   }
 
-  // MARK: - Level ramp
+  // MARK: - Levels and red
 
-  @Test func levelStepsAreGraphicsOnCardsAndGroupedBackground() {
-    for direction in BrandDirection.allCases {
-      for appearance in BrandAppearance.allCases {
-        let card = BrandPalette.value(.surfaceCard, direction: direction, appearance: appearance)
-        let grouped = SystemColorReference.groupedBackground(appearance)
-        for token in BrandToken.levelSteps {
-          let value = BrandPalette.value(token, direction: direction, appearance: appearance)
-          #expect(Self.ratio(value, card) >= 3, "\(direction) \(appearance) \(token.rawValue) on card")
-          #expect(Self.ratio(value, grouped) >= 3, "\(direction) \(appearance) \(token.rawValue) on grouped")
-        }
+  @Test func levelsAreAllSage() {
+    for appearance in BrandAppearance.allCases {
+      let primary = BrandPalette.value(.brandPrimary, appearance: appearance)
+      for token in BrandToken.levelSteps + [.levelTrack] {
+        #expect(BrandPalette.value(token, appearance: appearance) == primary, "\(appearance) \(token.rawValue)")
       }
     }
   }
 
-  @Test func interimRampIsGraphicOnEverySystemSurface() {
+  @Test func levelDotsAreGraphicsOnCardsAndSystemSurfaces() {
     for appearance in BrandAppearance.allCases {
       var surfaces = SystemColorReference.groupedSurfaces(appearance)
-      surfaces.append(SystemColorReference.groupedBackground(appearance))
+      surfaces.append(BrandPalette.value(.surfaceCard, appearance: appearance))
+      surfaces.append(BrandPalette.value(.surfaceBase, appearance: appearance))
       for token in BrandToken.levelSteps {
-        let value = try! #require(BrandPalette.interim(token, appearance: appearance))
+        let value = BrandPalette.value(token, appearance: appearance)
         for surface in surfaces {
           #expect(
             Self.ratio(value, surface) >= 3,
-            "interim \(appearance) \(token.rawValue) on \(surface.hexString) = \(Self.ratio(value, surface))")
-        }
-      }
-    }
-  }
-
-  @Test func interimHoldsOnlyLevelAndStatusTokens() {
-    for appearance in BrandAppearance.allCases {
-      for token in BrandToken.allCases {
-        let value = BrandPalette.interim(token, appearance: appearance)
-        let expected = token.group == .level || token.group == .status
-        #expect((value != nil) == expected, "\(token.rawValue)")
-      }
-    }
-    #expect(Set(BrandPalette.interimTokens) == Set(BrandToken.allCases.filter { [.level, .status].contains($0.group) }))
-  }
-
-  @Test func interimRampMatchesTheSpec() {
-    func hex(_ token: BrandToken, _ appearance: BrandAppearance) -> String? {
-      BrandPalette.interim(token, appearance: appearance)?.hexString
-    }
-    // §2.2 dark values verbatim; light Commit and Lockdown verbatim.
-    #expect(hex(.levelNudge, .dark) == "#5E9A93")
-    #expect(hex(.levelCommit, .dark) == "#8CC7BF")
-    #expect(hex(.levelLockdown, .dark) == "#B9E3DD")
-    #expect(hex(.levelCommit, .light) == "#2F6F68")
-    #expect(hex(.levelLockdown, .light) == "#143C44")
-    // Light Nudge darkened from §2.2's #5E9A93, which is below 3:1 on #F2F2F7.
-    #expect(Self.ratio(Self.rgb(0x5E9A93), SystemColorReference.groupedBackground(.light)) < 3)
-    #expect(hex(.levelNudge, .light) == "#55908A")
-  }
-
-  /// The ramps in one appearance: every direction plus the interim.
-  private static func ramps(_ appearance: BrandAppearance) -> [(String, [BrandRGB])] {
-    var result = BrandDirection.allCases.map { direction in
-      (
-        "\(direction)",
-        BrandToken.levelSteps.map { BrandPalette.value($0, direction: direction, appearance: appearance) }
-      )
-    }
-    result.append(("interim", BrandToken.levelSteps.compactMap { BrandPalette.interim($0, appearance: appearance) }))
-    return result
-  }
-
-  @Test func neighbouringLevelStepsDifferInGreyscale() {
-    for appearance in BrandAppearance.allCases {
-      for (name, ramp) in Self.ramps(appearance) {
-        #expect(ramp.count == 3)
-        let lightness = ramp.map(ContrastMath.greyscaleLightness)
-        for index in 0..<(lightness.count - 1) {
-          let gap = abs(lightness[index] - lightness[index + 1])
-          #expect(
-            gap >= ContrastMath.minimumNeighbourLightnessGap,
-            "\(name) \(appearance) step \(index)→\(index + 1) gap \(gap)")
-        }
-        // Light → strong: more contrast against the background with every step.
-        if appearance.isDark {
-          #expect(lightness[0] < lightness[1] && lightness[1] < lightness[2], "\(name) \(appearance)")
-        } else {
-          #expect(lightness[0] > lightness[1] && lightness[1] > lightness[2], "\(name) \(appearance)")
+            "\(appearance) \(token.rawValue) on \(surface.hexString) = \(Self.ratio(value, surface))")
         }
       }
     }
@@ -289,23 +286,41 @@ struct DesignTokenTests {
 
   @Test func onlyStatusFaultIsRed() {
     for appearance in BrandAppearance.allCases {
-      for (name, ramp) in Self.ramps(appearance) {
-        for value in ramp {
-          #expect(!ContrastMath.isInRedBand(value), "\(name) \(appearance) \(value.hexString)")
-        }
+      let fault = BrandPalette.value(.statusFault, appearance: appearance)
+      #expect(ContrastMath.isInRedBand(fault), "\(appearance) fault \(fault.hexString)")
+      for token in [BrandToken.statusOk, .statusWarn, .statusNeutral] {
+        let value = BrandPalette.value(token, appearance: appearance)
+        #expect(!ContrastMath.isInRedBand(value), "\(token.rawValue) \(appearance)")
       }
-      for direction in BrandDirection.allCases {
-        let track = BrandPalette.value(.levelTrack, direction: direction, appearance: appearance)
-        #expect(!ContrastMath.isInRedBand(track))
-        let fault = BrandPalette.value(.statusFault, direction: direction, appearance: appearance)
-        #expect(ContrastMath.isInRedBand(fault), "\(direction) \(appearance) fault \(fault.hexString)")
-        for token in [BrandToken.statusOk, .statusWarn, .statusNeutral] {
-          let value = BrandPalette.value(token, direction: direction, appearance: appearance)
-          #expect(!ContrastMath.isInRedBand(value), "\(token.rawValue) \(appearance)")
-        }
+      // No level, no surface, no brand.primary is red.
+      for token in BrandToken.allCases
+      where token.group == .level || token.group == .surface || token == .brandPrimary || token == .brandOnPrimary {
+        let value = BrandPalette.value(token, appearance: appearance)
+        #expect(!ContrastMath.isInRedBand(value), "\(appearance) \(token.rawValue) \(value.hexString)")
       }
-      let interimFault = try! #require(BrandPalette.interim(.statusFault, appearance: appearance))
-      #expect(ContrastMath.isInRedBand(interimFault))
+    }
+  }
+
+  @Test("Ember is Get help only: never a level, never equal to the fault colour")
+  func emberIsNotAFault() {
+    for appearance in BrandAppearance.allCases {
+      let ember = BrandPalette.value(.brandAccent, appearance: appearance)
+      let fault = BrandPalette.value(.statusFault, appearance: appearance)
+      #expect(ember != fault)
+      // Clearly a different colour from the system red, not a shade of it.
+      #expect(Self.ratio(ember, fault) > 1.2, "\(appearance) Ember too close to the fault red")
+      for token in BrandToken.allCases where token != .brandAccent {
+        #expect(BrandPalette.value(token, appearance: appearance) != ember, "\(token.rawValue) uses Ember")
+      }
+      for token in BrandToken.levelSteps + [.levelTrack] {
+        #expect(BrandPalette.value(token, appearance: appearance) != fault)
+      }
+    }
+    // Ember never appears on any block screen.
+    for direction in BrandDirection.allCases {
+      for token in BrandToken.allCases where token.group == .shield {
+        #expect(BrandPalette.shieldValue(token, direction: direction) != Hearth.ember)
+      }
     }
   }
 
@@ -316,98 +331,124 @@ struct DesignTokenTests {
     #expect(BrandToken.levelSteps == Level.allCases.map(BrandToken.level))
   }
 
-  // MARK: - Level glyphs
+  // MARK: - Level glyphs (three dots)
 
-  @Test func glyphSpecsFollowTheRingFamily() {
-    let nudge = LevelGlyphSpec.spec(for: .nudge)
-    let commit = LevelGlyphSpec.spec(for: .commit)
-    let lockdown = LevelGlyphSpec.spec(for: .lockdown)
-    #expect(Self.approx(nudge.filledArcFraction, 1.0 / 3.0, tolerance: 1e-12))
-    #expect(Self.approx(commit.filledArcFraction, 2.0 / 3.0, tolerance: 1e-12))
-    #expect(lockdown.filledArcFraction == 1)
-    #expect(!nudge.fillsCentre && !commit.fillsCentre && lockdown.fillsCentre)
-    #expect(nudge.centreDiameterRatio == 0 && commit.centreDiameterRatio == 0)
-    #expect(lockdown.isClosedRing && !nudge.isClosedRing && !commit.isClosedRing)
-    // Pairwise different.
-    let all = Level.allCases.map(LevelGlyphSpec.spec(for:))
-    #expect(Set(all.map(\.filledArcFraction)).count == 3)
-    #expect(all[0] != all[1] && all[1] != all[2] && all[0] != all[2])
-    // Each spec belongs to its level.
-    #expect(all.map(\.level) == Level.allCases)
-    // Angles: start at 12 o'clock, clockwise.
-    #expect(LevelGlyphSpec.startAngleDegrees == -90)
-    #expect(Self.approx(nudge.endAngleDegrees, 30, tolerance: 1e-9))
-    #expect(Self.approx(commit.endAngleDegrees, 150, tolerance: 1e-9))
-    #expect(Self.approx(lockdown.endAngleDegrees, 270, tolerance: 1e-9))
+  @Test("Glyphs have 1, 2 and 3 filled dots")
+  func glyphsHaveOneTwoThreeFilledDots() {
+    let specs = Level.allCases.map(LevelGlyphSpec.spec(for:))
+    #expect(specs.map(\.level) == Level.allCases)
+    #expect(specs.map(\.filledDotCount) == [1, 2, 3])
+    #expect(LevelGlyphSpec.dotCount == 3)
+    for spec in specs {
+      let filled = (0..<LevelGlyphSpec.dotCount).filter(spec.isFilled)
+      #expect(filled == Array(0..<spec.filledDotCount), "\(spec.level)")
+      #expect(!spec.isFilled(-1) && !spec.isFilled(LevelGlyphSpec.dotCount))
+    }
+    // Pairwise different: the number of filled dots tells the levels apart in greyscale.
+    #expect(Set(specs.map(\.filledDotCount)).count == 3)
   }
 
-  @Test func glyphGeometryFitsTheFrame() {
-    let stroke = LevelGlyphSpec.strokeRatio
-    #expect(stroke > 0 && stroke < 0.25)
-    #expect(Self.approx(LevelGlyphSpec.ringRadiusRatio + stroke / 2, 0.5, tolerance: 1e-12))
-    #expect(LevelGlyphSpec.opticalCentreX == 0.5 && LevelGlyphSpec.opticalCentreY == 0.5)
-    // The Lockdown centre disk sits inside the ring with a clear gap.
-    let lockdown = LevelGlyphSpec.spec(for: .lockdown)
-    let innerEdge = LevelGlyphSpec.ringRadiusRatio - stroke / 2
-    #expect(lockdown.centreDiameterRatio > 0)
-    #expect(lockdown.centreDiameterRatio / 2 < innerEdge)
-    #expect(LevelGlyphSpec.trackOpacity > 0 && LevelGlyphSpec.trackOpacity < 1)
+  @Test func dotGeometryFitsTheFrame() {
+    #expect(LevelGlyphSpec.gapRatio > 0)
+    #expect(Self.approx(LevelGlyphSpec.aspectRatio, 4, tolerance: 1e-12))
+    let centres = (0..<LevelGlyphSpec.dotCount).map(LevelGlyphSpec.dotCentre)
+    // Same baseline, evenly spaced, first and last dots touch the frame's edges.
+    #expect(centres.allSatisfy { $0.y == 0.5 })
+    #expect(Self.approx(centres[0].x - 0.5, 0, tolerance: 1e-12))
+    #expect(Self.approx(centres[2].x + 0.5, LevelGlyphSpec.aspectRatio, tolerance: 1e-12))
+    #expect(Self.approx(centres[1].x - centres[0].x, centres[2].x - centres[1].x, tolerance: 1e-12))
+    // Dots never overlap.
+    #expect(centres[1].x - centres[0].x > 1)
+    // Unfilled ring: 1.5 pt at the default 7 pt dot, outer edge = the filled dot's edge.
+    #expect(Self.approx(LevelGlyphSpec.ringStrokeRatio * LevelGlyphSpec.defaultDotDiameter, 1.5, tolerance: 1e-12))
+    #expect(Self.approx(LevelGlyphSpec.ringRadiusRatio + LevelGlyphSpec.ringStrokeRatio / 2, 0.5, tolerance: 1e-12))
+    #expect(LevelGlyphSpec.ringStrokeRatio < 0.5)
   }
 
   // MARK: - Block-screen style
 
-  @Test func variantParsesOnlyExactUppercaseLetters() {
-    #expect(ShieldStyleVariant(appGroupValue: "A") == .a)
+  @Test func variantParsing() {
     #expect(ShieldStyleVariant(appGroupValue: "B") == .b)
     #expect(ShieldStyleVariant(appGroupValue: "C") == .c)
-    for value in [nil, "", "a", "b", "c", "D", "off", "Off", " A", "A ", "AB"] as [String?] {
-      #expect(ShieldStyleVariant(appGroupValue: value) == .off, "\(String(describing: value))")
+    #expect(ShieldStyleVariant(appGroupValue: "off") == .plain)
+    for value in [nil, "", "A", "a", "b", "c", "D", "Off", "OFF", " B", "B ", "BC", "hearth"] as [String?] {
+      #expect(ShieldStyleVariant(appGroupValue: value) == .hearth, "\(String(describing: value))")
     }
     for variant in ShieldStyleVariant.allCases {
       #expect(ShieldStyleVariant(appGroupValue: variant.appGroupValue) == variant)
     }
-    #expect(ShieldStyleVariant.off.appGroupValue == nil)
-    #expect(ShieldStyleVariant.off.direction == nil)
+    #expect(ShieldStyleVariant.allCases == [.hearth, .b, .c, .plain])
+    #expect(ShieldStyleVariant.hearth.appGroupValue == nil)
+    #expect(ShieldStyleVariant.plain.appGroupValue == "off")
+    #expect(ShieldStyleVariant.plain.direction == nil)
+    #expect(ShieldStyleVariant.hearth.direction == .hearth)
     #expect(ShieldStyleVariant.b.direction == .b)
+  }
+
+  @Test("Unknown debug value → Hearth", arguments: ["A", "Z", "", "harbour", "a"])
+  func unknownDebugValueIsHearth(value: String) {
+    #expect(ShieldStyleVariant(appGroupValue: value) == .hearth)
+    #expect(ShieldStyle.resolve(level: .lockdown, variant: .init(appGroupValue: value)).palette == ShieldStyle.palette(.hearth))
   }
 
   @Test func debugKeyIsStable() {
     #expect(ShieldAppGroupKeys.debugShieldStyleVariant == "debug.shieldStyleVariant")
   }
 
-  @Test func variantStoreWritesExactStringAndOffRemovesTheKey() throws {
+  @Test func variantStoreWritesExactStringAndHearthRemovesTheKey() throws {
     let suite = "ungoon.tests.shieldStyle.\(UUID().uuidString)"
     let defaults = try #require(UserDefaults(suiteName: suite))
     defer { defaults.removePersistentDomain(forName: suite) }
     let key = ShieldAppGroupKeys.debugShieldStyleVariant
-    for (variant, expected) in [(ShieldStyleVariant.a, "A"), (.b, "B"), (.c, "C")] {
+    #expect(ShieldStyleVariant.stored(in: defaults) == .hearth)
+    for (variant, expected) in [(ShieldStyleVariant.b, "B"), (.c, "C"), (.plain, "off")] {
       variant.store(in: defaults)
       #expect(defaults.string(forKey: key) == expected)
       #expect(ShieldStyleVariant.stored(in: defaults) == variant)
     }
-    ShieldStyleVariant.off.store(in: defaults)
+    ShieldStyleVariant.hearth.store(in: defaults)
     #expect(defaults.object(forKey: key) == nil)
-    #expect(ShieldStyleVariant.stored(in: defaults) == .off)
-    // Unknown or wrong-typed values read back as Off.
-    defaults.set("Z", forKey: key)
-    #expect(ShieldStyleVariant.stored(in: defaults) == .off)
+    #expect(ShieldStyleVariant.stored(in: defaults) == .hearth)
+    // The Step 5 prep value, unknown or wrong-typed values read back as Hearth.
+    for stale in ["A", "Z"] {
+      defaults.set(stale, forKey: key)
+      #expect(ShieldStyleVariant.stored(in: defaults) == .hearth)
+    }
     defaults.set(2, forKey: key)
-    #expect(ShieldStyleVariant.stored(in: defaults) == .off)
+    #expect(ShieldStyleVariant.stored(in: defaults) == .hearth)
   }
 
-  @Test func sameSurfaceForEveryLevel() {
+  @Test func sameSurfaceAndMarkForEveryLevel() {
     for variant in ShieldStyleVariant.allCases {
       let specs = Level.allCases.map { ShieldStyle.resolve(level: $0, variant: variant) }
       #expect(Set(specs.map(\.palette.surface)).count == 1, "\(variant)")
       #expect(specs.allSatisfy { $0.palette == specs[0].palette }, "\(variant)")
+      #expect(Set(specs.map(\.palette.markDisk)).count == 1)
+      #expect(Set(specs.map(\.palette.markRing)).count == 1)
       #expect(specs.map(\.level) == Level.allCases)
-      #expect(specs.map(\.glyph) == Level.allCases.map(LevelGlyphSpec.spec(for:)))
       #expect(specs.allSatisfy { $0.variant == variant })
     }
   }
 
-  @Test func offKeepsStepOneStyling() {
-    let palette = ShieldStyle.resolve(level: .commit, variant: .off).palette
+  @Test func hearthBlockScreen() {
+    let palette = ShieldStyle.palette(.hearth)
+    #expect(palette.blur == .lightMaterial)
+    #expect(palette.surface?.rgb == Hearth.mist)
+    #expect(palette.title.rgb?.hexString == "#1E4A41")
+    #expect(palette.subtitle.rgb?.hexString == "#4A5A55")
+    #expect(palette.button.rgb == Hearth.sage)
+    #expect(palette.buttonLabel.rgb?.hexString == "#FFFFFF")
+    #expect(palette.secondaryLabel.rgb == Hearth.sage)
+    #expect(palette.markDisk == Hearth.sage)
+    #expect(palette.markRing == Hearth.oat)
+    // No red anywhere on the Hearth block screen.
+    for paint in [palette.surface, palette.title, palette.subtitle, palette.button, palette.buttonLabel, palette.secondaryLabel] {
+      #expect(!ContrastMath.isInRedBand(try! #require(paint?.rgb)))
+    }
+  }
+
+  @Test func plainKeepsStepOneStylingWithTheHearthMark() {
+    let palette = ShieldStyle.resolve(level: .commit, variant: .plain).palette
     #expect(palette.blur == .systemThickMaterial)
     #expect(palette.surface == nil)
     #expect(palette.title == .system(.label))
@@ -415,16 +456,16 @@ struct DesignTokenTests {
     #expect(palette.button == .system(.systemBlue))
     #expect(palette.buttonLabel == .system(.white))
     #expect(palette.secondaryLabel == .system(.systemBlue))
-    #expect(palette.markDisk.hexString == "#143C44")
-    #expect(palette.markRing.hexString == "#EBF0EF")
+    #expect(palette.markDisk == Hearth.sage)
+    #expect(palette.markRing == Hearth.oat)
     #expect(Self.ratio(palette.markRing, palette.markDisk) >= 3)
   }
 
   @Test func brandVariantsUseFixedShieldTokens() {
-    for variant in [ShieldStyleVariant.a, .b, .c] {
+    for variant in [ShieldStyleVariant.hearth, .b, .c] {
       let direction = try! #require(variant.direction)
       let palette = ShieldStyle.palette(variant)
-      #expect(palette.blur == .dark)
+      #expect(palette.blur == (variant == .hearth ? .lightMaterial : .dark))
       let slots: [(ShieldPaint?, BrandToken)] = [
         (palette.surface, .shieldSurface), (palette.title, .shieldTitle), (palette.subtitle, .shieldSubtitle),
         (palette.button, .shieldButton), (palette.buttonLabel, .shieldButtonLabel),
@@ -432,10 +473,10 @@ struct DesignTokenTests {
       ]
       for (paint, token) in slots {
         #expect(paint?.token == token)
-        #expect(paint?.rgb == BrandPalette.value(token, direction: direction, appearance: .light))
+        #expect(paint?.rgb == BrandPalette.shieldValue(token, direction: direction))
       }
-      #expect(palette.markDisk == BrandPalette.value(.shieldMarkDisk, direction: direction, appearance: .light))
-      #expect(palette.markRing == BrandPalette.value(.shieldMarkRing, direction: direction, appearance: .light))
+      #expect(palette.markDisk == BrandPalette.shieldValue(.shieldMarkDisk, direction: direction))
+      #expect(palette.markRing == BrandPalette.shieldValue(.shieldMarkRing, direction: direction))
       // Every text slot readable on what it sits on.
       let surface = try! #require(palette.surface?.rgb)
       for paint in [palette.title, palette.subtitle, palette.secondaryLabel] {
@@ -443,6 +484,10 @@ struct DesignTokenTests {
       }
       #expect(Self.ratio(try! #require(palette.buttonLabel.rgb), try! #require(palette.button.rgb)) >= 4.5)
       #expect(Self.ratio(palette.markRing, palette.markDisk) >= 3)
+    }
+    // The Hearth tokens through the app resolver are the Hearth block screen.
+    for token in BrandToken.allCases where token.group == .shield {
+      #expect(BrandPalette.value(token, appearance: .dark) == BrandPalette.shieldValue(token, direction: .hearth))
     }
   }
 

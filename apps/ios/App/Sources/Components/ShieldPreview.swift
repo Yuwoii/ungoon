@@ -2,15 +2,15 @@ import SwiftUI
 import UIKit
 import UngoonCore
 
-// In-app block-screen preview (06 Wireframes §11; Round 1 Step 5c prep). Mimics the 9 ShieldConfiguration template
+// In-app block-screen preview (06 Wireframes §11; Round 1 Step 5, Hearth 2026-12-06). Mimics the 9 ShieldConfiguration template
 // slots (blur, background, icon, title, subtitle, primary label + colour, secondary label; no submenu) from the SAME
 // `ShieldStyleSpec` the ShieldConfiguration extension uses (`ShieldStyle.resolve(level:variant:)`). Opened from
 // Settings › Debug ("Preview block screen"). DEBUG and TestFlight (`DEBUG_TESTFLIGHT`) only.
 // The real block screen is laid out by iOS: fonts, sizes and spacing here are an approximation (PF-33).
-// Mac build pending (written on the NUC, 2026-12-05): not compiled yet.
+// Mac build pending (written on the NUC 2026-12-05, Hearth mark + blur 2026-12-06): not compiled yet.
 #if DEBUG || DEBUG_TESTFLIGHT
   extension Color {
-    /// One block-screen colour slot: a fixed brand value, or one of Step 1's system colours (Off style).
+    /// One block-screen colour slot: a fixed brand value, or one of Step 1's system colours (Plain style).
     nonisolated init(_ paint: ShieldPaint) {
       switch paint {
       case .brand(_, let rgb): self.init(rgb)
@@ -22,9 +22,10 @@ import UngoonCore
     }
   }
 
-  /// The ring mark (disk + level glyph). In the Screen Time build (`UNGOON_FAMILY_CONTROLS`, where Extensions/Shared
-  /// is compiled into the app) this is the real `BrandMarkRenderer` bitmap the block screen gets; in the Simulator
-  /// build it is the same geometry drawn with `LevelGlyphShape` (`BrandMarkGeometry` + `LevelGlyphSpec`).
+  /// The block-screen icon: the mark on its disk, the same for every level. In the Screen Time build
+  /// (`UNGOON_FAMILY_CONTROLS`, where Extensions/Shared is compiled into the app) this is the real
+  /// `BrandMarkRenderer` bitmap the block screen gets; in the Simulator build it is the same geometry drawn with
+  /// `BrandMarkShape`.
   struct ShieldMarkView: View {
     let style: ShieldStyleSpec
     var size: CGFloat = 64
@@ -41,15 +42,12 @@ import UngoonCore
           .resizable()
           .interpolation(.high)
       #else
+        let frame = BrandMarkGeometry.markFrame(iconSide: Double(size))
         ZStack {
           Circle().fill(Color(style.palette.markDisk))
-          ZStack {
-            LevelGlyphShape(spec: style.glyph, part: .track)
-              .fill(Color(style.palette.markRing).opacity(LevelGlyphSpec.trackOpacity))
-            LevelGlyphShape(spec: style.glyph, part: .fill)
-              .fill(Color(style.palette.markRing))
-          }
-          .padding(size * CGFloat(BrandMarkGeometry.glyphInsetRatio))
+          BrandMarkShape()
+            .fill(Color(style.palette.markRing))
+            .frame(width: CGFloat(frame.side), height: CGFloat(frame.side))
         }
       #endif
     }
@@ -68,16 +66,22 @@ import UngoonCore
           Text(verbatim: content.title)
             .font(.title3.bold())
             .foregroundStyle(Color(palette.title))
+            .fixedSize(horizontal: false, vertical: true)
           Text(verbatim: content.subtitle)
             .font(.subheadline)
             .foregroundStyle(Color(palette.subtitle))
+            .fixedSize(horizontal: false, vertical: true)
         }
         .multilineTextAlignment(.center)
+        // The words get their room before the two Spacers: at AX5 the subtitle was cut to "Get help opens…" while
+        // the Spacers held empty space. No ScrollView: the real block screen does not scroll either.
+        .layoutPriority(1)
         Spacer()
         VStack(spacing: Spacing.s) {
           Text(verbatim: content.primaryLabel)
             .font(.headline)
             .foregroundStyle(Color(palette.buttonLabel))
+            .padding(.vertical, Spacing.s)
             .frame(maxWidth: .infinity, minHeight: 50)
             .background(
               Color(palette.button),
@@ -90,12 +94,15 @@ import UngoonCore
       }
       .padding(Spacing.l)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
+      // A preview of a fixed, non-scrolling screen: capped at AX2 so the title, subtitle and both buttons all fit
+      // (at AX5 one of them was cut). Debug only (Settings › Debug); the real block screen is drawn by the system.
+      .dynamicTypeSize(...DynamicTypeSize.accessibility2)
       .background { ShieldPreviewBackground(palette: palette) }
       .accessibilityElement(children: .combine)
     }
   }
 
-  /// The blur over a stand-in for the blocked app, then the opaque surface (brand directions only).
+  /// The blur over a stand-in for the blocked app, then the opaque surface (Hearth, B, C; not Plain).
   private struct ShieldPreviewBackground: View {
     let palette: ShieldPalette
 
@@ -107,6 +114,8 @@ import UngoonCore
         switch palette.blur {
         case .systemThickMaterial:
           Rectangle().fill(.thickMaterial)
+        case .lightMaterial:
+          Rectangle().fill(.regularMaterial).environment(\.colorScheme, .light)
         case .dark:
           Rectangle().fill(.ultraThickMaterial).environment(\.colorScheme, .dark)
         }
@@ -118,8 +127,8 @@ import UngoonCore
     }
   }
 
-  /// Settings › Debug › "Preview block screen": S1–S3 under Off · A · B · C. Starts on the variant the debug switch
-  /// holds; switching here does NOT write the App Group (only the debug row does).
+  /// Settings › Debug › "Preview block screen": S1–S3 under Hearth · B · C · Plain. Starts on the variant the debug
+  /// switch holds; switching here does NOT write the App Group (only the debug row does).
   struct ShieldPreviewBoard: View {
     @State private var variant: ShieldStyleVariant
     @State private var level: Level = .nudge
@@ -159,29 +168,39 @@ import UngoonCore
 #endif
 
 #if DEBUG
-  #Preview("S1 · Off") {
-    ShieldPreview(content: ShieldPreviewContent(level: .nudge, variant: .off))
+  #Preview("S1 · Hearth") {
+    ShieldPreview(content: ShieldPreviewContent(level: .nudge, variant: .hearth))
   }
-  #Preview("S1 · Off · dark") {
-    ShieldPreview(content: ShieldPreviewContent(level: .nudge, variant: .off)).preferredColorScheme(
-      .dark)
+  #Preview("S1 · Hearth · phone in dark mode") {
+    ShieldPreview(content: ShieldPreviewContent(level: .nudge, variant: .hearth)).preferredColorScheme(.dark)
   }
-  #Preview("S1 · A") { ShieldPreview(content: ShieldPreviewContent(level: .nudge, variant: .a)) }
+  #Preview("S1 · Plain") {
+    ShieldPreview(content: ShieldPreviewContent(level: .nudge, variant: .plain))
+  }
+  #Preview("S1 · Plain · dark") {
+    ShieldPreview(content: ShieldPreviewContent(level: .nudge, variant: .plain)).preferredColorScheme(.dark)
+  }
   #Preview("S1 · B") { ShieldPreview(content: ShieldPreviewContent(level: .nudge, variant: .b)) }
   #Preview("S1 · C") { ShieldPreview(content: ShieldPreviewContent(level: .nudge, variant: .c)) }
-  #Preview("S3 · Off") {
-    ShieldPreview(content: ShieldPreviewContent(level: .lockdown, variant: .off))
+  #Preview("S2 · Hearth") {
+    ShieldPreview(content: ShieldPreviewContent(level: .commit, variant: .hearth))
   }
-  #Preview("S3 · Off · dark") {
-    ShieldPreview(content: ShieldPreviewContent(level: .lockdown, variant: .off))
-      .preferredColorScheme(.dark)
+  #Preview("S3 · Hearth") {
+    ShieldPreview(content: ShieldPreviewContent(level: .lockdown, variant: .hearth))
   }
-  #Preview("S3 · A") { ShieldPreview(content: ShieldPreviewContent(level: .lockdown, variant: .a)) }
-  #Preview("S3 · B") { ShieldPreview(content: ShieldPreviewContent(level: .lockdown, variant: .b)) }
-  #Preview("S3 · C") { ShieldPreview(content: ShieldPreviewContent(level: .lockdown, variant: .c)) }
-  #Preview("S3 · B · AX5") {
-    ShieldPreview(content: ShieldPreviewContent(level: .lockdown, variant: .b))
+  #Preview("S3 · Hearth · AX5") {
+    ShieldPreview(content: ShieldPreviewContent(level: .lockdown, variant: .hearth))
       .dynamicTypeSize(.accessibility5)
   }
-  #Preview("Board") { NavigationStack { ShieldPreviewBoard(variant: .a) } }
+  #Preview("S3 · B") { ShieldPreview(content: ShieldPreviewContent(level: .lockdown, variant: .b)) }
+  #Preview("S3 · C") { ShieldPreview(content: ShieldPreviewContent(level: .lockdown, variant: .c)) }
+  #Preview("Mark") {
+    HStack(spacing: Spacing.l) {
+      ForEach(ShieldStyleVariant.allCases, id: \.self) { variant in
+        ShieldMarkView(style: ShieldStyle.resolve(level: .nudge, variant: variant), size: 90)
+      }
+    }
+    .padding()
+  }
+  #Preview("Board") { NavigationStack { ShieldPreviewBoard(variant: .hearth) } }
 #endif

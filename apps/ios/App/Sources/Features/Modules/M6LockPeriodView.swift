@@ -29,6 +29,7 @@ struct M6LockPeriodView: View {
         }
         .padding()
       }
+      .hearthGround()
       .navigationTitle(Text("Lock \(store.name)"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -154,13 +155,35 @@ struct M6LockPeriodView: View {
   ) -> some View {
     Button(action: action) {
       // An unselected chip is a choice, not a disabled control: its label is the primary text colour (the grey
-      // tint alone drew grey on grey, 3.2:1, the look of a disabled button).
-      Text(title)
-        .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
-        .frame(maxWidth: .infinity, minHeight: 44)
+      // tint alone drew grey on grey, 3.2:1, the look of a disabled button). The selected chip is marked by more
+      // than its hue (WCAG 1.4.1): a checkmark, semibold text and a 2 pt Sage border, as on the M4 cards. Sage vs
+      // body text alone is only 2.4:1 (light) / 1.9:1 (dark) apart.
+      HStack(spacing: 4) {
+        if isSelected { Image(systemName: "checkmark").accessibilityHidden(true) }
+        Text(title)
+      }
+      .fontWeight(isSelected ? .semibold : .regular)
+      .foregroundStyle(isSelected ? Color.brand(.brandPrimary) : Color.bodyText)
+      .frame(maxWidth: .infinity, minHeight: 44)
     }
     .buttonStyle(.bordered)
-    .tint(isSelected ? Color.accentColor : Color.secondary)
+    .buttonBorderShape(.roundedRectangle(radius: Radius.s))
+    // The selected chip sits on opaque Mist (`surface.tint`) under a Mist wash, so its Sage label is the declared
+    // pair brand.primary on surface.tint (5.2:1 light, ≥ 4.5:1 in all four appearances). A Sage wash over Oat drew
+    // #D6DDD6 under Sage text: 4.48:1 in light.
+    .tint(isSelected ? Color.brand(.surfaceTint) : Color.secondaryText)
+    .background {
+      if isSelected {
+        RoundedRectangle(cornerRadius: Radius.s, style: .continuous).fill(Color.brand(.surfaceTint))
+      }
+    }
+    .overlay {
+      if isSelected {
+        RoundedRectangle(cornerRadius: Radius.s, style: .continuous)
+          .strokeBorder(Color.brand(.brandPrimary), lineWidth: 2)
+          .allowsHitTesting(false)
+      }
+    }
     .accessibilityLabel(Text(accessibility))
     .accessibilityAddTraits(isSelected ? .isSelected : [])
   }

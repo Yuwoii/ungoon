@@ -17,6 +17,9 @@ struct O7PrePromptView: View {
     // Half sheet at standard sizes; at accessibility sizes the reason and the button need the full height.
     // Either way the content scrolls when it doesn't fit, so "Continue" stays reachable.
     FitOrScroll { content.padding() }
+      // Fill the sheet, then paint the Hearth ground: the system sheet is white / black, not Oat / #1E1916 (§2.2).
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .hearthGround()
       .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.medium])
   }
 

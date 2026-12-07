@@ -4,7 +4,7 @@ import UngoonCore
 
 @testable import Ungoon
 
-/// Round 1 Step 5-prep, slice 2 (feedback #9): one level glyph per module, a lock period as a calendar line, no level
+/// Round 1 Step 5 (feedback #9; Hearth 2026-12-06): one level glyph per module, a lock period as a calendar line, no level
 /// in the fault colour, and the 4 appearances picked from the two environment switches. The SwiftUI views
 /// (`LevelGlyph`, `LevelBadge`, `LockPeriodLine`, `Theme.swift`) need the Mac; these test the decisions behind them.
 @MainActor
@@ -105,74 +105,42 @@ struct LevelGlyphBadgeTests {
 
   // MARK: Colours
 
-  @Test("Interim accent tokens are the system accent in every appearance, so Color.brand and BrandColor agree")
-  func accentIsUniformSystemColour() {
-    for token in [BrandToken.brandPrimary, .brandAccent, .shieldButton, .shieldSecondaryLabel] {
-      #expect(BrandResolver.uniformSystemColor(token) == .accent, "\(token)")
-      for appearance in BrandAppearance.allCases {
-        #expect(BrandResolver.resolve(token, appearance: appearance) == .system(.accent))
+  @Test("Hearth app-wide: brand, surface, level and shield tokens are their Hearth values in every appearance")
+  func hearthEverywhere() {
+    for appearance in BrandAppearance.allCases {
+      for token in BrandToken.allCases where token.group != .status {
+        #expect(
+          BrandResolver.resolve(token, appearance: appearance)
+            == .rgb(BrandPalette.value(token, appearance: appearance)), "\(token.rawValue) \(appearance)")
+        #expect(BrandResolver.uniformSystemColor(token) == nil)
       }
     }
+    // brand.primary = Sage = the AccentColor asset.
+    #expect(BrandResolver.resolve(.brandPrimary, appearance: .light) == .rgb(Hearth.sage))
+    #expect(BrandResolver.resolve(.brandAccent, appearance: .light) == .rgb(Hearth.ember))
     #expect(BrandResolver.uniformSystemColor(.statusFault) == .red)
-    // Brand values (the level ramp, any token under a direction) keep the per-appearance path.
-    for level in Level.allCases {
-      #expect(BrandResolver.uniformSystemColor(.level(level)) == nil)
-    }
-    for direction in BrandDirection.allCases {
-      #expect(BrandResolver.uniformSystemColor(.brandAccent, direction: direction) == nil)
-    }
   }
 
-  private static let directions: [BrandDirection?] = [nil] + BrandDirection.allCases.map { $0 }
-
-  @Test("No level ever resolves to the fault colour (any direction, any appearance)", arguments: Level.allCases)
+  @Test("No level ever resolves to the fault colour (any appearance)", arguments: Level.allCases)
   func levelNeverFault(level: Level) {
-    for direction in Self.directions {
-      for appearance in BrandAppearance.allCases {
-        let resolved = BrandResolver.resolve(
-          BrandToken.level(level), direction: direction, appearance: appearance)
-        #expect(resolved != .system(.red))
-        #expect(resolved != BrandResolver.resolve(.statusFault, direction: direction, appearance: appearance))
-        if case .rgb(let rgb) = resolved {
-          #expect(!ContrastMath.isInRedBand(rgb), "\(level) \(String(describing: direction)) \(appearance)")
-        } else {
-          Issue.record("level \(level) should be a brand value, not a system colour")
-        }
-      }
-    }
-  }
-
-  @Test("Interim (no direction): the level ramp is the §2.2 interim teal")
-  func interimLevelRamp() {
     for appearance in BrandAppearance.allCases {
-      for token in BrandToken.levelSteps + [.levelTrack] {
-        let interim = BrandPalette.interim(token, appearance: appearance)
-        #expect(interim != nil)
-        #expect(BrandResolver.resolve(token, appearance: appearance) == interim.map(BrandResolution.rgb))
-      }
-    }
-  }
-
-  @Test("Interim: brand and surface tokens stay system colours (no direction applied app-wide)")
-  func interimNoDirection() {
-    for appearance in BrandAppearance.allCases {
-      for token in BrandToken.allCases where token.group == .brand || token.group == .surface {
-        guard case .system = BrandResolver.resolve(token, appearance: appearance) else {
-          Issue.record("\(token.rawValue) resolved to a brand value before D11")
-          continue
-        }
+      let resolved = BrandResolver.resolve(BrandToken.level(level), appearance: appearance)
+      #expect(resolved != .system(.red))
+      #expect(resolved != BrandResolver.resolve(.statusFault, appearance: appearance))
+      if case .rgb(let rgb) = resolved {
+        #expect(!ContrastMath.isInRedBand(rgb), "\(level) \(appearance)")
+      } else {
+        Issue.record("level \(level) should be a brand value, not a system colour")
       }
     }
   }
 
   @Test("Status tokens are system colours; only status.fault is red")
   func statusColours() {
-    for direction in Self.directions {
-      for appearance in BrandAppearance.allCases {
-        for token in BrandToken.allCases where token.group == .status {
-          let resolved = BrandResolver.resolve(token, direction: direction, appearance: appearance)
-          #expect((resolved == .system(.red)) == (token == .statusFault))
-        }
+    for appearance in BrandAppearance.allCases {
+      for token in BrandToken.allCases where token.group == .status {
+        let resolved = BrandResolver.resolve(token, appearance: appearance)
+        #expect((resolved == .system(.red)) == (token == .statusFault))
       }
     }
   }
@@ -208,16 +176,15 @@ struct LevelGlyphBadgeTests {
     #expect(BrandResolver.appearance(isDark: isDark, isIncreasedContrast: isIncreasedContrast) == expected)
   }
 
-  @Test("Spacing 4/8/12/16/24/32 and radii 8/12/20 (§2.2)")
+  @Test("Spacing 4/8/12/16/24/32 and radii 10/14/22 (§2.2, Hearth)")
   func scales() {
     #expect(Spacing.scale == [4, 8, 12, 16, 24, 32])
-    #expect([Radius.s, Radius.m, Radius.l] == [8, 12, 20])
+    #expect([Radius.s, Radius.m, Radius.l] == [10, 14, 22])
   }
 
-  @Test("The three glyph specs differ by shape (greyscale-safe)")
+  @Test("The three glyphs have 1, 2 and 3 filled dots (greyscale-safe)")
   func glyphSpecsDiffer() {
     let specs = Level.allCases.map(LevelGlyphSpec.spec(for:))
-    #expect(Set(specs.map(\.filledArcFraction)).count == 3)
-    #expect(specs.filter(\.fillsCentre).map(\.level) == [.lockdown])
+    #expect(specs.map(\.filledDotCount) == [1, 2, 3])
   }
 }

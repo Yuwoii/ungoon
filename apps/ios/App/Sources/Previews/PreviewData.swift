@@ -148,7 +148,7 @@ import UngoonCore
       return model
     }
 
-    /// T1 Debug "Block-screen style" set to `variant` (Step 5 prep; written to the fake App Group key).
+    /// T1 Debug "Block-screen style" set to `variant` (Step 5, Hearth · B · C · Plain; written to the fake App Group key).
     static func shieldStyleModel(_ variant: ShieldStyleVariant) -> AppModel {
       let model = model(.protected)
       model.debugShieldStyleVariant = variant

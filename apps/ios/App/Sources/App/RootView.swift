@@ -24,6 +24,8 @@ struct RootView: View {
   @Bindable private var model: AppModel
   @State private var screens: RootScreens
   @Environment(\.scenePhase) private var scenePhase
+  /// The phone's light/dark setting, read here outside the Get help cover and passed in (X2 forces dark inside it).
+  @Environment(\.colorScheme) private var colorScheme
 
   init(model: AppModel) {
     self.model = model
@@ -38,16 +40,19 @@ struct RootView: View {
         OnboardingFlowView(store: screens.onboarding)
       }
     }
+    // Hearth (§2.2): SF Pro Rounded everywhere. Covers and sheets set it again inside their own root.
+    .hearthTypography()
     // §10: private content is hidden in the app switcher. Covers and sheets apply it again inside their own root.
     .privateContentShield()
     .fullScreenCover(isPresented: $model.isTakeoverPresented) {
-      T6TakeoverView(store: screens.takeover)
+      T6TakeoverView(store: screens.takeover).hearthTypography()
     }
     .fullScreenCover(item: $model.helpPresentation) { context in
-      GetHelpView(store: GetHelpStore(app: model, context: context))
+      // GetHelpView sets the rounded design itself (it also forces X2 dark, from the phone's scheme passed in here).
+      GetHelpView(store: GetHelpStore(app: model, context: context), phoneColorScheme: colorScheme)
     }
     .sheet(item: $model.prePrompt) { trigger in
-      O7PrePromptView(store: PrePromptStore(trigger: trigger, app: model))
+      O7PrePromptView(store: PrePromptStore(trigger: trigger, app: model)).hearthTypography()
     }
     .task { await model.launch() }
     .onChange(of: scenePhase) { _, phase in

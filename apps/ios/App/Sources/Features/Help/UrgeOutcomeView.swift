@@ -67,11 +67,11 @@ struct UrgeOutcomeView: View {
           Text(Self.title(feeling))
         }
         .frame(minHeight: 44)
-        .foregroundStyle(Color.primary)
+        .foregroundStyle(Color.bodyText)
         .fontWeight(isSelected ? .semibold : .regular)
       }
       .buttonStyle(.bordered)
-      .tint(isSelected ? Color.accentColor : Color.gray)
+      .tint(isSelected ? Color.brand(.brandPrimary) : Color.secondaryText)
       .accessibilityLabel(Text("The urge now: \(Self.title(feeling)), optional"))
       // Voice Control matches what is shown ("Tap weaker"), WCAG 2.5.3.
       .accessibilityInputLabels([Text(Self.title(feeling))])

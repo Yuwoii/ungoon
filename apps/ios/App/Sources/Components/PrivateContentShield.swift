@@ -29,11 +29,11 @@ private struct PrivacyCover: View {
     ZStack {
       Rectangle().fill(.regularMaterial)
       VStack(spacing: 12) {
-        Image(systemName: "shield.lefthalf.filled")
-          .font(.system(size: 56))
-          .foregroundStyle(.secondaryText)
+        // The Hearth mark (open ring with a dot, §2.2), in Sage.
+        BrandMarkView(side: 56, relativeTo: .largeTitle)
         Text(verbatim: AppBrand.name)
           .font(.title2.bold())
+          .fontDesign(.rounded)
       }
     }
     .ignoresSafeArea()

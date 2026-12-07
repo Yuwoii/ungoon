@@ -53,15 +53,17 @@ struct RewalkFixTests {
     #expect(store.countdownAccessibilityText(secondsLeft: 65) == Fmt.duration(seconds: 65))
   }
 
-  @Test("R2-07: every disabled button label is secondaryText, primary and secondary alike")
+  @Test("R2-07: every disabled button label is the same colour, primary and secondary alike")
   func disabledLabelsMatch() {
-    #expect(SecondaryButton.labelColor(isEnabled: false, isDestructive: false) == .secondaryText)
-    #expect(SecondaryButton.labelColor(isEnabled: false, isDestructive: true) == .secondaryText)
+    let disabled = Color.brand(HearthPaint.disabledButtonLabel)
+    #expect(sameColor(SecondaryButton.labelColor(isEnabled: false, isDestructive: false), disabled))
+    #expect(sameColor(SecondaryButton.labelColor(isEnabled: false, isDestructive: true), disabled))
     #expect(
-      SecondaryButton.labelColor(isEnabled: false, isDestructive: false)
-        == PrimaryButton.labelColor(isEnabled: false))
+      sameColor(
+        SecondaryButton.labelColor(isEnabled: false, isDestructive: false),
+        PrimaryButton.labelColor(isEnabled: false)))
     #expect(SecondaryButton.labelColor(isEnabled: true, isDestructive: false) == nil)
-    #expect(SecondaryButton.labelColor(isEnabled: true, isDestructive: true) == .errorText)
+    #expect(sameColor(SecondaryButton.labelColor(isEnabled: true, isDestructive: true), .errorText))
   }
 
   @Test("DE-03: T5 'Try these' is numbered 1, 2 without a failing module and 1, 2, 3 with one")

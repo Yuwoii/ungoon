@@ -2,7 +2,7 @@
 
 Look things up here first, then read only the named section. Files are in `docs/specs/` (read-only mirror of the
 vault folder `05_Projects/Ungoon`, synced by `scripts/sync-specs.sh`). Line numbers drift; search for the heading or
-the ID. Maintained by the `spec-keeper` agent (last full update 2026-12-03: platform-fact pass, then the ID → heading → code map at the end, generated after the Phase 0 build; Improvement Round 1 Step 1 IDs added 2026-12-05; Step 2 IDs added 2026-12-05; Step 3 IDs and headings added 2026-12-05; Step 4 (VPN-independent parts) IDs added 2026-12-05; Step 6 (why media) IDs added 2026-12-05; Step 5 prep (new look, direction open) IDs added 2026-12-05).
+the ID. Maintained by the `spec-keeper` agent (last full update 2026-12-03: platform-fact pass, then the ID → heading → code map at the end, generated after the Phase 0 build; Improvement Round 1 Step 1 IDs added 2026-12-05; Step 2 IDs added 2026-12-05; Step 3 IDs and headings added 2026-12-05; Step 4 (VPN-independent parts) IDs added 2026-12-05; Step 6 (why media) IDs added 2026-12-05; Step 5 prep (new look, direction open) IDs added 2026-12-05; Step 5 "Hearth" (direction picked) headings updated 2026-12-06).
 
 ## Precedence
 `00 Product Brief.md` > `04 PRD.md` > `03 Tech Architecture.md` > `05 User Flows.md` > `06 Wireframes.md` >
@@ -37,7 +37,7 @@ the owner; proposed brief edits sit in platform-facts §9).
 | D8 | Backend: Supabase (hosted project needs a separate owner OK) | ✅ Decided | `### D8. Backend` |
 | D9 | Swiss gambling flow (Spielsperre; curated list of **40** gambling domains, Swiss legal first + 10 own sites (overnight 2026-12-05); local VPN **open**, owner Q 4.1; helpline 0800 040 080) | ✅ Decided | `### D9. Swiss gambling flow` |
 | D10 | Pricing | Proposed | `### D10. Pricing` |
-| D11 | Visual identity (added 2026-12-05, Step 5 prep): **direction A/B/C open** (owner Q 5.1); red only for faults, Lockdown not red, one ring-mark family, no mascot (overnight 2026-12-05, owner may overturn); defaults Proposed | Direction open; parts decided overnight | `### D11. Visual identity` |
+| D11 | Visual identity: **"Hearth"** (✅ owner 2026-12-06; Oat / Cocoa / Stone / Sage / Mist, Ember only for Get help, SF Pro Rounded, levels = three dots, mark = open ring with a dot); light Mist block screen with Sage "Close", dark app set, app icon (orchestrator 2026-12-06, owner may overturn); red only for faults, no mascot (overnight 2026-12-05) | ✅ Decided 2026-12-06 | `### D11. Visual identity — ✅ Decided 2026-12-06: "Hearth"` |
 
 ## v1 scope (`00 Product Brief.md` §2 table)
 | ID | Feature | PRD epic | Where it lands |
@@ -60,7 +60,7 @@ the owner; proposed brief edits sit in platform-facts §9).
 - Story headings: `#### <ID> <title> — v1 · <components>`, e.g. `#### UR-4 Request limits and expiry`. Grep
   `^#### UR-4 ` (note the trailing space, so `UR-4` does not match `UR-40`).
 - Prefixes: ON (F1), MO (F2), LV (F3), WB (F4), SC (F5), PA (F6), UR (F7), TA (F8), SO (F9), ST (F10), PR, NFR.
-- Traceability brief ↔ stories: PRD §7. Out of scope: §8. Open questions Q1–Q16: §9 (Q15 local VPN, Q16 visual direction; both open).
+- Traceability brief ↔ stories: PRD §7. Out of scope: §8. Open questions Q1–Q16: §9 (Q15 local VPN open; Q16 visual direction ✅ Hearth 2026-12-06).
 
 ## Screens and flows (`05 User Flows.md`)
 - Ground rules G1–G11: §0 table (`| G2 |` …). G2 = "Get help" writes a hand-off record (unique id) and opens the app directly (`.openParentalControlsApp`; minimum iOS 26.5 since 2026-12-05, no notification path). G11 = re-shield (`ungoon.reshield.<slot>`, ≥ 15 min, starts when the open ends).
@@ -97,6 +97,13 @@ the owner; proposed brief edits sit in platform-facts §9).
   `debug.shieldStyleVariant`). Note after the S table: "Block-screen styling (Step 5 prep)". Wireframes: §2 level badges,
   new `### 2.2 Visual system` (token names, contrast pairs, candidate sets A/B/C, candidate block screens, interim teal
   ramp, debug switch), §6 shared shield rules, §10, §11, W-Q9. Plan: `## Step 5 — New look`.
+- **Improvement Round 1 Step 5 "Hearth" (2026-12-06):** direction picked (brief D11 ✅). Level glyph = three dots
+  (●○○ / ●●○ / ●●●) on M1, M2, M4, M7, P5; S1–S3 icon = the mark (open ring with a dot), same for every level, on a
+  light Mist block screen with a Sage "Close"; Debug row "Block-screen style" Hearth (default) · B · C · Plain (`"off"`).
+  Copy for picks, own sites, Custom names: "never sent to {{APP}}" (PRD PR-2, MO-4, WB-4; O1-Page2, M9 footer).
+  Wireframes `### 2.2 Visual system: Hearth (Step 5, …)` (four-appearance token table incl. new `surface.tint` /
+  `surface.fill` / `surface.separator`, contrast table, Hearth block screen, type scale, radii, app icon, AccentColor,
+  debug switch), new §2.1 component **KindIcon**. Tech §6.1 Selections row corrected (in the backup). PF-33 updated.
 - Flows: open questions Q1–Q13 in §13 (Q13 = may `O2-PreAlert` be swiped away, HIG).
 
 | Flow | Heading |
@@ -129,11 +136,11 @@ the owner; proposed brief edits sit in platform-facts §9).
 | Unlock, tamper, heartbeat threshold (fixed 36 h since 2026-12-05; device reminder TA-3a, background check-in TA-3b, zero-module skip: `### 7.3`), 24 h weakening | `## 7.` |
 | Auth, RLS, push tokens, rate limits | `## 8.` |
 | Endpoints (built + Planned) | `## 9. Backend surface` |
-| Risks R-* (R-14 URL-filter server) / tests / hosting / PF impact / owner questions A1–A11 (A10 local VPN, A11 visual direction; both open) | `## 10.` … `## 14.` |
+| Risks R-* (R-14 URL-filter server) / tests / hosting / PF impact / owner questions A1–A11 (A10 local VPN open; A11 visual direction ✅ Hearth 2026-12-06) | `## 10.` … `## 14.` |
 
 ## Platform facts (`research/platform-facts.md`)
 - Summary table of **PF-01 … PF-34**: `## 1. Summary table` (`| PF-07 |` …). Detail: `### PF-07 …` headings in
-  §3 (iOS account/authorisation PF-01–06), §4 (shields/tokens PF-07–13, then **PF-33 shield rendering** (Step 5 prep; device results pending), PF-35 parked, then **PF-34 why-media pipeline** (Step 6)), §5 (network/DeviceActivity PF-14–18; **PF-32 local VPN** sits after PF-16),
+  §3 (iOS account/authorisation PF-01–06), §4 (shields/tokens PF-07–13, then **PF-33 shield rendering** (Step 5 prep; Hearth Mist block screen since 2026-12-06; device results pending), PF-35 parked, then **PF-34 why-media pipeline** (Step 6)), §5 (network/DeviceActivity PF-14–18; **PF-32 local VPN** sits after PF-16),
   §6 (Android PF-19–22), §7 (Spielsperre PF-23–30), §8 (one sec evidence PF-31).
 - §2: status of every UNVERIFIED item in the brief and 02. §9: brief edits (all 13 approved and applied 2026-12-03).
 - Most-used: PF-07 token cap 50/type · PF-08 50 named stores · PF-09 tokens rotate · PF-10 shield opens the app on

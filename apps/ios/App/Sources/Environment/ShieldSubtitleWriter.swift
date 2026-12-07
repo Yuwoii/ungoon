@@ -8,11 +8,12 @@ import UngoonCore
 protocol ShieldSubtitleWriter {
   func write(_ state: ShieldSubtitleState, for slot: ModuleSlot)
 
-  /// TestFlight Settings › Debug "Block-screen style" (Round 1 Step 5 prep; 06 Wireframes §2.2 "Debug switch"):
-  /// writes `debug.shieldStyleVariant` (`"A"`, `"B"`, `"C"`; Off removes the key). The ShieldConfiguration
-  /// extension only reads it. App Group only, never sent to the backend (D7). Removed when brief D11 is closed.
+  /// TestFlight Settings › Debug "Block-screen style" (Round 1 Step 5; 06 Wireframes §2.2 "Debug switch"): writes
+  /// `debug.shieldStyleVariant` (`"B"`, `"C"`, `"off"` = Plain; Hearth removes the key). The ShieldConfiguration
+  /// extension only reads it. App Group only, never sent to the backend (D7). Removed before the first App Store
+  /// build.
   func writeDebugShieldStyleVariant(_ variant: ShieldStyleVariant)
-  /// Reads the key back; missing or unknown = Off.
+  /// Reads the key back; missing, `"A"` or unknown = Hearth.
   func debugShieldStyleVariant() -> ShieldStyleVariant
 }
 
@@ -36,7 +37,7 @@ final class FakeShieldSubtitleWriter: ShieldSubtitleWriter {
   func state(for slot: ModuleSlot) -> ShieldSubtitleState { states[slot] ?? .plain }
 
   /// The raw `debug.shieldStyleVariant` string as the App Group would hold it (`nil` = key removed). Tests may set
-  /// an unknown value to check that it reads back as Off.
+  /// an unknown value to check that it reads back as Hearth.
   var storedDebugShieldStyleValue: String?
 
   func writeDebugShieldStyleVariant(_ variant: ShieldStyleVariant) {

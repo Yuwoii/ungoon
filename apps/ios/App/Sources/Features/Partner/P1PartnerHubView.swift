@@ -13,51 +13,55 @@ struct P1PartnerHubView: View {
 
   var body: some View {
     List {
-      if store.showsNotificationsWarning {
-        Section {
-          StatusBanner(
-            kind: .error,
-            title: String(localized: "Notifications are off."),
-            message: String(localized: "Unlock requests and alerts won't reach you in time."),
-            actionTitle: String(localized: "Open Settings"), action: openSettings)
-        }
-      }
-      if let error = store.errorText {
-        Section { StatusBanner(kind: .error, title: error) }
-      }
-      Section {
-        myPartner
-      } header: {
-        Text("My partner").foregroundStyle(.secondaryText)
-      }
-      Section {
-        if store.app.friends.isEmpty {
-          Text("Nobody yet.").foregroundStyle(.secondaryText)
-        }
-        ForEach(store.app.friends) { friend in
-          NavigationLink {
-            P5FriendOverviewView(store: FriendOverviewStore(app: store.app, friend: friend))
-          } label: {
-            FriendRow(friend: friend)
+      Group {
+        if store.showsNotificationsWarning {
+          Section {
+            StatusBanner(
+              kind: .error,
+              title: String(localized: "Notifications are off."),
+              message: String(localized: "Unlock requests and alerts won't reach you in time."),
+              actionTitle: String(localized: "Open Settings"), action: openSettings)
           }
         }
-        if store.showsCodeInFriendsSection {
-          Button(action: store.enterCode) { Text("I have a code") }
+        if let error = store.errorText {
+          Section { StatusBanner(kind: .error, title: error) }
         }
-        if store.variant == .mutual {
-          Text("You look out for each other.").font(.footnote).foregroundStyle(.secondaryText)
-        }
-      } header: {
-        Text("I'm partner for").foregroundStyle(.secondaryText)
-      }
-      if store.app.hasPartner {
         Section {
-          Button(role: .destructive, action: store.unpair) {
-            Text("Unpair").foregroundStyle(Color.errorText)
+          myPartner
+        } header: {
+          Text("My partner").foregroundStyle(.secondaryText)
+        }
+        Section {
+          if store.app.friends.isEmpty {
+            Text("Nobody yet.").foregroundStyle(.secondaryText)
+          }
+          ForEach(store.app.friends) { friend in
+            NavigationLink {
+              P5FriendOverviewView(store: FriendOverviewStore(app: store.app, friend: friend))
+            } label: {
+              FriendRow(friend: friend)
+            }
+          }
+          if store.showsCodeInFriendsSection {
+            Button(action: store.enterCode) { Text("I have a code") }
+          }
+          if store.variant == .mutual {
+            Text("You look out for each other.").font(.footnote).foregroundStyle(.secondaryText)
+          }
+        } header: {
+          Text("I'm partner for").foregroundStyle(.secondaryText)
+        }
+        if store.app.hasPartner {
+          Section {
+            Button(role: .destructive, action: store.unpair) {
+              Text("Unpair").foregroundStyle(Color.errorText)
+            }
           }
         }
       }
+      .hearthRows()
     }
+    .hearthGround()
     .navigationTitle(Text("Partner"))
     .overlay(alignment: .top) {
       if store.isLoading { ProgressView().padding(.top, 4) }
@@ -73,7 +77,8 @@ struct P1PartnerHubView: View {
       case .enterCode:
         P4AcceptInviteView(store: AcceptInviteStore(app: store.app))
       case .unpair:
-        P8UnpairView(store: UnpairStore(app: store.app))
+        // P8-Done's "Invite a partner" swaps this sheet for P3 (or P2 first), as P2 hands over to P3.
+        P8UnpairView(store: UnpairStore(app: store.app), onInvite: store.invite)
       }
     }
   }
@@ -158,7 +163,7 @@ struct FriendRow: View {
         Label {
           Text("\(friend.openAlerts) alerts")
         } icon: {
-          Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+          Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(StatusTone.warn.graphicColor)
         }
       } else {
         Text("\(friend.modulesOn) modules · ok").foregroundStyle(.secondaryText)

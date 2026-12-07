@@ -14,28 +14,32 @@ struct X4WhyView: View {
 
   var body: some View {
     List {
-      if store.variant == .empty {
-        Section {
-          EmptyStateView(
-            symbol: "heart.text.square",
-            title: String(localized: "No why note yet."),
-            message: String(localized: "A few words now help a lot later."),
-            actionTitle: String(localized: "Write one"), action: { store.begin(.general) }
-          )
-          // Card-wide: the separator otherwise starts at the first text of the centred empty state.
-          .fullWidthListSeparator()
-          WhyMediaStrip(store: store, target: .general).fullWidthListSeparator()
+      Group {
+        if store.variant == .empty {
+          Section {
+            EmptyStateView(
+              symbol: "heart.text.square",
+              title: String(localized: "No why note yet."),
+              message: String(localized: "A few words now help a lot later."),
+              actionTitle: String(localized: "Write one"), action: { store.begin(.general) }
+            )
+            // Card-wide: the separator otherwise starts at the first text of the centred empty state.
+            .fullWidthListSeparator()
+            WhyMediaStrip(store: store, target: .general).fullWidthListSeparator()
+          }
+        } else {
+          content
         }
-      } else {
-        content
+        Section {
+          EmptyView()
+        } footer: {
+          Text("\(AppBrand.name) never uploads your notes, photos or videos.").foregroundStyle(
+            .secondaryText)
+        }
       }
-      Section {
-        EmptyView()
-      } footer: {
-        Text("\(AppBrand.name) never uploads your notes, photos or videos.").foregroundStyle(
-          .secondaryText)
-      }
+      .hearthRows()
     }
+    .hearthGround()
     .navigationTitle(Text("Your why"))
     .toolbar {
       if store.editing == nil, !store.app.whyNote.isEmpty {
@@ -106,7 +110,7 @@ struct X4WhyView: View {
           }
         }
       } footer: {
-        Text("Stays on this phone.").foregroundStyle(.secondaryText)
+        Text("Never sent to \(AppBrand.name).").foregroundStyle(.secondaryText)
       }
     }
   }
@@ -124,11 +128,15 @@ struct WhyEditor: View {
     NavigationStack {
       ScrollView {
         VStack(alignment: .leading, spacing: 8) {
-          TextField(text: $store.draft, axis: .vertical) { Text("Your why") }
-            .lineLimit(6...14)
-            .textFieldStyle(.roundedBorder)
-            // wireframes O5/X4: the field reads "Your why. Stays on this phone."
-            .accessibilityLabel(Text("Your why. Stays on this phone."))
+          TextField(text: $store.draft, prompt: Text("Your why").fieldPrompt(), axis: .vertical) {
+            Text("Your why")
+          }
+          .lineLimit(6...14)
+          // The Hearth input (§2.2: card fill, `Radius.m`); the system `.roundedBorder` was a pure-black box in dark.
+          .hearthField()
+          // wireframes O5/X4: the field reads "Your why. Never sent to Ungoon." (the text is in the normal iPhone
+          // backup, PRD PR-2, so never "stays on this phone").
+          .accessibilityLabel(Text("Your why. Never sent to \(AppBrand.name)."))
           Text("\(String(store.count))/\(String(AppModel.whyLimit))")
             .font(.caption.monospacedDigit())
             .foregroundStyle(store.isTooLong ? Color.errorText : Color.secondaryText)
@@ -140,6 +148,7 @@ struct WhyEditor: View {
         }
         .padding()
       }
+      .hearthGround()
       .navigationTitle(Text(store.editTitle))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {

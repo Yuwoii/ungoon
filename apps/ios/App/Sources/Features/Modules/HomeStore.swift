@@ -118,8 +118,12 @@ final class HomeStore {
 
   var resumeModuleName: String { resumeModule.map(ModuleText.name) ?? "" }
 
-  /// The module list shows only when there are modules.
+  /// The "Your why" / partner section: on every variant except the start and supporter cards.
   var showsModules: Bool { variant != .start && variant != .supporter }
+
+  /// The "Your modules" section: only with at least one row (M1-NoAccess can have none: access was approved, then
+  /// every module deleted, then access turned off), so its header never labels an empty card.
+  var showsModuleList: Bool { showsModules && !rows.isEmpty }
 
   /// The module the error/warning banner talks about.
   var bannerSlot: ModuleSlot? {

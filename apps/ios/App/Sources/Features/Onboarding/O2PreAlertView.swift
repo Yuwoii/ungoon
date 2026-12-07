@@ -26,6 +26,7 @@ struct ScreenTimeAccessGateView: View {
           )
           .padding()
         }
+        .hearthGround()
       case .resumed:
         ScrollView {
           // Two buttons by design (the one-button rule is for the pre-alert only): "Not now" is the visible way
@@ -38,8 +39,11 @@ struct ScreenTimeAccessGateView: View {
           }
           .padding()
         }
+        .hearthGround()
       case .idle:
         ProgressView()
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .hearthGround()
       }
     }
     // Never under Apple's own prompt.
@@ -72,6 +76,10 @@ struct O2PreAlertView: View {
       }
       .padding()
     }
+    // Fill the sheet before painting: the non-scrolling branch is only as tall as its content, and the sheet's own
+    // ground is system white / black, not Oat / #1E1916 (§2.2), so the ground would change mid-flow at O3-Denied.
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .hearthGround()
   }
 }
 

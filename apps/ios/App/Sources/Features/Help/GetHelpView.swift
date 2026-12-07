@@ -36,12 +36,23 @@ struct GetHelpView: View {
   @ScaledMetric(relativeTo: .body) private var whyThumbnailSize: CGFloat = 72
   @Environment(\.dismiss) private var dismiss
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  /// The phone's light/dark setting, read by the presenter **outside** this cover and passed in. This view never reads
+  /// `\.colorScheme` about itself: it overrides that value (X2 forces dark), so its own reading would be the stale
+  /// override, not the phone (`UrgeGuideAppearance.isDark`).
+  private let phoneColorScheme: ColorScheme
 
   /// `helplines` nil = the bundled catalog, ordered for this entry (previews pass a missing file to show the
-  /// fail-closed state).
-  init(store: GetHelpStore, helplines: HelplinesStore? = nil) {
+  /// fail-closed state). `phoneColorScheme`: the presenter's `@Environment(\.colorScheme)` (RootView, T6).
+  init(store: GetHelpStore, phoneColorScheme: ColorScheme = .light, helplines: HelplinesStore? = nil) {
     _store = State(initialValue: store)
     _helplines = State(initialValue: helplines ?? store.makeHelplinesStore())
+    self.phoneColorScheme = phoneColorScheme
+  }
+
+  /// Always an explicit value, never nil: X2 → dark, every other phase → the phone's setting as passed in.
+  private var coverColorScheme: ColorScheme {
+    UrgeGuideAppearance.isDark(isGuide: store.phase == .guide, phoneIsDark: phoneColorScheme == .dark)
+      ? .dark : .light
   }
 
   var body: some View {
@@ -59,6 +70,7 @@ struct GetHelpView: View {
         }
         .padding()
       }
+      .hearthGround()
       // A stale guide or X3-Ask dropped by the model under this screen (a foreground long after) goes back to X1.
       .onChange(of: store.app.sosTimerStart) { _, _ in store.urgeStateChanged() }
       .onChange(of: store.app.urgeOutcomePendingSince) { _, _ in store.urgeStateChanged() }
@@ -98,9 +110,20 @@ struct GetHelpView: View {
     .fullScreenCover(item: Bindable(store.why).viewer, onDismiss: store.why.closeViewer) { _ in
       WhyMediaViewer(store: store.why)
     }
+    // X2 is always the Hearth dark set (§2.2): the dark ground #1E1916 (`surface.base` dark), Cocoa cards, Oat
+    // text, a light-sage breathing circle, in both phone settings; the hub, X3 and X5 keep the phone's setting. The
+    // environment line switches SwiftUI's colours at once; `.preferredColorScheme` (below) moves the cover's UIKit
+    // traits, so the status bar and the nav bar follow. Both always get an **explicit** value (`coverColorScheme`):
+    // withdrawing the preference with nil is an unreliable reset in SwiftUI (the cover could stay dark after X2), and
+    // the phone's scheme comes from the presenter, because this view's own `\.colorScheme` is the overridden one.
+    // Both presenters (RootView and T6) use `.fullScreenCover`. Mac walk: Step 5 hand-off, light-mode phone, X2 → X3
+    // → hub → close to Home.
+    .environment(\.colorScheme, coverColorScheme)
+    .hearthTypography()
     .environment(\.isInsideGetHelp, true)
     // §10: a full-screen cover is outside RootView's shield; X1 shows the why, Commit reasons and urge answers.
     .privateContentShield()
+    .preferredColorScheme(coverColorScheme)
   }
 
   private func close() {
@@ -165,9 +188,7 @@ struct GetHelpView: View {
         Text(note).font(.footnote).foregroundStyle(.secondaryText)
       }
     }
-    .padding()
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+    .hearthCard()
   }
 
   // MARK: Block 1
@@ -197,11 +218,11 @@ struct GetHelpView: View {
           if let why = store.whyPreview {
             Text(verbatim: Fmt.quoted(why))
               .font(.body.italic())
-              .foregroundStyle(Color.primary)
+              .foregroundStyle(Color.bodyText)
               .lineLimit(3)
               .multilineTextAlignment(.leading)
           } else {
-            Text("Write your why").foregroundStyle(Color.primary)
+            Text("Write your why").foregroundStyle(Color.bodyText)
           }
           Spacer(minLength: 0)
           Image(systemName: "chevron.right")
@@ -263,7 +284,7 @@ struct GetHelpView: View {
         } label: {
           HStack(spacing: 8) {
             // The same look as "Write your why" above: primary text, grey chevron.
-            Text("Add a partner").foregroundStyle(Color.primary)
+            Text("Add a partner").foregroundStyle(Color.bodyText)
             Spacer(minLength: 0)
             Image(systemName: "chevron.right")
               .font(.footnote.weight(.semibold))
@@ -281,14 +302,14 @@ struct GetHelpView: View {
   }
 }
 
-/// A block's small header ("REMEMBER WHY", "REACH SOMEONE").
+/// A block's small header ("Remember why", "Reach someone"): Footnote 13 in quiet text, sentence case, never upper
+/// case (Wireframes §2.2 Type).
 private struct BlockHeader: View {
   let title: String
 
   var body: some View {
     Text(title)
-      .font(.subheadline.weight(.semibold))
-      .textCase(.uppercase)
+      .font(.hearthFootnote.weight(.semibold))
       .foregroundStyle(.secondaryText)
       .padding(.top, 8)
       .accessibilityAddTraits(.isHeader)
@@ -297,60 +318,72 @@ private struct BlockHeader: View {
 
 // Previews use PreviewData, which is DEBUG-only (it must not ship in Release).
 #if DEBUG
+  /// Previews only: hands the canvas's own light/dark setting in as the phone's, as RootView does in the app.
+  /// GetHelpView never reads `\.colorScheme` itself, so without this every dark render showed the light set.
+  /// Previews that pass `phoneColorScheme` themselves force a scheme on purpose and do not use it.
+  private struct GetHelpPreview: View {
+    let store: GetHelpStore
+    var helplines: HelplinesStore?
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+      GetHelpView(store: store, phoneColorScheme: colorScheme, helplines: helplines)
+    }
+  }
+
   #Preview("X1-Shield-Nudge") {
-    GetHelpView(store: PreviewData.getHelpStore(.protected, slot: .social))
+    GetHelpPreview(store: PreviewData.getHelpStore(.protected, slot: .social))
   }
   #Preview("X1-Shield-CapReached") {
-    GetHelpView(store: PreviewData.getHelpStore(.protected, slot: .social, capReached: true))
+    GetHelpPreview(store: PreviewData.getHelpStore(.protected, slot: .social, capReached: true))
   }
   #Preview("X1-Shield-Commit") {
-    GetHelpView(store: PreviewData.getHelpStore(.protected, slot: .gaming))
+    GetHelpPreview(store: PreviewData.getHelpStore(.protected, slot: .gaming))
   }
   #Preview("X1-Shield-Lockdown-Paired") {
-    GetHelpView(store: PreviewData.getHelpStore(.protected, slot: .porn))
+    GetHelpPreview(store: PreviewData.getHelpStore(.protected, slot: .porn))
   }
   #Preview("X1-Shield-Lockdown-Solo") {
-    GetHelpView(store: PreviewData.getHelpStore(.unpairedCard, slot: .porn))
+    GetHelpPreview(store: PreviewData.getHelpStore(.unpairedCard, slot: .porn))
   }
   #Preview("X1-Shield-LockActive") {
-    GetHelpView(store: PreviewData.getHelpStore(.unpairedCard, slot: .gambling))
+    GetHelpPreview(store: PreviewData.getHelpStore(.unpairedCard, slot: .gambling))
   }
   #Preview("X1-Shield-Open") {
-    GetHelpView(store: PreviewData.getHelpStore(.socialOff, slot: .social))
+    GetHelpPreview(store: PreviewData.getHelpStore(.socialOff, slot: .social))
   }
   #Preview("X1-Shield-OpenToo") {
-    GetHelpView(store: PreviewData.getHelpStore(.protected, slot: .social, openToo: true))
+    GetHelpPreview(store: PreviewData.getHelpStore(.protected, slot: .social, openToo: true))
   }
   #Preview("X1-Shield-Generic") {
-    GetHelpView(store: PreviewData.getHelpStore(.protected, slot: nil))
+    GetHelpPreview(store: PreviewData.getHelpStore(.protected, slot: nil))
   }
-  #Preview("X1-Home-Paired") { GetHelpView(store: PreviewData.helpStore(.protected)) }
-  #Preview("X1-Home-Solo") { GetHelpView(store: PreviewData.helpStore(.soloSocial)) }
+  #Preview("X1-Home-Paired") { GetHelpPreview(store: PreviewData.helpStore(.protected)) }
+  #Preview("X1-Home-Solo") { GetHelpPreview(store: PreviewData.helpStore(.soloSocial)) }
   #Preview("X1-Home-Paired · Gambling M2") {
-    GetHelpView(store: PreviewData.helpStore(.protected, origin: .module(.gambling)))
+    GetHelpPreview(store: PreviewData.helpStore(.protected, origin: .module(.gambling)))
   }
   #Preview("X1-Home-Paired · from M7") {
-    GetHelpView(store: PreviewData.helpStore(.protected, origin: .weakeningGate(.porn)))
+    GetHelpPreview(store: PreviewData.helpStore(.protected, origin: .weakeningGate(.porn)))
   }
   #Preview("X1-Home-Solo · from M7, lock active") {
-    GetHelpView(store: PreviewData.helpStore(.unpairedCard, origin: .weakeningGate(.gambling)))
+    GetHelpPreview(store: PreviewData.helpStore(.unpairedCard, origin: .weakeningGate(.gambling)))
   }
   #Preview("X1-Home · why filled") {
-    GetHelpView(store: PreviewData.helpStore(.whyFilled))
+    GetHelpPreview(store: PreviewData.helpStore(.whyFilled))
   }
   #Preview("X1-Home-Paired · why thumbnail") {
-    GetHelpView(store: PreviewData.helpStore(.whyMedia))
+    GetHelpPreview(store: PreviewData.helpStore(.whyMedia))
   }
   #Preview("X1-Home-Paired · why thumbnail, AX5") {
-    GetHelpView(store: PreviewData.helpStore(.whyMedia))
+    GetHelpPreview(store: PreviewData.helpStore(.whyMedia))
       .dynamicTypeSize(.accessibility5)
   }
   #Preview("X1-Home-Paired · why thumbnail, dark") {
-    GetHelpView(store: PreviewData.helpStore(.whyMedia))
-      .preferredColorScheme(.dark)
+    GetHelpView(store: PreviewData.helpStore(.whyMedia), phoneColorScheme: .dark)
   }
   #Preview("X1-Shield-LockActive · Gambling, own why photo") {
-    GetHelpView(store: PreviewData.getHelpStore(.whyMedia, slot: .gambling))
+    GetHelpPreview(store: PreviewData.getHelpStore(.whyMedia, slot: .gambling))
   }
   #Preview("X1 · why viewer from the thumbnail") {
     let store = PreviewData.helpStore(.whyMedia)
@@ -358,31 +391,29 @@ private struct BlockHeader: View {
     WhyMediaViewer(store: store.why)
   }
   #Preview("X1-Home-Paired · AX5") {
-    GetHelpView(store: PreviewData.helpStore(.protected))
+    GetHelpPreview(store: PreviewData.helpStore(.protected))
       .dynamicTypeSize(.accessibility5)
   }
   #Preview("X1-Home-Paired · dark") {
-    GetHelpView(store: PreviewData.helpStore(.protected))
-      .preferredColorScheme(.dark)
+    GetHelpView(store: PreviewData.helpStore(.protected), phoneColorScheme: .dark)
   }
   #Preview("X1-Home-Paired · Increase Contrast") {
-    GetHelpView(store: PreviewData.helpStore(.protected))
+    GetHelpPreview(store: PreviewData.helpStore(.protected))
       .environment(\._colorSchemeContrast, .increased)
   }
   #Preview("X1-Home-Paired · dark, Increase Contrast") {
-    GetHelpView(store: PreviewData.helpStore(.protected))
-      .preferredColorScheme(.dark)
+    GetHelpView(store: PreviewData.helpStore(.protected), phoneColorScheme: .dark)
       .environment(\._colorSchemeContrast, .increased)
   }
   #Preview("X1-Helplines-Unavailable") {
     let store = PreviewData.helpStore(.protected)
-    GetHelpView(
+    GetHelpPreview(
       store: store, helplines: HelplinesStore(links: store.app.env.links, data: nil))
   }
   #Preview("X1-Helplines-CannotCall") {
     let store = PreviewData.helpStore(.protected)
     let lines = store.makeHelplinesStore()
-    GetHelpView(
+    GetHelpPreview(
       store: store,
       helplines: HelplinesStore(
         links: store.app.env.links, notice: lines.helplines.first.map { .cannotCall($0) }))

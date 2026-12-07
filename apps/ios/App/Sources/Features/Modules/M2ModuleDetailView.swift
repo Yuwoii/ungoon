@@ -13,24 +13,29 @@ struct M2ModuleDetailView: View {
 
   var body: some View {
     List {
-      header
-      // SO-1: the same "Get help" as everywhere; for a Gambling module X1 lists SOS Spielsucht first. Hidden when M2
-      // is pushed inside Get help itself (X1's "Lower the level" card): X1 is one "Back" away, and a second help
-      // cover must not stack on the first.
-      if !isInsideGetHelp {
-        Section {
-          GetHelpButton(style: .link, action: store.openHelp)
+      // Group: `hearthRows()` reaches every section of the page (a Group hands its modifiers to each member).
+      Group {
+        header
+        // SO-1: the same "Get help" as everywhere; for a Gambling module X1 lists SOS Spielsucht first. Hidden when M2
+        // is pushed inside Get help itself (X1's "Lower the level" card): X1 is one "Back" away, and a second help
+        // cover must not stack on the first.
+        if !isInsideGetHelp {
+          Section {
+            GetHelpButton(style: .link, action: store.openHelp)
+          }
+        }
+        // Nothing below the header for a module that is gone (deleted): no empty state, no "Pick apps".
+        if let module = store.module {
+          banners
+          targetsSection(module)
+          settingsSection(module)
+          streakSection
+          dangerSection(module)
         }
       }
-      // Nothing below the header for a module that is gone (deleted): no empty state, no "Pick apps".
-      if let module = store.module {
-        banners
-        targetsSection(module)
-        settingsSection(module)
-        streakSection
-        dangerSection(module)
-      }
+      .hearthRows()
     }
+    .hearthGround()
     .labeledContentStyle(.readable)
     .navigationTitle(Text(verbatim: store.name))
     .navigationBarTitleDisplayMode(.inline)
@@ -94,6 +99,8 @@ struct M2ModuleDetailView: View {
     Section {
       ReflowRow(spacing: 12) {
         ReflowStack(spacing: 12) {
+          // KindIcon header (§2.1, 56 pt): decorative, the title names the module.
+          KindIcon(kind: store.slot.kind, size: .header)
           // The page's one level glyph (feedback #9); the Settings "Level" row shows the word only.
           if let level = store.headerBadge?.level {
             LevelBadge(level: level)

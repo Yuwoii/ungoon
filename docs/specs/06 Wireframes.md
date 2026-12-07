@@ -2,7 +2,7 @@
 type: design-spec
 status: draft
 created: 2026-12-03
-updated: 2026-12-05
+updated: 2026-12-06
 project: Ungoon
 app_name_token: "{{APP}}"
 working_name: Ungoon
@@ -44,8 +44,11 @@ tags: [ungoon, design, wireframes, ios, v1]
 > [!important] Improvement Round 1, Step 6 (2026-12-05): photos and videos in your why
 > Redrawn from [[07 Improvement Round 1#Step 6 — Photos and videos in your why]] and [[research/round1/why-media]]. **✅ Decided 2026-12-05 (owner):** why media stays on the device. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: media stays **only on this phone** (left out of the backup, decision 1 = a) · "Delete account" also erases the private on-device journal, plus a separate "Erase notes and photos on this phone" (decision 2) · 6 items for the general why, 3 per module, videos ≤ 60 s, videos start muted, library only. New or changed: X4 (`X4-Empty`, new `X4-Media`, `X4-Importing`, `X4-ImportFailed`, `X4-Viewer`), X1 "Remember why" thumbnail, X2 "Look at my why", T2-DeleteConfirm, T7 (new `T7-EraseNotes`, `T7-Erased`), §10 (privacy blur in the app switcher). Block screens are unchanged: no note, no photo.
 
+> [!important] Improvement Round 1, Step 5 (2026-12-06): new look "Hearth"
+> Redrawn from [[07 Improvement Round 1#Step 5 — New look]], [[research/round1/visual]] and the [picture board](https://claude.ai/artifact/CaTtxMygRm4bmSoESehnFJ) (pages "Direction A · Hearth", Home, module page, block screen, urge mode). **✅ Decided 2026-12-06 (owner):** direction **A "Hearth"** (warm and soft: Oat ground, Cocoa text, Stone quiet text, Sage accent, Mist tint, Ember only for "Get help"; SF Pro Rounded; levels = three dots filling up, no locks, no red; rounded 2 pt icons; mark = an open ring with a dot). The plan's name "Harbour" for A is replaced by the board's **Hearth**. **Decided 2026-12-06 (orchestrator, from the Hearth board — owner may overturn)**: a light Mist block screen with a Sage "Close" (replaces "solid dark block screen"), one mark for every level, a dark app appearance derived from the board's urge screen, the urge guide (X2) always dark, the app icon (Oat ground, Sage mark). **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**, applied here: picks, own sites, Custom names, the why text and Commit reasons are in the normal iPhone backup, so copy says "never sent to {{APP}}" (O1-Page2, M9, M2; X4, M7, S6 and T2 added 2026-12-06). Changed: §2 level badges (dots), §2.1 GetHelpButton / LevelBadge, **§2.2 rewritten for Hearth**, §6 shield rules and every S box icon, M1 / M2 / M4 / P5 / M7 boxes (dots), O1-Page2, M9 footers, T1 Debug row, §10, §11, W-Q9.
+
 > [!important] Improvement Round 1, Step 5 prep (2026-12-05): new look, preparation only
-> Redrawn from [[07 Improvement Round 1#Step 5 — New look]] and [[research/round1/visual]]. **Open (owner question 5.1, not decided):** the direction, A "Harbour", B "Night Watch", C "Buddy" or a mix ([[00 Product Brief]] D11); app screens keep today's look until it is picked. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: decision 2 = **yes**: level badges become the **ring-mark family** in one brand ramp and Lockdown is never red; red is kept for faults · decision 3 = **no mascot anywhere**. Changed: §2 level badges, lock-period notation `▦`, the red rule; §2.1 LevelBadge, GetHelpButton, EmptyState; new **§2.2 Visual system** (token names for the three candidate sets, contrast pairs, candidate block screens, interim ramp, the debug switch); §6 shared shield rules and the icon in every S box; M2-Locked, M6-Active, M7-LockActive (calendar line, not a second lock); M2 "Level" rows show the word only (one glyph per module page); T1 Debug row; §10; §11; W-Q9.
+> Redrawn from [[07 Improvement Round 1#Step 5 — New look]] and [[research/round1/visual]]. ~~**Open (owner question 5.1):** the direction~~ → closed 2026-12-06: **Hearth** (callout above); the ring-arc glyphs below were replaced by the level dots. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: decision 2 = **yes**: level badges become the **ring-mark family** in one brand ramp and Lockdown is never red; red is kept for faults · decision 3 = **no mascot anywhere**. Changed: §2 level badges, lock-period notation `▦`, the red rule; §2.1 LevelBadge, GetHelpButton, EmptyState; new **§2.2 Visual system** (token names for the three candidate sets, contrast pairs, candidate block screens, interim ramp, the debug switch); §6 shared shield rules and the icon in every S box; M2-Locked, M6-Active, M7-LockActive (calendar line, not a second lock); M2 "Level" rows show the word only (one glyph per module page); T1 Debug row; §10; §11; W-Q9.
 
 **Related:** [[00 Product Brief]] · [[02 Competitor Analysis]] · [[03 Tech Architecture]] · [[04 PRD]] · [[05 User Flows]] · [[07 Improvement Round 1]]
 
@@ -161,16 +164,16 @@ flowchart TD
 | `▦ Locked until 3 Mar` | Lock period: calendar glyph plus the end date, secondary style (Step 5 prep, 2026-12-05). Never a lock or a level glyph |
 | `{{APP}}`, `{name}` | Product token, partner display name |
 
-**Level badges** never rely on colour alone (NFR-8). Each badge has a word, a ring glyph and a colour from **one brand ramp**: the ring-mark family, built from the {{APP}} ring mark (Step 5 prep, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**; replaces blue / amber / red):
-- `NUDGE ◔` — ring with a ⅓ arc filled; lightest step of the ramp (`level.nudge`)
-- `COMMIT ◑` — ring with a ⅔ arc filled; middle step (`level.commit`)
-- `LOCKDOWN ●` — closed ring with a filled centre ("sealed"); strongest step (`level.lockdown`). **Never red.**
+**Level badges** never rely on colour alone (NFR-8). Each badge has a word and a **level-dot glyph**: three dots in one colour (`level.*`, Sage) that fill up with the level (✅ Decided 2026-12-06, owner: Hearth "levels = three dots filling up, no locks, no red"; replaces the ring-arc family of the Step 5 prep):
+- `NUDGE ●○○` — one dot filled (`level.nudge`)
+- `COMMIT ●●○` — two dots filled (`level.commit`)
+- `LOCKDOWN ●●●` — three dots filled (`level.lockdown`). **Never red.**
 
-All three share stroke weight, size and optical centre, scale with the text, and are told apart by **shape** in greyscale. In the boxes, `◔ ◑ ●` stand for these glyphs. The glyph is hidden from VoiceOver; the badge reads the level word. Until the direction is picked (brief D11) the ramp is the interim teal ramp of §2.2.
+Filled dots are solid; unfilled dots are a ring (1.5 pt at the default size) in the same colour. The three glyphs share dot size, spacing and baseline, scale with the text (`@ScaledMetric`), and are told apart by the **number of filled dots** in greyscale and for colour-blind users. In the boxes, `●○○ ●●○ ●●●` stand for these glyphs. The glyph is hidden from VoiceOver; the badge reads the level word.
 
 **Lock period** is never drawn as a lock or as a second level glyph: `▦ Locked until 3 Mar` (calendar glyph, secondary style). VoiceOver: "Locked until 3 March". This removes the "red lock next to a grey lock" (feedback #9; the owner's screenshot is still requested to confirm the screen).
 
-**Red** means a fault only: "Not protected", Screen Time off, errors, and Apple's own destructive buttons ("Delete account", "Unpair", "Erase"). Levels, brand surfaces and "Get help" are never red (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**).
+**Red** means a fault only: "Not protected", Screen Time off, errors, and Apple's own destructive buttons ("Delete account", "Unpair", "Erase"); it is the system red (`status.fault`). Levels and brand surfaces are never red (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**). "Get help" uses **Ember** (#A2442E, a warm brick, `brand.accent`), which is used for nothing else and never for faults (✅ Decided 2026-12-06, owner: Hearth "Ember for Get help only").
 
 **Protection dot** on module rows (symbol + word, colour from the `status.*` tokens of §2.2; only `! Not protected` uses `status.fault`):
 - `✓ Protected`
@@ -183,15 +186,16 @@ All three share stroke weight, size and optical centre, scale with the text, and
 
 | Component | Used on | Notes |
 |---|---|---|
-| **GetHelpButton** | M1 (top, every variant; smaller on M1-Supporter, never hidden), M2, M7 (incl. M7-Denied), T1, S8-Offline, S9-NoAnswer, T6 | Label "Get help" with a lifebuoy icon; the only help entry, same destination (X1) everywhere. Styles: `.prominent` (pill, white text on deep pink #C2185B, ≥ 4.5:1 in light and dark mode; M1, M7-Denied, S8-Offline, S9-NoAnswer, T6) and `.link` (a row or text link; M2, M7, T1). Pink stays until the direction is picked (brief D11); then `brand.accent` / `brand.onAccent` (Step 5e, §2.2). VoiceOver: "Get help. Tools for a strong urge, your partner and helplines." Hit area 44 pt or more. Updated 2026-12-05 (Step 3) |
+| **GetHelpButton** | M1 (top, every variant; smaller on M1-Supporter, never hidden), M2, M7 (incl. M7-Denied), T1, S8-Offline, S9-NoAnswer, T6 | Label "Get help" with a lifebuoy icon; the only help entry, same destination (X1) everywhere. Styles: `.prominent` (pill, `brand.onAccent` on `brand.accent`: white on Ember #A2442E, 6.2:1, in dark #1E1916 on #E8907A, 7.2:1; M1, M7-Denied, S8-Offline, S9-NoAnswer, T6) and `.link` (a row or text link in `brand.accent`; M2, M7, T1). Deep pink #C2185B is gone (Step 5, 2026-12-06, §2.2). VoiceOver: "Get help. Tools for a strong urge, your partner and helplines." Hit area 44 pt or more. Updated 2026-12-05 (Step 3) |
 | ~~**SOSButton**~~ | — | Removed 2026-12-05 (Step 3): replaced by GetHelpButton everywhere; the word "SOS" is not shown in the UI (SO-1) |
 | **HelplineRow** | X1 block 3 | Name, one "what it's for" sentence, then buttons per channel: Call / Chat / WhatsApp / Write. Opens `tel:` or an https link from the device only; no backend event. VoiceOver: "Call SOS Spielsucht, 0800 040 080" etc. Added 2026-12-05 (Step 3; replaces X6) |
 | **ModuleRow** | M1, O4, P5 | Kind icon, name, LevelBadge, streak "12 d", protection dot, chevron. VoiceOver reads it as one element: "Gaming, Commit, streak 12 days, protected" |
-| **LevelBadge** | everywhere a level shows | Word + `LevelGlyph` (a `Shape` sized with `@ScaledMetric`, hidden from VoiceOver) in a `level.*` colour; see §2. Exactly **one** glyph per module on M1 rows and on M2 (Step 5 prep, 2026-12-05) |
+| **LevelBadge** | everywhere a level shows | Word + `LevelGlyph` (the level dots of §2: a `Shape` sized with `@ScaledMetric`, hidden from VoiceOver) in a `level.*` colour. Exactly **one** glyph per module on M1 rows and on M2 (Step 5 prep, 2026-12-05; dots since 2026-12-06) |
 | **StatusBanner** | M1, M2, P1, T5 | Info, warning or error. Has an optional action button. VoiceOver announces it when it appears |
 | **PartnerCard** | M1, X1-Shield-Lockdown-Paired | Display name, pairing state, "last answered" time; no avatar photos in v1 |
 | **CountdownText** | M8, S9, X2, M6, S6-Cooling, S10-Breathing | Text like "Ready at 14:03" or "23 h 12 min left". Updated at most once a minute, except X2, S6-Cooling and S10, which tick every second. Respects Reduce Motion |
-| **EmptyState** | M1, M2, M10, P5, P7, X4 | SF Symbol (sized with the text, not a fixed 48 / 64 pt; Step 5 prep), title, one sentence, one button |
+| **EmptyState** | M1, M2, M10, P5, P7, X4 | SF Symbol in Sage on a Mist tile (sized with the text, not a fixed 48 / 64 pt; Step 5), title, one sentence, one button |
+| **KindIcon** | M1 rows, M2 header, M4 | The module kind's SF Symbol in `brand.primary` on a `surface.tint` rounded tile (40 pt on M1 rows, 56 pt on the M2 header; Radius.m), as on the Hearth board. Added 2026-12-06 (Step 5) |
 | **InlineError** | forms (S6, P2, P4, M5, M9) | A red ✕ symbol with primary-colour text under the field (plain red small text is about 3.5:1 on the grouped background, below the 4.5:1 rule; review fix 2026-12-05), also announced to VoiceOver |
 | **LoadingRow** | any network step | `⟳` plus a verb ("Sending…"). Times out to an error state after 15 s (⚙) |
 | ~~**HandoffBanner**~~ | — | Dropped 2026-12-05: hand-offs open X1 directly (G2) |
@@ -203,56 +207,91 @@ All three share stroke weight, size and optical centre, scale with the text, and
 
 Screens that are only on the device (M2–M10 settings, X2–X4, S6) have **no** loading state.
 
-### 2.2 Visual system (Step 5 prep, 2026-12-05)
+### 2.2 Visual system: Hearth (Step 5, 2026-12-06; structure from the Step 5 prep, 2026-12-05)
 
-> [!warning] Direction not picked
-> The direction, A "Harbour", B "Night Watch", C "Buddy" or a mix, is **open** (owner question 5.1, [[00 Product Brief]] D11, W-Q9). This section fixes only the **structure** the three share. App screens keep today's look until D11 is closed. Built now: the token structure with all three candidate sets, the level glyphs in the interim ramp, the lock-period line, and the debug block-screen switch. **Not** applied now: brand surfaces, cards, fonts, the "Get help" colour, the app icon (Steps 5c–5g, after the pick).
+> [!success] Direction picked: A "Hearth" — ✅ Decided 2026-12-06 (owner)
+> The owner picked Direction A **"Hearth"** from the [picture board](https://claude.ai/artifact/CaTtxMygRm4bmSoESehnFJ) ([[00 Product Brief]] D11, W-Q9). Tone: **warm, soft, unhurried** ("a kind friend's kitchen at night, so a slip never feels like a scolding"). The plan's earlier name for A, "Harbour" (deep teal and cream, dark block screen), is **not** built; its token set and the interim teal ramp are removed. Values below marked **Decided 2026-12-06 (orchestrator, from the Hearth board — owner may overturn)** were derived from the board where it shows only light mode or leaves a slot open.
 
-**Fixed for every direction** (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** for decisions 2 and 3; the rest are the step's defaults, **Proposed — owner to confirm**):
-- Red only for faults; Lockdown not red; one ring-mark family (§2). No mascot anywhere.
-- The app follows the phone's light / dark setting; the block screen is always the same solid dark brand surface.
-- Today's teal ring icon is kept and refined; no third-party UI library; no custom font (system SF with `.rounded` / `.serif` designs).
-- Brand colour sparingly, for primary actions and status (HIG Branding, verified, accessed 2026-12-05: https://developer.apple.com/design/human-interface-guidelines/branding). System controls, pickers and sheets are not restyled; semantic system colours are not redefined (HIG Color).
+**Fixed rules:**
+- Red only for faults (system red, `status.fault`); Lockdown not red; levels are the three dots of §2; no mascot anywhere (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**; dots ✅ owner 2026-12-06).
+- The app follows the phone's light / dark setting with the Hearth light and dark sets below. The **block screen** has one fixed look, the light Mist surface, whatever the setting (PF-33).
+- **Ember** is for "Get help" only. **Sage** is the one brand colour for primary actions, the level dots, selection and the tab bar's selected item (HIG Branding, verified, accessed 2026-12-05: https://developer.apple.com/design/human-interface-guidelines/branding). System controls, pickers and sheets are not restyled; semantic system colours are not redefined (HIG Color).
+- No third-party UI library; no custom font. Type is the **system font with the `.rounded` design** (SF Pro Rounded) on the system text styles. Icons are **SF Symbols**, regular or medium weight (round caps, close to the board's 2 pt strokes); no custom icon set.
+- The {{APP}} **mark** is an **open ring with a dot** (a loop, let go): a ring of about 300° open at the top, with a dot in the gap. It is the block-screen icon, the app icon and the privacy-blur mark. It is not a level symbol.
 
-**Token names** (UngoonCore `Design/BrandTokens.swift`; the same names in every direction; every app colour has four values: light · dark · light + Increase Contrast · dark + Increase Contrast; NFR-14):
+**Token names** (UngoonCore `Design/BrandTokens.swift`; every app colour has four values: light · dark · light + Increase Contrast · dark + Increase Contrast; NFR-14). New since 2026-12-06: `surface.tint`, `surface.fill`, `surface.separator`.
 
 | Group | Tokens | Used for |
 |---|---|---|
-| brand | `brand.primary`, `brand.onPrimary`, `brand.accent`, `brand.onAccent` | primary actions; `brand.accent` = GetHelpButton (Step 5e) |
-| surface | `surface.base`, `surface.card`, `surface.onSurface`, `surface.onSurfaceSecondary` | brand surface under the system bars, cards (Step 5d); system backgrounds elsewhere stay system |
-| level | `level.nudge`, `level.commit`, `level.lockdown`, `level.track` | ring-glyph fill (one hue, light → strong) and its unfilled track |
-| status | `status.ok`, `status.warn`, `status.fault`, `status.neutral` | protection dot, banners, InlineError; `status.fault` is the **only** red token |
+| brand | `brand.primary`, `brand.onPrimary`, `brand.accent`, `brand.onAccent` | `brand.primary` = Sage: primary buttons, links, the selected tab, toggles' tint, the AccentColor asset; `brand.accent` = Ember: GetHelpButton only |
+| surface | `surface.base`, `surface.card`, `surface.tint`, `surface.fill`, `surface.separator`, `surface.onSurface`, `surface.onSurfaceSecondary` | screen ground under the system bars, grouped cards, KindIcon tiles, why-media add tiles and thumbnail placeholders, row separators, text and quiet text |
+| level | `level.nudge`, `level.commit`, `level.lockdown`, `level.track` | the level dots; in Hearth all four are the same Sage (shape carries the level) |
+| status | `status.ok`, `status.warn`, `status.fault`, `status.neutral` | protection dot, banners, InlineError; mapped to system green / orange / red / secondary label (not redefined); `status.fault` is the **only** red token |
 | shield | `shield.surface`, `shield.title`, `shield.subtitle`, `shield.button`, `shield.buttonLabel`, `shield.secondaryLabel`, `shield.markDisk`, `shield.markRing` | block screens; **fixed** values (no light / dark switch, PF-33) |
 
-**Declared contrast pairs** (UngoonCore test; every direction × every appearance; NFR-8). Text ≥ 4.5:1, or ≥ 3:1 where a pair is marked large / bold: `brand.onPrimary` on `brand.primary`, `brand.onAccent` on `brand.accent`, `surface.onSurface` on `surface.base` and on `surface.card`, `surface.onSurfaceSecondary` on `surface.card`. Shield text always ≥ 4.5:1: `shield.title`, `shield.subtitle`, `shield.secondaryLabel` on `shield.surface`; `shield.buttonLabel` on `shield.button`. Graphics ≥ 3:1: each `level.*` on `surface.card` and on the system grouped background; `shield.markRing` on `shield.markDisk`. Also tested: no `level.*` in the red hue band, `status.fault` in it; neighbouring `level.*` steps differ in lightness; the three glyph specs differ in shape.
+**Hearth app colours.** Light = the board's palette. Dark and both Increase Contrast columns are **Decided 2026-12-06 (orchestrator, from the Hearth board — owner may overturn)**: dark uses the board's urge-screen colours (dark ground #1E1916 (`surface.base` dark), Cocoa #2B2521 cards, Oat text, #C9BDB2 quiet text, #8CC2B3 light sage). Ratios are local WCAG 2.x computations (verified 2026-12-06); the UngoonCore test recomputes them.
 
-**Candidate base colours** (from [[research/round1/visual]]; ratios are local WCAG 2 computations, verified 2026-12-05; the full four-appearance values are set in code and gated by the test):
+| Token | Light | Dark | Light + IC | Dark + IC |
+|---|---|---|---|---|
+| `surface.base` | Oat #FBF6F0 | #1E1916 | #FBF6F0 | #1E1916 |
+| `surface.card` | #FFFFFF | Cocoa #2B2521 | #FFFFFF | #2B2521 |
+| `surface.tint` | Mist #E3EEE9 | #2E3B36 | #E3EEE9 | #2E3B36 |
+| `surface.fill` | Sand #EFE6DC | #3A322D | #EFE6DC | #3A322D |
+| `surface.separator` | #EDE4DA | #3A322D | #CFC3B6 | #5A4F48 |
+| `surface.onSurface` | Cocoa #2B2521 | Oat #FBF6F0 | #2B2521 | #FFFFFF |
+| `surface.onSurfaceSecondary` | Stone #6E625A | #C9BDB2 | #5A4F48 | #DDD3CA |
+| `brand.primary` = `level.*` | Sage #2F6B5E | #8CC2B3 | #24564B | #A6D4C7 |
+| `brand.onPrimary` | #FFFFFF | #1E1916 | #FFFFFF | #1E1916 |
+| `brand.accent` | Ember #A2442E | #E8907A | #8E3B27 | #F0A893 |
+| `brand.onAccent` | #FFFFFF | #1E1916 | #FFFFFF | #1E1916 |
 
-| | A "Harbour" | B "Night Watch" | C "Buddy" |
-|---|---|---|---|
-| Feeling | calm, warm; grows out of today's icon | dark, premium, focused | playful, warm, partner-centred |
-| Primary | deep teal #1F4E4A (white on it 9.35:1) | indigo #3B2A8C (white 11.08:1) | sun yellow #FFD43B (ink #1B1B1B on it 12.08:1) |
-| Surfaces | cream #F6F1E7 (light) / near-black teal (dark) | night #14102B | paper #F7F3EA |
-| Accent ("Get help") | terracotta #C2522D (white 4.63:1) | amber #FFB547 (10.5:1 on night) | coral #E4572E, **ink text only** (white on it 3.68:1 fails) |
-| Type (system only) | SF Pro Rounded or New York headlines, SF body | SF | SF Pro Rounded, heavier weights |
-| Figures | none | none | none in v1 (decision 3); C's "two friends" motif is not drawn unless the owner overturns it |
+> **✅ Decided 2026-12-07 (owner, Mac build-3 question 2): body text is the system label.** Body text uses `Color.bodyText` (= `.primary`, black / white), not `surface.onSurface` Cocoa / Oat, and secondary buttons keep the **system** bordered pill. Hearth keeps grounds, cards, Sage, fields and banners. Why: Hearth text would have to be set by hand on every text, alerts / menus / titles / glass toolbars stay system anyway, and Cocoa against black is a tiny visible gain. Contrast checks keep the Sage label on the secondary pill (4.81:1 light on Oat, the lowest margin in the app). T7's list header is now "Leaves this phone (if signed in)" (DE "Verlässt dieses iPhone (wenn angemeldet)"), because name and account leave at sign-in.
 
-**Candidate block screens** (`ShieldStyleSpec`, one per direction, identical for every level and module; values **Proposed**, ratios computed 2026-12-05):
+**Declared contrast pairs** (UngoonCore test; every appearance; NFR-8). Text ≥ 4.5:1 (or ≥ 3:1 where marked large / bold); graphics ≥ 3:1:
 
-| Slot | A | B | C |
-|---|---|---|---|
-| `shield.surface` (opaque, dark blur style) | #12302F | #14102B | #1B1B1B |
-| `shield.title` | #F6F1E7 (12.5:1) | #FFFFFF (18.4:1) | #F7F3EA (15.6:1) |
-| `shield.subtitle` | #C9D9D4 (9.6:1) | #CBC3F0 (11.1:1) | #D9D3C5 (11.5:1) |
-| `shield.button` / `shield.buttonLabel` ("Close") | #F6F1E7 / #12302F (12.5:1) | #FFB547 / #14102B (10.5:1) | #FFD43B / #1B1B1B (12.1:1) |
-| `shield.secondaryLabel` ("Get help") | #F2B8A0 (8.2:1) | #FFB547 (10.5:1) | #FFD43B (12.1:1) |
-| Mark: disk / ring | #143C44 / #EBF0EF (today's icon, 10.4:1) | #3B2A8C / #FFB547 (6.3:1) | #1B1B1B / #FFD43B (12.1:1) |
+| Pair | Light | Dark | Light + IC | Dark + IC |
+|---|---|---|---|---|
+| `surface.onSurface` on `surface.base` | 14.1 | 16.2 | 14.1 | 17.4 |
+| `surface.onSurface` on `surface.card` | 15.1 | 14.1 | 15.1 | 15.1 |
+| `surface.onSurfaceSecondary` on `surface.base` | 5.5 | 9.5 | 7.4 | 11.8 |
+| `surface.onSurfaceSecondary` on `surface.card` | 5.9 | 8.2 | 7.9 | 10.3 |
+| `surface.onSurfaceSecondary` on `surface.tint` | 5.0 | 6.4 | 6.7 | 7.9 |
+| `brand.onPrimary` on `brand.primary` | 6.2 | 8.7 | 8.4 | 10.7 |
+| `brand.primary` (text / link) on `surface.base` | 5.8 | 8.7 | 7.8 | 10.7 |
+| `brand.primary` on `surface.card` | 6.2 | 7.6 | 8.4 | 9.3 |
+| `brand.primary` on `surface.tint` (KindIcon) | 5.2 | 5.8 | 7.1 | 7.2 |
+| `brand.onAccent` on `brand.accent` | 6.2 | 7.2 | 7.5 | 8.9 |
+| `brand.accent` (link) on `surface.base` | 5.7 | 7.2 | 7.0 | 8.9 |
+| `level.*` on `surface.card` / system grouped background (#F2F2F7 / #1C1C1E) (graphic) | 6.2 / 5.6 | 7.6 / 8.5 | 8.4 / 7.5 | 9.3 / 10.4 |
 
-**Interim, until D11** (no direction applied): the level ramp comes from today's icon teal (#143C44), the only brand colour that exists. Light appearance: Nudge #55908A (3.7:1 on white, 3.3:1 on the grouped background #F2F2F7; first drafted as #5E9A93, which is only 2.9:1 on #F2F2F7, corrected 2026-12-05 by the UngoonCore token test), Commit #2F6F68 (5.8:1), Lockdown #143C44 (11.9:1). Dark appearance: Nudge #5E9A93 (5.3:1 on #1C1C1E), Commit #8CC7BF (8.9:1), Lockdown #B9E3DD (12.2:1). Increase Contrast values are set in code so every pair passes. Status tokens map to the system green / orange / red (not redefined). A block screen with the debug switch Off keeps Step 1's styling, with the ring mark in today's icon colours as its icon.
+Also tested: no `level.*` and no `brand.accent` value equals `status.fault`; `status.fault` lies in the red hue band and no `level.*` does; the three glyph specs have 1, 2 and 3 filled dots. Ember is a brick hue near red: it is kept apart from faults by being used **only** for "Get help" with its lifebuoy symbol and word, never for an error.
 
-**Type, spacing, radii, motion** (all directions, **Proposed**): system text styles plus a per-direction `.fontDesign`; spacing 4 / 8 / 12 / 16 / 24 / 32; radii 8 / 12 / 20 (`Radius.s` / `.m` / `.l`); one spring for appearing and disappearing, and with Reduce Motion a crossfade instead (no movement, no scaling). Hero and empty-state symbols scale with the text.
+**Hearth block screen** (`ShieldStyleSpec`, identical for every level and module; fixed colours; **Decided 2026-12-06 (orchestrator, from the Hearth board — owner may overturn)**, following the board's block-screen page with a Sage button as the owner's direction states):
 
-**Debug switch** (TestFlight only, T1 Debug section): "Block-screen style" Off · A · B · C. The app writes the App Group key `debug.shieldStyleVariant` (`"A"`, `"B"`, `"C"`; removed = Off); the ShieldConfiguration extension only reads it. It changes the block screens and `ShieldPreview`, never the app's own screens. An unknown value counts as Off (after D11: the chosen direction). iOS may keep showing a block screen it has already built until it asks the extension again (**UNVERIFIED**, plan U4); the owner checks by opening a blocked app after switching. Removed when D11 is closed, and with the other debug rows before the first App Store build.
+| Slot | Value | Contrast |
+|---|---|---|
+| `shield.surface` | Mist #E3EEE9 at full opacity, with a **light** blur style (`backgroundBlurStyle` light material) | — |
+| `shield.title` | deep sage #1E4A41 | 8.4:1 on Mist |
+| `shield.subtitle` | #4A5A55 | 6.1:1 on Mist |
+| `shield.button` / `shield.buttonLabel` ("Close") | Sage #2F6B5E / white #FFFFFF | 6.2:1 |
+| `shield.secondaryLabel` ("Get help") | Sage #2F6B5E (same hue as the button, so the two read as one pair; feedback #2) | 5.2:1 on Mist |
+| Icon: `shield.markDisk` / `shield.markRing` | Sage disk #2F6B5E with the mark (open ring + dot) in Oat #FBF6F0 | mark on disk 5.8:1; disk on Mist 5.2:1 (readable icon, feedback #1) |
+
+The icon is the {{APP}} mark only, the **same for every level**; the level is in the title words (Step 1 texts). It is drawn in code (`BrandMarkRenderer`, `.alwaysOriginal`, no asset, no dark variant), 90 pt at @3x. Whether iOS keeps Mist opaque under the blur, crops or re-tints the icon, or styles the button differently on iOS 27 is **UNVERIFIED** (PF-33); the owner's screenshot is colour-sampled (Step 5 on-device check 2). A light block screen in a dark room is brighter than the dark prep default: checked on the device (Step 5 check 1); if it glares, the fallback is the dark Cocoa surface #2B2521 with Oat text and the same Sage button (only `shield.*` values change).
+
+**Comparison block screens B and C** (kept only for the TestFlight debug switch; not used in any App Store build): B "Night Watch" and C "Buddy" as drawn on the picture board's bottom row (values in `BrandTokens.swift`, unchanged from the Step 5 prep: B surface #14102B, Close #FFB547 / #14102B; C surface #1B1B1B, Close #FFD43B / #1B1B1B). The old A "Harbour" block screen (#12302F) is removed.
+
+**Type** (SF Pro Rounded = system font, `.fontDesign(.rounded)` app-wide on the root view; sizes are the default Dynamic Type sizes and scale with the text): Large title 34 Bold (`.largeTitle.bold()`, Home and module titles) · Title 22 Semibold (`.title2.weight(.semibold)`) · Headline / row titles 17 Semibold · Body 17 Regular · Footnote 13 (section labels in `surface.onSurfaceSecondary`, sentence case, not upper case) · Timer 72 Light with tabular digits (X2, S6-Cooling, S10; relative to `.largeTitle`, capped so it fits at AX5).
+
+**Spacing, radii, motion** (**Decided 2026-12-06 (orchestrator, from the Hearth board — owner may overturn)**): spacing 4 / 8 / 12 / 16 / 24 / 32; radii `Radius.s` 10 (chips, small tiles), `Radius.m` 14 (KindIcon tiles, inputs, the block-screen button is iOS's own), `Radius.l` 22 (cards, level cards on M4); pills = capsule (GetHelpButton, primary buttons); toolbar buttons ("+", "…") stay iOS's own, at least 44 pt, not restyled (HIG: system controls are not restyled; the only toolbar change is the decorative Home mark without the glass capsule). One spring for appearing and disappearing; with Reduce Motion a crossfade instead (no movement, no scaling). Hero and empty-state symbols scale with the text.
+
+**Screens as on the board** (layouts are unchanged; only look): Home = large title, Ember "Get help" pill, "Your modules" card with KindIcon · name · "Level · detail" in quiet text · dots + streak in Sage; module page = KindIcon header, the three level cards (selected card has a 2 pt Sage border and a Sage check), a grouped card of settings rows; the urge guide **X2 always uses the dark set** (the dark ground #1E1916 (`surface.base` dark), Cocoa #2B2521 cards, Oat text, a light-sage breathing circle, "Message {partner}" as a light-sage capsule with Cocoa text) in both appearances, because it is used in hard moments, often at night (**Decided 2026-12-06 (orchestrator, from the Hearth board — owner may overturn)**). The board's "SOS · I have an urge" label is **not** used: the label stays "Get help" (Step 3).
+
+**App icon** (**Decided 2026-12-06 (orchestrator, from the Hearth board — owner may overturn)**): the mark (open ring with a dot) in **Sage #2F6B5E on Oat #FBF6F0**, geometry from the same `BrandMarkGeometry` as `BrandMarkRenderer`, ring stroke about 9 % of the icon width, no text. Asset catalog `AppIcon` with three 1024 px appearances: **Any** (Sage on Oat), **Dark** (light sage #8CC2B3 on a transparent or Cocoa #1E1916 ground) and **Tinted** (a greyscale mark on transparent, which iOS tints). Generated on the NUC from the geometry; an Icon Composer `.icon` may replace it later on the Mac with the same geometry. Today's dark-teal ring icon is retired.
+
+**AccentColor** asset = `brand.primary` (light #2F6B5E, dark #8CC2B3, with the Increase Contrast values), generated from the tokens; the Mac's interim blue accent and interim darker grey from build 2 are removed.
+
+**Debug switch** (TestFlight only, T1 Debug section): "Block-screen style" **Hearth · B · C · Plain**. The app writes the App Group key `debug.shieldStyleVariant` (`"B"`, `"C"`, `"off"`; removed = Hearth); the ShieldConfiguration extension only reads it. A missing key, `"A"` (the old prep value) or any unknown value means **Hearth**; `"off"` = Plain, Step 1's system styling with the mark as its icon. It changes the block screens and `ShieldPreview`, never the app's own screens. iOS may keep showing a block screen it has already built until it asks the extension again (**UNVERIFIED**, plan U4); the owner checks by opening a blocked app after switching. Removed with the other debug rows before the first App Store build (changed 2026-12-06: it is no longer removed when D11 closes, so the owner can still compare on the phone).
 
 ---
 
@@ -403,12 +442,12 @@ O1 is a full-screen cover shown once at first launch; it ends on Home (FL-01). O
 │         ┌────────────┐               │
 │         │    lock    │               │
 │         └────────────┘               │
-│   What you pick stays here.          │
+│   What you pick stays private.       │
 │                                      │
 │   Apple hands {{APP}} sealed         │
-│   tokens, not app names. Which       │
-│   apps and sites you block never     │
-│   leave this phone.                  │
+│   tokens, not app names. The apps    │
+│   and sites you block are never      │
+│   sent to {{APP}}'s servers.         │
 │                                      │
 │   A partner, if you add one, sees    │
 │   levels, streaks and states. No     │
@@ -418,6 +457,8 @@ O1 is a full-screen cover shown once at first launch; it ends on Home (FL-01). O
 │ [[          Continue            ]]   │
 └──────────────────────────────────────┘
 ```
+
+The second sentence says "{{APP}}'s servers" because the app on the phone does receive the sealed tokens; only the servers never get the picks (changed 2026-12-06, review fix; DE: "Die Apps und Websites, die du sperrst, werden nie an die Server von {{APP}} gesendet."). The short "Never sent to {{APP}}." hints elsewhere stand alone and stay as they are.
 
 #### ~~O1-Page3 · honesty~~
 Retired 2026-12-05 (Step 2): its text is now `O2-PreAlert`.
@@ -563,7 +604,7 @@ Retired 2026-12-05 (Step 2). Modules are added one at a time from Home through t
 - **Purpose:** write a first "why" note, shown later in Get help. **Not on the first-run path** since 2026-12-05; the same editor is X4. Kept for reference.
 - **Stories:** SO-3, PR-2.
 - **Components:** a multi-line text field (1,000 characters maximum, with a counter), "Skip", and a primary button.
-- **VoiceOver:** the field reads "Your why. Stays on this phone."
+- **VoiceOver:** the field reads "Your why. Never sent to {{APP}}." (changed 2026-12-06 from "Stays on this phone.": the why text is in the normal iPhone backup, PRD PR-2). The "Add a note" section footer reads "Never sent to {{APP}}."
 - **Empty state:** O5-Empty.
 - **Error:** over 1,000 characters shows an InlineError and the counter turns red.
 
@@ -573,8 +614,8 @@ Retired 2026-12-05 (Step 2). Modules are added one at a time from Home through t
 │ ‹                              Skip  │
 │   Why are you doing this?            │
 │   Future you will read this in a     │
-│   weak moment. Stays on this         │
-│   phone.                             │
+│   weak moment. Never sent to         │
+│   {{APP}}.                           │
 │  ┌────────────────────────────┐      │
 │  │ e.g. "I want my evenings   │      │
 │  │ back for Lea and climbing."│      │
@@ -813,7 +854,7 @@ Added 2026-12-05 (ON-8). Friend rows use P5 data (name, ✓ ok / ! alert, last c
 │ ▲ access.                       ▲    │
 │ [ Allow… ]                           │
 ├──────────────────────────────────────┤
-│ Gambling  LOCKDOWN ●  – needs access │
+│ Gambling LOCKDOWN ●●● – needs access │
 ├──────────────────────────────────────┤
 │ Partner: none yet      Add ›         │
 ├──────────────────────────────────────┤
@@ -828,12 +869,12 @@ Added 2026-12-05 (ON-3). **Amber** (▲), not red: a module is saved but access 
 │ {{APP}}                         (+)  │
 │ [ Get help ]                         │
 ├──────────────────────────────────────┤
-│ Gambling  LOCKDOWN ●  41 d    ✓  ›   │
+│ Gambling  LOCKDOWN ●●●  41 d    ✓  › │
 │           locked until 3 Mar         │
-│ Porn      LOCKDOWN ●  12 d    ✓  ›   │
-│ Gaming    COMMIT ◑    3 d     ✓  ›   │
+│ Porn      LOCKDOWN ●●●  12 d    ✓  › │
+│ Gaming    COMMIT ●●○    3 d     ✓  › │
 │           18 of 30 min left          │
-│ Social    NUDGE ◔     5 d     ✓  ›   │
+│ Social    NUDGE ●○○     5 d     ✓  › │
 │           4 of 10 opens              │
 ├──────────────────────────────────────┤
 │ Partner: Sam · paired          ›     │
@@ -850,7 +891,7 @@ The streak column shows days. Tapping a streak opens M10.
 │ {{APP}}                         (+)  │
 │ [ Get help ]                         │
 ├──────────────────────────────────────┤
-│ Porn      LOCKDOWN ●  12 d    ✓  ›   │
+│ Porn      LOCKDOWN ●●●  12 d    ✓  › │
 │           locked until 3 Mar         │
 ├──────────────────────────────────────┤
 │ Partner: invite sent           ›     │
@@ -871,7 +912,7 @@ While an invite is out (P1-InvitePending), the PartnerCard says "Partner: invite
 │   modules or alerts.                 │
 │ [[           Got it             ]]   │
 ├──────────────────────────────────────┤
-│ Porn      LOCKDOWN ●  12 d    ✓  ›   │
+│ Porn      LOCKDOWN ●●●  12 d    ✓  › │
 │           locked until 3 Mar         │
 ├──────────────────────────────────────┤
 │ Partner: none yet      Add ›         │
@@ -890,8 +931,8 @@ PA-5 (✅ Decided 2026-12-04, owner): a one-time card for the person who did **n
 │ ✓ shield was missing and is     ✓    │
 │ ✓ back on.          Details ›   ✓    │
 ├──────────────────────────────────────┤
-│ Gambling  LOCKDOWN ●  41 d    ✓  ›   │
-│ Gaming    COMMIT ◑    3 d     ✓  ›   │
+│ Gambling  LOCKDOWN ●●●  41 d    ✓  › │
+│ Gaming    COMMIT ●●○    3 d     ✓  › │
 │ ...                                  │
 └──────────────────────────────────────┘
 ```
@@ -906,9 +947,9 @@ The banner disappears after 24 h, or when the user taps it ("Details ›" opens 
 │ ✕ iOS didn't apply its shield.  ✕    │
 │ [ Fix ]                              │
 ├──────────────────────────────────────┤
-│ Gaming    COMMIT ◑    3 d     !  ›   │
+│ Gaming    COMMIT ●●○    3 d     !  › │
 │           not protected              │
-│ Gambling  LOCKDOWN ●  41 d    ✓  ›   │
+│ Gambling  LOCKDOWN ●●●  41 d    ✓  › │
 │ ...                                  │
 └──────────────────────────────────────┘
 ```
@@ -924,7 +965,7 @@ The banner disappears after 24 h, or when the user taps it ("Details ›" opens 
 │ ▲ to keep it protected.         ▲    │
 │ [ Re-pick Social ]                   │
 ├──────────────────────────────────────┤
-│ Social    NUDGE ◔     5 d     ↻  ›   │
+│ Social    NUDGE ●○○     5 d     ↻  › │
 │           needs re-picking           │
 │ ...                                  │
 └──────────────────────────────────────┘
@@ -954,7 +995,7 @@ Only for access that **was approved and is now off** (2026-12-05). Never approve
 - **Purpose:** everything about one module, on one screen.
 - **Stories:** MO-2, MO-4, MO-5, LV-1, LV-8, SC-1, SC-3, WB-1, ST-1, ST-6.
 - **Components:**
-  - nav title = module name (for Custom: the user's label, which stays on the device);
+  - nav title = module name (for Custom: the user's label, which is never sent to {{APP}}; the label field's footer reads "The name is never sent to {{APP}}. Your partner sees “Custom 1”.", changed 2026-12-06 from "The name stays on this phone.");
   - a header with LevelBadge, streak and protection dot;
   - sections: Targets, Level, Schedule and limits, Lock period (Lockdown only), Web blocking (Porn, Gambling, Custom), Streak, Turn off;
   - a GetHelpButton `.link` below the header (opens `X1-Home-*`; for a Gambling module the helpline order puts SOS Spielsucht first). Added 2026-12-05 (Step 3); not redrawn in each state box.
@@ -972,7 +1013,7 @@ Only for access that **was approved and is now off** (2026-12-05). Never approve
 ```text
 ┌── M2-Empty ──────────────────────────┐
 │ ‹ Home        Gaming            (…)  │
-│   COMMIT ◑   – no targets yet        │
+│   COMMIT ●●○   – no targets yet      │
 ├──────────────────────────────────────┤
 │          ┌────────────┐              │
 │          │ controller │              │
@@ -990,7 +1031,7 @@ Only for access that **was approved and is now off** (2026-12-05). Never approve
 ```text
 ┌── M2-Loaded ─────────────────────────┐
 │ ‹ Home        Gaming            (…)  │
-│   COMMIT ◑   streak 3 d   ✓ on       │
+│   COMMIT ●●○   streak 3 d   ✓ on     │
 ├──────────────────────────────────────┤
 │ TARGETS                  Edit ›      │
 │ 6 apps · 1 category                  │
@@ -1012,7 +1053,7 @@ The chips are Apple `Label(token)` views, shown as examples. The partner never s
 ```text
 ┌── M2-Error ──────────────────────────┐
 │ ‹ Home        Gaming            (…)  │
-│   COMMIT ◑   ! not protected         │
+│   COMMIT ●●○   ! not protected       │
 ├──────────────────────────────────────┤
 │ ✕ This module isn't protected.  ✕    │
 │ ✕ Its picks may have changed.   ✕    │
@@ -1031,7 +1072,7 @@ One level glyph per module page (Step 5 prep, 2026-12-05): the badge under the t
 ```text
 ┌── M2-Locked ─────────────────────────┐
 │ ‹ Home        Gambling          (…)  │
-│   LOCKDOWN ●   streak 41 d   ✓ on    │
+│   LOCKDOWN ●●●   streak 41 d   ✓ on  │
 ├──────────────────────────────────────┤
 │ ▦ Locked until 3 Mar 2027, 14:00     │
 │   You can make it stronger, not      │
@@ -1054,7 +1095,7 @@ Strengthening controls stay enabled (LV-9). Weakening controls are disabled and 
 ```text
 ┌── M2-PendingChange ──────────────────┐
 │ ‹ Home        Porn              (…)  │
-│   LOCKDOWN ●   ◷ change pending      │
+│   LOCKDOWN ●●●   ◷ change pending    │
 ├──────────────────────────────────────┤
 │ ◷ Lockdown → Commit in 18 h 40 m     │
 │   Your partner was told.             │
@@ -1070,7 +1111,7 @@ Strengthening controls stay enabled (LV-9). Weakening controls are disabled and 
 ```text
 ┌── M2-RequestSent ────────────────────┐
 │ ‹ Home        Porn              (…)  │
-│   LOCKDOWN ●                         │
+│   LOCKDOWN ●●●                       │
 ├──────────────────────────────────────┤
 │ ⓘ Asked Sam at 14:02.                │
 │   Porn stays at Lockdown until       │
@@ -1204,13 +1245,13 @@ Adding targets is immediate (LV-9). The self-check runs and updates the dot.
 ┌── M4-Default ────────────────────────┐
 │ Cancel      Gaming level             │
 ├──────────────────────────────────────┤
-│ ○ NUDGE ◔                            │
+│ ○ NUDGE ●○○                          │
 │   A pause, then you choose. Up       │
 │   to 10 opens a day.                 │
-│ ◉ COMMIT ◑            (current)      │
+│ ◉ COMMIT ●●○            (current)    │
 │   A wait that grows, a typed         │
 │   reason, 30 min a day.              │
-│ ○ LOCKDOWN ●                         │
+│ ○ LOCKDOWN ●●●                       │
 │   No way in except your partner      │
 │   or the end of a lock period.       │
 ├──────────────────────────────────────┤
@@ -1221,7 +1262,7 @@ Adding targets is immediate (LV-9). The self-check runs and updates the dot.
 #### M4-NeedsLockPeriod
 ```text
 ┌── M4-NeedsLockPeriod ────────────────┐
-│ ◉ LOCKDOWN ●                         │
+│ ◉ LOCKDOWN ●●●                       │
 │ ▲ You have no partner, so       ▲    │
 │ ▲ Lockdown needs a partner or a ▲    │
 │ ▲ lock period (1 day to 1 year).▲    │
@@ -1236,7 +1277,7 @@ Three choices (2026-12-05, Step 2): "Add a partner first" opens P1 and saves not
 #### M4-Weakening
 ```text
 ┌── M4-Weakening ──────────────────────┐
-│ ◉ NUDGE ◔          (less strict)     │
+│ ◉ NUDGE ●○○          (less strict)   │
 ├──────────────────────────────────────┤
 │ ▲ This makes Gaming less strict.▲    │
 │ ▲ At Commit that means a wait   ▲    │
@@ -1440,12 +1481,12 @@ The in-app gate **can** count down, unlike a shield. The button activates after 
 │  ┌────────────────────────────┐      │
 │  │                            │      │
 │  └────────────────────────────┘      │
-│                          0/15+       │
+│                        ✕ 0/15+       │
 ├──────────────────────────────────────┤
 │ [[  Confirm (disabled until then)]]  │
 └──────────────────────────────────────┘
 ```
-The reason is stored on the device only (PR-2). Once the cooldown is over, the wait line reads "Ready now." instead of a time that has passed:
+The reason is stored on the device only and is never sent to {{APP}} (it is in the normal iPhone backup, PR-2); the field's VoiceOver hint is "Never sent to {{APP}}." (changed 2026-12-06 from "Stays on this phone."). The counter is quiet grey text with a ✕ symbol until 15 characters and a ✓ after, never a status colour (small orange text is under 4.5:1 on Hearth surfaces, NFR-8); VoiceOver reads it as "8 of 15 characters". Once the cooldown is over, the wait line reads "Ready now." instead of a time that has passed:
 ```text
 │   Gaming: Commit → Nudge             │
 │   Ready now.                         │
@@ -1596,7 +1637,7 @@ The 24 h weakening-request expiry is ⚙ Flow proposal Q6.
   - The add field reads "Add a site, like example.com".
 - **Error:** M9-InvalidDomain, M9-OwnSitesFull and M9-NoAccess.
 - Copy never says Ungoon shows its own block screen for websites: a blocked site shows Safari's page (S4-Filter).
-- Custom domains stay on the device (WB-4).
+- Custom domains stay on the device and are never sent to {{APP}} (WB-4). The footer says "Sites are never sent to {{APP}}.", not "stay on this phone": they are in the normal iPhone backup (PRD PR-2; changed 2026-12-06).
 
 #### M9-Default
 ```text
@@ -1613,7 +1654,7 @@ The 24 h weakening-request expiry is ⚙ Flow proposal Q6.
 │   bet-example.com            (−)     │
 │ [ Add a site, like example.com ]     │
 ├──────────────────────────────────────┤
-│   Sites stay on this phone.          │
+│   Sites are never sent to {{APP}}.   │
 └──────────────────────────────────────┘
 ```
 
@@ -1631,7 +1672,7 @@ The 24 h weakening-request expiry is ⚙ Flow proposal Q6.
 │ YOUR OWN SITES            0 of 10    │
 │ [ Add a site, like example.com ]     │
 ├──────────────────────────────────────┤
-│   Sites stay on this phone.          │
+│   Sites are never sent to {{APP}}.   │
 └──────────────────────────────────────┘
 ```
 The switch is named "Apple adult filter" (VoiceOver: "Apple adult filter, switch, on"); the claim sits in the line under it and only while the filter is on. Off: "Off. Adult websites are not filtered." (review fix 2026-12-05, WB-1). Custom modules show only YOUR OWN SITES. The "N of 10" count is across all modules (WB-4).
@@ -1723,7 +1764,7 @@ Added 2026-12-05 (Step 4). Removing a site is a weakening, so it goes through M7
 │ LAST 30 DAYS                         │
 │  Extensions 2 · Requests 1 (✓1)      │
 ├──────────────────────────────────────┤
-│ YOUR REASONS (only on this phone)    │
+│ YOUR REASONS (never sent to {{APP}}) │
 │  2 Dec 21:14 "finishing a ranked     │
 │  match with Tim"                     │
 └──────────────────────────────────────┘
@@ -1759,14 +1800,14 @@ A tamper break shows as ✕ with "Protection was off" (ST-5).
 └──────────────────────────────────────┘
 ```
 - **Shared rules for all shields:**
-  - The icon is the {{APP}} **ring mark** with the level's glyph (◔ Nudge, ◑ Commit, ● Lockdown): full colour, drawn in code (`BrandMarkRenderer`, `.alwaysOriginal`, no asset, no dark variant), so it stays visible whatever the system appearance. **Lockdown is never red** (Step 5 prep, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**).
-  - **Target styling (after D11):** an opaque `shield.surface`, the same dark brand surface for every level and module, with a dark blur style; title and subtitle in fixed colours; "Close" = `shield.button` with `shield.buttonLabel` ≥ 4.5:1; "Get help" = `shield.secondaryLabel` ≥ 4.5:1 on the surface (§2.2). **Until D11** the block screen keeps Step 1's system blur and system colours; the TestFlight Debug row "Block-screen style A/B/C" (T1) switches it to a direction's spec for the comparison on the phone.
+  - The icon is the {{APP}} **mark** (open ring with a dot, Oat on a Sage disk), the **same for every level**: full colour, drawn in code (`BrandMarkRenderer`, `.alwaysOriginal`, no asset, no dark variant), so it stays visible whatever the system appearance. In the boxes it is `[ Hearth mark ]`. **Lockdown is never red** (Step 5, **Decided 2026-12-06 (orchestrator, from the Hearth board — owner may overturn)**; was the ring mark with the level glyph in the prep).
+  - **Styling (Hearth, Step 5, 2026-12-06):** `shield.surface` Mist, the same for every level and module, with a light blur style; title and subtitle in fixed deep-sage colours; "Close" = `shield.button` Sage with white `shield.buttonLabel` (6.2:1); "Get help" = `shield.secondaryLabel` Sage (5.2:1 on Mist) (§2.2). The TestFlight Debug row "Block-screen style" (T1) defaults to Hearth and can switch to B, C or Plain for comparison.
   - Texts stay owned by Steps 1 and 3; Step 5 changes only icon and colours.
   - The **title always starts with the module kind or Custom label**, not the app name. The app name is still visible behind the blur, and the Shield ext receives the token, but {{APP}} does not repeat it (⚙).
   - VoiceOver: the buttons are system buttons with our labels, so the labels must make sense on their own ("Close", "Get help").
   - **Every** block screen shows primary "Close" and secondary **"Get help"** (one constant, `ShieldCopy.getHelp`; no submenu). "Get help" opens {{APP}} on X1, which holds the open path (Nudge, Commit), the urge tools and the helplines (SO-1; W-Q1 answered).
   - No note or photo on the block screen (FL-03 why excerpt closed 2026-12-05).
-  - Interim icon (Step 1): a code-drawn, fixed-colour symbol rendered as `.alwaysOriginal` (no asset). The ring mark above replaces it at the same call site (Step 5c); until then its Lockdown colour is not red either.
+  - Interim icon (Step 1): replaced by the Hearth mark at the same call site (Step 5c, 2026-12-06).
 
 ### S1 · Nudge shield
 - **Purpose:** the block screen for a Nudge target. "Get help" opens {{APP}}, where the pause (S10) and the open happen.
@@ -1779,7 +1820,7 @@ A tamper break shows as ✕ with "Protection was off" (ST-5).
 ┌── S1-Default ────────────────────────┐
 │ [SHIELD]                             │
 ├──────────────────────────────────────┤
-│           [ ring mark ◔ ]            │
+│           [ Hearth mark ]            │
 │                                      │
 │   Social: pause first                │
 │   Take a moment. Get help opens      │
@@ -1796,7 +1837,7 @@ Was `S1-Pause`. No why excerpt.
 ┌── S1-CapReached ─────────────────────┐
 │ [SHIELD]                             │
 ├──────────────────────────────────────┤
-│           [ ring mark ◔ ]            │
+│           [ Hearth mark ]            │
 │                                      │
 │   Social: pause first                │
 │   No opens left today.               │
@@ -1817,7 +1858,7 @@ The subtitle comes from `shield.subtitleState.<slot>` (written by the app). It m
 ┌── S2-Default ────────────────────────┐
 │ [SHIELD]                             │
 ├──────────────────────────────────────┤
-│           [ ring mark ◑ ]            │
+│           [ Hearth mark ]            │
 │                                      │
 │   Gaming: wait, then say why         │
 │   Get help starts the wait in        │
@@ -1834,7 +1875,7 @@ Was `S2-Start`. Never "Pause" on Commit.
 ┌── S2-AllowanceUsed ──────────────────┐
 │ [SHIELD]                             │
 ├──────────────────────────────────────┤
-│           [ ring mark ◑ ]            │
+│           [ Hearth mark ]            │
 │                                      │
 │   Gaming: wait, then say why         │
 │   Today's minutes are used.          │
@@ -1855,7 +1896,7 @@ In {{APP}} the same chain (S6) grants a 5-min extension, and the day is not clea
 ┌── S3-Locked ─────────────────────────┐
 │ [SHIELD]                             │
 ├──────────────────────────────────────┤
-│           [ ring mark ● ]            │
+│           [ Hearth mark ]            │
 │                                      │
 │   Porn is locked                     │
 │   Get help has tools for the urge.   │
@@ -1870,7 +1911,7 @@ In {{APP}} the same chain (S6) grants a 5-min extension, and the day is not clea
 ┌── S3-LockedUntil ────────────────────┐
 │ [SHIELD]                             │
 ├──────────────────────────────────────┤
-│           [ ring mark ● ]            │
+│           [ Hearth mark ]            │
 │                                      │
 │   Gambling is locked                 │
 │   Locked until 3 Mar, 14:00.         │
@@ -1885,7 +1926,7 @@ In {{APP}} the same chain (S6) grants a 5-min extension, and the day is not clea
 ┌── S3-RequestPending ─────────────────┐
 │ [SHIELD]                             │
 ├──────────────────────────────────────┤
-│           [ ring mark ● ]            │
+│           [ Hearth mark ]            │
 │                                      │
 │   Gaming is locked                   │
 │   Request sent at 14:02.             │
@@ -1923,7 +1964,7 @@ The wording is approximate (**UNVERIFIED**; Step 4 on-device check 8 takes a scr
 ┌── S4-Domain ─────────────────────────┐
 │ [SHIELD] web domain token            │
 ├──────────────────────────────────────┤
-│           [ ring mark ● ]            │
+│           [ Hearth mark ]            │
 │                                      │
 │   Gambling · Site blocked            │
 │   Locked until 3 Mar 2027.           │
@@ -1942,7 +1983,7 @@ This applies only to sites **picked with `FamilyActivityPicker`** (`WebDomainTok
 - **Stories:** LV-4, LV-5, LV-6, PR-2, ST-2.
 - **Reached from** X1-Shield-Commit ("Start the wait"); pushed inside the X1 cover.
 - **Components:** the module name; a live countdown plus "Ready at"; then a text field with a live counter; a primary button.
-- **VoiceOver:** the field reads "Your reason, at least 15 characters. Stays on this phone." The counter is read as "8 of 15 characters". The countdown is announced at most once a minute.
+- **VoiceOver:** the field reads "Your reason, at least 15 characters. Never sent to {{APP}}." (changed 2026-12-06 from "Stays on this phone.": reasons are in the normal iPhone backup, PRD PR-2) The counter is read as "8 of 15 characters". The countdown is announced at most once a minute.
 - **VoiceOver announcements:** while waiting, the whole minutes left when they change (at most once a minute); once when the wait ends: "The wait is over. Write your reason."
 - **Error:** S6-TooShort, shown only after the field loses focus with 1–14 characters (or after a refused submit), **never while typing**; the live counter is the only in-progress signal. (S6-Expired is dropped: the app owns the timer.)
 - **Loading:** none, because lifting happens on the device. If the lift fails: ✕ "Couldn't open Gaming. Try again."
@@ -2615,10 +2656,10 @@ The same text covers an expired, used or unknown code, so codes cannot be enumer
 │   You're alerted if there's no       │
 │   check-in for 36 h                  │
 ├──────────────────────────────────────┤
-│ Gambling  LOCKDOWN ●  41 d (41)      │
+│ Gambling  LOCKDOWN ●●●  41 d (41)    │
 │           until 3 Mar 2027           │
-│ Gaming    COMMIT ◑     3 d (21)      │
-│ Custom 1  NUDGE ◔      9 d (9)       │
+│ Gaming    COMMIT ●●○     3 d (21)    │
+│ Custom 1  NUDGE ●○○      9 d (9)     │
 │ Social    – off                      │
 ├──────────────────────────────────────┤
 │ ⟳ Request: Gaming 15 min ›           │
@@ -2639,7 +2680,7 @@ The same text covers an expired, used or unknown code, so codes cannot be enumer
 │ [ Message Alex ]                     │
 ├──────────────────────────────────────┤
 │   (last known state, greyed)         │
-│ Gambling  LOCKDOWN ●  41 d           │
+│ Gambling  LOCKDOWN ●●●  41 d         │
 └──────────────────────────────────────┘
 ```
 
@@ -2710,7 +2751,7 @@ The same text covers an expired, used or unknown code, so codes cannot be enumer
 ├──────────────────────────────────────┤
 │   Alex wants to make                 │
 │   Gambling less strict:              │
-│   LOCKDOWN ● → COMMIT ◑              │
+│   LOCKDOWN ●●● → COMMIT ●●○          │
 ├──────────────────────────────────────┤
 │ [[          Approve             ]]   │
 │ [           Deny                ]    │
@@ -3432,7 +3473,7 @@ Redirect only. X6 is retired as a screen: its content is the "Reach someone" blo
 
 ### T1 · Settings home
 - **Purpose:** the entry to all settings.
-- **Stories:** PR-4, PR-6, TA-5, PR-5. Squads is a stub ([[04 PRD]] §8). The "Check-ins" row is removed (2026-12-05: fixed 36 h, no setting). TestFlight builds also have a hidden **Debug** section (`DEBUG_TESTFLIGHT` only, never an App Store build): "Opens left today = 0" (Step 1), "Check-in reminder after 2 min" (Step 2) and **"Block-screen style" Off · A · B · C** (Step 5 prep, 2026-12-05; a segmented row; changes only block screens and `ShieldPreview`; see §2.2). Not translated (owner testing only).
+- **Stories:** PR-4, PR-6, TA-5, PR-5. Squads is a stub ([[04 PRD]] §8). The "Check-ins" row is removed (2026-12-05: fixed 36 h, no setting). TestFlight builds also have a hidden **Debug** section (`DEBUG_TESTFLIGHT` only, never an App Store build): "Opens left today = 0" (Step 1), "Check-in reminder after 2 min" (Step 2) and **"Block-screen style" Hearth · B · C · Plain** (Step 5 prep 2026-12-05, Hearth default since 2026-12-06; a segmented row; changes only block screens and `ShieldPreview`; see §2.2). Not translated (owner testing only).
 - **Components:** a grouped list, a "Get help" row (GetHelpButton `.link`, added 2026-12-05, Step 3), a disabled "Squads, coming soon" row, and the version footer.
 - **VoiceOver:** the Squads row reads "Squads, coming soon, dimmed".
 
@@ -3472,9 +3513,9 @@ The bundle ID line is shown only in debug builds (⚙).
 ┌── T2-SignedOut ──────────────────────┐
 │ ‹ Settings   Account                 │
 ├──────────────────────────────────────┤
-│   No account. Everything stays on    │
-│   this phone. You only need one      │
-│   to pair with a partner.            │
+│   No account. Nothing is sent to     │
+│   {{APP}}. You only need one to      │
+│   pair with a partner.               │
 │ [[      Sign in to pair         ]]   │
 └──────────────────────────────────────┘
 ```
@@ -3706,7 +3747,7 @@ Retired 2026-12-05 (Step 2, ✅ owner): the check-in is fixed at 36 h with no se
 ┌── T7-Default ────────────────────────┐
 │ ‹ Settings   Privacy                 │
 ├──────────────────────────────────────┤
-│ LEAVES THIS PHONE (if paired)        │
+│ LEAVES THIS PHONE (if signed in)     │
 │   Name · module kinds · levels ·     │
 │   states · streak counts · times     │
 ├──────────────────────────────────────┤
@@ -3770,11 +3811,11 @@ Step 6 review 2026-12-05: the stored state could not be written (read while the 
 | Check | Where | Note |
 |---|---|---|
 | Get help reachable in one VoiceOver swipe from the top | M1 | GetHelpButton is the first element after the title |
-| Level never shown by colour alone | LevelBadge everywhere | Word plus a ring glyph (◔ ◑ ●) told apart by shape in greyscale; Lockdown never red; exactly one glyph per module, a lock period is `▦` + date (Step 5 prep) |
+| Level never shown by colour alone | LevelBadge everywhere | Word plus the level dots (●○○ ●●○ ●●●) told apart by the number of filled dots in greyscale; Lockdown never red; exactly one glyph per module, a lock period is `▦` + date (Step 5 prep) |
 | Dynamic Type up to AX5 | all app screens | Rows wrap. M10 grid becomes a list at AX sizes (⚙) |
 | Shields | S1–S4 | Only as far as iOS scales the template. Keep titles short |
 | In-app waits | S6-Cooling, S10-Breathing | Countdown announced at most once a minute; preview at AX5 |
-| Contrast | all | Text ≥ 4.5:1 up to 17 pt, ≥ 3:1 at 18 pt or bold; level glyphs ≥ 3:1; light, dark **and** Increase Contrast for every token, checked by the UngoonCore contrast test (NFR-8, NFR-14) |
+| Contrast | all | Text ≥ 4.5:1 up to 17 pt, ≥ 3:1 at 18 pt or bold; level glyphs ≥ 3:1; light, dark **and** Increase Contrast for every Hearth token (§2.2 table), checked by the UngoonCore contrast test (NFR-8, NFR-14); previews of M1, M2, X1, X2 and ShieldPreview in light, dark, AX5 and Increase Contrast (Step 5) |
 | Bold Text | all app screens | Nothing truncates; previews with Bold Text on (Step 5 prep) |
 | Block screens on a device | S1–S4 | Checked on a phone in both system appearances, also after switching the appearance while a block screen is already set up (forum 720771, **UNVERIFIED** on iOS 27); the icon is visible on every blocked app |
 | Countdowns don't spam VoiceOver | X2, M8, S9, M6 | At most one announcement a minute |
@@ -3793,7 +3834,7 @@ Step 6 review 2026-12-05: the stored state could not be written (read while the 
 - **Previews:**
   - All S1–S3 shield states are previewed as a `ShieldPreview` view that mimics the template slots. This is the only way to see them without an Apple account.
   - The real `ShieldConfiguration` builder sits behind `UNGOON_FAMILY_CONTROLS`.
-  - `ShieldPreview` and the real extension render from the **same** `ShieldStyleSpec` (UngoonCore `ShieldStyle.resolve(level:variant:)`), including the debug variant A/B/C (Step 5 prep, 2026-12-05).
+  - `ShieldPreview` and the real extension render from the **same** `ShieldStyleSpec` (UngoonCore `ShieldStyle.resolve(level:variant:)`), including the debug variants Hearth / B / C / Plain (Step 5 prep 2026-12-05; Hearth default since 2026-12-06).
 - **[system] screens** are never re-implemented. In the Simulator, `FakeScreenTimeAdapter` shows O2-Fake and a stub picker (a list of fake tokens "App A…F") in place of SYS-Picker.
 - **Copy** lives in the String Catalog with keys named after the state IDs (`S3-Locked.title`). `{{APP}}` resolves from one constant.
 
@@ -3813,7 +3854,7 @@ These are wireframe-level questions. They come on top of flows Q1–Q12 in [[05 
 | W-Q6 | Title and subtitle length limits on shields | §6 | 32 and 90 characters until measured on a device |
 | W-Q7 | The invite link domain (`ungoon.app` is a placeholder) | P3-Ready | Decide with the final name (brief §4); no purchase yet |
 | W-Q8 | Should the Bundle ID line show in T1? | T1 | Debug builds only |
-| W-Q9 | Which visual direction: A "Harbour", B "Night Watch", C "Buddy" or a mix? | §2.2, S1–S3, all app screens | **Open** — owner question 5.1 / brief D11. Plan recommendation (not decided): A, with B's solid dark surface on the block screen only |
+| W-Q9 | ~~Which visual direction: A "Harbour", B "Night Watch", C "Buddy" or a mix?~~ | §2.2, S1–S3, all app screens | **✅ Decided 2026-12-06 (owner): A "Hearth"** from the picture board (brief D11); block screen = light Mist with a Sage "Close" (orchestrator, owner may overturn) |
 
 ---
 

@@ -120,7 +120,8 @@ public enum ShieldAppGroupKeys {
     "shield.subtitleState.\(slot.rawValue)"
   }
 
-  /// Block-screen style A/B/C from the TestFlight debug row (`ShieldStyleVariant`; `"A"`, `"B"`, `"C"`, removed =
-  /// Off). Written by the app only; the ShieldConfiguration extension only reads it. Step 5 prep; removed with D11.
+  /// Block-screen style Hearth · B · C · Plain from the TestFlight debug row (`ShieldStyleVariant`; `"B"`, `"C"`,
+  /// `"off"`, removed = Hearth; missing, `"A"` or unknown read as Hearth). Written by the app only; the
+  /// ShieldConfiguration extension only reads it. Removed with the other debug rows before the first App Store build.
   public static let debugShieldStyleVariant = "debug.shieldStyleVariant"
 }

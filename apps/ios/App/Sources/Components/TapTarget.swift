@@ -26,12 +26,13 @@ private struct FieldTapTarget: ViewModifier {
       .focused($isFocused)
       .frame(minHeight: TapTarget.minimumSide)
       .contentShape(Rectangle())
-      .onTapGesture { isFocused = true }
+      // Simultaneous: a tap inside the text still reaches the field (cursor placement, selection).
+      .simultaneousGesture(TapGesture().onEnded { isFocused = true })
   }
 }
 
 extension View {
-  /// On a one-line `TextField` (a `.roundedBorder` field is only 34 pt high): the field sits in a 44 pt row and a
-  /// tap anywhere in that row starts typing.
+  /// On a `TextField` in a `hearthField()` box (or any field shorter than its row): the field sits in a row at least
+  /// 44 pt high and a tap anywhere in that row starts typing. Apply after `hearthField()`.
   func fieldTapTarget() -> some View { modifier(FieldTapTarget()) }
 }

@@ -61,5 +61,5 @@ enum ModuleText {
       return String(localized: "No way in except your partner or the end of a lock period.")
     }
   }
-  // No level symbol API: levels are drawn with `LevelGlyph` (the ring family, feedback #9), never an SF Symbol.
+  // No level symbol API: levels are drawn with `LevelGlyph` (the three level dots, feedback #9), never an SF Symbol.
 }

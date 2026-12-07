@@ -11,20 +11,24 @@ struct P5FriendOverviewView: View {
 
   var body: some View {
     List {
-      switch store.phase {
-      case .loading:
-        LoadingRow(verb: String(localized: "Loading…"))
-      case .offline:
-        StatusBanner(
-          kind: .error,
-          title: String(localized: "You're offline. Partner features need a connection."))
-      case .error:
-        StatusBanner(
-          kind: .error, title: String(localized: "That didn't work. Try again in a moment."))
-      case .loaded(let overview):
-        loaded(overview)
+      Group {
+        switch store.phase {
+        case .loading:
+          LoadingRow(verb: String(localized: "Loading…"))
+        case .offline:
+          StatusBanner(
+            kind: .error,
+            title: String(localized: "You're offline. Partner features need a connection."))
+        case .error:
+          StatusBanner(
+            kind: .error, title: String(localized: "That didn't work. Try again in a moment."))
+        case .loaded(let overview):
+          loaded(overview)
+        }
       }
+      .hearthRows()
     }
+    .hearthGround()
     .navigationTitle(Text(verbatim: store.friend.displayName))
     .navigationBarTitleDisplayMode(.inline)
     .task {
@@ -66,9 +70,16 @@ struct P5FriendOverviewView: View {
           Text("\(name) hasn't turned on any modules yet.")
         } else {
           ForEach(rows) { row in
+            // P5-Stale "greyed": the row text in `secondaryText` (4.5:1 or more on the card), never an opacity,
+            // which took it to 4.0:1 and the "until" line to 2.1:1, past what Increase Contrast can fix. The level
+            // badge keeps its own tokens; the header says the state is the last known one.
             FriendModuleRow(row: row, calendar: store.app.calendar)
-              .opacity(store.variant == .stale ? 0.5 : 1)
+              .foregroundStyle(store.variant == .stale ? Color.secondaryText : Color.bodyText)
           }
+        }
+      } header: {
+        if store.variant == .stale {
+          Text("Last known state").foregroundStyle(.secondaryText)
         }
       }
     }
@@ -162,6 +173,7 @@ struct P6RequestDecisionView: View {
         VStack(alignment: .leading, spacing: 16) { content }
           .padding()
       }
+      .hearthGround()
       .navigationTitle(title)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -262,34 +274,48 @@ struct P7AlertsView: View {
 
   var body: some View {
     List {
-      if let error = store.errorText {
-        StatusBanner(kind: .error, title: error)
-      }
-      if store.alerts.isEmpty, !store.isLoading {
-        Text("No alerts. Quiet is good.").foregroundStyle(.secondaryText)
-      }
-      ForEach(store.alerts) { alert in
-        VStack(alignment: .leading, spacing: 8) {
-          // The timestamp sits beside the sentence only while both fit on one line; otherwise under it.
-          ReflowRow(verticalAlignment: .top) {
-            HStack(alignment: .top) {
-              Image(systemName: store.symbol(alert)).accessibilityHidden(true)
-              Text(store.sentence(alert))
+      Group {
+        if let error = store.errorText {
+          StatusBanner(kind: .error, title: error)
+        }
+        if store.alerts.isEmpty, !store.isLoading {
+          Text("No alerts. Quiet is good.").foregroundStyle(.secondaryText)
+        }
+        ForEach(store.alerts) { alert in
+          VStack(alignment: .leading, spacing: 8) {
+            // The timestamp sits beside the sentence only while both fit on one line; otherwise under it.
+            ReflowRow(verticalAlignment: .top) {
+              HStack(alignment: .top) {
+                Image(systemName: store.symbol(alert)).accessibilityHidden(true)
+                Text(store.sentence(alert))
+              }
+            } trailing: {
+              Text(Fmt.dayTime(alert.at, store.app.calendar)).font(.caption).foregroundStyle(
+                .secondaryText)
             }
-          } trailing: {
-            Text(Fmt.dayTime(alert.at, store.app.calendar)).font(.caption).foregroundStyle(
-              .secondaryText)
-          }
-          .accessibilityElement(children: .combine)
-          if store.offersMessage(alert) {
-            ShareLink(item: store.messageText) {
-              Text("Message \(alert.friendName)").frame(minHeight: 44)
+            .accessibilityElement(children: .combine)
+            if store.messageIsPrimary(alert) {
+              // P7-SOS: `[[ Message Alex ]]`, the primary button, as P3's "Share invite".
+              ShareLink(item: store.messageText) {
+                Text("Message \(alert.friendName)")
+                  .foregroundStyle(PrimaryButton.labelColor(isEnabled: true))
+                  .frame(maxWidth: .infinity, minHeight: 44)
+              }
+              .buttonStyle(.borderedProminent)
+              // `brand.onPrimary` on Sage, as `PrimaryButton` (6.2:1 or more in every appearance, §2.2).
+              .tint(Color.brand(HearthPaint.primaryButton.fill))
+            } else if store.offersMessage(alert) {
+              ShareLink(item: store.messageText) {
+                Text("Message \(alert.friendName)").frame(minHeight: 44)
+              }
+              .buttonStyle(.bordered)
             }
-            .buttonStyle(.bordered)
           }
         }
       }
+      .hearthRows()
     }
+    .hearthGround()
     .navigationTitle(Text("Alerts"))
     .navigationBarTitleDisplayMode(.inline)
     .task { if store.alerts.isEmpty { await store.load() } }
@@ -301,9 +327,12 @@ struct P7AlertsView: View {
 struct P8UnpairView: View {
   @State private var store: UnpairStore
   @Environment(\.dismiss) private var dismiss
+  /// P8-Done's "Invite a partner": the presenter swaps this sheet for the invite (P1). Nil: a plain "Done".
+  let onInvite: (() -> Void)?
 
-  init(store: UnpairStore) {
+  init(store: UnpairStore, onInvite: (() -> Void)? = nil) {
     _store = State(initialValue: store)
+    self.onInvite = onInvite
   }
 
   var body: some View {
@@ -312,14 +341,30 @@ struct P8UnpairView: View {
         VStack(alignment: .leading, spacing: 16) { content }
           .padding()
       }
-      .navigationTitle(Text("Unpair from \(store.partnerName)?"))
+      .hearthGround()
+      // P8-Done: the question is answered and there is nothing left to cancel (06 Wireframes header "Partner").
+      .navigationTitle(
+        store.phase == .done ? Text("Partner") : Text("Unpair from \(store.partnerName)?")
+      )
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button {
-            dismiss()
-          } label: {
-            Text("Cancel")
+        if store.phase == .done {
+          if onInvite != nil {
+            ToolbarItem(placement: .confirmationAction) {
+              Button {
+                dismiss()
+              } label: {
+                Text("Done")
+              }
+            }
+          }
+        } else {
+          ToolbarItem(placement: .cancellationAction) {
+            Button {
+              dismiss()
+            } label: {
+              Text("Cancel")
+            }
           }
         }
       }
@@ -344,7 +389,6 @@ struct P8UnpairView: View {
       ) {
         Task { await store.unpair() }
       }
-      .tint(.red)
       .accessibilityLabel(Text("Unpair from \(store.partnerName)"))
     case .done:
       StatusBanner(
@@ -352,7 +396,11 @@ struct P8UnpairView: View {
         title: String(
           localized: "You're no longer paired with \(store.partnerName). They were told."))
       lockdownNotice
-      PrimaryButton(title: String(localized: "Done")) { dismiss() }
+      if let onInvite {
+        PrimaryButton(title: String(localized: "Invite a partner"), action: onInvite)
+      } else {
+        PrimaryButton(title: String(localized: "Done")) { dismiss() }
+      }
     }
   }
 
@@ -447,6 +495,6 @@ struct P8UnpairView: View {
   }
 
   #Preview("P8-Done") {
-    P8UnpairView(store: UnpairStore(app: PreviewData.model(.protected), phase: .done))
+    P8UnpairView(store: UnpairStore(app: PreviewData.model(.protected), phase: .done), onInvite: {})
   }
 #endif

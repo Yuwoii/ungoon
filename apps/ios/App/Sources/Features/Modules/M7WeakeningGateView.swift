@@ -34,6 +34,7 @@ struct M7WeakeningGateView: View {
         }
         .padding()
       }
+      .hearthGround()
       .navigationTitle(Text("Make \(store.name) less strict"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -70,18 +71,37 @@ struct M7WeakeningGateView: View {
       VStack(alignment: .leading, spacing: 4) {
         Text("Why? (at least \(String(RuleConstants.commitReasonMinimumCharacters)) characters)")
           .font(.headline)
-        TextField(text: $store.reason, prompt: Text("A few honest words"), axis: .vertical) {
+        // `fieldPrompt()`: the system placeholder grey was 1.7:1 on the field; `hearthField()` is the Hearth box.
+        TextField(
+          text: $store.reason, prompt: Text("A few honest words").fieldPrompt(), axis: .vertical
+        ) {
           Text("Reason")
         }
         .lineLimit(3...6)
-        .textFieldStyle(.roundedBorder)
+        .hearthField()
+        // The whole box starts typing, not only the text lines inside the padding.
+        .fieldTapTarget()
         // Explicit: with a prompt, the field's own label closure is not what VoiceOver reads.
         .accessibilityLabel(Text("Reason"))
-        .accessibilityHint(Text("Stays on this phone."))
-        Text("\(String(store.reasonCount))/\(String(RuleConstants.commitReasonMinimumCharacters))+")
-          .font(.caption)
-          .foregroundStyle(store.isReasonValid ? Color.secondaryText : Color.orange)
-          .frame(maxWidth: .infinity, alignment: .trailing)
+        // The reason is in the normal iPhone backup (PRD PR-2): "never sent", never "stays on this phone".
+        .accessibilityHint(Text("Never sent to \(AppBrand.name)."))
+        // Same pattern as CommitReasonView: colour is never the only signal, and small orange text is under 4.5:1
+        // on the Hearth ground and cards (NFR-8). A symbol marks the threshold; the text stays secondary.
+        HStack(spacing: 4) {
+          Image(systemName: store.isReasonValid ? "checkmark.circle" : "xmark.circle")
+            .accessibilityHidden(true)
+          Text(
+            "\(String(store.reasonCount))/\(String(RuleConstants.commitReasonMinimumCharacters))+"
+          )
+          .monospacedDigit()
+        }
+        .font(.caption)
+        .foregroundStyle(.secondaryText)
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .accessibilityElement(children: .ignore)
+        // wireframes S6/M7: read as "8 of 15 characters".
+        .accessibilityLabel(
+          Text("\(store.reasonCount) of \(RuleConstants.commitReasonMinimumCharacters) characters"))
       }
       confirmButton
 

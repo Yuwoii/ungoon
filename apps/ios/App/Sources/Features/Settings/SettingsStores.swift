@@ -470,19 +470,20 @@ enum PrivacyFacts {
     /// "Check-in reminder after 2 min" (TA-3a, Step 2 device check 7).
     func scheduleCheckInReminderSoon() async { await app.debugScheduleCheckInReminderSoon() }
 
-    /// "Block-screen style" Off · A · B · C (Step 5 prep): which candidate direction the block screens use. Read and
-    /// written straight through to the App Group (`debug.shieldStyleVariant`); binding-friendly for the Picker.
+    /// "Block-screen style" Hearth · B · C · Plain (Step 5, 06 Wireframes §2.2 "Debug switch"): which style the block
+    /// screens use. Read and written straight through to the App Group (`debug.shieldStyleVariant`);
+    /// binding-friendly for the Picker.
     var shieldStyleVariant: ShieldStyleVariant {
       get { app.debugShieldStyleVariant }
       set { app.debugShieldStyleVariant = newValue }
     }
 
-    /// The Picker's options, in order: Off · A · B · C.
-    static let shieldStyleOptions: [ShieldStyleVariant] = [.off, .a, .b, .c]
+    /// The Picker's options, in order: Hearth · B · C · Plain.
+    static let shieldStyleOptions: [ShieldStyleVariant] = [.hearth, .b, .c, .plain]
 
     /// The Picker label. Verbatim (owner testing only, not translated).
     static func shieldStyleLabel(_ variant: ShieldStyleVariant) -> String {
-      variant.appGroupValue ?? "Off"
+      ShieldPreviewContent.variantLabel(variant)
     }
 
     /// "Token expiries" (B1 device check): how many expiry messages arrived, and the newest few as
