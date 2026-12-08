@@ -93,6 +93,8 @@ final class AppModel {
   /// B1: the running listener for `ScreenTimeAdapter.tokenExpiries()` (one per process).
   private var tokenExpiryTask: Task<Void, Never>?
   private var revokedAt: Date?
+  /// The one running foreground authorisation check (issue 10). A second caller waits for it (`checkAuthorization`).
+  private var authorizationCheck: Task<Void, Never>?
   private var timeReference = TimeReference()
   /// TA-2: opaque per-install UUID for heartbeats (never a hardware identifier).
   private var deviceID = UUID()
@@ -325,7 +327,8 @@ final class AppModel {
     }
     timeReference.observe(
       deviceNow: env.clock.now, uptime: env.clock.uptime, bootID: env.clock.bootID)
-    authorization = await env.screenTime.authorizationStatus()
+    // The heartbeat carries this status and the server derives a revocation from it: never an unsettled read.
+    authorization = await readAuthorization()
     if authorization == .approved { everApprovedScreenTime = true }
     notificationPermission = await env.notifications.status()
     await refreshPartner()
@@ -343,7 +346,9 @@ final class AppModel {
     if let context = env.storage.loadHeartbeatContext(), context.hasPartner {
       timeReference.observe(
         deviceNow: env.clock.now, uptime: env.clock.uptime, bootID: env.clock.bootID)
-      authorization = await env.screenTime.authorizationStatus()
+      // The snapshot is unreadable, so whether access was ever approved is unknown: always the settled answer
+      // (this is a cold background start, where the first read can be `.notDetermined`, PF-06).
+      authorization = await env.screenTime.settledAuthorizationStatus()
       notificationPermission = await env.notifications.status()
       await refreshPartner()
       if hasPartner { await sendHeartbeat(context) }
@@ -386,15 +391,48 @@ final class AppModel {
 
   // MARK: Screen Time authorisation (ON-2, TA-1, TA-7)
 
+  /// TA-1 on every foreground, and O3-Denied's re-check. One check runs at a time: `launch()` and the first
+  /// `.active` overlap on a cold start, and a second caller waits for the running check instead of starting its
+  /// own, so one switch-off is concluded, reported and shown once.
   func checkAuthorization() async {
-    let status = await env.screenTime.authorizationStatus()
+    if let running = authorizationCheck {
+      await running.value
+      return
+    }
+    let check = Task {
+      await concludeAuthorization()
+      authorizationCheck = nil
+    }
+    authorizationCheck = check
+    await check.value
+  }
+
+  /// Access is expected to be on: it was approved before and is not known to be off. Only then would a
+  /// non-approved answer be news (streaks restart, partner told, T6).
+  private var expectsScreenTimeAccess: Bool { everApprovedScreenTime && revokedAt == nil }
+
+  /// PF-06 (issue 10): right after a cold start the first read can be `.notDetermined` although access is on. While
+  /// access is expected to be on, the adapter's settled answer is used (re-read for about 3 s, never a silent
+  /// request). Otherwise one read is enough: nothing is concluded from it, and a phone without access (first run,
+  /// supporter, already revoked) does not wait 3 s on every foreground.
+  private func readAuthorization() async -> ScreenTimeAuthorization {
+    if expectsScreenTimeAccess { return await env.screenTime.settledAuthorizationStatus() }
+    return await env.screenTime.authorizationStatus()
+  }
+
+  /// `authorization` keeps its last value until the answer has settled, so nothing on screen (M1-NoAccess, T1) and
+  /// no heartbeat shows an unsettled read.
+  private func concludeAuthorization() async {
+    let wasExpected = expectsScreenTimeAccess
+    let status = await readAuthorization()
     authorization = status
     if status == .approved {
       everApprovedScreenTime = true
       revokedAt = nil
       return
     }
-    guard everApprovedScreenTime, revokedAt == nil else { return }
+    // "Switched off" only from a settled answer (`wasExpected` chose the settled read), never from one read.
+    guard wasExpected, everApprovedScreenTime, revokedAt == nil else { return }
     revokedAt = now
     for slot in runtimes.keys { runtimes[slot]?.noteAuthorizationRevoked() }
     await report(.authRevoked(at: now))
@@ -1642,6 +1680,10 @@ extension AppModel {
     repairNotice = snapshot.repairNotice
     repairsThisMonth = snapshot.repairsThisMonth
     revokedAt = snapshot.revokedAt
+    // PF-06 (issue 10): until the first settled check of this launch, a phone whose access was approved and is not
+    // known to be off counts as approved (the last settled answer), so Home does not show M1-NoAccess while the
+    // status settles. Every restore is followed by a check (`refresh`, `backgroundCheckIn`).
+    if expectsScreenTimeAccess { authorization = .approved }
     storedShieldCounts = snapshot.lastShieldCounts
     awaitingAccess = (snapshot.awaitingAccessSlots ?? []).filter { modules[$0] != nil }
     tokenRepickSlots = (snapshot.tokenRepickSlots ?? []).filter { modules[$0] != nil }

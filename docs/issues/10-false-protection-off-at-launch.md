@@ -3,7 +3,8 @@ title: "Mac (build 4): false \"Protection is off\" after a cold start + Get help
 labels: host:mac
 ---
 > **Status: open (reported by the owner 2026-12-08 on TestFlight build 3.2, no partner paired).** Goes into build 4.
-> Diagnosis written on the NUC from the code; nothing compiled or changed yet.
+> Diagnosis written on the NUC from the code. **Bug A fixed on the Mac 2026-12-08** (branch `mac/2026-12-08-build4`,
+> log `docs/log/2026-12-08-mac-build4.md`); the device criteria are still open.
 
 ## What the owner saw (once, could not reproduce)
 1. On a block screen, **Get help** stopped opening Ungoon.
@@ -42,9 +43,9 @@ labels: host:mac
   take a sysdiagnose right away and note the time.
 
 ## Acceptance criteria
-- [ ] Cold start with a `.notDetermined` first read that becomes `.approved`: no T6, no streak restart, no
+- [x] Cold start with a `.notDetermined` first read that becomes `.approved`: no T6, no streak restart, no
       `.authRevoked` report (AppTests with the scripted fake).
-- [ ] Status still not approved after the settle window: T6 and the report behave as before (TA-1 unchanged).
+- [x] Status still not approved after the settle window: T6 and the report behave as before (TA-1 unchanged).
 - [ ] Device: force-quit and reopen 20 times with protection on, and T6 never appears.
 - [ ] Device: really switch access off in Settings, reopen, and T6 appears. Then check that "Turn back on" restores
       protection and "Not now" leads to M1-NoAccess.

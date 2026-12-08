@@ -116,6 +116,10 @@ actor GatedScreenTimeAdapter: ScreenTimeAdapter {
 
   func authorizationStatus() async -> ScreenTimeAuthorization { await fake.authorizationStatus() }
 
+  func settledAuthorizationStatus() async -> ScreenTimeAuthorization {
+    await fake.settledAuthorizationStatus()
+  }
+
   func requestAuthorization() async throws(ScreenTimeError) -> ScreenTimeAuthorization {
     try await fake.requestAuthorization()
   }

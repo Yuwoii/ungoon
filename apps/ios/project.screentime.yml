@@ -18,10 +18,11 @@
 include:
   - path: project.yml
 # Build number, repeated from project.yml on purpose so the device spec states it too (XcodeGen merges the two
-# dictionaries; the values must match). Raise both for every TestFlight upload. Build 3 = Round 1 Step 5 (Hearth).
+# dictionaries; the values must match). Raise both for every TestFlight upload. Build 3 = Round 1 Step 5 (Hearth),
+# build 4 = issue 10 (false "Protection is off" after a cold start).
 settings:
   base:
-    CURRENT_PROJECT_VERSION: "3"
+    CURRENT_PROJECT_VERSION: "4"
 targets:
   Ungoon:
     settings:

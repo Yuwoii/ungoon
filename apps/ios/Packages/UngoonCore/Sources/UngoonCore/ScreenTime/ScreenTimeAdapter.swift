@@ -53,8 +53,14 @@ public struct AppliedShield: Sendable, Codable, Hashable {
 /// Web filters are NOT written per module: the adapter keeps each applied module's `WebFilterSetting` and writes the
 /// union through `WebFilterPlanner` into the one shared web store (PF-13, R-9, architecture §4.4).
 public protocol ScreenTimeAdapter: Sendable {
-  /// ON-2 / TA-1.
+  /// ON-2 / TA-1: one read of the status as the platform reports it right now. Right after a cold start it can be
+  /// `.notDetermined` although access is on (PF-06), so a single non-approved answer proves nothing.
   func authorizationStatus() async -> ScreenTimeAuthorization
+  /// TA-1 / PF-06 (issue 10): the status once it has settled (`AuthorizationSettle`). `.approved` is returned at
+  /// once; any other answer is read again for about 3 s and returned only if it is still not `.approved` then. The
+  /// only answer "access was switched off" may be concluded from. It only reads: it never prompts and never
+  /// requests authorisation.
+  func settledAuthorizationStatus() async -> ScreenTimeAuthorization
   /// ON-2: request `.individual` authorisation.
   func requestAuthorization() async throws(ScreenTimeError) -> ScreenTimeAuthorization
   /// LV-7 / TA-5: apply (or re-apply) a module's shield and web filter.
@@ -131,6 +137,15 @@ public actor FakeScreenTimeAdapter: ScreenTimeAdapter {
   /// B1: every slot whose per-slot store `refreshTokens` re-applied, oldest first (for tests).
   public private(set) var reappliedAfterRefresh: [ModuleSlot] = []
   private var expiryContinuations: [UUID: AsyncStream<TokenExpiryEvent>.Continuation] = [:]
+  /// PF-06: answers `authorizationStatus()` gives before it reports `status` (a cold start's first reads), oldest
+  /// first. Each read uses one up.
+  public private(set) var unsettledReads: [ScreenTimeAuthorization] = []
+  /// How many times the status was read (for tests).
+  public private(set) var authorizationReadCount = 0
+  /// How many times `settledAuthorizationStatus()` ran (for tests: overlapping checks share one run).
+  public private(set) var settledStatusCallCount = 0
+  /// Every pause `settledAuthorizationStatus()` asked for, oldest first. The fake never waits (for tests).
+  public private(set) var settleWaits: [Duration] = []
 
   public init(
     status: ScreenTimeAuthorization = .approved,
@@ -144,7 +159,21 @@ public actor FakeScreenTimeAdapter: ScreenTimeAdapter {
     self.gamblingListVersion = gamblingListVersion
   }
 
-  public func authorizationStatus() async -> ScreenTimeAuthorization { status }
+  public func authorizationStatus() async -> ScreenTimeAuthorization {
+    authorizationReadCount += 1
+    if !unsettledReads.isEmpty { return unsettledReads.removeFirst() }
+    return status
+  }
+
+  /// The real rule (`AuthorizationSettle.standard`) without the waiting: each pause is written down instead.
+  public func settledAuthorizationStatus() async -> ScreenTimeAuthorization {
+    settledStatusCallCount += 1
+    return await AuthorizationSettle.standard.settled(
+      read: { await self.authorizationStatus() },
+      pause: { await self.noteSettleWait($0) })
+  }
+
+  private func noteSettleWait(_ duration: Duration) { settleWaits.append(duration) }
 
   public func requestAuthorization() async throws(ScreenTimeError) -> ScreenTimeAuthorization {
     requestAuthorizationCallCount += 1
@@ -323,6 +352,10 @@ public actor FakeScreenTimeAdapter: ScreenTimeAdapter {
   public func setFailNextAuthorizationRequest(_ error: ScreenTimeError?) {
     failNextAuthorizationRequest = error
   }
+
+  /// PF-06 (issue 10): the next reads of the status answer `reads` (oldest first) before the real `status` shows,
+  /// like a cold start whose first read is `.notDetermined` although access is on.
+  public func simulateUnsettledReads(_ reads: [ScreenTimeAuthorization]) { unsettledReads = reads }
 
   /// ON-3 / O3-Resume: the user allowed access in iOS Settings (outside the app's prompt). Shields are unchanged.
   public func simulateApprovalInSettings() { status = .approved }
