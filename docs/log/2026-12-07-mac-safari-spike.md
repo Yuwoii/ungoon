@@ -4,19 +4,24 @@ Hand-off: `docs/MAC-HANDOFF-SAFARI-SPIKE.md`. Branch `mac/2026-12-07-safari-spik
 `../ungoon-safari-spike`, from `nuc/round1` at `65c0853`). Not pushed, never merged into `round1`.
 
 ## Status
-- **Built and archived.** The 12 iPhone tests are **in progress**; the results table below is filled in as the owner
-  runs them.
+- **All 12 tests were run on the owner's iPhone (iOS 27.2.1) on 2026-12-07 and 2026-12-08.** Results table below.
+- **Pick: shape A (grouped `if-domain`). Largest size that loaded 20/20: 100k** (both shapes).
+- **Hard gate (test 5) passes** for the main "Allow Extension" switch. **Three ways around the blocker are
+  invisible to `isEnabled`:** the Private Browsing switch, a per-profile switch-off, and Safari's per-site
+  "Turn Off Content Blockers" (tests 6, 7, 8).
+- **Not done:** the screenshots (blocked page, Settings page) are not in `docs/log/assets/` yet; a system-launched
+  `BGTask` run was not observed; memory was not measured; only iOS 27.2.1 was tested (the app's minimum is 26.5).
 - **Change of plan: TestFlight instead of a development build.** The owner's iPhone cannot connect to the Mac (its
-  data link is broken), so a development install is not possible. The spike goes out as TestFlight internal builds
-  **1.0 (3.1)** and **1.0 (3.2)** (same code; 3.2 exists only for test 5d, "install a newer build over it"). Build
-  number 4 stays free for the real build 4. The owner uploads; the agent does not.
-- Without a cable there is no debugger and no Xcode memory gauge. What that changes:
-  - Test 9 uses a **"Locked-phone test"** button instead of `_simulateLaunchForTaskWithIdentifier`: the app takes a
-    background-task assertion, the owner locks the phone, and 20 s later the app reads the state and reloads. The
+  data link is broken), so a development install is not possible. The spike went out as TestFlight internal builds
+  **1.0 (3.1)** and **1.0 (3.2)** (3.2 = same code plus a log-label fix; it served test 5d, "install a newer build
+  over it"). Build number 4 stays free for the real build 4. The owner uploaded both; the agent did not.
+- Without a cable there is no debugger and no Xcode memory gauge. What that changed:
+  - Test 9 used a **"Locked-phone test"** button instead of `_simulateLaunchForTaskWithIdentifier`: the app takes a
+    background-task assertion, the owner locks the phone, and 15 s later the app reads the state and reloads. The
     spike also runs the same check whenever iOS grants the real heartbeat background run, and on its own
     `BGAppRefreshTask` (`ch.phish.ungoon.safari-spike`) if iOS ever starts it.
   - Test 2 has no memory figures.
-  - Results come back through the debug screen's "Copy whole log" and "Share log file" buttons.
+  - Results came back through the debug screen's "Copy whole log" button; the owner pasted the log after each test.
 
 ## What was built
 - **Extension target `SafariBlocker`** in `apps/ios/project.screentime.yml` only: `app-extension`, bundle ID
@@ -92,8 +97,8 @@ iOS version: **27.2.1**.
 | 8 | Safari's per-site switches on a blocked page | **They open the site and the app cannot see it.** The page menu has **"Turn Off Content Blockers"**; tapping it opens the blocked site (`bücher.de`, `pokerstars.ch`). The item then reads **"Turn On Content Blockers"**, and tapping that blocks `pokerstars.ch` again at once. **Website Settings › "Use Content Blockers"** exists and behaves the same way. `isEnabled` stays "on" throughout. The owner saw no "Reload Without Content Blockers" item. Side note: `bücher.de` forwards to `buecher.de`, which is not in the test list, so once the blocker was off for that visit the forwarded site stayed reachable after switching it back on; that is a list matter (forward targets need their own entries), not a Safari delay. |
 | 9 | State and reload with the phone locked (2026-12-08, build 3.2) | **Both work from the background with the phone locked**, with one limit: this was not a `BGTask` launch. Method without a debugger: the app takes a background-task assertion, the owner locks the phone, and 15 s later the app runs the check. Run with the 47k list (shape A): `protectedDataAvailable=false`, app state background, `isEnabled` "on", **reload ok in 1.06 s**, and the extension was really asked (`served` went from 1 to 2 at that second and it served the rule file, so the file in the App Group is readable under lock). An earlier run without a rule file also returned "on" and "ok". **Still unknown:** the same calls inside a system-launched `BGAppRefreshTask`. The spike's own task is scheduled ("BG test scheduled", 20:28) and the heartbeat hook is in place; if iOS grants a run, the log will show `BG` or `HEARTBEAT-BG` lines. |
 | 10 | "Test now" canary | **Works 10/10 with a visible Safari sheet; the hidden variant does not work.** Sheet (an `SFSafariViewController` presented and dismissed without animation, about 1 s per check): extension on → canary **blocked 10/10** (`didCompleteInitialLoad` = false) and the control `example.com` loaded; extension off → canary **loaded** and control loaded. So the check tells on from off. Hidden (child view controller at alpha 0.02 behind the other views): **every load timed out after 12 s**, canary and control alike, on or off, so it reports nothing. The canary check therefore needs a Safari sheet the user can see for a moment. |
-| 11 | VPN, Private Relay, DNS profile | **Still blocked in every case the owner tried.** `pokerstars.ch` in Safari: blocked with a VPN app on (Tailscale or similar), blocked with iCloud Private Relay on, and an AdGuard DNS profile "does nothing" (still blocked). The owner answered "yes, yes" for the VPN and Private Relay steps; the "Test now" line with the VPN on is taken from the final log. |
-| 12 | Both protections on the same site (first evidence, from test 4) | In Safari and from Mail, `bet365.com` shows the **content-blocker page**, not Ungoon's block screen: the Safari blocker acts first. Outside Safari the ManagedSettings block screen shows as before. Full test: pending. |
+| 11 | VPN, Private Relay, DNS profile | **Still blocked in every case the owner tried.** `pokerstars.ch` in Safari: blocked with a VPN app on (Tailscale or similar), blocked with iCloud Private Relay on, and an AdGuard DNS profile "does nothing" (still blocked). The canary check ("Test now", sheet) also reported blocked 1/1 during this test (20:48). |
+| 12 | Both protections on the same site (`bet365.com`, in Ungoon's gambling list and the Safari list) | **They work together, and the existing protection backs up the new one.** In Safari the **content-blocker page** shows first. After "Turn Off Content Blockers" on that page, **Ungoon's block screen** (ManagedSettings) shows instead of the site. In Chrome: Ungoon's block screen, as before. Nothing odd (no blank page, no flicker, no hang). The extension rows in Settings were **not** greyed out this time (2026-12-08, after the reinstall), so that earlier observation is not reproduced and its cause stays unknown. |
 
 Single reloads (iPhone, iOS 27.2.1, build time = JSON built and written on the device):
 
@@ -119,8 +124,8 @@ Notes on test 2:
   handle this error (for example, ask the user to wait a few seconds) instead of showing a dead button.
 - **Owner observation: the extension rows in Settings are greyed out.** On the Safari extensions page in Settings
   the owner cannot tap our extension or any other; only the app's "Open setup" deep link reaches the switch. Cause
-  not established (Ungoon's Screen Time web filter was active on this phone at the time). To be narrowed down in
-  test 12.
+  not established. On 2026-12-08, after the reinstall and with Ungoon's web blocking set up again, the rows were
+  **not** greyed out (test 12), so it is not simply "Ungoon's web filter is on".
 - **Deleting and reinstalling the app keeps the switch.** Between 2026-12-07 and 2026-12-08 the owner deleted
   Ungoon and installed build 3.2 again. The App Group files were gone (log and rule file started from scratch),
   but "Ungoon Web Blocker" was **on by itself**: the very first read said "on" before the owner opened Settings.
@@ -133,3 +138,82 @@ Notes on test 2:
 - **Label mistake in build 3.1 (agent's bug):** the "Reload 20×" log line prints the pickers, not the file on
   disk. Both 20× runs in the first log reloaded the B 100k file (it was the last one built); the line that says
   "A 100k" is wrong. Fixed in the 3.2 archive.
+
+## The pick
+**Shape A (grouped `if-domain`, 5,000 domains per rule), as note 09 §5.3 expected.** Both shapes loaded every time
+at every size tested, so the reported failures around 45k rules did not show on iOS 27.2.1 and the choice rests on
+secondary points:
+
+| | Shape A | Shape B |
+|---|---|---|
+| 47k domains | 11 rules, 841 KB | 47,001 rules, 5.8 MB |
+| 100k domains | 21 rules, 1.8 MB | 100,001 rules, 12.4 MB (two thirds of the 150,000-rule cap) |
+| Reload at 47k / 100k | 0.95 s / 1.97 s | 0.50 s / 1.05 s |
+| Reload 20× | 47k 20/20, 100k 20/20 | 100k 40/40 (47k: one reload, ok) |
+| Site inside an iframe elsewhere | not caught | caught |
+
+- A stays far from the rule cap and writes a file seven times smaller; its reload is slower but still under 2 s.
+- B stays the fallback if A ever misbehaves on another iOS version. It is proven to load at 100k.
+- Largest size that loaded 20/20: **100k** for both. The planned 47k has room to more than double.
+- Blocking was checked with shape A at 47k (test 3, including the last entry of the list). Blocking with shape B
+  was not checked site by site.
+
+## Note 09 §14: status of the unverified rows
+| Fact | Status after the spike |
+|---|---|
+| Reliable load of ~47k domains | **Verified** on iOS 27.2.1: A 47k 20/20, A 100k 20/20, B 100k 40/40, no error 4097, no crash seen. Not tested on iOS 26.x. |
+| `if-domain` matches the URL being opened for main-frame loads | **Verified** on the device (test 3): domain, `www.`, `m.` with a path, a Punycode entry, and entry 47,000 are blocked; `example.com` opens. |
+| `isEnabled` reflects Private / profile / per-site switches | **Wrong.** It reflects only the main "Allow Extension" switch. Private Browsing off, a per-profile switch-off and the per-site content-blocker switches all leave it at "on" while the site opens (tests 6, 7, 8). |
+| State/reload calls work in a BGTask run | **Still unknown for a system-launched `BGTask`.** Verified one step short of it: both calls work from the background with the phone locked and protected data unavailable (test 9). |
+| Not applied in Chrome/Firefox/in-app web views | **Verified** (test 4): Chrome, Firefox and an in-app browser open the site; Safari, private tabs and links from Mail are covered. |
+| Blocked page wording | **Verified as read out by the owner:** "Safari can't open the page. The error was: 'The URL was blocked by a content blocker.'" Screenshot still to come. |
+| Settings path; per-profile toggles | The deep link lands on the extension's own page (switches "Allow Extension" and, once on, "Allow in Private Browsing"; no path shown). Per-profile switches exist (owner). The manual path was not written down. |
+| Canary "Test now" detection | **Verified with a visible Safari sheet** (10/10, and it tells on from off). **Wrong for a hidden view:** every load times out. |
+
+## Other findings for slice 3 and 4
+- A reload returns "ok" while the extension is off; success does not prove the rules are loaded.
+- Safari asks the extension for the rules by itself when the switch is turned on (3–4 s later). It did not ask
+  again after a restart or an app update, and the rules stayed in force after the update.
+- `openExtensionsSettings` is rate-limited (`SFErrorDomain 6`); about 15 s between calls worked.
+- Delete and reinstall keeps the switch on, but the rule file is gone: the app reads "on" while only the fallback
+  is loaded, until it writes the rules again. Slice 3 has to rebuild the rules on first launch.
+- A listed address that forwards to an unlisted one (`bücher.de` → `buecher.de`) is only blocked at the first
+  address. The list pipeline (slice 2) should include known forward targets.
+- For a site that is also in the ManagedSettings list, the existing block screen catches it when Safari's own
+  switch is used to get past the content blocker. For the big list (Safari blocker only) nothing catches it.
+
+## For the NUC
+- Fold this log into the vault and update note 09 §11 and §14 from the tables above.
+- The partner-alert design (§7) can rely on `isEnabled` for the main switch only. The three invisible bypasses
+  need wording in §3 "Honest limits" and a decision (owner question 1).
+- The "Test now" design needs a visible Safari sheet (owner question 2).
+- The canary URL `https://example.com/?ungoon-canary` puts the app's name in a request to a third-party host
+  whenever the blocker is off (privacy review). Slice 3 should use a neutral token (owner question 3).
+- The spike's extension only writes its marker if the app has created the App Group folder; the slice 3 extension
+  must not depend on that.
+- Branch `mac/2026-12-07-safari-spike` is not pushed and must not be merged into `round1`; fetch it over SSH. The
+  extension and rule-builder code can be reused in slice 3.
+
+## Open questions for the owner (3)
+1. **Three ways around the blocker are invisible to the app** (Private Browsing switch, per-profile switch,
+   Safari's per-site "Turn Off Content Blockers"). Recommendation: alert the partner only for the main switch,
+   which the app can see; say plainly in the app and to the partner that the big list is a Safari-only layer with
+   these gaps; and keep the most important sites in the ManagedSettings list, which test 12 showed still blocks
+   when Safari's switch is used.
+2. **The self-check needs a Safari sheet the user sees for about a second.** Recommendation: accept it, and run it
+   only when the user taps "Test now" and once after setup, not silently on every launch.
+3. **The canary address.** Recommendation: change it in slice 3 to a neutral token without the app's name; the
+   spike kept the hand-off's address so the results match the plan.
+
+## Before build 4 goes on the phone
+- In the spike screen tap "Remove rules (canary only)" and "Clear log". The phone still has spike build 3.2, the
+  extension switched on and the 47k test list loaded.
+- Paste the log once more if lines starting with "BG" or "HEARTBEAT-BG" have appeared: that would settle the last
+  unknown of test 9.
+- AirDrop the screenshots (blocked page, the extension's Settings page) to the Mac for `docs/log/assets/`.
+
+## Next 3 tasks
+1. Owner: answer the three questions; send the screenshots.
+2. NUC: fold the results into note 09 (§3, §7, §11, §14) and plan slice 1 (UngoonCore rule builder, shape A).
+3. Mac, later: a second look at test 9 if a real background run shows up in the log, and one run on iOS 26.x if a
+   device or a fixed data link becomes available.
