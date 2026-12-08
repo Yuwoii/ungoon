@@ -12,11 +12,14 @@ import UngoonCore
 struct FalseRevocationTests {
   /// A cold start of a phone that is set up and was approved before: a fresh model on the stored state. The partner
   /// is paired on the backend but not loaded yet, as on every cold start.
-  private static func coldStart(_ screenTime: FakeScreenTimeAdapter) -> Harness {
+  private static func coldStart(
+    _ screenTime: FakeScreenTimeAdapter, knownOffSince revokedAt: Date? = nil
+  ) -> Harness {
     let clock = FixedClock()
     var snapshot = DeviceSnapshot()
     snapshot.onboardingComplete = true
     snapshot.everApproved = true
+    snapshot.revokedAt = revokedAt
     snapshot.modules = PreviewData.standardModules(now: clock.now, calendar: clock.calendar)
     for module in snapshot.modules {
       snapshot.runtimes[module.id] = ModuleRuntime(
@@ -178,6 +181,32 @@ struct FalseRevocationTests {
     #expect(await harness.screenTime.settledStatusCallCount == runsBefore + 2)
     #expect(harness.partner.sentTamperEvents.count == 2)
     #expect(harness.model.isTakeoverPresented)
+  }
+
+  @Test("Cold start after a known switch-off, access back on in Settings: the glitch does not show M1-NoAccess")
+  func coldStartAfterKnownSwitchOffSettlesOnce() async {
+    let fake = FakeScreenTimeAdapter(status: .approved)
+    await fake.simulateUnsettledReads([.notDetermined])
+    let harness = Self.coldStart(fake, knownOffSince: FixedClock().now - 3600)
+    await harness.model.launch()
+    #expect(harness.model.authorization == .approved)
+    #expect(HomeStore(app: harness.model).variant != .noAccess)
+    #expect(await fake.settledStatusCallCount == 1)
+    #expect(await fake.requestAuthorizationCallCount == 0)
+  }
+
+  @Test("Cold start after a known switch-off, still off: one settle run at launch, none later, no second report")
+  func coldStartStillOffSettlesOnlyAtLaunch() async {
+    let fake = FakeScreenTimeAdapter(status: .denied)
+    let harness = Self.coldStart(fake, knownOffSince: FixedClock().now - 3600)
+    await harness.model.launch()
+    await harness.model.refresh()
+    await harness.model.refresh()
+    #expect(await fake.settledStatusCallCount == 1)
+    #expect(harness.model.authorization == .denied)
+    #expect(HomeStore(app: harness.model).variant == .noAccess)
+    #expect(harness.partner.sentTamperEvents.isEmpty)
+    #expect(Self.restartedStreaks(harness.model) == 0)
   }
 
   @Test("Background check-in: the heartbeat never carries an unsettled status")

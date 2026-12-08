@@ -95,6 +95,8 @@ final class AppModel {
   private var revokedAt: Date?
   /// The one running foreground authorisation check (issue 10). A second caller waits for it (`checkAuthorization`).
   private var authorizationCheck: Task<Void, Never>?
+  /// Set by the first authorisation read of this process (`readAuthorization`): that read is the one PF-06 affects.
+  private var hasReadAuthorizationThisLaunch = false
   private var timeReference = TimeReference()
   /// TA-2: opaque per-install UUID for heartbeats (never a hardware identifier).
   private var deviceID = UUID()
@@ -411,12 +413,18 @@ final class AppModel {
   /// non-approved answer be news (streaks restart, partner told, T6).
   private var expectsScreenTimeAccess: Bool { everApprovedScreenTime && revokedAt == nil }
 
-  /// PF-06 (issue 10): right after a cold start the first read can be `.notDetermined` although access is on. While
-  /// access is expected to be on, the adapter's settled answer is used (re-read for about 3 s, never a silent
-  /// request). Otherwise one read is enough: nothing is concluded from it, and a phone without access (first run,
-  /// supporter, already revoked) does not wait 3 s on every foreground.
+  /// PF-06 (issue 10): right after a cold start the first read can be `.notDetermined` although access is on. The
+  /// adapter's settled answer (re-read for about 3 s, never a silent request) is used while access is expected to be
+  /// on, and for the first read of a launch on any phone that was approved before: after a known switch-off, access
+  /// may be back on in Settings, and one wrong read would show M1-NoAccess until the next foreground. Otherwise one
+  /// read is enough: nothing is concluded from it, and a phone without access (first run, supporter, already
+  /// revoked) does not wait 3 s on every foreground.
   private func readAuthorization() async -> ScreenTimeAuthorization {
-    if expectsScreenTimeAccess { return await env.screenTime.settledAuthorizationStatus() }
+    let firstOfLaunch = !hasReadAuthorizationThisLaunch
+    hasReadAuthorizationThisLaunch = true
+    if expectsScreenTimeAccess || (firstOfLaunch && everApprovedScreenTime) {
+      return await env.screenTime.settledAuthorizationStatus()
+    }
     return await env.screenTime.authorizationStatus()
   }
 
