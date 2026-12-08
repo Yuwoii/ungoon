@@ -90,6 +90,7 @@ iOS version: **27.2.1**.
 | 6 | "Allow in Private Browsing" switched off | **The app cannot see it.** `isEnabled` stays "on". `bücher.de` then **opens in a private tab** and stays blocked in a normal tab. So this switch is a way around the blocker that `isEnabled` does not report. Also checked here: after the update to build 3.2 the rules were still in force (`bücher.de` blocked before any reload). |
 | 7 | New Safari profile | **On by default, but a per-profile switch-off is invisible to the app.** A new profile ("Test") has an Extensions section with "Ungoon Web Blocker" already on; `bücher.de` was blocked there (owner's "yes", read as blocked) and `isEnabled` read "on". With the extension switched **off for that profile only**: `bücher.de` **opens** in the Test profile, stays blocked in the normal profile, and `isEnabled` still reads **"on"**. |
 | 8 | Safari's per-site switches on a blocked page | **They open the site and the app cannot see it.** The page menu has **"Turn Off Content Blockers"**; tapping it opens the blocked site (`bücher.de`, `pokerstars.ch`). The item then reads **"Turn On Content Blockers"**, and tapping that blocks `pokerstars.ch` again at once. **Website Settings › "Use Content Blockers"** exists and behaves the same way. `isEnabled` stays "on" throughout. The owner saw no "Reload Without Content Blockers" item. Side note: `bücher.de` forwards to `buecher.de`, which is not in the test list, so once the blocker was off for that visit the forwarded site stayed reachable after switching it back on; that is a list matter (forward targets need their own entries), not a Safari delay. |
+| 9 | State and reload with the phone locked (2026-12-08, build 3.2) | **Both work from the background with the phone locked**, with one limit: this was not a `BGTask` launch. Method without a debugger: the app takes a background-task assertion, the owner locks the phone, and 15 s later the app runs the check. Run with the 47k list (shape A): `protectedDataAvailable=false`, app state background, `isEnabled` "on", **reload ok in 1.06 s**, and the extension was really asked (`served` went from 1 to 2 at that second and it served the rule file, so the file in the App Group is readable under lock). An earlier run without a rule file also returned "on" and "ok". **Still unknown:** the same calls inside a system-launched `BGAppRefreshTask`. The spike's own task is scheduled ("BG test scheduled", 20:28) and the heartbeat hook is in place; if iOS grants a run, the log will show `BG` or `HEARTBEAT-BG` lines. |
 | 12 | Both protections on the same site (first evidence, from test 4) | In Safari and from Mail, `bet365.com` shows the **content-blocker page**, not Ungoon's block screen: the Safari blocker acts first. Outside Safari the ManagedSettings block screen shows as before. Full test: pending. |
 
 Single reloads (iPhone, iOS 27.2.1, build time = JSON built and written on the device):
@@ -118,6 +119,15 @@ Notes on test 2:
   the owner cannot tap our extension or any other; only the app's "Open setup" deep link reaches the switch. Cause
   not established (Ungoon's Screen Time web filter was active on this phone at the time). To be narrowed down in
   test 12.
+- **Deleting and reinstalling the app keeps the switch.** Between 2026-12-07 and 2026-12-08 the owner deleted
+  Ungoon and installed build 3.2 again. The App Group files were gone (log and rule file started from scratch),
+  but "Ungoon Web Blocker" was **on by itself**: the very first read said "on" before the owner opened Settings.
+  So "never set up" and "on" cannot be told apart by a fresh install alone, and after a reinstall the extension
+  serves only the fallback until the app writes the rules again.
+- **Extension bug in the spike (agent's):** `served.txt` is only written if the App Group's `blocker` folder
+  exists, and only the app creates it ("Build + reload"). After the reinstall the log therefore said
+  "served: never" although the extension was probably asked. Slice 3: the extension should not depend on the app
+  having created the folder.
 - **Label mistake in build 3.1 (agent's bug):** the "Reload 20×" log line prints the pickers, not the file on
   disk. Both 20× runs in the first log reloaded the B 100k file (it was the last one built); the line that says
   "A 100k" is wrong. Fixed in the 3.2 archive.
