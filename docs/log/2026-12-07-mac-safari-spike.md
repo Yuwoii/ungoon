@@ -9,8 +9,10 @@ Hand-off: `docs/MAC-HANDOFF-SAFARI-SPIKE.md`. Branch `mac/2026-12-07-safari-spik
 - **Hard gate (test 5) passes** for the main "Allow Extension" switch. **Three ways around the blocker are
   invisible to `isEnabled`:** the Private Browsing switch, a per-profile switch-off, and Safari's per-site
   "Turn Off Content Blockers" (tests 6, 7, 8).
-- **Not done:** the screenshots (blocked page, Settings page) are not in `docs/log/assets/` yet; a system-launched
-  `BGTask` run was not observed; memory was not measured; only iOS 27.2.1 was tested (the app's minimum is 26.5).
+- **Owner decisions (2026-12-08): all three recommendations accepted** (see "Owner decisions").
+- **Not done:** a screenshot of the content-blocker error page and of the extension's Settings page (three other
+  screenshots arrived, see "Screenshots"); a system-launched `BGTask` run was not observed; memory was not
+  measured; only iOS 27.2.1 was tested (the app's minimum is 26.5).
 - **Change of plan: TestFlight instead of a development build.** The owner's iPhone cannot connect to the Mac (its
   data link is broken), so a development install is not possible. The spike went out as TestFlight internal builds
   **1.0 (3.1)** and **1.0 (3.2)** (3.2 = same code plus a log-label fix; it served test 5d, "install a newer build
@@ -194,26 +196,49 @@ secondary points:
 - Branch `mac/2026-12-07-safari-spike` is not pushed and must not be merged into `round1`; fetch it over SSH. The
   extension and rule-builder code can be reused in slice 3.
 
-## Open questions for the owner (3)
-1. **Three ways around the blocker are invisible to the app** (Private Browsing switch, per-profile switch,
-   Safari's per-site "Turn Off Content Blockers"). Recommendation: alert the partner only for the main switch,
-   which the app can see; say plainly in the app and to the partner that the big list is a Safari-only layer with
-   these gaps; and keep the most important sites in the ManagedSettings list, which test 12 showed still blocks
-   when Safari's switch is used.
-2. **The self-check needs a Safari sheet the user sees for about a second.** Recommendation: accept it, and run it
-   only when the user taps "Test now" and once after setup, not silently on every launch.
-3. **The canary address.** Recommendation: change it in slice 3 to a neutral token without the app's name; the
-   spike kept the hand-off's address so the results match the plan.
+## Owner decisions (2026-12-08: "run with recommendations")
+1. **The three bypasses the app cannot see** (Private Browsing switch, per-profile switch, Safari's per-site
+   "Turn Off Content Blockers"). Decided: alert the partner only for the main switch, which the app can see; say
+   plainly in the app and to the partner that the big list is a Safari-only layer with these gaps; keep the most
+   important sites in the ManagedSettings list, which still blocks when Safari's switch is used.
+2. **The self-check needs a Safari sheet the user sees for about a second.** Decided: accepted; run it only when
+   the user taps "Test now" and once after setup, not silently on every launch.
+3. **The canary address.** Decided: slice 3 uses a neutral token without the app's name.
+
+## Screenshots (owner, 2026-12-08, in `docs/log/assets/`, scaled down)
+- `2026-12-08-safari-spike-ungoon-block-screen.png` (20:59): Ungoon's own block screen, "Gambling is locked /
+  Locked until 7 Jan at 20:53", buttons Close and Get help.
+- `2026-12-08-safari-spike-website-not-allowed.png` (21:00): Safari's page **"Website Not Allowed: 'bet365.com' is
+  a restricted…"** behind the site-settings sheet "Settings for bet365.com", with the rows Request Desktop Website,
+  Use Reader Automatically, **Use Content Blockers** (on) and Open Links in Profile.
+- `2026-12-08-safari-spike-manage-extensions-greyed.png` (21:01, top bar and App Store recommendations cropped):
+  Safari's **"Manage Extensions"** sheet. Every switch is on and dimmed, the other app's extensions and ours alike.
+  Our row is labelled **"Ungoon"**, not "Ungoon Web Blocker". Footer: "You can manage extensions further in the
+  Extensions section of Safari settings."
+- Still missing: the content-blocker error page ("The URL was blocked by a content blocker") and the extension's
+  Settings page with "Allow Extension".
+
+What the screenshots add:
+- **The greyed-out switches follow the gambling module.** The owner saw them greyed out again right after
+  switching Ungoon's gambling module on (it was locked at 20:53); before that, on the same day, they were not
+  greyed out. So Ungoon's own Screen Time web restriction most likely dims Safari's "Manage Extensions" switches.
+  The Settings page reached through "Open setup" still let the owner switch the extension off on 2026-12-07, when
+  the rows were greyed out too. Not tested: whether the Settings switch stays usable in every such state.
+- **Open point for test 12.** The owner's answer was "content-blocker page first, then Ungoon's block screen after
+  Turn Off Content Blockers". The 21:00 screenshot shows Safari's own "Website Not Allowed" page for `bet365.com`
+  while "Use Content Blockers" is on for that site. So which page Safari shows for a site in both lists is not
+  settled: it may depend on the order in which the two protections were switched on, or on the per-site switch
+  having been used. The site was blocked in every case. Recheck in the TestFlight repeat (note 09 §11).
 
 ## Before build 4 goes on the phone
 - In the spike screen tap "Remove rules (canary only)" and "Clear log". The phone still has spike build 3.2, the
   extension switched on and the 47k test list loaded.
 - Paste the log once more if lines starting with "BG" or "HEARTBEAT-BG" have appeared: that would settle the last
   unknown of test 9.
-- AirDrop the screenshots (blocked page, the extension's Settings page) to the Mac for `docs/log/assets/`.
+- Two screenshots are still wanted: the content-blocker error page and the extension's Settings page.
 
 ## Next 3 tasks
-1. Owner: answer the three questions; send the screenshots.
+1. Owner: the two missing screenshots; paste the log if "BG" lines appear.
 2. NUC: fold the results into note 09 (§3, §7, §11, §14) and plan slice 1 (UngoonCore rule builder, shape A).
 3. Mac, later: a second look at test 9 if a real background run shows up in the log, and one run on iOS 26.x if a
    device or a fixed data link becomes available.
