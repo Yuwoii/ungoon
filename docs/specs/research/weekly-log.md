@@ -167,6 +167,7 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
 - Finished: owner ran the build 4 phone checks: **all pass** (no false "Protection is off" after cold starts, real switch-off and both T6 buttons work, Get help opens the app). Extension Settings screenshot added; the content-blocker page screenshot is dropped (build 4 has no extension; redo on build 5 if wanted).
 - Owner decisions: block-screen second button per level with white text, no opens-left count, Commit reason typed during the wait, Nudge renamed "Pause first", one-line level descriptions. Repo issue 11 (Mac, build 5); brief callout under F3.
 - Build 5 = Safari blocker (slices 1–4) + issue 11.
+- Owner 2026-12-09: **order = Safari first** (build 5), **real partner connection (Step 2D) = build 6**. A second tester with an iPhone is already invited to TestFlight.
 - Next 3 tasks:
   1. NUC: Safari blocker slices 1, 2, 4.
   2. Mac: issue 11, then slice 3 and build 5.
