@@ -12818,22 +12818,6 @@
         }
       }
     },
-    "This site is in the Safari list only. At Lockdown it can't be removed yet; sites blocked in every browser can.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This site is in the Safari list only. At Lockdown it can't be removed yet; sites blocked in every browser can."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diese Website steht nur auf der Safari-Liste. Bei Lockdown lässt sie sich noch nicht entfernen; Websites, die in jedem Browser gesperrt sind, schon."
-          }
-        }
-      }
-    },
     "%@'s Safari website list was switched off. It covers Safari only; switching it off for one site, for private tabs or for one profile is not seen.": {
       "localizations": {
         "en": {

@@ -7,12 +7,16 @@ import UngoonCore
 nonisolated struct SafariBlockerInputs: Sendable, Equatable {
   var categories: Set<SafariBlockerCategory> = []
   var ownSites: [String] = []
+  /// A module that is switched on has a list or an own site, but is outside its schedule right now: the rules hold
+  /// nothing of it, and Ungoon still wants Safari's switch on. A schedule edge is not "Ungoon's own change".
+  var isWantedOutsideSchedule = false
 
   static let none = SafariBlockerInputs()
 
-  /// Ungoon wants the list on (`SafariBlockerSync.expectedEnabled`).
+  /// Ungoon wants the list on (`SafariBlockerSync.expectedEnabled`), now or at the next schedule window.
   var expectedEnabled: Bool {
-    SafariBlockerSync.expectedEnabled(categories: categories, ownSites: ownSites)
+    isWantedOutsideSchedule
+      || SafariBlockerSync.expectedEnabled(categories: categories, ownSites: ownSites)
   }
 }
 
@@ -68,6 +72,11 @@ final class SafariBlockerCoordinator {
   /// Why the last reload ran (a reason, never a site); nil when no reload ran in this app run.
   private(set) var lastReloadReason: SafariBlockerReloadReason?
 
+  /// How long one read of Safari's switch may take (`detect`). On the device the call answered at once in every
+  /// test; in a system-launched background task it was never observed (plan 09 §11 test 9).
+  static let defaultStateReadTimeout: TimeInterval = 5
+  @ObservationIgnored var stateReadTimeout = SafariBlockerCoordinator.defaultStateReadTimeout
+
   @ObservationIgnored private var gate = SafariBlockerReloadGate()
   @ObservationIgnored private var wanted = SafariBlockerInputs.none
   @ObservationIgnored private var forceReload = false
@@ -99,6 +108,10 @@ final class SafariBlockerCoordinator {
 
   /// Ungoon wants the list on; false until the meta is read.
   var expectedEnabled: Bool { meta?.expectedEnabled ?? false }
+
+  /// A switch-off was told to the partner and the switch was not seen on since (one open episode). False for a
+  /// switch that went off while the list was not wanted: that is never reported (plan 09 §7.2).
+  var isSwitchOffReported: Bool { meta?.switchedOffReported ?? false }
 
   /// The M9 row (`SafariBlockerRowStatus.resolve`); nil before the first state read.
   var rowStatus: SafariBlockerRowStatus? {
@@ -168,8 +181,6 @@ final class SafariBlockerCoordinator {
     let bundled = await listBundle().lists
     while true {
       let inputs = wanted
-      let force = forceReload
-      forceReload = false
       var rules: Data?
       if built?.inputs != inputs {
         let fresh = await Self.build(inputs, lists: bundled)
@@ -181,10 +192,13 @@ final class SafariBlockerCoordinator {
       let hasStoredRules = await adapter.hasStoredRules()
       guard let meta else { return }
       if inputs != wanted {
-        // Newer inputs arrived while these were built: start over with them.
-        if force { forceReload = true }
+        // Newer inputs arrived while these were built: start over with them (a forced reload stays asked for).
         continue
       }
+      // Taken here, after the last wait before the decision: a "Try again" that arrives while this pass builds the
+      // rules or looks for the file is served by this pass, never dropped and never left over for a later sync.
+      let force = forceReload
+      forceReload = false
       let plan = SafariBlockerSync.plan(
         meta: meta, fingerprint: fingerprint, listVersion: bundled.version,
         hasStoredRules: hasStoredRules)
@@ -273,7 +287,12 @@ final class SafariBlockerCoordinator {
   /// as `state`.
   func detect() async -> SafariBlockerTamperDecision {
     guard loadMeta() else { return .nothing }
-    let reading = await adapter.state()
+    // Bounded: the background check-in waits for this read before its heartbeat. A system call that never
+    // answers must not cost that heartbeat (the partner would then hear "silent" after 36 h). No answer in time
+    // is "not known", a fault, which is never a partner alert (plan 09 §7.2).
+    let reading = await FirstAnswer.value(
+      within: stateReadTimeout, otherwise: SafariBlockerState.fault(.stateUnavailable)
+    ) { [adapter] in await adapter.state() }
     guard let meta else { return .nothing }
     let result = SafariBlockerTamperClassifier.classify(state: reading, meta: meta)
     updateMeta { _ in result.meta }

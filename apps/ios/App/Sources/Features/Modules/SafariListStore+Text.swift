@@ -62,8 +62,12 @@ extension SafariListStore {
     }
   }
 
+  /// The partner sentence only when the partner really was told: a switch that went off while nothing was on the
+  /// list is never reported (`SafariBlockerCoordinator.isSwitchOffReported`).
   private var switchedOffDetail: String {
-    guard app.hasPartner else { return String(localized: "The listed sites open in Safari again.") }
+    guard app.hasPartner, blocker.isSwitchOffReported else {
+      return String(localized: "The listed sites open in Safari again.")
+    }
     return String(
       localized: "The listed sites open in Safari again. Your partner was told that it is off.")
   }

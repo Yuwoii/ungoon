@@ -177,6 +177,7 @@ final class WeakeningGateStore {
     switch request.action {
     case .apply: await app.commit(request.proposed)
     case .delete: await app.deleteModule(request.current.id)
+    // Nudge and Commit only: at Lockdown the removal waits (`askPartner`, `waitInstead`) and `AppModel` applies it.
     case .removeSafariOnlySite(let domain):
       await app.removeSafariOnlyOwnSite(domain, from: request.current.id)
     }
@@ -236,9 +237,10 @@ final class WeakeningGateStore {
   }
 
   /// "Wait 24 hours": a pending change (M8). For a delete, the module turns off after the wait. An open request
-  /// to the partner is withdrawn by `schedulePendingChange` ("instead").
+  /// to the partner is withdrawn by `schedulePendingChange` ("instead"). Step 7: for a Safari-only own site
+  /// `request.current` is the module "holding" the site; it becomes the change's base.
   func waitInstead() async {
-    let replaced = await app.schedulePendingChange(request.proposed)
+    let replaced = await app.schedulePendingChange(request.proposed, from: request.current)
     pendingStore = PendingChangeStore(app: app, slot: request.current.id, replaced: replaced)
     phase = .scheduled(replaced: replaced)
   }
@@ -301,7 +303,10 @@ final class PendingChangeStore {
       let to = ModuleText.levelName(change.proposed.level)
       return String(localized: "\(from) → \(to)")
     }
-    return WeakeningRequest(current: current, proposed: change.proposed, gate: .applyNow).summary
+    // From the change's own base: for a Safari-only own site that is the module "holding" the site, and the
+    // stored module would show no difference at all.
+    return WeakeningRequest(current: change.base, proposed: change.proposed, gate: .applyNow)
+      .summary
   }
 
   /// M8-Applied: the level the module is at now.

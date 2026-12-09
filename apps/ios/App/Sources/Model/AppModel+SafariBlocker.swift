@@ -25,8 +25,11 @@ nonisolated enum OwnSiteRemoval: Sendable, Equatable {
   /// `AppModel.commit(proposed)` then removes the site from Screen Time and from the Safari list.
   case screenTime(proposed: Module, gate: ChangeGate)
   /// In the Safari list only, so the module itself does not change. `holding` is the module as if it held the
-  /// site: `WeakeningRequest(current: holding, proposed: proposed, gate: gate)` describes the change for M7. After
-  /// the gate is passed call `AppModel.removeSafariOnlyOwnSite`.
+  /// site: `WeakeningRequest(current: holding, proposed: proposed, gate: gate)` describes the change for M7. A gate
+  /// that ends in one sitting (Nudge, Commit) calls `AppModel.removeSafariOnlyOwnSite` when it is passed. At
+  /// Lockdown the removal waits like any weakening (LV-11): `AppModel.schedulePendingChange(proposed, from:
+  /// holding)` or `AppModel.askPartner(current: holding, proposed:)`, and `AppModel` removes the site when the
+  /// 24 h are over or the partner said yes.
   case safariOnly(holding: Module, proposed: Module, gate: ChangeGate)
 }
 
@@ -41,11 +44,21 @@ extension AppModel {
   /// inside their schedule, the same modules whose web filter Screen Time holds (`WebFilterPlanner.plan`). An open
   /// (S10 / S6) or a partner grant does **not** take a module out: nothing would put the rules back when it ends
   /// while the app is closed.
+  ///
+  /// Whether Ungoon **wants** the list does not follow the schedule: a module that is switched on wants Safari's
+  /// switch on at every hour (`isWantedOutsideSchedule`). The schedule only shapes the rule bytes. Otherwise every
+  /// schedule edge would count as Ungoon's own change and reset the alert baseline, and a switch-off made outside
+  /// the window would never be told to the partner (plan 09 §7.2: "was on, Ungoon did not change it").
   var safariBlockerInputs: SafariBlockerInputs {
-    let active = moduleList.filter { $0.isActive(at: now, calendar: calendar) }
+    let enabled = moduleList.filter(\.isEnabled)
+    let active = enabled.filter { $0.isActive(at: now, calendar: calendar) }
+    let wantedByEnabled = SafariBlockerSync.expectedEnabled(
+      categories: SafariBlockerCategory.enabled(by: enabled.map(\.webFilter)),
+      ownSites: ownSites.domains(in: Set(enabled.map(\.id))))
     return SafariBlockerInputs(
       categories: SafariBlockerCategory.enabled(by: active.map(\.webFilter)),
-      ownSites: ownSites.domains(in: Set(active.map(\.id))))
+      ownSites: ownSites.domains(in: Set(active.map(\.id))),
+      isWantedOutsideSchedule: active.count < enabled.count && wantedByEnabled)
   }
 
   /// Rebuilds the rules for the current modules and reloads them when their bytes changed. Returns at once. Never
@@ -138,12 +151,58 @@ extension AppModel {
       proposed.webFilter.customDomains.remove(domain)
       return .screenTime(proposed: proposed, gate: gate(for: proposed))
     }
-    var holding = module
-    holding.webFilter.customDomains.insert(domain)
-    let gate = ChangePolicy.gate(
-      from: holding, to: module, hasPartner: hasPartner, runtime: runtime(for: slot), now: now,
-      calendar: calendar)
-    return .safariOnly(holding: holding, proposed: module, gate: gate)
+    let holding = SafariOnlySiteRemoval.holding(module, sites: [domain])
+    return .safariOnly(
+      holding: holding, proposed: module, gate: gate(from: holding, to: module))
+  }
+
+  // MARK: Waiting removals of Safari-only sites (LV-11, `SafariOnlySiteRemoval`)
+
+  /// The gate of a change that was computed against `current` instead of the stored module: the removal of a
+  /// Safari-only own site, where `current` is the module "holding" the site.
+  func gate(from current: Module, to proposed: Module) -> ChangeGate {
+    ChangePolicy.gate(
+      from: current, to: proposed, hasPartner: hasPartner, runtime: runtime(for: current.id),
+      now: now, calendar: calendar)
+  }
+
+  /// Applies a weakening that waited out its gate (24 h, or the partner's yes; LV-11). The Safari-only own sites it
+  /// removes are taken off the own-site list (`removeSafariOnlyOwnSite`: the partner hears `remove_custom_domain`,
+  /// never the site; the Safari rules are rebuilt and reloaded). Everything else is the module edit it always was.
+  func applyWaitedWeakening(from base: Module, to proposed: Module) async {
+    let sites = safariOnlySites(removedFrom: base, to: proposed)
+    guard !sites.isEmpty else {
+      await commit(proposed, fromProposal: true)
+      return
+    }
+    for site in sites.sorted() { await removeSafariOnlyOwnSite(site, from: proposed.id) }
+    if modules[proposed.id] != proposed { await commit(proposed, fromProposal: true) }
+  }
+
+  /// The module's own sites that are in the Safari list only (not among the first 10 in Screen Time).
+  func safariOnlyOwnSites(for slot: ModuleSlot) -> Set<String> {
+    Set(ownSites.sites(for: slot)).subtracting(modules[slot]?.webFilter.customDomains ?? [])
+  }
+
+  var safariOnlyOwnSitesBySlot: [ModuleSlot: Set<String>] {
+    Dictionary(uniqueKeysWithValues: modules.keys.map { ($0, safariOnlyOwnSites(for: $0)) })
+  }
+
+  /// The Safari-only own sites a weakening from `base` to `proposed` removes, as the list is now.
+  func safariOnlySites(removedFrom base: Module, to proposed: Module) -> Set<String> {
+    SafariOnlySiteRemoval.sites(
+      removedFrom: base, to: proposed, safariOnly: safariOnlyOwnSites(for: proposed.id))
+  }
+
+  /// The stored module as a waiting weakening from `base` to `proposed` has to be compared with: holding the
+  /// Safari-only own sites the weakening removes. For every other weakening it is the stored module itself.
+  func moduleHolding(
+    _ slot: ModuleSlot, removedFrom base: Module, to proposed: Module
+  ) -> Module? {
+    modules[slot].map {
+      SafariOnlySiteRemoval.comparable(
+        $0, base: base, proposed: proposed, safariOnly: safariOnlyOwnSites(for: slot))
+    }
   }
 
   /// Removes an own site that is in the Safari list only, **after** its gate (`ownSiteRemoval`) was passed. The

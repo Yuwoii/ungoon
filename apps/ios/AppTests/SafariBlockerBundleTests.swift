@@ -66,6 +66,85 @@ struct SafariBlockerBundleTests {
     #expect(code.contains("import Foundation"))
   }
 
+  // MARK: Where sites may be mentioned (D7; privacy review of build 5)
+
+  private static func swiftFiles(in folder: String) throws -> [URL] {
+    try FileManager.default.contentsOfDirectory(
+      at: ios.appending(path: folder), includingPropertiesForKeys: nil
+    )
+    .filter { $0.pathExtension == "swift" }
+  }
+
+  @Test(
+    "The rule file holds own sites in the shared App Group: no other extension ever mentions it"
+  )
+  func otherExtensionsStayOutOfTheRuleFolder() throws {
+    let targets = ["Shared", "ShieldAction", "ShieldConfiguration", "DeviceActivityMonitor"]
+    var scanned = 0
+    for target in targets {
+      for file in try Self.swiftFiles(in: "Extensions/\(target)") {
+        // Comments count too: these targets have no reason to name the folder at all.
+        let text = try String(contentsOf: file, encoding: .utf8).lowercased()
+        #expect(!text.contains("blocker"), "\(file.lastPathComponent) mentions the blocker folder")
+        #expect(!text.contains("rules.json"), "\(file.lastPathComponent) mentions the rule file")
+        scanned += 1
+      }
+    }
+    #expect(scanned >= 6)
+  }
+
+  @Test(
+    "No log line and no network code in the files that hold own sites and the rule file"
+  )
+  func ownSiteFilesNeitherLogNorTalk() throws {
+    var files =
+      try Self.swiftFiles(in: "App/Sources/SafariBlocker")
+      + Self.swiftFiles(in: "Packages/UngoonCore/Sources/UngoonCore/SafariBlocker")
+      + Self.swiftFiles(in: "App/Sources/Features/Modules").filter {
+        $0.lastPathComponent.hasPrefix("SafariListStore")
+      }
+    files.append(Self.ios.appending(path: "App/Sources/Model/AppModel+SafariBlocker.swift"))
+    files.append(Self.ios.appending(path: "App/Sources/Model/OwnSites.swift"))
+    files.append(
+      Self.ios.appending(
+        path: "Packages/UngoonCore/Sources/UngoonCore/Rules/SafariOnlySiteRemoval.swift"))
+    #expect(files.count >= 20)
+    // A path, an `NSError` or the inputs of a sync could carry a site, so none of these may appear at all.
+    let calls = [#"\bprint\("#, #"\bdebugPrint\("#, #"\bdump\("#]
+    let logging = ["NSLog", "Logger", "os_log", "OSLog", "localizedDescription"]
+    let forbidden = calls + logging + ["URLSession", "URLRequest"]
+    for file in files {
+      let code = Self.code(try String(contentsOf: file, encoding: .utf8))
+      for pattern in forbidden {
+        #expect(
+          code.range(of: pattern, options: .regularExpression) == nil,
+          "\(file.lastPathComponent) mentions \(pattern)")
+      }
+    }
+  }
+
+  @Test("\"Test now\" opens Safari on the two fixed addresses only")
+  func probeLoadsOnlyTheFixedAddresses() throws {
+    let source = try String(
+      contentsOf: Self.ios.appending(path: "App/Sources/SafariBlocker/SafariViewProbeClient.swift"),
+      encoding: .utf8)
+    let code = Self.code(source)
+    // One place builds the Safari sheet, from the address it is given …
+    #expect(code.components(separatedBy: "SFSafariViewController(").count == 2)
+    #expect(code.contains("SFSafariViewController(url: url)"))
+    // … which is only ever one of the two constants; the file builds no address itself.
+    let calls = code.matches(of: /await load\(([^)]*)\)/).map { String($0.output.1) }
+    #expect(calls == ["SafariBlockerRules.canaryURL", "SafariBlockerRules.controlURL"])
+    #expect(!code.contains("URL("))
+    #expect(!code.contains("URLComponents"))
+    // Both are fixed addresses on the reserved example domain, without the app's name (owner decision 3).
+    for url in [SafariBlockerRules.canaryURL, SafariBlockerRules.controlURL] {
+      #expect(url.scheme == "https")
+      #expect(url.host() == "example.com")
+      #expect(!url.absoluteString.lowercased().contains("ungoon"))
+    }
+  }
+
   @Test(
     "Only the device spec has the extension: content-blocker point, final bundle ID, App Group only"
   )

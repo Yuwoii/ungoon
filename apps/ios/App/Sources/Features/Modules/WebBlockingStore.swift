@@ -90,7 +90,7 @@ final class WebBlockingStore {
       if draft != oldValue { removeNotice = nil }
     }
   }
-  /// Why a removal could not start (a Safari-only site at Lockdown); plain words under the list.
+  /// Why the removal of a Safari-only site could not start (the rules refused it); plain words under the list.
   private(set) var removeNotice: String?
   private(set) var addError: AddError?
   /// A swipe on the gate's sheet answers the gate (`.cancelled`).
@@ -389,30 +389,23 @@ final class WebBlockingStore {
   }
 
   /// A site that is in the Safari list only: the module itself does not change, so the gate is run on the module
-  /// "as if it held the site" and the removal is done by `AppModel.removeSafariOnlyOwnSite` once it is passed.
+  /// "as if it held the site". Nudge and Commit: `AppModel.removeSafariOnlyOwnSite` once the gate is passed.
+  /// Lockdown (LV-11): M7 offers "Ask partner" / "Wait 24 hours" exactly as for a Screen Time site; the waiting
+  /// removal is kept by `AppModel` and applied when the partner said yes or the 24 h are over.
   private func routeSafariOnly(
     _ domain: String, holding: Module, proposed: Module, gate: ChangeGate
   ) async {
     switch gate {
     case .applyNow:
       await app.removeSafariOnlyOwnSite(domain, from: slot)
-    case .rejected(.lockPeriodActive), .nudgePause, .commitCooldown:
+    case .rejected(.lockPeriodActive), .nudgePause, .commitCooldown, .partnerApprovalOrDelay,
+      .delayOnly:
       sheet = .gate(
         WeakeningGateStore(
           app: app,
           request: WeakeningRequest(
             current: holding, proposed: proposed, gate: gate,
             action: .removeSafariOnlySite(domain))))
-    case .partnerApprovalOrDelay, .delayOnly:
-      // Nothing can hold a waiting removal of a Safari-only site yet (no 24 h change, no partner request):
-      // say so instead of opening a gate that could not finish.
-      removeNotice = String(
-        localized:
-          """
-          This site is in the Safari list only. At Lockdown it can't be removed yet; sites blocked in every \
-          browser can.
-          """
-      )
     case .rejected(let error):
       removeNotice = RuleErrorText.message(error, calendar: app.calendar)
     }

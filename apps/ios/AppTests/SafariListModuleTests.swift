@@ -174,19 +174,21 @@ struct SafariListModuleTests {
     #expect(store.coverage("site11.example") == "Every browser and app")
   }
 
-  @Test("At Lockdown a Safari-only site can't be removed yet: a plain line, no dead-end gate")
-  func lockdownSafariOnlyRemoval() async {
+  @Test(
+    "At Lockdown a Safari-only site opens the same gate as a Screen Time site: ask the partner or wait 24 h"
+  )
+  func lockdownSafariOnlyRemoval() async throws {
+    // The waiting, the cancel and the apply are in `SafariOnlyRemovalLockdownTests`.
     let (_, store) = await Self.ownSites(11, level: .lockdown)
     await store.removeSite("site11.example")
-    #expect(store.sheet == nil)
-    #expect(
-      store.removeNotice
-        == "This site is in the Safari list only. At Lockdown it can't be removed yet; "
-        + "sites blocked in every browser can.")
-    #expect(store.ownSites.count == 11)
-    // Typing again clears the line.
-    store.draft = "x"
+    guard case .gate(let gate)? = store.sheet else {
+      Issue.record("expected M7, got \(String(describing: store.sheet))")
+      return
+    }
+    #expect(gate.variantID == "M7-LockdownChoice")
+    #expect(gate.request.action == .removeSafariOnlySite("site11.example"))
     #expect(store.removeNotice == nil)
+    #expect(store.ownSites.count == 11)
   }
 
   @Test("The cap is 500 across all modules; the full message names it")

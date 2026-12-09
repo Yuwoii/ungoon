@@ -130,7 +130,7 @@ struct M9WebBlockingView: View {
         }
         .buttonStyle(.bordered)
       }
-      // Step 7: a Safari-only site at Lockdown cannot be removed yet; and Safari-only sites while the list is off.
+      // Step 7: the rules refused the removal of a Safari-only site; and Safari-only sites while the list is off.
       if let notice = store.removeNotice {
         StatusBanner(kind: .info, title: notice)
       }

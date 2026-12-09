@@ -15,10 +15,13 @@ select ok('web_blocker_off' = any (enum_range(null::public.notification_type)::t
 select ok(not ('web_blocker_on' = any (enum_range(null::public.notification_type)::text[])
                or 'web_blocker_restored' = any (enum_range(null::public.notification_type)::text[])),
   'the restore has no notification type of its own (it reuses protection_restored)');
-select results_eq($$select udt_name::text from information_schema.columns where table_schema = 'public' and table_name = 'heartbeats' and column_name = 'web_blocker_state'$$,
-  array['web_blocker_state'], 'heartbeats.web_blocker_state is the enum (never text)');
-select results_eq($$select is_nullable::text from information_schema.columns where table_schema = 'public' and table_name = 'heartbeats' and column_name = 'web_blocker_state'$$,
-  array['YES'], 'heartbeats.web_blocker_state is nullable (null = app version before build 5)');
+-- Compared INSIDE the query (boolean result), like the default check below: information_schema's udt_name and
+-- is_nullable are COLLATE "C" (also after ::text), the expected array is not, and results_eq's row comparison then
+-- raises 42P22 ("could not determine which collation to use") instead of reporting ok / not ok.
+select results_eq($$select udt_schema = 'public' and udt_name = 'web_blocker_state' from information_schema.columns where table_schema = 'public' and table_name = 'heartbeats' and column_name = 'web_blocker_state'$$,
+  array[true], 'heartbeats.web_blocker_state is the enum (never text)');
+select results_eq($$select is_nullable = 'YES' from information_schema.columns where table_schema = 'public' and table_name = 'heartbeats' and column_name = 'web_blocker_state'$$,
+  array[true], 'heartbeats.web_blocker_state is nullable (null = app version before build 5)');
 select results_eq($$select column_default is null from information_schema.columns where table_schema = 'public' and table_name = 'heartbeats' and column_name = 'web_blocker_state'$$,
   array[true], 'heartbeats.web_blocker_state has no default');
 select results_eq($$select count(*)::int from information_schema.columns where table_schema in ('public', 'ungoon_private') and udt_name = 'web_blocker_state'$$,

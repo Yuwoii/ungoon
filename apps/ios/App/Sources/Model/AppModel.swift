@@ -317,7 +317,11 @@ final class AppModel {
     // what Ungoon expects is saved before this returns, so the state read below already knows it.
     startSafariBlockerSync()
     await refreshPartner()
-    if onboardingComplete { await refreshWeakeningRequests() }
+    if onboardingComplete {
+      // LV-11: matured weakenings that waited for the partner state (the first foreground of this process).
+      await applyMaturedChanges()
+      await refreshWeakeningRequests()
+    }
     await syncNotificationPrivacy()
     // Step 7 (plan 09 §7.3): one read of Safari's switch, after the partner state is known (a switch-off is told
     // to the partner at once) and before the heartbeat, which carries the settled state.
@@ -351,9 +355,12 @@ final class AppModel {
     if authorization == .approved { everApprovedScreenTime = true }
     notificationPermission = await env.notifications.status()
     await refreshPartner()
+    // The next request is asked for as soon as the partner state is known, before the Safari read and the
+    // heartbeat: neither may cost the next background run when it is slow (the read is bounded as well,
+    // `SafariBlockerCoordinator.detect`).
+    scheduleBackgroundCheckIn()
     await checkSafariBlocker(heartbeatFollows: true)
     await sendHeartbeatIfPaired()
-    scheduleBackgroundCheckIn()
     persist()
   }
 
@@ -363,6 +370,10 @@ final class AppModel {
   /// here: "no partner" read on a locked phone may only mean the session could not be read (Step 2D: the Keychain
   /// item needs `kSecAttrAccessibleAfterFirstUnlock`). The next readable run or foreground cancels what is stale.
   private func backgroundCheckInWhileLocked() async {
+    // First, so nothing that follows (the Safari read, the network) can cost the next background run.
+    env.backgroundRefresh.submit(
+      identifier: BackgroundCheckIn.taskIdentifier,
+      earliestBegin: env.clock.now.addingTimeInterval(BackgroundCheckIn.earliestDelay))
     if let context = env.storage.loadHeartbeatContext(), context.hasPartner {
       timeReference.observe(
         deviceNow: env.clock.now, uptime: env.clock.uptime, bootID: env.clock.bootID)
@@ -377,9 +388,6 @@ final class AppModel {
         await sendHeartbeat(context)
       }
     }
-    env.backgroundRefresh.submit(
-      identifier: BackgroundCheckIn.taskIdentifier,
-      earliestBegin: env.clock.now.addingTimeInterval(BackgroundCheckIn.earliestDelay))
   }
 
   func noteBackgrounded() {
@@ -647,27 +655,6 @@ final class AppModel {
     await handleTokenExpiry(TokenExpiryEvent(), dailyCheck: true)
   }
 
-  /// B1 / MO-7: the module's targets were just refreshed (`oldBase` → `newBase`). Its open weakening was computed
-  /// against `oldBase`; without this it would no longer match the module and be dropped as stale (LV-11). The pending
-  /// change keeps its request time; an "Ask partner" request keeps its id (the backend only knows the slot and the
-  /// two levels, PR-1). A proposal that kept the old selection gets the refreshed one; a proposal with its own
-  /// selection is kept, and applying it later marks the module "Needs re-picking" (`tokenRepickProposalSlots`).
-  private func rebaseOpenWeakenings(_ slot: ModuleSlot, oldBase: Module, newBase: Module) {
-    var ownSelection = false
-    if let outcome = pending.rebaseAfterTokenRefresh(slot, oldBase: oldBase, newBase: newBase) {
-      ownSelection = ownSelection || outcome.proposalHasOwnSelection
-    }
-    if var open = weakeningRequests[slot], open.base == oldBase {
-      let outcome = TokenRefreshRebase.rebase(
-        proposed: open.proposed, before: oldBase.targets, refreshed: newBase.targets)
-      open.base = newBase
-      open.proposed = outcome.proposed
-      weakeningRequests[slot] = open
-      ownSelection = ownSelection || (outcome.proposalHasOwnSelection && !open.isDelete)
-    }
-    if ownSelection { tokenRepickProposalSlots.insert(slot) }
-  }
-
   /// M1-Repaired: shown for 24 h or until tapped.
   var activeRepairNotice: RepairNotice? {
     guard let notice = repairNotice, now.timeIntervalSince(notice.at) < 24 * 3600 else {
@@ -817,12 +804,20 @@ extension AppModel {
   }
 
   /// LV-11 "Wait 24 hours". Returns true when it replaced an older pending change (M8-Replaced).
+  ///
+  /// - Parameter holding: Step 7: the module the change was computed against, when that is the module "holding" a
+  ///   Safari-only own site the change removes (`ownSiteRemoval`). It becomes the change's base only when it is
+  ///   exactly the stored module plus such sites; anything else is ignored and the stored module is the base.
   @discardableResult
-  func schedulePendingChange(_ proposed: Module) async -> Bool {
+  func schedulePendingChange(_ proposed: Module, from holding: Module? = nil) async -> Bool {
     // "Wait 24 hours instead": one weakening per module is in flight, so the request to the partner is withdrawn.
     await closeWeakeningRequest(proposed.id)
     let replaced = pending.bySlot[proposed.id] != nil
-    guard let base = modules[proposed.id] else { return replaced }
+    guard let live = modules[proposed.id] else { return replaced }
+    var base = live
+    if let holding, moduleHolding(proposed.id, removedFrom: holding, to: proposed) == holding {
+      base = holding
+    }
     let change = PendingChange(base: base, proposed: proposed, requestedAt: now)
     pending.submit(change)
     if let event = TamperEventPayload.weakeningEvent(
@@ -857,10 +852,15 @@ extension AppModel {
   private func applyMaturedChanges() async {
     // Stale changes (module edited or deleted since the request, or no longer valid) are dropped, never applied.
     // TODO(LV-11): tell the user about `resolution.dropped` (M8 copy).
-    let resolution = pending.takeMatured(current: modules, hasPartner: hasPartner, now: now)
+    // LV-12 is re-checked with the partner state. Until that was loaded in this process (a cold launch, offline)
+    // a change that needs it waits, instead of being dropped as "no partner" (`refresh` calls this again once the
+    // partner state is known).
+    let resolution = pending.takeMatured(
+      current: modules, safariOnlySites: safariOnlyOwnSitesBySlot, hasPartner: hasPartner,
+      isPartnerStateKnown: isPartnerStateKnown, now: now)
     for change in resolution.apply {
       appliedChanges[change.slot] = change
-      await commit(change.proposed, fromProposal: true)
+      await applyWaitedWeakening(from: change.base, to: change.proposed)
     }
     if !resolution.dropped.isEmpty { persist() }
   }
@@ -940,14 +940,15 @@ extension AppModel {
   /// request was made for.
   private func applyApproved(_ open: OpenWeakeningRequest) async -> WeakeningRequestOutcome {
     weakeningRequests[open.slot] = nil
-    guard modules[open.slot] == open.base else {
+    // Step 7: a request to remove a Safari-only own site was made for the module "holding" that site.
+    guard moduleHolding(open.slot, removedFrom: open.base, to: open.proposed) == open.base else {
       persist()
       return .none
     }
     if open.isDelete {
       await deleteModule(open.slot)
     } else {
-      await commit(open.proposed, fromProposal: true)
+      await applyWaitedWeakening(from: open.base, to: open.proposed)
     }
     return .applied
   }
@@ -1368,7 +1369,9 @@ extension AppModel {
   /// enabled Lockdown module without a lock period). Unpairing cancels them.
   var pendingSlotsCancelledByUnpair: [ModuleSlot] {
     pending.bySlot.values.filter { change in
-      guard let module = modules[change.slot] else { return false }
+      guard
+        let module = moduleHolding(change.slot, removedFrom: change.base, to: change.proposed)
+      else { return false }
       do throws(RuleError) {
         try change.validateForApply(
           current: module, hasPartner: false, now: max(now, change.appliesAt))
@@ -1856,20 +1859,60 @@ extension AppModel {
     return promoted
   }
 
-  /// The module's Screen Time sites grew by `promoted` (`oldBase` → `newBase`). Its open weakening keeps its
-  /// request time and its own edit, and gains the promoted sites, so applying it later does not remove them.
+  /// B1 / MO-7: the module's targets were just refreshed (`oldBase` → `newBase`). Its open weakening was computed
+  /// against `oldBase`; without this it would no longer match the module and be dropped as stale (LV-11). The pending
+  /// change keeps its request time; an "Ask partner" request keeps its id (the backend only knows the slot and the
+  /// two levels, PR-1). A proposal that kept the old selection gets the refreshed one; a proposal with its own
+  /// selection is kept, and applying it later marks the module "Needs re-picking" (`tokenRepickProposalSlots`).
+  ///
+  /// Step 7: a weakening that removes a Safari-only own site was computed against the module "holding" that site
+  /// (`SafariOnlySiteRemoval`), so both bases are compared and stored holding it.
+  private func rebaseOpenWeakenings(_ slot: ModuleSlot, oldBase: Module, newBase: Module) {
+    var ownSelection = false
+    if let change = pending.bySlot[slot] {
+      let held = safariOnlySites(removedFrom: change.base, to: change.proposed)
+      let outcome = pending.rebaseAfterTokenRefresh(
+        slot, oldBase: SafariOnlySiteRemoval.holding(oldBase, sites: held),
+        newBase: SafariOnlySiteRemoval.holding(newBase, sites: held))
+      ownSelection = ownSelection || outcome?.proposalHasOwnSelection == true
+    }
+    if var open = weakeningRequests[slot] {
+      let held = safariOnlySites(removedFrom: open.base, to: open.proposed)
+      if open.base == SafariOnlySiteRemoval.holding(oldBase, sites: held) {
+        let outcome = TokenRefreshRebase.rebase(
+          proposed: open.proposed, before: oldBase.targets, refreshed: newBase.targets)
+        open.base = SafariOnlySiteRemoval.holding(newBase, sites: held)
+        open.proposed = outcome.proposed
+        weakeningRequests[slot] = open
+        ownSelection = ownSelection || (outcome.proposalHasOwnSelection && !open.isDelete)
+      }
+    }
+    if ownSelection { tokenRepickProposalSlots.insert(slot) }
+  }
+
+  /// The module's Screen Time sites grew by `promoted` (`oldBase` → the stored module). Its open weakening keeps
+  /// its request time and its own edit, and gains the promoted sites, so applying it later does not remove them
+  /// (`SafariOnlySiteRemoval.rebasedAfterPromotion`). A weakening that removes a Safari-only own site keeps
+  /// removing it, also when that very site was promoted: it is then an ordinary removal from Screen Time.
   private func rebaseOpenWeakeningsAfterPromotion(
     _ slot: ModuleSlot, promoted: Set<String>, oldBase: Module, newBase: Module
   ) {
-    if let change = pending.bySlot[slot], change.base == oldBase {
-      var proposed = change.proposed
-      proposed.webFilter.customDomains.formUnion(promoted)
-      pending.submit(
-        PendingChange(base: newBase, proposed: proposed, requestedAt: change.requestedAt))
+    // What was in the Safari list only before this promotion.
+    let safariOnlyBefore = safariOnlyOwnSites(for: slot).union(promoted)
+    func rebased(_ base: Module, _ proposed: Module) -> (base: Module, proposed: Module)? {
+      let seen = SafariOnlySiteRemoval.comparable(
+        oldBase, base: base, proposed: proposed, safariOnly: safariOnlyBefore)
+      guard base == seen else { return nil }
+      return SafariOnlySiteRemoval.rebasedAfterPromotion(
+        base: base, proposed: proposed, promoted: promoted)
     }
-    if var open = weakeningRequests[slot], open.base == oldBase {
-      open.base = newBase
-      open.proposed.webFilter.customDomains.formUnion(promoted)
+    if let change = pending.bySlot[slot], let next = rebased(change.base, change.proposed) {
+      pending.submit(
+        PendingChange(base: next.base, proposed: next.proposed, requestedAt: change.requestedAt))
+    }
+    if var open = weakeningRequests[slot], let next = rebased(open.base, open.proposed) {
+      open.base = next.base
+      open.proposed = next.proposed
       weakeningRequests[slot] = open
     }
   }

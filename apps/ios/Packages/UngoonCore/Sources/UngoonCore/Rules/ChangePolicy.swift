@@ -381,15 +381,27 @@ public struct PendingChanges: Sendable, Codable, Hashable {
 
   /// Removes matured changes (to apply) and stale ones (to drop). A change is dropped as soon as its module is
   /// missing or differs from its `base`; a matured one is re-validated (validation + LV-12) before it is returned.
-  public mutating func takeMatured(current: [ModuleSlot: Module], hasPartner: Bool, now: Date)
-    -> PendingResolution
-  {
+  ///
+  /// - Parameter safariOnlySites: Step 7: each module's own sites that are in the Safari list only. A change that
+  ///   removes one of them was computed against the module "holding" that site (`SafariOnlySiteRemoval`), so the
+  ///   live module is compared the same way. The caller applies such a change by taking
+  ///   `SafariOnlySiteRemoval.sites(removedFrom:to:safariOnly:)` off its own-site list.
+  /// - Parameter isPartnerStateKnown: false while the app has not loaded the partner state yet (a cold launch, or
+  ///   offline). `hasPartner == false` then only means "not known": a matured change that fails LV-12 for that
+  ///   reason alone **stays pending** instead of being dropped, and is resolved by the next call that knows.
+  public mutating func takeMatured(
+    current: [ModuleSlot: Module], safariOnlySites: [ModuleSlot: Set<String>] = [:],
+    hasPartner: Bool, isPartnerStateKnown: Bool = true, now: Date
+  ) -> PendingResolution {
     var result = PendingResolution()
     for change in bySlot.values.sorted(by: { $0.slot < $1.slot }) {
-      guard let module = current[change.slot] else {
+      guard let live = current[change.slot] else {
         result.dropped.append(DroppedChange(change: change, reason: .moduleMissing))
         continue
       }
+      let module = SafariOnlySiteRemoval.comparable(
+        live, base: change.base, proposed: change.proposed,
+        safariOnly: safariOnlySites[change.slot] ?? [])
       guard change.isCurrent(module) else {
         result.dropped.append(DroppedChange(change: change, reason: .moduleChanged))
         continue
@@ -399,6 +411,7 @@ public struct PendingChanges: Sendable, Codable, Hashable {
         try change.validateForApply(current: module, hasPartner: hasPartner, now: now)
         result.apply.append(change)
       } catch {
+        if error == .lockdownWithoutPartnerNeedsLockPeriod && !isPartnerStateKnown { continue }
         result.dropped.append(DroppedChange(change: change, reason: .noLongerValid(error)))
       }
     }

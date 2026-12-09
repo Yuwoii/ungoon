@@ -254,14 +254,21 @@ final class ModuleDetailStore {
   // MARK: Intents
 
   /// Re-opens M7 for the open request (M7-Sent, M7-Denied or M7-Expired).
+  /// Step 7: a request to remove a Safari-only own site was made for the module "holding" that site, so M7 is
+  /// opened for the same pair; for every other request `current` is the module itself.
   func viewRequest() {
-    guard let open = partnerRequest, let current = module else { return }
-    let gate = open.isDelete ? app.deleteGate(for: slot) : app.gate(for: open.proposed)
-    guard let gate else { return }
+    guard let open = partnerRequest,
+      let current = app.moduleHolding(slot, removedFrom: open.base, to: open.proposed),
+      let gate = open.isDelete
+        ? app.deleteGate(for: slot) : app.gate(from: current, to: open.proposed)
+    else { return }
+    let held = app.safariOnlySites(removedFrom: open.base, to: open.proposed)
+    let site = held.count == 1 ? held.first : nil
+    let removal = site.map(WeakeningRequest.Action.removeSafariOnlySite)
     showGate(
       WeakeningRequest(
         current: current, proposed: open.proposed, gate: gate,
-        action: open.isDelete ? .delete : .apply))
+        action: open.isDelete ? .delete : removal ?? .apply))
   }
 
   func withdrawRequest() async { await app.closeWeakeningRequest(slot) }

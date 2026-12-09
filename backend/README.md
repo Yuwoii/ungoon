@@ -7,6 +7,9 @@ Deployed: migrations 0100–0400 (`db push --remote`), all 7 functions, Vault `u
 13/13 public tables at that time. **2026-12-04 deploy:** `20261204000100` (retire `unpair_with_lockdown`), `20261204000200`
 (`partner_notices`, 14th table) and `20261204000300` (`end_partnership` writes the notice) applied, functions redeployed. Develop on the local stack; deploy only on the owner's request. The pgTAP suite depends on
 `seed.sql` users and must run locally, never against the hosted DB.
+**Not deployed (2026-12-09):** migrations `20261205000100`, `20261209000100`, `20261209000200` and the build 5 function
+changes; the two `20261209*` migrations have not run on a Supabase stack yet. See
+[Not yet run / not yet deployed](#not-yet-run--not-yet-deployed-build-5-2026-12-09).
 
 Contract: [`../api/openapi.yaml`](../api/openapi.yaml). PRD story IDs (PA-*, UR-*, TA-*, ST-*, PR-*) are in the
 SQL and TypeScript comments.
@@ -36,6 +39,44 @@ The CLI 3.x writes `supabase/config.jsonc` (not `config.toml`). Disabled to save
 (`local_smtp`), Storage, Analytics/Logflare/Vector. Enabled: Postgres, PostgREST, Auth, Realtime (for UR-3),
 Kong, Edge Runtime.
 
+## Not yet run / not yet deployed (build 5, 2026-12-09)
+
+| Migration | Local Supabase stack (NUC) | Hosted project |
+|---|---|---|
+| `20261205000100_fixed_heartbeat_threshold.sql` | run and green since 2026-12-05 | **not deployed** |
+| `20261209000100_web_blocker_enums.sql` | **not run** | **not deployed** |
+| `20261209000200_web_blocker_state.sql` | **not run** | **not deployed** |
+
+The two `20261209*` migrations, `tests/50_web_blocker.test.sql`, the changed `tests/00_privacy_and_grants.test.sql` and
+the build 5 Edge Function changes (`_shared/validate.ts`, `_shared/push.ts`, `heartbeat/handler.ts`, 6 new Deno tests)
+were written on the Mac, which has no Docker, no Supabase CLI and no Deno install. What was checked there instead:
+the SQL parses (pglast, PL/pgSQL bodies included); all 10 migrations + `seed.sql` + the 7 pgTAP files pass
+(410 assertions) on an in-memory Postgres (PGlite 0.6.3, minimal stubs for `auth`, `vault`, `cron`, `net` and the three
+roles); `deno test` passes 56/56 on a scratch copy (Deno 2.9.6). That is **not** the Supabase Postgres image: the
+real roles and default privileges, PostgREST's call of the 10-argument `record_heartbeat` and the migration runner
+are unproven for these files until the NUC has run:
+
+```bash
+cd ~/ungoon/backend
+supabase start
+supabase db reset         # applies all 10 migrations + seed.sql; 20261209000100 must commit before 20261209000200
+supabase test db          # expect 7 files, 410 assertions
+(cd supabase/functions && deno test --allow-env --allow-read)   # expect 56 tests
+supabase stop             # then check that no supabase container is left
+```
+
+Only after that is green, and only when the owner asks for it: the three migrations first (`db push --remote`, as on
+2026-12-04), then all 7 functions (`functions deploy`; every function bundles `_shared/`). Order and timing matter:
+- Migrations before functions. The new `heartbeat` function passes `p_web_blocker_state`, which exists only after
+  `20261209000200`. The deployed (pre-build-5) functions keep working on the migrated database (the new argument is
+  last and defaults to null).
+- Both before a build 5 app talks to the hosted project. The deployed `heartbeat` function rejects the unknown
+  field `web_blocker_state` (`400 invalid_input`) and the deployed `tamper-report` rejects kind `web_blocker_off`, so
+  every build 5 heartbeat that carries the field would be refused, and a paired user with a module on would look
+  silent after 36 h (TA-3).
+- `20261205000100` sets every profile's threshold to 36 and drops the raise-guard trigger (TA-3, 2026-12-05). A push
+  applies every pending migration in order, so it goes out together with the two build 5 files.
+
 ## Ports
 
 | Port | Service | Bound to |
@@ -62,9 +103,9 @@ Kong, Edge Runtime.
 The backend stores **only**: accounts (display name, threshold, partner view, notification style), pairings,
 requests (unlock: module kind/slot, level, minutes; weakening: module kind/slot, level, change KIND, target level for
 lower_level; preset reason code, status, timestamps), one heartbeat row per device (timestamp, authorisation state,
-counts, app version), module states (enabled, level, lock end), streak counts per module kind, tamper events (type,
+counts, app version, and since build 5 the state of the Safari content blocker as one enum word), module states (enabled, level, lock end), streak counts per module kind, tamper events (type,
 module kind + change kind + level change for weakenings, threshold hours, a count for self-check mismatches,
-timestamps), SOS pings (time, opt-in module kind), the push outbox (the same enum/number/id fields) and APNs device
+timestamps; `web_blocker_off` carries the times only), SOS pings (time, opt-in module kind), the push outbox (the same enum/number/id fields) and APNs device
 tokens.
 
 It **never** receives which app, site, domain or Screen Time token was blocked or opened, browsing data,
@@ -76,7 +117,9 @@ Enforcement:
   (`profiles.display_name`, `device_tokens.apns_token`, `partnerships.invite_code_sha256`, `heartbeats.app_version`,
   each shape-checked), and pins **every** column of every `public` table with its type to
   [`privacy-allowlist.json`](privacy-allowlist.json) (test 13: a new column of any type fails until it is added
-  there; `scripts/check-privacy-allowlist.sh` keeps the JSON and the test list equal).
+  there; `scripts/check-privacy-allowlist.sh` keeps the JSON and the test list equal). The name scans (tests 1
+  and 5) match `web`; the one reviewed exception is pinned there exactly: column `heartbeats.web_blocker_state` and
+  argument `p_web_blocker_state` of `record_heartbeat`, each only with the enum type `public.web_blocker_state`.
 - Every Edge Function rejects unknown request fields (`400 invalid_input` + `field`).
 - Push payloads use only loc-keys, the display name and numbers (tests in `functions/tests/shared_test.ts`).
 - Logs pass through `_shared/log.ts`, which drops names, ids, tokens, free text **and module kinds** (vice
@@ -113,6 +156,12 @@ Enforcement:
    PR-2 shape rules), `occurred_at`, `dismissed_at`. Who, what, when only: no module, level, app or site data.
    Readable only by the recipient; the snapshot exists because the recipient can no longer read the unpairing
    person's profile after unpairing.
+10. **Safari content blocker (build 5, plan "09 Step 7 Safari blocker" §7/§8)**: the backend learns one thing, its
+    state: `heartbeats.web_blocker_state` (enum `not_set_up` / `on` / `off` / `fault`; null = app version before
+    build 5), overwritten with the heartbeat row, readable only by the user. `off` opens one `web_blocker_off` tamper
+    episode (kind + times only; the CHECK constraints refuse a module, level or count on it) and the partner is told
+    once; `on` resolves it; `fault` and `not_set_up` never reach the partner (owner rule). Never which list, which
+    web address, how many entries or what kind of content: the lists and the user's own entries stay on the device.
 
 ## Schema (migrations)
 
@@ -126,6 +175,8 @@ Enforcement:
 | `20261204000200_partner_notices.sql` | PA-5 Home card: `partner_notices` table (RLS forced, recipient SELECT only), `list_partner_notices()`, `dismiss_partner_notice(p_id)`, `ungoon_private.prune_partner_notices()` + daily cron `ungoon-partner-notices-retention` (03:17 UTC, deletes `created_at` < now() − 30 days) |
 | `20261204000300_end_partnership_notice.sql` | `end_partnership` also inserts one `partner_notices` row for the counterpart (never the caller) in the same transaction; otherwise unchanged |
 | `20261205000100_fixed_heartbeat_threshold.sql` | TA-3 fixed 36 h: every profile set to 36, CHECK `= 36`, `threshold_prev_*` cleared (dormant); `authenticated` re-granted insert (`id`, `display_name`, `discreet_notifications`, `partner_view`) / update (`display_name`, `discreet_notifications`, `partner_view`) only; trigger `profiles_threshold_guard` + function dropped; `effective_threshold_hours()` = 36 (same signature); `watchdog_scan()` skips users whose newest heartbeat reports 0 enabled modules (decision 3a). **Local only until a deploy is approved** |
+| `20261209000100_web_blocker_enums.sql` | Build 5: `tamper_kind` += `web_blocker_off`, `notification_type` += `web_blocker_off`, new enum `web_blocker_state` (`not_set_up`, `on`, `off`, `fault`). Enum values only, in a file of its own: a value added with `ALTER TYPE … ADD VALUE` cannot be used in the transaction that added it. **Not run, not deployed** |
+| `20261209000200_web_blocker_state.sql` | Build 5: column `heartbeats.web_blocker_state` (nullable, no default); `web_blocker_off` is a resolvable episode (CHECK `tamper_events_resolution`, partial unique index `tamper_events_one_open_episode` recreated for three kinds); `record_heartbeat` dropped and recreated with a 10th argument `p_web_blocker_state` (default null; `off` opens the episode + partner alert, `on` resolves it + `protection_restored`, `fault` / `not_set_up` / null do nothing); `report_tamper_event` and `watchdog_scan` replaced with the new index predicate; retention keeps an open `web_blocker_off` episode past 90 days. **Not run, not deployed** |
 
 Tables: `profiles`, `device_tokens`, `partnerships`, `invite_attempts` (server-internal), `squads` +
 `squad_members` (v1.1 stub), `unlock_requests` (unlock + LV-11 weakening requests), `heartbeats`, `module_states`,
@@ -139,7 +190,8 @@ Mutual pairing (PA-3) = two rows in opposite directions, both `mutual = true`.
 the Edge Functions with the user's JWT), so rate limits and state machines cannot be bypassed.
 
 **Durable notifications (outbox).** Every function that must tell someone (pairing, unpairing, request created /
-answered / expired, revocation, restore, back online, silence, weakening, threshold raise, SOS) inserts one
+answered / expired, revocation, Safari list switched off, restore, back online, silence, weakening, threshold
+raise, SOS) inserts one
 `notification_outbox` row per recipient **in the same transaction**. Recipients are the partners at that moment.
 The Edge Function that made the call drains its caller's rows right away (`claim_notifications(p_subject)` →
 APNs → `finish_notifications`); `tamper-watchdog` drains whatever is left every 15 min. Claims take a 5-min lease
@@ -192,8 +244,8 @@ idempotent; anything else → `UG_NOT_FOUND`). Partners therefore get no Realtim
 | `pairing` | PA-1..PA-6 | `create_invite` / `accept` / `end`; pushes the other side |
 | `unlock-request` | UR-1, UR-4, LV-11 | validated create of an unlock or "Ask partner" weakening request (rate-limited in SQL); pushes the partner |
 | `unlock-respond` | UR-2, LV-11 | approve (unlock: 5/15/30/60 min; weakening: no minutes) or deny; pushes the requester |
-| `heartbeat` | TA-2, TA-3, TA-7, TA-1 | upsert; "back online" / "protection back on" / revocation pushes |
-| `tamper-report` | TA-1, TA-4, TA-5, LV-11 | store device-detected events (every `weaken_change`, weakening started/cancelled); push partner (not self-check) |
+| `heartbeat` | TA-2, TA-3, TA-7, TA-1, plan 09 §8 | upsert; "back online" / "protection back on" / revocation pushes; optional `web_blocker_state` (passed to the RPC only when the app sent it): `off` → `web_blocker_off` push, `on` → "protection back on" |
+| `tamper-report` | TA-1, TA-4, TA-5, LV-11, plan 09 §8 | store device-detected events (every `weaken_change`, weakening started/cancelled, `web_blocker_off` with the time only); push partner (not self-check) |
 | `sos` | SO-4 | one-tap ping, opt-in module kind, 1 per 10 min; pushes the partner |
 | `tamper-watchdog` | TA-3, UR-4 | cron-only; silence episodes, request expiry, retention, outbox drain/retries |
 
@@ -227,7 +279,9 @@ minutes), `push.unlock_denied.<kind>` (name), `push.unlock_expired.<kind>`, `pus
 (category `WEAKENING_REQUEST`), `push.weakening_approved|denied|expired.<kind>`, `push.partner_paired` (name),
 `push.partner_unpaired` (name; tamper-style like `push.auth_revoked`: thread `partner`, category `TAMPER_ALERT`, no
 module, change or event id; English copy "{name} unpaired from you. You no longer see their modules or alerts.",
-the same sentence as the app's P7-Unpaired row), `push.auth_revoked` (name), `push.heartbeat_missing` (name, hours),
+the same sentence as the app's P7-Unpaired row), `push.auth_revoked` (name), `push.web_blocker_off` (name; build 5,
+tamper-style like `push.auth_revoked`: category `TAMPER_ALERT`, event id, no module; English copy "{name}'s Safari
+website list was switched off."; its restore reuses `push.protection_restored`), `push.heartbeat_missing` (name, hours),
 `push.module_weakened.<kind>.<change>`, `push.weakening_started.<kind>.<change>`,
 `push.weakening_cancelled.<kind>.<change>` (name), `push.threshold_raised` (name, from h, to h; dormant),
 `push.back_online` (name), `push.protection_restored` (name), `push.sos.<kind|none>` (name; category `HARD_MOMENT`; title `push.sos.title` = "Hard moment": the partner sees "{name} is having a hard moment.", never "SOS",
@@ -256,7 +310,8 @@ header.
 
 ## Tests
 
-- pgTAP (`supabase test db`): 6 files, **330 assertions** — privacy/grants scan incl. the pinned column allowlist
+- pgTAP (`supabase test db`): 7 files, **410 assertions** (the 80 of `50_web_blocker.test.sql` and the changed
+  tests 1 and 5 of file 00 have not run on the Supabase stack yet, see "Not yet run / not yet deployed") — privacy/grants scan incl. the pinned column allowlist
   (14), constraints (39), RLS matrix positive + negative incl. other user, anon, ex-partner after unpairing, the
   overall partner view and a NEW partner who must not see the earlier pairing's history (90), state machines,
   outbox, fixed threshold, SOS, weakening requests, invite brakes, retention and watchdog (105), partner notices
@@ -264,9 +319,15 @@ header.
   the caller in both roles, none for a withdrawn invite, list/dismiss, name snapshot, shape checks, 30-day retention
   + cron job, cascade on account deletion) (45), fixed 36 h threshold (CHECK, default, column grants, 42501 without
   a threshold_raised event, own-profile insert, `partner_overview` = 36, watchdog skips zero-module users but alerts
-  never-checked-in ones, weakenings still notify, a no-module user can pair) (37).
-- Deno (`deno test`): **49 tests** — validation (unknown fields rejected, every weaken_change), error mapping, log
-  sanitising (no module kinds), push payload allowlist + discreet / overall mode, outbox row mapping, APNs ES256
+  never-checked-in ones, weakenings still notify, a no-module user can pair) (37), Safari content blocker
+  (`50_web_blocker.test.sql`: enum / column / index / function shape and grants, one open `web_blocker_off` episode
+  per user, heartbeat `off` → one episode + one partner alert, `on` → resolve + `protection_restored`, `fault` /
+  `not_set_up` / no state → nothing, the 9-argument call of older app versions still works, device report and
+  heartbeat share the episode, partner read as kind + times only, unpaired user, retention keeps an open episode)
+  (80).
+- Deno (`deno test`): **56 tests** (6 new in build 5, not yet run with the NUC's Deno 2.9.8) — validation (unknown fields rejected, every weaken_change), error mapping, log
+  sanitising (no module kinds), push payload allowlist + discreet / overall mode, `web_blocker_state` /
+  `web_blocker_off` input rules and payload, outbox row mapping, APNs ES256
   token verified with a key generated at test time, sender status mapping, and every handler with fake deps
   (auth, limits, outbox drain/lease settlement/retry).
 
