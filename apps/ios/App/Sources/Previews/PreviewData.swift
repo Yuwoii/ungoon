@@ -100,7 +100,7 @@ import UngoonCore
 
     // MARK: Model
 
-    static func model(_ scenario: Scenario) -> AppModel {
+    static func model(_ scenario: Scenario, safari: SafariBlockerClients = .fake()) -> AppModel {
       let clock = FixedClock()
       var seed = PreviewSeed(now: clock.now, calendar: clock.calendar)
       seed.apply(scenario)
@@ -119,7 +119,7 @@ import UngoonCore
       let env = AppEnvironment.fake(
         screenTime: screenTime, partner: service,
         notifications: FakeNotificationPermissionClient(current: seed.notifications), clock: clock,
-        media: InMemoryWhyMediaStore(items: seed.media))
+        media: InMemoryWhyMediaStore(items: seed.media), safari: safari)
       let model = AppModel(environment: env, snapshot: seed.snapshot)
       model.setAccount(seed.account)
       model.setMyPartner(seed.partner)
@@ -422,10 +422,12 @@ import UngoonCore
           app: model(.protected), slot: .porn, gamblingList: gamblingList(), draft: draft,
           addError: .invalid(suggestion: DomainValidator.suggestion(for: draft)))
       case .ownSitesFull:
+        // Step 7: the shared cap is 500 (the first 10 in Screen Time, the rest in the Safari list only).
         let app = model(.protected)
-        if var porn = app.modules[.porn] {
-          porn.webFilter.customDomains = Set((1...10).map { "site\($0).example" })
-          app.setUpModules([porn])
+        app.updateOwnSites { list in
+          for index in 1...SafariBlockerRules.ownSiteCap {
+            list.append("site\(index).example", to: .porn)
+          }
         }
         return WebBlockingStore(app: app, slot: .porn, gamblingList: gamblingList())
       case .noAccessRevoked:

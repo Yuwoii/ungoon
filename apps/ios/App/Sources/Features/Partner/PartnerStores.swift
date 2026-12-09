@@ -645,6 +645,15 @@ final class AlertsStore {
           \(Fmt.dayTime(appliesAt, app.calendar)).
           """
       )
+    case .webBlockerOff:
+      // Plan 09 §7.2: the main switch only, and plainly a Safari-only layer with gaps. No site, no category.
+      return String(
+        localized:
+          """
+          \(name)'s Safari website list was switched off. It covers Safari only; switching it off for one site, \
+          for private tabs or for one profile is not seen.
+          """
+      )
     case .sos:
       // Exactly the words X1's disclosure promises (SO-4, P7-SOS): "{name} is having a hard moment." Nothing else.
       return String(localized: "\(name) is having a hard moment.")
@@ -656,7 +665,7 @@ final class AlertsStore {
 
   func symbol(_ alert: PartnerAlert) -> String {
     switch alert.kind {
-    case .revoked, .silent, .unpaired: "exclamationmark.triangle.fill"
+    case .revoked, .silent, .unpaired, .webBlockerOff: "exclamationmark.triangle.fill"
     case .backOnline, .restored: "checkmark.circle.fill"
     case .weakened: "arrow.down.circle.fill"
     case .weakeningStarted: "clock"

@@ -84,7 +84,7 @@ struct WebBlockingStoreTests {
     #expect(store.addError == nil)
     #expect(store.draft.isEmpty)
     #expect(store.sheet == nil)
-    #expect(store.ownSitesCount == "1 of 10")
+    #expect(store.ownSitesCount == "1 of 500")
   }
 
   @Test(
@@ -122,31 +122,40 @@ struct WebBlockingStoreTests {
   }
 
   @Test(
-    "The 11th own site (across all modules) is refused: 'You can add 10 sites. Remove one first.'")
-  func eleventhShowsFull() async {
+    "Step 7: the 11th own site (across all modules) is no longer refused; Screen Time keeps its 10")
+  func eleventhGoesToSafariOnly() async {
     let porn = Self.module(.porn, own: Set((1...6).map { "p\($0).example" }))
     let gambling = Self.module(.gambling, own: Set((1...4).map { "g\($0).example" }))
-    let (model, _, _) = await Self.app(modules: [porn, gambling])
+    let (model, screenTime, _) = await Self.app(modules: [porn, gambling])
     let store = Self.store(model, .gambling)
-    #expect(store.variant == .ownSitesFull)
-    #expect(!store.canAdd)
-    #expect(store.ownSitesCount == "10 of 10")
-    #expect(store.addErrorText == "You can add 10 sites. Remove one first.")
-    // A module that holds none of the ten says where they are (Mac walk W-07).
-    let full = Self.module(.gambling, own: Set((1...10).map { "g\($0).example" }))
-    let (other, _, _) = await Self.app(modules: [Self.module(.porn, own: []), full])
-    #expect(
-      Self.store(other, .porn).addErrorText
-        == "You can add 10 sites across all modules. Remove one in Gambling first.")
+    // Before Step 7 this was M9-OwnSitesFull ("10 of 10"); the cap is now 500 (plan 09 §6.4).
+    #expect(store.variant == .default)
+    #expect(store.canAdd)
+    #expect(store.ownSitesCount == "10 of 500")
+    #expect(store.addErrorText == nil)
+    let plan = await screenTime.webPlan
     store.draft = "eleventh.example"
     await store.addSite()
-    #expect(store.addError == .full)
-    #expect(store.variant == .ownSitesFull)
+    #expect(store.addError == nil)
+    #expect(store.ownSites.contains("eleventh.example"))
+    #expect(store.coverage("eleventh.example") == "Safari only")
+    // Screen Time still holds exactly the ten it had: its limit did not move.
     #expect(model.modules[.gambling]?.webFilter.customDomains.count == 4)
-    // A site already on another module's list is not a new one: it still fits.
+    #expect(await screenTime.webPlan == plan)
+    // A site already on another module's list is a Screen Time site: it is added to this module there too.
     store.draft = "p1.example"
     await store.addSite()
     #expect(model.modules[.gambling]?.webFilter.customDomains.contains("p1.example") == true)
+    #expect(store.coverage("p1.example") == "Every browser and app")
+  }
+
+  @Test("The full message says where the sites are when this module holds none of them")
+  func fullMessageNamesTheOtherModule() async {
+    // Porn holds all 500; Gambling (same app) lists none.
+    let other = PreviewData.webBlockingStore(.ownSitesFull).app
+    #expect(
+      Self.store(other, .gambling).addErrorText
+        == "You can add 500 sites across all modules. Remove one in Porn first.")
   }
 
   @Test("Adding a site the module already has changes nothing")

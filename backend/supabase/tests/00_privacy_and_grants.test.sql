@@ -6,14 +6,15 @@ select plan(14);
 -- 1. No column anywhere in our schemas has a name that could carry app/site/domain/token identity,
 --    browsing data, screenshots or free text. (apns_token is the APNs device token, explicitly allowed.
 --    heartbeats.web_blocker_state — note 09 §8, name fixed by the spec — is allowed ONLY as that one column with
---    the enum type web_blocker_state (not_set_up / on / off / fault): a state, it cannot hold a web address.)
+--    the enum type public.web_blocker_state (not_set_up / on / off / fault): a state, it cannot hold a web address.
+--    A type of the same name in another schema does not qualify.)
 select is_empty($$
   select table_schema || '.' || table_name || '.' || column_name
     from information_schema.columns
    where table_schema in ('public', 'ungoon_private')
      and column_name !~ '^apns_(token|env)$'
      and not (table_schema = 'public' and table_name = 'heartbeats' and column_name = 'web_blocker_state'
-              and data_type = 'USER-DEFINED' and udt_name = 'web_blocker_state')
+              and data_type = 'USER-DEFINED' and udt_schema = 'public' and udt_name = 'web_blocker_state')
      and column_name ~* '(bundle|app_?name|app_?id|applica|domain|url|uri|host|site|web|brows|history|visit|screenshot|screen_?(capture|record)|categor|activity|selection|family|token|label|reason_text|note|comment|message|text|title|description|payload|metadata|json|data$|usage|minutes_by|per_app)'
 $$, 'D7: no identity-carrying column names in public / ungoon_private');
 
@@ -45,15 +46,24 @@ select is_empty($$
         and u.table_name || '.' || u.column_name = c)
 $$, 'every allowlisted text column has a CHECK constraint');
 
--- 5. No function argument in our API schema is named like identity data either. (record_heartbeat's
---    p_web_blocker_state is the one reviewed exception: tests/50_web_blocker.test.sql pins that this argument name
---    exists only on record_heartbeat and that its type is the enum web_blocker_state.)
+-- 5. No function argument in our API schema is named like identity data either. The one reviewed exception is
+--    pinned HERE, on its own (tests/50_web_blocker.test.sql repeats the pin, but this test does not rely on it):
+--    the argument p_web_blocker_state of exactly public.record_heartbeat with the argument list below, and only
+--    where that argument's own type is the enum public.web_blocker_state. A second function, another schema, or the
+--    name on a text argument still fails. If record_heartbeat is dropped or its argument list changes, the
+--    ::regprocedure cast raises and this file fails loudly: update the pin together with the migration.
+--    (i = position in proargnames; proallargtypes is null = no OUT arguments, so proargtypes[i - 1] is the type of
+--    that same argument; proargtypes is 0-based. coalesce(…, false): an unknown never exempts.)
 select is_empty($$
-  select p.proname || '(' || a || ')'
-    from pg_proc p, unnest(coalesce(p.proargnames, '{}')) a
+  select p.proname || '(' || n.a || ')'
+    from pg_proc p, unnest(coalesce(p.proargnames, '{}')) with ordinality as n(a, i)
    where p.pronamespace in ('public'::regnamespace, 'ungoon_private'::regnamespace)
-     and not (p.proname = 'record_heartbeat' and a = 'p_web_blocker_state')
-     and a ~* '(bundle|app_?name|domain|url|host|site|web|brows|history|screenshot|categor|selection|label|note|text$|payload|json)'
+     and not coalesce(
+           p.oid = 'public.record_heartbeat(uuid,timestamptz,public.auth_status,smallint,smallint,smallint,smallint,smallint,text,public.web_blocker_state)'::regprocedure::oid
+           and n.a = 'p_web_blocker_state'
+           and p.proallargtypes is null
+           and p.proargtypes[n.i::int - 1] = 'public.web_blocker_state'::regtype::oid, false)
+     and n.a ~* '(bundle|app_?name|domain|url|host|site|web|brows|history|screenshot|categor|selection|label|note|text$|payload|json)'
 $$, 'D7: no identity-carrying function argument names');
 
 -- 6. RLS enabled AND forced on every table in public.

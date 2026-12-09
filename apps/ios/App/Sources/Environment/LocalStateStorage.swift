@@ -64,6 +64,11 @@ nonisolated struct DeviceSnapshot: Codable, Sendable, Equatable {
   /// B1 fallback: when the once-a-day token refresh last ran. A date only. nil before the first run, and in snapshots
   /// written before it existed.
   var lastDailyTokenRefresh: Date?
+  /// Step 7 (plan 09 §6.4): every own site in the order it was added, with its module (`OwnSiteList`, up to 500).
+  /// The first 10 are also in their module's `webFilter.customDomains` (Screen Time). Device-only, never sent
+  /// (D7, PR-2). nil when there are none, and in snapshots written before it existed: the app then builds it from
+  /// the modules' own sites, so nobody loses a site.
+  var ownSites: OwnSiteList?
 }
 
 /// The two TA-5 counts a heartbeat carries (`shields_expected_count`, `shields_applied_count`).

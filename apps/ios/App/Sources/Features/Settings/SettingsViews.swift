@@ -205,6 +205,23 @@ struct T1SettingsView: View {
             Text(verbatim: "Simulate: shield Get help (Nudge)")
           }
         }
+        if store.canSimulateSafariSwitch {
+          Button {
+            Task { await store.simulateSafariSwitch(on: false) }
+          } label: {
+            Text(verbatim: "Simulate: Safari list switched off in Settings")
+          }
+          Button {
+            Task { await store.simulateSafariSwitch(on: true) }
+          } label: {
+            Text(verbatim: "Simulate: Safari list switched on in Settings")
+          }
+          Button {
+            Task { await store.simulateSafariReloadFault() }
+          } label: {
+            Text(verbatim: "Simulate: Safari list fails to load")
+          }
+        }
         SwitchRow(isOn: $store.isFakeOffline, title: Text(verbatim: "Fake backend offline"))
       } header: {
         Text(verbatim: "DEBUG · fakes").foregroundStyle(.secondaryText)

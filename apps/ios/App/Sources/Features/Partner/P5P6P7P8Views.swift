@@ -469,6 +469,7 @@ struct P8UnpairView: View {
   #Preview("P7-Revoked") { PreviewData.alertsPreview(.revoked) }
   #Preview("P7-Silent") { PreviewData.alertsPreview(.silent(hours: 36)) }
   #Preview("P7-BackOnline") { PreviewData.alertsPreview(.backOnline) }
+  #Preview("P7-WebBlockerOff") { PreviewData.alertsPreview(.webBlockerOff) }
   #Preview("P7-Restored") { PreviewData.alertsPreview(.restored) }
   #Preview("P7-Weakened") {
     PreviewData.alertsPreview(.weakened(slot: .gambling, from: .lockdown, to: .commit))

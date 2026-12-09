@@ -148,6 +148,10 @@ nonisolated enum PartnerAlertKind: Sendable, Hashable {
   case weakened(slot: ModuleSlot, from: Level, to: Level)
   case weakeningStarted(slot: ModuleSlot, from: Level, to: Level, appliesAt: Date)
   case sos
+  /// Step 7 (plan 09 §7.2): the friend's Safari website list was switched off in Settings (tamper kind
+  /// `web_blocker_off`). The name and the time only: never a site, a list or a category. Its end arrives as
+  /// `restored`.
+  case webBlockerOff
   /// PA-5 (owner decision 2026-12-04): the friend ended the pairing. A tamper-style alert like `revoked`: the name
   /// and the time, no module, no level, nothing else. This is the push; in the app it is delivered as the Home
   /// card (`PartnerNotice`, M1-UnpairedCard), never as a P7 feed row, and it offers no "Message".

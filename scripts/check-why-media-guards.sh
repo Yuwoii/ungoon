@@ -102,6 +102,9 @@ PINNED = {
         "96a3a3712b4d648c911695babe81c52a3a2b78eb1ee546792eb168559db0d83d",
     IOS / "Extensions/Shared/PrivacyInfo.xcprivacy":
         "d9b381f55565094453fc62604ee93d90922f339417d063ae5ca3b6dd54a57342",
+    # Step 7: the Safari content blocker extension's own manifest (no tracking, no data, no required-reason API).
+    IOS / "Extensions/SafariBlocker/PrivacyInfo.xcprivacy":
+        "521eb6ef8430773e5c010e1838fe9dd8fa5d62b7b76d1cea8d7d8daadcb144e2",
 }
 for path, digest in PINNED.items():
     if not path.exists():
@@ -117,5 +120,5 @@ if offenders:
         print("     " + o, file=sys.stderr)
     sys.exit(1)
 print(f"   why media: {len(boundary)} boundary files, {len(media_files)} WhyMedia*.swift files, "
-      f"{len(specs) + len(plists)} specs/plists, 2 privacy manifests ok")
+      f"{len(specs) + len(plists)} specs/plists, {len(PINNED)} privacy manifests ok")
 PY

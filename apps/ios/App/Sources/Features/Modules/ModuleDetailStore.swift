@@ -56,6 +56,8 @@ final class ModuleDetailStore {
   let gamblingList: BundledGamblingList.Loaded
   /// M9, made once by `openWebBlocking()` (never inside a view body).
   private(set) var webBlocking: WebBlockingStore?
+  /// Step 7: the "Safari list" row of a Porn or Gambling module and its just-in-time setup sheet.
+  let safari: SafariListStore
 
   init(
     app: AppModel, slot: ModuleSlot,
@@ -65,6 +67,7 @@ final class ModuleDetailStore {
     self.slot = slot
     self.gamblingList = gamblingList
     gate = ScreenTimeAccessGate(app: app)
+    safari = SafariListStore(app: app)
   }
 
   var module: Module? { app.modules[slot] }
@@ -194,6 +197,27 @@ final class ModuleDetailStore {
     return parts.joined(separator: " · ")
   }
 
+  // MARK: Safari list (Step 7, plan 09 §6.4, §13 answer 1)
+
+  /// Porn and Gambling are the modules whose filter fills the Safari list.
+  var showsSafariList: Bool { module != nil && (slot.kind == .porn || slot.kind == .gambling) }
+
+  /// What a tap on the "Safari list" row does: the setup sheet while it was never set up (just in time), M9 with
+  /// the full row otherwise.
+  var safariListHint: String {
+    safari.status == .notSetUp
+      ? String(localized: "Opens the setup") : String(localized: "Opens web blocking")
+  }
+
+  /// The optional one-line tip under Targets (owner answer 1, 2026-12-07): the Safari list does not reach other
+  /// browsers; the user can pick those apps in Apple's picker ({{APP}} cannot pick them).
+  var browserTip: String? {
+    guard showsSafariList else { return nil }
+    return String(
+      localized:
+        "The Safari list doesn't work in Chrome or other browsers. You can block those apps here.")
+  }
+
   var pendingLine: String {
     guard let change = pendingChange, let module else { return "" }
     let from = ModuleText.levelName(module.level)
@@ -270,6 +294,15 @@ final class ModuleDetailStore {
   }
 
   func closeWebBlocking() { webBlocking = nil }
+
+  /// "Safari list ›": the setup sheet just in time, or M9.
+  func openSafariList() {
+    if safari.status == .notSetUp {
+      safari.startSetup()
+    } else {
+      openWebBlocking()
+    }
+  }
   func openLockPeriod(makesLockdown: Bool = false) {
     sheet = .lockPeriod(makesLockdown: makesLockdown)
   }

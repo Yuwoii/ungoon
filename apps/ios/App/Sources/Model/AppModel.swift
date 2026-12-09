@@ -100,8 +100,14 @@ final class AppModel {
   private var timeReference = TimeReference()
   /// TA-2: opaque per-install UUID for heartbeats (never a hardware identifier).
   private var deviceID = UUID()
+  /// Step 7 (plan 09 §6.4): every own site in the order it was added, with its module. All of them go into the
+  /// Safari list; the first 10 are also in their module's `webFilter.customDomains`. Edited through `updateOwnSites`.
+  private(set) var ownSites = OwnSiteList()
 
   // MARK: Live state
+  /// Step 7 (ADR-0003): the Safari content blocker's store (M9 row, setup, "Test now"). The wiring is in
+  /// `AppModel+SafariBlocker.swift`.
+  let safariBlocker: SafariBlockerCoordinator
   private(set) var authorization: ScreenTimeAuthorization = .notDetermined
   private(set) var lastCheck: SelfCheckResult?
   /// TA-2: the latest self-check's counts, kept in the snapshot so a heartbeat from a cold background launch (no
@@ -179,6 +185,7 @@ final class AppModel {
 
   init(environment: AppEnvironment, snapshot: DeviceSnapshot? = nil) {
     env = environment
+    safariBlocker = SafariBlockerCoordinator(environment: environment)
     if let snapshot {
       restore(snapshot)
     } else {
@@ -305,19 +312,29 @@ final class AppModel {
       await runSelfCheck(reportRepairs: true)
       writeShieldSubtitles()
     }
+    // Step 7: the Safari list follows the modules (launch, foreground, app update, a schedule that began or
+    // ended). Started here and not waited for, so a slow reload never delays the partner state or the heartbeat;
+    // what Ungoon expects is saved before this returns, so the state read below already knows it.
+    startSafariBlockerSync()
     await refreshPartner()
     if onboardingComplete { await refreshWeakeningRequests() }
     await syncNotificationPrivacy()
+    // Step 7 (plan 09 §7.3): one read of Safari's switch, after the partner state is known (a switch-off is told
+    // to the partner at once) and before the heartbeat, which carries the settled state.
+    await checkSafariBlocker(heartbeatFollows: true)
     await sendHeartbeatIfPaired()
     scheduleBackgroundCheckIn()
     persist()
+    await safariBlocker.waitUntilIdle()
   }
 
   /// TA-3b: the best-effort background check-in, run by `BGAppRefreshTask` `ch.phish.ungoon.heartbeat`
   /// (`UngoonApp`). Only what a heartbeat needs: the stored state (for the device ID), authorisation, notification
   /// permission and the partner state, then the heartbeat (which also moves the TA-3a reminder) and the next
-  /// request. No self-check, no takeover and no tamper report here: the next foreground does those (TA-1, TA-5);
-  /// the server derives a revocation from the heartbeat's `auth_status` (03 Tech §7.3).
+  /// request. No self-check, no takeover and no Screen Time tamper report here: the next foreground does those
+  /// (TA-1, TA-5); the server derives a revocation from the heartbeat's `auth_status` (03 Tech §7.3). The one
+  /// exception is Safari's switch (plan 09 §7.3): it is read here too, a switch-off is reported at this run, and the
+  /// heartbeat carries the state. The rules are not rebuilt in the background.
   func backgroundCheckIn() async {
     if isStoredStateUnreadable || isStoredStateDamaged { loadStoredState() }
     // Locked device: the snapshot has complete file protection and cannot be read, which is when iOS usually runs
@@ -334,6 +351,7 @@ final class AppModel {
     if authorization == .approved { everApprovedScreenTime = true }
     notificationPermission = await env.notifications.status()
     await refreshPartner()
+    await checkSafariBlocker(heartbeatFollows: true)
     await sendHeartbeatIfPaired()
     scheduleBackgroundCheckIn()
     persist()
@@ -353,7 +371,11 @@ final class AppModel {
       authorization = await env.screenTime.settledAuthorizationStatus()
       notificationPermission = await env.notifications.status()
       await refreshPartner()
-      if hasPartner { await sendHeartbeat(context) }
+      if hasPartner {
+        // Step 7: `blocker/meta.json` is readable on a locked phone (after the first unlock), the snapshot is not.
+        await checkSafariBlocker(heartbeatFollows: true)
+        await sendHeartbeat(context)
+      }
     }
     env.backgroundRefresh.submit(
       identifier: BackgroundCheckIn.taskIdentifier,
@@ -728,6 +750,13 @@ extension AppModel {
     await closeWeakeningRequest(module.id)
     let old = modules[module.id]
     modules[module.id] = module
+    // Step 7: the ordered own-site list follows the module's Screen Time sites (a removed one is gone from the
+    // Safari list too; a freed place among the first 10 is filled by the next oldest site).
+    updateOwnSites {
+      $0.reconcile(
+        slot: module.id, old: old?.webFilter.customDomains ?? [],
+        new: module.webFilter.customDomains)
+    }
     // MO-7: a new pick replaces the expired tokens, unless it is a proposal whose own selection was picked before
     // the module's tokens expired (`rebaseOpenWeakenings`): those tokens are just as old.
     let proposalTokensOld = tokenRepickProposalSlots.remove(module.id) != nil && fromProposal
@@ -753,6 +782,9 @@ extension AppModel {
     await applyShields()
     await runSelfCheck(reportRepairs: false)
     writeShieldSubtitles()
+    // Step 7: every web-filter change (also one that passed its weakening gate) rebuilds the Safari rules; they are
+    // reloaded only when the bytes changed. Not waited for: `safariBlocker.isSyncing` shows it.
+    startSafariBlockerSync()
   }
 
   /// Adds/updates modules without gates (FL-01b: a new module is a strengthening; "needs access" saves it off).
@@ -764,6 +796,7 @@ extension AppModel {
         runtimes[module.id] = ModuleRuntime(module: module, now: now, calendar: calendar)
       }
     }
+    updateOwnSites()
     persist()
   }
 
@@ -970,9 +1003,13 @@ extension AppModel {
     // MO-5 / SO-3: the module's why photos and videos go with it (references and files).
     removeWhyMediaItems { $0.scope == .module(slot) }
     pending.moduleEdited(slot)
+    // Step 7: the module's own sites go with it; a place this frees among the first 10 goes to the next oldest.
+    let promoted = updateOwnSites()
     try? await env.screenTime.clearShield(for: slot)
     env.shieldSubtitles.write(.plain, for: slot)
     persist()
+    if !promoted.isEmpty { await applyShields() }
+    startSafariBlockerSync()
   }
 
   /// Next free custom slot (MO-1: up to 3).
@@ -1588,7 +1625,7 @@ extension AppModel {
   /// TA-2: only people with a partner of their own check in; supporters (ON-8) never do. A successful heartbeat
   /// moves the TA-3a reminder to last heartbeat + 30 h; a failed one leaves the earlier reminder in place (it is
   /// still counted from the last heartbeat the server has).
-  private func sendHeartbeatIfPaired() async {
+  func sendHeartbeatIfPaired() async {
     guard hasPartner else {
       // Unpaired on the other phone, or signed out: no reminder may stay behind. Not while the partner state
       // could not be loaded (offline launch): the reminder is most useful exactly then.
@@ -1611,7 +1648,9 @@ extension AppModel {
     guard
       let payload = try? HeartbeatPayload.make(
         deviceID: context.deviceID, enabled: context.enabled, authorization: authorization,
-        selfCheck: context.shieldCounts?.report, appVersion: version, now: now)
+        selfCheck: context.shieldCounts?.report, appVersion: version, now: now,
+        // Step 7 (plan 09 §8): one state word from the last read, never a site, list or category (D7).
+        webBlockerState: safariBlocker.heartbeatState)
     else { return }
     do {
       try await env.partner.sendHeartbeat(payload)
@@ -1657,7 +1696,7 @@ extension AppModel {
   }
 
   /// Tamper events go out only while paired (TA-6). Offline queueing (NFR-4) is a TODO for the Supabase client.
-  private func report(_ event: TamperEventPayload) async {
+  func report(_ event: TamperEventPayload) async {
     guard hasPartner else { return }
     try? await env.partner.reportTamper(event)
   }
@@ -1700,6 +1739,10 @@ extension AppModel {
       modules[$0] != nil
     }
     lastDailyTokenRefresh = snapshot.lastDailyTokenRefresh
+    // Step 7: a snapshot from before the ordered list (nil) is migrated here: every own site a module holds gets
+    // its entry, so nobody loses a site.
+    ownSites = snapshot.ownSites ?? OwnSiteList()
+    updateOwnSites()
   }
 
   /// FL-01 step 3: a build-1 install closed somewhere in the old O2–O6 funnel stored `onboardingComplete = false`
@@ -1733,7 +1776,8 @@ extension AppModel {
       tokenRepickSlots: tokenRepickSlots.isEmpty ? nil : tokenRepickSlots,
       tokenExpiryLog: tokenExpiryLog.isEmpty ? nil : tokenExpiryLog,
       tokenRepickProposalSlots: tokenRepickProposalSlots.isEmpty ? nil : tokenRepickProposalSlots,
-      lastDailyTokenRefresh: lastDailyTokenRefresh)
+      lastDailyTokenRefresh: lastDailyTokenRefresh,
+      ownSites: ownSites.isEmpty ? nil : ownSites)
   }
 
   /// Reads the stored state. A file that exists but cannot be read is not a fresh install.
@@ -1761,7 +1805,7 @@ extension AppModel {
 
   /// Never saves over stored state that was not read (or of which no copy could be kept): that would replace
   /// it with an empty one.
-  private func persist() {
+  func persist() {
     guard !isStoredStateUnreadable, !isStoredStateDamaged else { return }
     env.storage.save(snapshot)
     writeHeartbeatContext()
@@ -1779,6 +1823,55 @@ extension AppModel {
     }
     guard context != writtenHeartbeatContext else { return }
     if env.storage.saveHeartbeatContext(context) { writtenHeartbeatContext = context }
+  }
+}
+
+// MARK: - Own sites (Step 7, plan 09 §6.4): the one place that edits the ordered list
+extension AppModel {
+  /// Applies `change` to the ordered own-site list, then brings list and modules in line: entries of deleted modules
+  /// go, every Screen Time site has an entry, and a free place among the first 10 is filled with the oldest site not
+  /// yet in Screen Time (it is added to its module's `webFilter.customDomains`: a strengthening, never gated).
+  /// Nothing is ever taken out of Screen Time here.
+  ///
+  /// Returns the modules whose Screen Time sites grew; the caller applies shields and saves. Their open weakening
+  /// (24 h change or "Ask partner" request) is re-based, so it is not dropped as stale by an edit the user did not
+  /// make in that module.
+  @discardableResult
+  func updateOwnSites(_ change: (inout OwnSiteList) -> Void = { _ in }) -> Set<ModuleSlot> {
+    change(&ownSites)
+    let held = modules.mapValues(\.webFilter.customDomains)
+    ownSites.keep(slots: Set(modules.keys))
+    ownSites.adopt(screenTime: held)
+    var promoted = Set<ModuleSlot>()
+    for (slot, domains) in ownSites.screenTimeShare(current: held) {
+      guard var module = modules[slot], module.webFilter.customDomains != domains else { continue }
+      let old = module
+      module.webFilter.customDomains = domains
+      modules[slot] = module
+      rebaseOpenWeakeningsAfterPromotion(
+        slot, promoted: domains.subtracting(old.webFilter.customDomains), oldBase: old,
+        newBase: module)
+      promoted.insert(slot)
+    }
+    return promoted
+  }
+
+  /// The module's Screen Time sites grew by `promoted` (`oldBase` → `newBase`). Its open weakening keeps its
+  /// request time and its own edit, and gains the promoted sites, so applying it later does not remove them.
+  private func rebaseOpenWeakeningsAfterPromotion(
+    _ slot: ModuleSlot, promoted: Set<String>, oldBase: Module, newBase: Module
+  ) {
+    if let change = pending.bySlot[slot], change.base == oldBase {
+      var proposed = change.proposed
+      proposed.webFilter.customDomains.formUnion(promoted)
+      pending.submit(
+        PendingChange(base: newBase, proposed: proposed, requestedAt: change.requestedAt))
+    }
+    if var open = weakeningRequests[slot], open.base == oldBase {
+      open.base = newBase
+      open.proposed.webFilter.customDomains.formUnion(promoted)
+      weakeningRequests[slot] = open
+    }
   }
 }
 

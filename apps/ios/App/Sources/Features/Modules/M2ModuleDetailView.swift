@@ -66,6 +66,8 @@ struct M2ModuleDetailView: View {
     .sheet(item: $store.sheet) { sheet in
       sheetContent(sheet)
     }
+    // Step 7: the Safari list's setup sheet (just in time) and the read after the return from Settings.
+    .safariListFlow(store.safari)
     // M9 · Web blocking: one store per visit, made by `openWebBlocking()`; "Back" clears it.
     .navigationDestination(isPresented: isWebBlockingShown) {
       if let webBlocking = store.webBlocking {
@@ -233,6 +235,10 @@ struct M2ModuleDetailView: View {
           if store.variant == .locked { Text("Add") } else { Text("Edit") }
         }
       }
+      // Step 7: the other-browser tip (optional; "Pick browsers" opens the same picker as the row above).
+      if let tip = store.browserTip {
+        M2BrowserTip(tip: tip) { Task { await store.openPicker() } }
+      }
     } header: {
       Text("Targets").foregroundStyle(.secondaryText)
     }
@@ -288,6 +294,10 @@ struct M2ModuleDetailView: View {
         .accessibilityLabel(Text("Web blocking"))
         .accessibilityValue(Text(store.webLine))
         .accessibilityHint(Text("Opens web blocking"))
+      }
+      // Step 7: "Safari list  Not set up ›" opens the setup sheet just in time; in every other state M9.
+      if store.showsSafariList {
+        M2SafariListRow(store: store)
       }
     }
   }

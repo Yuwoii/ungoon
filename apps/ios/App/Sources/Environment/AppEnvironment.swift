@@ -36,6 +36,8 @@ struct AppEnvironment {
   var backgroundTime: any BackgroundTimeClient
   /// SO-3: the why viewer's audio session (muted = mixes with other audio; "Sound on" plays on silent).
   var audio: any WhyMediaAudioSession
+  /// Step 7 (ADR-0003): the Safari content blocker's clients (adapter, meta file, bundled lists, pacing).
+  var safari: SafariBlockerClients
 
   /// The real app. Phase 0: fake Screen Time unless the build flag is set; the backend is always the fake until
   /// the Supabase client lands (no network yet).
@@ -88,7 +90,8 @@ struct AppEnvironment {
       media: FileWhyMediaStore(),
       transcoder: SystemMediaTranscoder(),
       backgroundTime: SystemBackgroundTimeClient(),
-      audio: SystemWhyMediaAudioSession())
+      audio: SystemWhyMediaAudioSession(),
+      safari: .live())
   }
 
   /// Previews and tests: everything fake, nothing persisted.
@@ -105,7 +108,8 @@ struct AppEnvironment {
     media: InMemoryWhyMediaStore = InMemoryWhyMediaStore(),
     transcoder: FakeMediaTranscoder = FakeMediaTranscoder(),
     backgroundTime: FakeBackgroundTimeClient = FakeBackgroundTimeClient(),
-    audio: FakeWhyMediaAudioSession = FakeWhyMediaAudioSession()
+    audio: FakeWhyMediaAudioSession = FakeWhyMediaAudioSession(),
+    safari: SafariBlockerClients = .fake()
   ) -> AppEnvironment {
     partner.clock = { [clock] in clock.now }
     return AppEnvironment(
@@ -126,6 +130,7 @@ struct AppEnvironment {
       media: media,
       transcoder: transcoder,
       backgroundTime: backgroundTime,
-      audio: audio)
+      audio: audio,
+      safari: safari)
   }
 }

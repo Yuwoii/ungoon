@@ -177,6 +177,8 @@ final class WeakeningGateStore {
     switch request.action {
     case .apply: await app.commit(request.proposed)
     case .delete: await app.deleteModule(request.current.id)
+    case .removeSafariOnlySite(let domain):
+      await app.removeSafariOnlyOwnSite(domain, from: request.current.id)
     }
   }
 

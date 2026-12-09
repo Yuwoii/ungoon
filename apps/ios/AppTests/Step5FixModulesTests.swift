@@ -10,10 +10,13 @@ import UngoonCore
 @Suite("Step 5 fixes · Modules")
 struct Step5FixModulesTests {
 
-  @Test("M9: own sites sort numbers by value (site2 before site10)")
+  @Test("M9: own sites sort numbers by value (site2 before site10), Screen Time sites first")
   func ownSitesNaturalOrder() {
+    // Step 7: the full list is 500 sites; the first 10 are the Screen Time ones.
     let store = PreviewData.webBlockingStore(.ownSitesFull)
-    #expect(store.ownSites == (1...10).map { "site\($0).example" })
+    #expect(store.ownSites == (1...500).map { "site\($0).example" })
+    #expect(store.ownSites.prefix(10).allSatisfy(store.isInScreenTime))
+    #expect(!store.ownSites.dropFirst(10).contains(where: store.isInScreenTime))
   }
 
   @Test("M9: a domain may break only after a dot, on at most one line per label")

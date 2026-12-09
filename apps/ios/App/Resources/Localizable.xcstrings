@@ -12049,6 +12049,806 @@
           }
         }
       }
+    },
+    "Safari list": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari list"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari-Liste"
+          }
+        }
+      }
+    },
+    "Safari list (1 site)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari list (1 site)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari-Liste (1 Website)"
+          }
+        }
+      }
+    },
+    "Safari list (%@ sites)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari list (%@ sites)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari-Liste (%@ Websites)"
+          }
+        }
+      }
+    },
+    "Safari": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari"
+          }
+        }
+      }
+    },
+    "Not set up": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not set up"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht eingerichtet"
+          }
+        }
+      }
+    },
+    "Switched off in Settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switched off in Settings"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In den Einstellungen ausgeschaltet"
+          }
+        }
+      }
+    },
+    "Not working": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not working"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funktioniert nicht"
+          }
+        }
+      }
+    },
+    "Checking…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird geprüft …"
+          }
+        }
+      }
+    },
+    "Nothing is on the Safari list right now.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is on the Safari list right now."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf der Safari-Liste steht gerade nichts."
+          }
+        }
+      }
+    },
+    "Safari needs you to switch the list on once. Until then it blocks nothing.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari needs you to switch the list on once. Until then it blocks nothing."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du musst die Liste in Safari einmal einschalten. Bis dahin sperrt sie nichts."
+          }
+        }
+      }
+    },
+    "Safari refuses the listed sites and shows its own error page.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari refuses the listed sites and shows its own error page."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari öffnet die Websites auf der Liste nicht und zeigt seine eigene Fehlerseite."
+          }
+        }
+      }
+    },
+    "The listed sites open in Safari again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The listed sites open in Safari again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Websites auf der Liste lassen sich in Safari wieder öffnen."
+          }
+        }
+      }
+    },
+    "The listed sites open in Safari again. Your partner was told that it is off.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The listed sites open in Safari again. Your partner was told that it is off."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Websites auf der Liste lassen sich in Safari wieder öffnen. Dein Partner wurde informiert, dass sie aus ist."
+          }
+        }
+      }
+    },
+    "Safari did not load the list, so it may block nothing.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari did not load the list, so it may block nothing."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari hat die Liste nicht geladen. Vielleicht wird gerade nichts gesperrt."
+          }
+        }
+      }
+    },
+    "Open Safari settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Safari settings"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari-Einstellungen öffnen"
+          }
+        }
+      }
+    },
+    "Test now": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test now"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt testen"
+          }
+        }
+      }
+    },
+    "Checking that Safari uses the list. Safari opens for a moment.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking that Safari uses the list. Safari opens for a moment."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es wird geprüft, ob Safari die Liste verwendet. Safari öffnet sich kurz."
+          }
+        }
+      }
+    },
+    "Loading the list into Safari…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading the list into Safari…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Liste wird in Safari geladen …"
+          }
+        }
+      }
+    },
+    "It works.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It works."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es funktioniert."
+          }
+        }
+      }
+    },
+    "The list is not active.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The list is not active."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Liste ist nicht aktiv."
+          }
+        }
+      }
+    },
+    "Could not check.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not check."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Prüfung war nicht möglich."
+          }
+        }
+      }
+    },
+    "Safari blocked the test page.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari blocked the test page."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari hat die Testseite gesperrt."
+          }
+        }
+      }
+    },
+    "Safari opened the test page. Tap “Try again” to load the list again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari opened the test page. Tap “Try again” to load the list again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari hat die Testseite geöffnet. Tippe auf «Nochmals versuchen», um die Liste neu zu laden."
+          }
+        }
+      }
+    },
+    "The test page gave no answer. Check your connection and test again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The test page gave no answer. Check your connection and test again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Testseite hat nicht geantwortet. Prüf deine Verbindung und teste noch einmal."
+          }
+        }
+      }
+    },
+    "Safari settings were just opened. Wait a few seconds, then tap again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari settings were just opened. Wait a few seconds, then tap again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Safari-Einstellungen wurden gerade geöffnet. Warte ein paar Sekunden und tippe dann noch einmal."
+          }
+        }
+      }
+    },
+    "Settings did not open. Go to Settings › Apps › Safari › Extensions › %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings did not open. Go to Settings › Apps › Safari › Extensions › %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Einstellungen liessen sich nicht öffnen. Geh zu Einstellungen › Apps › Safari › Erweiterungen › %@."
+          }
+        }
+      }
+    },
+    "Works in Safari. Not in Chrome or other browsers, and not inside other apps. Safari lets you switch it off for one site, for private tabs or for one profile; %@ can't see that.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Works in Safari. Not in Chrome or other browsers, and not inside other apps. Safari lets you switch it off for one site, for private tabs or for one profile; %@ can't see that."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funktioniert in Safari. Nicht in Chrome oder anderen Browsern und nicht innerhalb anderer Apps. In Safari kannst du sie für eine einzelne Website, für private Tabs oder für ein Profil ausschalten; %@ sieht das nicht."
+          }
+        }
+      }
+    },
+    "Your partner is told only when the main switch in Settings is turned off. Never which sites are listed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your partner is told only when the main switch in Settings is turned off. Never which sites are listed."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Partner erfährt nur, wenn der Hauptschalter in den Einstellungen ausgeschaltet wird. Nie, welche Websites auf der Liste stehen."
+          }
+        }
+      }
+    },
+    "List v%lld · %@. Updates come with app updates.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List v%1$lld · %2$@. Updates come with app updates."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste v%1$lld · %2$@. Neue Listen kommen mit App-Updates."
+          }
+        }
+      }
+    },
+    "Block listed sites in Safari": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Block listed sites in Safari"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Websites auf der Liste in Safari sperren"
+          }
+        }
+      }
+    },
+    "%@ gives Safari a list of %@ sites. Safari then refuses to open them.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ gives Safari a list of %2$@ sites. Safari then refuses to open them."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ gibt Safari eine Liste mit %2$@ Websites. Safari öffnet sie dann nicht mehr."
+          }
+        }
+      }
+    },
+    "%@ gives Safari a list of sites. Safari then refuses to open them.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ gives Safari a list of sites. Safari then refuses to open them."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ gibt Safari eine Liste mit Websites. Safari öffnet sie dann nicht mehr."
+          }
+        }
+      }
+    },
+    "The list stays on this phone. %@ never learns which sites you visit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The list stays on this phone. %@ never learns which sites you visit."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Liste bleibt auf diesem iPhone. %@ erfährt nie, welche Websites du besuchst."
+          }
+        }
+      }
+    },
+    "In Settings, turn on “Allow Extension”, then “Allow in Private Browsing”. Then come back here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Settings, turn on “Allow Extension”, then “Allow in Private Browsing”. Then come back here."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schalte in den Einstellungen «Erweiterung erlauben» ein, danach auch den Schalter für «Privates Surfen». Komm dann hierher zurück."
+          }
+        }
+      }
+    },
+    "Still off.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still off."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch aus."
+          }
+        }
+      }
+    },
+    "Turn on “Allow Extension” in Settings, then come back here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on “Allow Extension” in Settings, then come back here."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schalte in den Einstellungen «Erweiterung erlauben» ein und komm dann hierher zurück."
+          }
+        }
+      }
+    },
+    "The Safari list is not working yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Safari list is not working yet."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Safari-Liste funktioniert noch nicht."
+          }
+        }
+      }
+    },
+    "The Safari list is on.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Safari list is on."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Safari-Liste ist an."
+          }
+        }
+      }
+    },
+    "Checked: Safari blocked the test page.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checked: Safari blocked the test page."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geprüft: Safari hat die Testseite gesperrt."
+          }
+        }
+      }
+    },
+    "The check gave no answer. You can run it later with “Test now”.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The check gave no answer. You can run it later with “Test now”."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Prüfung hat keine Antwort bekommen. Du kannst sie später mit «Jetzt testen» wiederholen."
+          }
+        }
+      }
+    },
+    "Pick browsers": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick browsers"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Browser auswählen"
+          }
+        }
+      }
+    },
+    "Opens the app picker": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the app picker"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet die App-Auswahl"
+          }
+        }
+      }
+    },
+    "Opens the setup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the setup"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet die Einrichtung"
+          }
+        }
+      }
+    },
+    "The Safari list doesn't work in Chrome or other browsers. You can block those apps here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Safari list doesn't work in Chrome or other browsers. You can block those apps here."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Safari-Liste wirkt nicht in Chrome oder anderen Browsern. Diese Apps kannst du hier sperren."
+          }
+        }
+      }
+    },
+    "Every browser and app": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every browser and app"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeder Browser und jede App"
+          }
+        }
+      }
+    },
+    "Safari only": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari only"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur Safari"
+          }
+        }
+      }
+    },
+    "The first %lld sites you add are blocked by Screen Time in every browser and app, and in Safari. Later ones are blocked in Safari only.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The first %lld sites you add are blocked by Screen Time in every browser and app, and in Safari. Later ones are blocked in Safari only."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die ersten %lld Websites, die du hinzufügst, sperrt Bildschirmzeit in jedem Browser und jeder App, und sie sind auch in Safari gesperrt. Spätere sind nur in Safari gesperrt."
+          }
+        }
+      }
+    },
+    "The Safari list is not on, so sites marked “Safari only” are not blocked.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Safari list is not on, so sites marked “Safari only” are not blocked."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Safari-Liste ist nicht an. Websites mit «Nur Safari» sind darum nicht gesperrt."
+          }
+        }
+      }
+    },
+    "This site is in the Safari list only. At Lockdown it can't be removed yet; sites blocked in every browser can.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This site is in the Safari list only. At Lockdown it can't be removed yet; sites blocked in every browser can."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Website steht nur auf der Safari-Liste. Bei Lockdown lässt sie sich noch nicht entfernen; Websites, die in jedem Browser gesperrt sind, schon."
+          }
+        }
+      }
+    },
+    "%@'s Safari website list was switched off. It covers Safari only; switching it off for one site, for private tabs or for one profile is not seen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@'s Safari website list was switched off. It covers Safari only; switching it off for one site, for private tabs or for one profile is not seen."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Safari-Websiteliste von %@ wurde ausgeschaltet. Sie wirkt nur in Safari; ob sie für eine einzelne Website, für private Tabs oder für ein Profil ausgeschaltet wird, ist nicht sichtbar."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

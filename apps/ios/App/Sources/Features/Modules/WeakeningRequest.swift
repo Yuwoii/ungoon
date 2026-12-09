@@ -9,6 +9,10 @@ struct WeakeningRequest: Identifiable, Equatable {
     case apply
     /// MO-5: delete the module (the gate is the "turn off" gate).
     case delete
+    /// Step 7: remove an own site that is in the Safari list only. `current` is the module as if it held the
+    /// site, `proposed` the module as it is (`AppModel.ownSiteRemoval`). The site stays in this value on the
+    /// phone: the partner side gets the weakening code only (D7).
+    case removeSafariOnlySite(String)
   }
 
   let id = UUID()

@@ -29,8 +29,9 @@ select matches(pg_get_indexdef('public.tamper_events_one_open_episode'::regclass
   'one-open-episode index covers auth_revoked, heartbeat_missing and web_blocker_off');
 select results_eq($$select count(*)::int from pg_proc where pronamespace = 'public'::regnamespace and proname = 'record_heartbeat'$$,
   array[1], 'exactly one record_heartbeat (no second overload for /rpc/record_heartbeat to trip over)');
--- D7: the argument name contains "web", so pgTAP test 00/5 exempts it by name. This pins that the name exists on
--- record_heartbeat only and that its type is the enum (the regprocedure below names the full argument list).
+-- D7: the argument name contains "web", so pgTAP test 00/5 exempts it, for exactly this function signature and the
+-- enum type (pinned there on its own). Second pin, kept on purpose: the name exists on record_heartbeat only and its
+-- type is the enum (the regprocedure below names the full argument list).
 select results_eq(
   $$select p.oid from pg_proc p
      where p.pronamespace in ('public'::regnamespace, 'ungoon_private'::regnamespace)

@@ -39,7 +39,15 @@ targets:
     platform: iOS
     sources:
       - App/Sources
-      - App/Resources
+      - path: App/Resources
+        excludes: ["blocker"]
+      # Step 7: the bundled website lists keep their folder in the app bundle (blocker/manifest.json, porn.txt,
+      # gambling.txt, LICENSES.md: the MIT notice ships with the list). A folder reference, so the files do not land
+      # at the bundle root under generic names; `BundledSafariBlockerLists` reads the folder. Lists only: the
+      # extension target lives in project.screentime.yml.
+      - path: App/Resources/blocker
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: UngoonCore
     settings:

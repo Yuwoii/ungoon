@@ -54,6 +54,21 @@ final class SettingsStore {
     await app.refresh()
   }
 
+  /// Step 7: the fake Safari content blocker (Simulator). The user flips "Allow Extension" in Settings; the next
+  /// read of the switch sees it (plan 09 §7.2: off → the partner is told once, on → "restored").
+  var canSimulateSafariSwitch: Bool { app.env.safari.fake != nil }
+
+  func simulateSafariSwitch(on isOn: Bool) async {
+    await app.env.safari.fake?.setSwitch(on: isOn)
+    await app.checkSafariBlocker()
+  }
+
+  /// Step 7: the next reloads fail, so "Try again" ends in "Not working" (a fault: the partner is not told).
+  func simulateSafariReloadFault() async {
+    await app.env.safari.fake?.failNextApply(.reloadFailed, times: 4)
+    await app.retrySafariBlocker()
+  }
+
   /// P1: someone accepted the pending invite.
   func simulateInviteAccepted() async {
     app.env.fakePartner?.simulateInviteAccepted(by: "Sam")
