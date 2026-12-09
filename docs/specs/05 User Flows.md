@@ -2,7 +2,7 @@
 type: user-flows
 status: draft
 created: 2026-12-03
-updated: 2026-12-06
+updated: 2026-12-09
 project: Ungoon
 app_name_token: "{{APP}}"
 working_name: Ungoon
@@ -744,7 +744,7 @@ flowchart TD
 ## 12. FL-10 Shield self-check
 
 **Goal:** on every launch (and foreground), confirm that the shields {{APP}} expects are really applied, repair silent failures, and surface what cannot be repaired. Only counts ever leave the device.
-**Stories:** TA-5, TA-1, TA-7, MO-7, NFR-7, UR-3, LV-8.
+**Stories:** TA-5, TA-1, TA-7, MO-7, NFR-7, UR-3, LV-8, WB-6 (Safari list, steps 10–11, build 5).
 
 ```mermaid
 flowchart TD
@@ -775,6 +775,8 @@ flowchart TD
 | 7 | App | M1-Repaired / T5-Repaired | Mismatch → re-apply → re-read; match → "Protection repaired", local diagnostic count +1. | TA-5, NFR-7 | Beta gate: > 5 % of launches repaired without a known cause blocks a release (NFR-7). |
 | 8 | App | M1-NotProtected / T5-Failed | Re-apply fails → module shows "Not protected" with steps to fix. | TA-5 | — |
 | 9 | App → Backend | — | Paired: at most a **count** of repairs / failures rides on the next heartbeat; never which module's targets, never tokens. | TA-5, PR-1 | — |
+| 10 | App | M9 Safari list row / setup sheet | **Safari list (Step 7, build 5; [[09 Step 7 Safari blocker]] §6–§7).** Same run, separate from the Screen Time check (a broken Safari layer never touches the Screen Time one): rebuild the rules from the enabled Porn / Gambling modules and own sites (**all day**, schedules and open sessions ignored, ✅ owner 2026-12-09); reload only if the bytes changed since the last reload that worked, on first launch, or when the rule file is missing; read Safari's main switch (bounded to 5 s). Row: Not set up · On · Switched off in Settings · Not working (+ Off when nothing wants the list). "Not set up" or "Switched off" → the **setup sheet** ("Open Safari settings", 15 s between opens); back from Settings within 10 min → "Test now" once in a visible Safari sheet. | WB-6, TA-5 | Reload failed / rules rejected / no answer → "Not working" + "Try again" (user only). Only the backup rules active ("Test now") → one reload. The private-tab, per-profile and per-site switches cannot be seen (PF-42). |
+| 11 | App → Backend | — | Tamper rule (§7.2 of note 09): switch off while the list is wanted and setup was done, **or** a module that wants the list turned on while the switch is off (✅ owner 2026-12-09) → one `web_blocker_off` report per episode + `web_blocker_state = off` on the heartbeat → partner told once; on again → quiet "restored". List no longer wanted → heartbeat `not_set_up`, the server closes the episode quietly; with several devices it closes only when no other device is still `off`. Only the state enum leaves the phone. | WB-6, TA-1, PR-1 | `fault` never reaches the partner. |
 
 ---
 

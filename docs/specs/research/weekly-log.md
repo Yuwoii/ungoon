@@ -1,7 +1,7 @@
 ---
 type: log
 created: 2026-12-03
-updated: 2026-12-06
+updated: 2026-12-09
 project: Ungoon
 tags: [ungoon, log]
 ---
@@ -172,3 +172,21 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
   1. NUC: Safari blocker slices 1, 2, 4.
   2. Mac: issue 11, then slice 3 and build 5.
   3. NUC: spec sweep for the level rename and the new block-screen texts (05, 06, brief F3/D5).
+
+## 2026-12-09 (later) — NUC — build 5 Safari blocker: built twice, Mac version kept, NUC fix round on top
+- Finished:
+  - **Duplicate build.** Slices 1–4 of [[09 Step 7 Safari blocker]] were built twice by mistake: on the Mac (branch `mac/2026-12-09-build5`, compiled in Xcode; log `docs/log/2026-12-09-mac-build5.md`) and on the NUC. The **Mac's version is kept**; the NUC's parallel version is discarded (merged away in `0b4f62c`, branch `build5-merge`).
+  - **NUC fix round on the Mac's version** (`ca6dd96`): distinct canary in the fallback rules ("backup only" detection → one reload), reload fingerprint cleared before each reload, setup test waits ~4 s, retries once and expires after 10 min, Safari list all day, partner told when a module comes back with the switch off, `not_set_up` closes the episode silently, multi-device guard, privacy negative tests, Linux type-check fixes. Checked on the NUC: UngoonCore 526, AppTests 656 (Linux type-check), pgTAP 435 on the local Supabase stack, deno 56, list pipeline byte-identical on Linux.
+  - Shipped lists v1: gambling **4,817**, porn **41,346** domains (11 rules, ~859 KB).
+  - Slice 3 = written and compiled on the Mac, **not yet on a phone**. Slice 4 = **local only, not deployed**. **No deploy needed for build 5** (the app still uses the fake partner service). Before build 6: migrations `20261205000100`, `20261209000100`, `20261209000200`, then the functions.
+  - Vault: note 09 (§9 slices, build-5 callout, §7.2, §8, §13 decisions, §15 applied), 00 brief (F4, D9(b), decisions callout), 04 PRD (WB-4, WB-6), 05 FL-10 (steps 10–11), 03 Tech (§6.1 `blocker/` row + App Group sentences, §6.4 rows, R-14), 07 Step 7 row, platform facts PF-41 / PF-42 (+ PF-07, PF-16 notes).
+- Owner decisions 2026-12-09: (1) porn list ships as sorted (~386 big sites kept, ~930 unclear names held back), no review by hand; (2) Safari list blocks all day for every enabled Porn / Gambling module (schedules, sessions, partner grants don't change it; apps still follow them); (3) module turned on again while the Safari switch is off → partner told (a fault stays user-only). Orchestrator: `not_set_up` closes an open episode quietly; several devices → closes only when none is still `off`; distinct fallback canary.
+- Mac log owner questions: Q1 answered (decision 1), Q2 answered (decision 3), Q3 answered (decision 2), Q4 answered (decision 2: a session or grant doesn't lift the Safari list), Q5 answered (orchestrator: close quietly).
+- Open questions for the owner:
+  1. Own wording for the Safari list's "restored" push, or keep the generic `protection_restored`? (Q6)
+  2. Own App Group for the rule file, or keep the shared one? (Q7)
+  3. Small items (Q8): tip placement, two "List v1" lines on Gambling, German switch names / extension name, non-ASCII own sites, `example.com` as own site, 2 s reload spacing.
+- Next 3 tasks:
+  1. Mac: issue 11, build number 5, archive build 5 (`docs/MAC-HANDOFF-BUILD5.md`).
+  2. Owner: upload build 5, run the device checklist (handoff), paste any "HEARTBEAT-BG" lines.
+  3. NUC: backend deploy before build 6 (migrations, then functions), when the owner says yes; `push.auth_revoked` / `push.protection_restored` into the String Catalog.

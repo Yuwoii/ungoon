@@ -2,7 +2,7 @@
 type: prd
 status: draft
 created: 2026-12-03
-updated: 2026-12-06
+updated: 2026-12-09
 project: Ungoon
 app_name_token: "{{APP}}"
 working_name: Ungoon
@@ -342,17 +342,22 @@ Every story names the component that **owns the rule** (where the logic lives an
 - **Given** I type or paste a full address such as `https://example.com/poker`, **then** UngoonCore suggests the registrable domain ("Use example.com?") instead of only rejecting it; IP addresses and `localhost` are rejected.
 - **Given** custom domains, **then** at most **10** fit across all modules (the share of the 50-domain filter budget left after the 40 gambling domains; PF-13); adding an 11th is refused with "You can add 10 sites. Remove one first." (`M9-OwnSitesFull`). An own site that is already on the gambling list counts once. Sites picked with `FamilyActivityPicker` are tokens, not custom domains, and count against MO-3 instead.
 - **Given** adding an own site, **then** it is a strengthening and applies at once (LV-9); **given** removing one, **then** it is a weakening (LV-10, change kind `remove_custom_domain`).
+- **Given** Step 7 (build 5, built 2026-12-09; WB-6), **then** own sites also go into the Safari list, up to **500** across modules: the **first 10 added** stay in the Screen Time filter too (every browser and app) and say "Every browser and app"; the others say "Safari only". A new site never pushes one of the first 10 out. Removing a Safari-only site is a weakening like any other (LV-10 / LV-11; on a paired Lockdown module: wait 24 hours or ask the partner). *This replaces the "adding an 11th is refused" rule above for builds with the Safari list.* Own sites stay on the phone and in the Safari rule file in the App Group, never sent to {{APP}} (PR-1).
 
 #### WB-5 Web filter is hard; turning it off follows the level — v1 · UngoonCore
 *As a user, I want switching off web blocking to be as hard as weakening the module, so that it is not a loophole.*
 - **Given** a module's web filter, **then** turning it off counts as a weakening of that module and follows LV-10 / LV-11.
 - **Given** both Porn and Gambling are on and one is weakened, **then** only that module's domains or adult filter are removed; the other stays applied (test on the combined filter in UngoonCore).
 
-#### WB-6 Later: large-list URL filter — post-v1 · iOS · extension (**Proposed — owner to confirm**; added 2026-12-05)
-*As a user, I want the full official gambling lists and a large adult list blocked, so that the 50-site limit stops mattering.*
-- **Given** a later version, **then** large lists use Apple's URL filter (`NEURLFilterManager`, iOS 26; PF-16) with a private server that cannot learn which sites the phone checks, so the device never reveals visited sites to {{APP}} (D7, PR-1).
-- **Given** the user turns the URL filter off in Settings, **then** the app detects it on the next foreground and reports it only as a weakening count, never a site.
-- **Given** this needs a separate server and an Apple approval step, **then** a concrete proposal (cost, hosting; a D8 hosting decision) is brought to the owner only when this story is planned. Nothing is built in v1.
+#### WB-6 Big website list in Safari (Step 7) — v1 (build 5) · iOS · extension (✅ owner chose the Safari content blocker 2026-12-07; built 2026-12-09, not yet on a phone; was "Later: large-list URL filter", added 2026-12-05)
+*As a user, I want the full Swiss gambling lists and a large adult list blocked, so that the 50-site limit stops mattering, at least in Safari.*
+- **Given** an enabled Porn or Gambling module, **then** an on-device Safari content blocker blocks its bundled list (lists v1: gambling 4,817, porn 41,346 domains) plus the user's own sites (WB-4) in **Safari** and the in-app Safari sheet; not in other browsers or inside other apps' web views (PF-41). The Screen Time layer (WB-1, WB-2, the first 10 own sites) is unchanged and stays the hard layer. Detail: [[09 Step 7 Safari blocker]].
+- **Given** the Safari list, **then** it blocks **all day** for every enabled module that wants it; module schedules, open sessions and partner grants do not change it (the apps still follow them) (**✅ Decided 2026-12-09**, owner).
+- **Given** the porn list, **then** it ships with the build's automatic sort: about 386 big sites confirmed and kept, about 930 unclear names held back; no review by hand (**✅ Decided 2026-12-09**, owner).
+- **Given** M9, **then** a "Safari list" row shows Not set up · On · Switched off in Settings · Not working (and Off when no module wants it), a setup sheet opens Safari's extension settings, and "Test now" checks the rules in a visible Safari sheet (after setup and on tap only, never silently).
+- **Given** the user turns Safari's main "Allow Extension" switch off while the list is wanted (setup was done), **or** turns on a module that wants the list while that switch is off, **then** the partner is told once ("{name}'s Safari website list was switched off."; no list, site or category) and hears "restored" when it is on again (**✅ Decided 2026-12-09**, owner, for the second case). A fault (rules not loading, state call failed) is shown to the user only. The per-site, Private Browsing and per-profile switches cannot be seen (PF-42) and the copy says so.
+- **Given** the backend, **then** only the state (`not_set_up` / `on` / `off` / `fault`) rides on the heartbeat (`heartbeats.web_blocker_state`); never a list, site, count or category (PR-1, D7).
+- *Later (deferred 2026-12-07):* Apple's URL filter (`NEURLFilterManager`, PF-16) for other browsers and apps, with a private server ([[08 Step 7 URL filter]]); a costed proposal only when it is planned.
 
 ---
 
@@ -746,7 +751,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 | F1 Onboarding + Screen Time authorisation | ON-1, ON-2, ON-3, ON-4, ON-5, ON-6, ON-7, ON-8 |
 | F2 Modules + FamilyActivityPicker | MO-1, MO-2, MO-3, MO-4, MO-5, MO-6, MO-7 |
 | F3 Levels Nudge / Commit / Lockdown | LV-1, LV-2, LV-3, LV-4, LV-5, LV-6, LV-7, LV-8, LV-9, LV-10, LV-11, LV-12 |
-| F4 Web blocking for Porn + Gambling | WB-1, WB-2, WB-3, WB-4, WB-5 (WB-6 later) |
+| F4 Web blocking for Porn + Gambling | WB-1, WB-2, WB-3, WB-4, WB-5, WB-6 (Safari list, build 5) |
 | F5 Schedules and allowances | SC-1, SC-2, SC-3, SC-4, SC-5, SC-6 |
 | F6 Partner pairing | PA-1, PA-2, PA-3, PA-4, PA-5, PA-6 |
 | F7 Unlock requests | UR-1, UR-2, UR-3, UR-4, UR-5, UR-6 |
@@ -778,7 +783,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 | **AI coach** (Claude Haiku, never sees browsing data) | v2 | Brief §2 Later |
 | **Pricing / StoreKit / Pro tier** | Pre-launch | Brief D10; friends beta is free |
 | Remote blocklist downloads | Later | WB-3 |
-| Large-list URL filter (`NEURLFilterManager` + private server) | Later | WB-6, PF-16; needs a hosting decision (D8) |
+| Large-list URL filter (`NEURLFilterManager` + private server) for other browsers and apps | Later (deferred 2026-12-07; the Safari list WB-6 ships in build 5) | PF-16, [[08 Step 7 URL filter]]; needs a hosting decision (D8) |
 | Local VPN filter (`NEPacketTunnelProvider` DNS / SNI filter) | **Open** (owner question 4.1) | The owner asked for it; the plan recommends against it (Apple's TN3120 says not to filter with a packet tunnel; Guideline 5.4 limits VPN apps to organization accounts; any other VPN switches it off; PF-32). Not built in Step 4 |
 | Widgets, Control Center control | Later | SO-1 |
 | Why photos or videos on the block screen; in-app camera; media in onboarding (O5) | Not in v1 | SO-3 (Step 6, 2026-12-05): the block screen shows no note or photo; library picker only; O5 stays text only |

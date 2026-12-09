@@ -12,7 +12,10 @@ tags: [ungoon, roadmap]
 > [!summary] What this is
 > Plan only, 2026-12-07. The owner chose a **Safari content blocker** for Step 7 on 2026-12-07. The Apple URL filter plan in [[08 Step 7 URL filter]] is **deferred to a later update** and is not argued again here. This note reuses its list sources, list pipeline (§5), the "careful" porn list choice (§13 answer 2) and the partner-alert answers (§13 "Owner answers 2026-12-07").
 > Research and sources: [[research/round1/safari-blocker]]. Earlier context: [[research/round1/web-blocking]], [[research/platform-facts]] (PF-07, PF-13..16), [[07 Improvement Round 1]] Step 4, repo `apps/ios/project.screentime.yml`, `apps/ios/App/Sources/ScreenTime/*`, `backend/supabase/migrations/20261203000100_core_schema.sql`.
-> Facts are marked **verified** (source in the research note) or **UNVERIFIED**. Nothing is built apart from the slice 0 spike (branch, never merged), no spec has changed, nothing is bought.
+> Facts are marked **verified** (source in the research note) or **UNVERIFIED**. Nothing is bought.
+
+> [!important] Build status 2026-12-09
+> Slices 1–4 are **built** (Mac, branch `mac/2026-12-09-build5`, plus the NUC fix round `ca6dd96`; now on `build5-merge`): §9. Nothing of build 5 has run on an iPhone yet, and the backend part is local only. Owner decisions of 2026-12-09: §13.
 
 > [!important] Spike done 2026-12-08 (slice 0, Mac + owner's iPhone, iOS 27.2.1)
 > All 12 device tests ran on 2026-12-07 and 2026-12-08 (TestFlight internal builds 1.0 (3.1) and 1.0 (3.2), not a development build). Log: `docs/log/2026-12-07-mac-safari-spike.md` on branch `mac/2026-12-07-safari-spike` in the repo (screenshots in `docs/log/assets/`).
@@ -129,7 +132,7 @@ Cadence: per app release; ESBK quarterly (late Feb, May, Aug, Nov).
 ### 5.2 On-device rule builder (UngoonCore, Linux-testable)
 `SafariBlockerRules.build(categories:ownSites:lists:) -> Data`:
 - input: enabled categories (from the module web filters already in `WebFilterLedger`), own sites (WB-4 list, can grow past 10 here), bundled lists;
-- output: a JSON array, sorted, deduplicated, with a fixed **canary rule** first (§6.4 "Test now"; neutral token, no app name);
+- output: a JSON array, sorted, deduplicated, with a fixed **canary rule last** (§6.4 "Test now"; neutral token, no app name; built 2026-12-09 with the canary last, so a canary that blocks means the whole file loaded; the extension's `fallback.json` has a canary with a different token, §9 "Build 5");
 - guarantees: rule count ≤ 150,000, every domain lowercase ASCII, deterministic bytes for the same input (so "unchanged" means no reload).
 
 ### 5.3 Rule shape (decided by the spike)
@@ -216,6 +219,8 @@ App target, `App/Sources/SafariBlocker/SafariContentBlockerAdapter.swift` (compi
 | Switched off in Settings (was on, Ungoon did not change it) | "Switched off in Settings" + repair button | **Told at once** at that run: "{name}'s Safari website list was switched off." No site, no category. (owner rule) |
 | Fault (rules not loading, state call error) | "Not working" + "Try again" | **Not told** (owner rule: fault → no partner alert) |
 | Service problem | — | Not applicable in v1: there is no Ungoon service in this design. If list downloads are added later (owner question 2), a download failure is a **quiet passive notification** to the partner ("… service has a problem. Nothing {name} did.") per the owner rule — needs `interruption-level: passive` and no sound in `push.ts` (today every push has `sound: default`) |
+| Module that wants the list turned on (again) while the switch is off (setup was done before) | "Switched off in Settings" + repair button | **Told**, as for a switch-off (✅ Decided 2026-12-09, owner, §13) |
+| List no longer wanted while a "switched off" episode is open | — | Episode **closed quietly**: the heartbeat says `not_set_up`, no push (decided 2026-12-09, orchestrator; the change itself reached the partner through the weakening gate) |
 | Back on after "switched off" | "On" | Quiet "restored" (reuse `protection_restored`) |
 | Never set up | "Not set up" | Not told (it was never on) |
 
@@ -238,7 +243,7 @@ App target, `App/Sources/SafariBlocker/SafariContentBlockerAdapter.swift` (compi
 Fits D7: only states, never a site, list or category.
 - `tamper_kind` += `web_blocker_off` (device-reported **and** heartbeat-derived). Partner-alerting like `auth_revoked`; one open episode per user (extend the `tamper_events_one_open_episode` partial index).
 - `notification_type` += `web_blocker_off`. Restore reuses `protection_restored`.
-- New enum `web_blocker_state` (`not_set_up`, `on`, `off`, `fault`); column `heartbeats.web_blocker_state web_blocker_state null` (null = old app versions). Server rule: `off` → open `web_blocker_off` episode; `on` → resolve it + `protection_restored`; `fault` / `not_set_up` → nothing.
+- New enum `web_blocker_state` (`not_set_up`, `on`, `off`, `fault`); column `heartbeats.web_blocker_state web_blocker_state null` (null = old app versions). Server rule: `off` → open `web_blocker_off` episode; `on` → resolve it + `protection_restored`; `not_set_up` → resolve it **silently** (no push; decided 2026-12-09, orchestrator); `on` / `not_set_up` resolve only while **no other device** of the user still reports `off` (one heartbeat row per device); `fault` / null → nothing. *(As built 2026-12-09, migration `20261209000200`; was "`fault` / `not_set_up` → nothing".)*
 - `report_tamper_event` accepts the new kind (it already rejects only `heartbeat_missing` / `threshold_raised`).
 - `api/openapi.yaml`: `Heartbeat.web_blocker_state`, `TamperReport.kind` enum; `HeartbeatPayload` / `TamperEventKind` in `UngoonCore/Privacy/Payloads.swift` + `OutboundPayloadKeys.allowlist`; `push.ts` loc-key `push.web_blocker_off` (EN+DE).
 - **Name clash avoided:** `weaken_change` already has `web_filter_off` (a module's web filter turned off *in the app*, a weakening). The new kind is a different thing (Safari's switch), hence `web_blocker_*`.
@@ -252,15 +257,23 @@ Fits D7: only states, never a site, list or category.
 | # | Slice | Size | Where | Gate |
 |---|---|---|---|---|
 | 0 | ✅ **Done 2026-12-08.** **Spike**: minimal content-blocker target in a branch of `project.screentime.yml`, rule shapes A and B with 5k / 47k / 100k domains (generated on the NUC); device tests 1–12 (§11). Registers App ID `ch.phish.ungoon.SafariBlocker` | S–M | Mac + owner's iPhone | owner registers the App ID (or Xcode does it); free |
-| 1 | UngoonCore: `SafariBlockerAdapter`, state, fake, `SafariBlockerRules` builder, tamper classifier, normaliser reuse, ADR-0003 | S | NUC | parallel to 0 |
-| 2 | List pipeline `scripts/safari-blocker/` (fetch/verify, normalise, guards, diff card, manifest, sha check) — mostly reuse of 08 §5 design | M | NUC | parallel to 0 |
-| 3 | App integration: extension target, App Group file I/O, real adapter, reload/state calls, M9 row, setup sheet, own-sites Safari part, weakening wiring, BGTask state read, EN+DE copy, `verify.sh` checks | M | NUC writes code; Mac compiles and runs | 0 results (rule shape, device test 5) |
-| 4 | Backend enums + heartbeat column + server rule + OpenAPI + payloads + push loc-key, pgTAP | S | NUC (local stack) | device test 5 (hard gate for partner copy) |
+| 1 | ✅ **Built 2026-12-09 on the Mac** (branch `mac/2026-12-09-build5`, compiled in Xcode; NUC fix round `ca6dd96` on top). UngoonCore `SafariBlocker/`: `SafariBlockerAdapter` + fake, shape A rule builder (5,000 domains per rule, canary rule **last**, byte-stable), list model, tamper classifier (§7.2), sync / reload / Settings-throttle bookkeeping, row status, "Test now" classification; ADR-0003 (Proposed). UngoonCore 526 tests green on Linux (NUC, after the fix round) | S | Mac (NUC fix round) | parallel to 0 |
+| 2 | ✅ **Built and run 2026-12-09 on the Mac.** Pipeline `scripts/safari-blocker/` (fetch / verify, guards, `check-lists.py` in `verify.sh`): Gespa signature verified (serial 20261124), ESBK PDF of 2026-11-24, porn list pinned by commit. Lists v1 in `App/Resources/blocker/` with a sha256 manifest: **gambling 4,817, porn 41,346** domains (46,163 → 11 rules, about 859 KB). Porn sort as shipped: about 386 big sites confirmed (`confirmed-block.tsv`), 247 rows / about 930 names held back (`allowlist.tsv`), both from domain names only (owner 2026-12-09: ship as sorted, §13). Rebuilt byte-identical on Linux (NUC) | M | Mac (NUC re-check) | parallel to 0 |
+| 3 | 🟡 **Code written and compiled on the Mac 2026-12-09, not yet on a phone.** Extension `Extensions/SafariBlocker` (device spec only, App Group entitlement only), real adapter behind `UNGOON_FAMILY_CONTROLS`, `SafariBlockerCoordinator`, heartbeat `web_blocker_state`, one `web_blocker_off` report per episode, M9 "Safari list" row (five states), setup sheet, "Test now", "Pick browsers" tip, own sites up to 500, EN + DE. AppTests 690 on the Mac; device spec builds unsigned; after the NUC fix round 656 AppTests type-checked on Linux. Left for the Mac: issue 11, build number 5, archive (repo `docs/MAC-HANDOFF-BUILD5.md`, which also holds the owner's device checklist) | M | Mac | 0 results (rule shape, device test 5) |
+| 4 | ✅ **Built 2026-12-09, local only, not deployed.** Migrations `20261209000100` (enum values) and `20261209000200` (column, index, functions), pgTAP `50_web_blocker.test.sql`, Edge Function validation + push loc-key, OpenAPI, payloads, privacy allowlist. On the NUC's local Supabase stack after the fix round: pgTAP 435, deno 56. **No deploy needed for build 5** (the app still uses the fake partner service); before build 6: migrations `20261205000100`, `20261209000100`, `20261209000200`, then the functions | S | Mac (NUC local stack) | device test 5 (hard gate for partner copy) |
 | 5 | TestFlight **build 5** with the blocker; owner on-device checklist (§11 TestFlight part). (Build 4 shipped 2026-12-08 with only the issue-10 fix.) | S | Mac + owner | 3 + 4 |
 | 6 | *Later, owner question 2:* signed list download without an app update | M | NUC + Mac | separate decision |
 | 7 | *Later:* other-browser suggestion polish, Safari web-extension block page, unparking the URL filter (08) | — | — | separate decisions |
 
 Total for v1 (slices 0–5): **M** overall, about **1–2 weeks** of agent work plus the Mac/owner test days. No waiting on Apple.
+
+> [!info] Build 5: what ships (2026-12-09)
+> - **One build, from the Mac.** Slices 1–4 were built twice by mistake on 2026-12-09. The Mac's version (branch `mac/2026-12-09-build5`, compiled in Xcode) is kept; the NUC's parallel version was discarded. The NUC then ported its review fixes and the owner's decisions onto the Mac's version (commit `ca6dd96`; checked on Linux: UngoonCore 526, AppTests 656, pgTAP 435 on the local Supabase stack, deno 56). Repo: `docs/log/2026-12-09-mac-build5.md`, `docs/decisions/ADR-0003-safari-blocker-adapter-seam.md`, `docs/MAC-HANDOFF-BUILD5.md`.
+> - **Own sites:** up to 500 in Safari; the first 10 also block in Screen Time (every browser and app), the others say "Safari only". Removing a Safari-only own site on a Lockdown module goes through the existing wait-24-hours / Ask-partner path.
+> - **Two test tokens** (decided 2026-12-09, orchestrator): the built rules end with their canary; the extension's bundled `fallback.json` has a canary with a different token that never appears in a built file. When the built canary opens, "Test now" also loads the fallback canary: blocked there = **"only the backup rules are active"**, and the app reloads the rules once. After setup the check waits about 4 s for Safari, retries once, and runs only if the user comes back from Settings within 10 minutes.
+> - **Reloads:** "unchanged" is measured against the fingerprint of the last rules whose reload worked (cleared before each reload, stored only after success), so a failed reload or a process killed in between is always tried again.
+> - **Server** (decided 2026-12-09, orchestrator): a `not_set_up` heartbeat silently closes an open `web_blocker_off` episode (§8). With several devices an episode closes only when no other device still reports `off`.
+> - **Owner decisions 2026-12-09** (porn list as sorted, Safari list all day, partner told when a module comes back with the switch off): §13.
 
 ### 9.1 Spike findings for slices 2, 3 and 4 (Mac spike 2026-12-07/08, iOS 27.2.1)
 - **A reload returns "ok" even when the extension is off.** Before the switch was on, reloads succeeded in 0.01–0.02 s and Safari never asked the extension. Only `isEnabled` plus a block test prove the rules are loaded.
@@ -276,7 +289,7 @@ Total for v1 (slices 0–5): **M** overall, about **1–2 weeks** of agent work 
 
 ## 10. Tests
 
-- **UngoonCore (NUC):** rule builder (count ≤ 150k, lowercase ASCII/Punycode only, `*` prefix, dedupe, deterministic bytes, canary first, category on/off, own sites merged and capped); classifier truth table (§7.2, incl. Ungoon's own change, never set up, restore, state-call error = fault not off); fake adapter state machine; payload contract for the new enum.
+- **UngoonCore (NUC):** rule builder (count ≤ 150k, lowercase ASCII/Punycode only, `*` prefix, dedupe, deterministic bytes, canary last, category on/off, own sites merged and capped); classifier truth table (§7.2, incl. Ungoon's own change, never set up, restore, state-call error = fault not off); fake adapter state machine; payload contract for the new enum.
 - **Pipeline:** Gespa signature fail → abort, last good kept; ESBK sanity; diff guard; never-block guard; licensed Swiss keys present; manifest sha256s.
 - **Backend:** pgTAP for enum, column, one-open-episode, heartbeat-derived episode + resolve; allowlist check; `report_tamper_event` accepts the kind.
 - **Lint/build:** extension only in the screentime spec; appex in `PlugIns/` with `com.apple.Safari.content-blocker`; App Group on app and appex; list sha256s match; no URL/domain in any log line (`check-privacy-allowlist.sh` style grep on the new files).
@@ -335,6 +348,18 @@ TestFlight (build 5): repeat 1, 3, 4, 5, 11 and the page order of 12; delete the
 > 3. The silent per-site, private-tab and profile switches are accepted and stated honestly in the app; Screen Time stays the hard lock.
 > Next: the owner registers App ID `ch.phish.ungoon.SafariBlocker` (App Groups → `group.ch.phish.ungoon`), then slice 0 (spike) on the Mac.
 
+> [!success] ✅ Decided 2026-12-09 (owner, after the build 5 log)
+> 1. **Porn list: ship the build's sort, no review by hand.** About 386 big sites are confirmed and kept in the list (`scripts/safari-blocker/confirmed-block.tsv`); about 930 unclear names (247 rows, e.g. general sites, escort / dating / adult AI chat, `readwrite.com` from the ESBK list) are held back (`allowlist.tsv`). Both were sorted from domain names only. Lists v1: gambling 4,817, porn 41,346. (Mac log question 1.)
+> 2. **The Safari list blocks all day** for every enabled Porn or Gambling module (its list and own sites). Module schedules, open sessions and partner grants do not change it; the apps (Screen Time) still follow them. (Mac log questions 3 and 4: a schedule starting while the app is closed no longer leaves Safari open; nothing has to put the list back after a session.)
+> 3. **Partner told when a module comes back with the switch off:** if a module that wants the Safari list is turned on (again) while Safari's switch is off, and setup was completed before, the partner is told as for a switch-off. A fault stays the user's only. (Mac log question 2.)
+>
+> Also decided 2026-12-09 by the orchestrator (owner may overturn): a list no longer wanted closes an open switch-off episode quietly (Mac log question 5; §7.2, §8); with several devices an episode closes only when no other device still reports `off`; the fallback rules carry their own canary ("backup only" detection, §9).
+
+> [!question] Open owner questions after build 5 (from the Mac log, 2026-12-09)
+> - **Restore push wording:** the Safari list's "back on" reuses the generic `protection_restored` sentence. Own wording? (Mac log Q6.)
+> - **Own App Group** for the rule file (least privilege; needs a new App Group registration), or keep the shared one? (Q7.)
+> - **Small items** (Q8): the "Pick browsers" tip sits on the module screen, not in the add-module flow; M9 shows two "List v1" lines on Gambling; the Safari section is hidden while Screen Time access is missing; German switch names in the setup text are a guess; the extension has no German name; own sites with non-ASCII letters are refused; `example.com` as an own site makes "Test now" inconclusive; reload spacing is 2 s.
+
 1. **Other browsers.** The Safari list does not work in Chrome, Firefox, Edge or inside other apps. Should the Porn and Gambling modules **suggest blocking other browser apps** (you pick them in Apple's picker; Ungoon cannot pick them for you)?
    **Recommendation: yes**, as a one-line tip with a "Pick browsers" button in the module's setup, not forced. Apple's adult filter and the 50 Screen Time sites keep working in every browser anyway.
 2. **List updates.** Lists come with app updates (about every 3 months, €0), or should Ungoon later download new lists by itself (needs a small file host; the phone fetches the same file as every other phone, so nothing about you is revealed)?
@@ -367,11 +392,13 @@ Only **iOS 27.2.1** was tested on the device. The app's minimum is **26.5**, so 
 
 ---
 
-## 15. Proposed platform-fact updates (not applied; spec-keeper applies after owner answers)
+## 15. Platform-fact updates (applied 2026-12-09)
+
+> [!info] Applied 2026-12-09 by spec-keeper: PF-41 and PF-42 in [[research/platform-facts]], PF-07 / PF-16 notes, [[04 PRD]] WB-4 / WB-6, [[05 User Flows]] FL-10, [[03 Tech Architecture]] §6.1 / §6.4 / R-14. The list below is kept as written.
 
 - **New PF-41:** Safari content blocker: ≤ 150,000 rules per extension; app builds rules in the App Group and calls `reloadContentBlocker`; `isEnabled` via `getStateOfContentBlocker`; `openExtensionsSettings` iOS 26.2+; applies to Safari + `SFSafariViewController` only; runs in WebKit before networking, so VPN/DoH/Private Relay cannot bypass it — **verified**; reload of ~47k (and 100k) **verified on iOS 27.2.1** (Mac spike 2026-12-07/08); calls inside a system-launched `BGTask` **still unknown**.
 - **New PF-42:** Safari per-site / Private Browsing / profile switches for content blockers exist and cannot be locked by ManagedSettings — **verified**; they are **not observable**: `isEnabled` stays on (verified, Mac spike 2026-12-07/08, iOS 27.2.1, device tests 6–8).
 - **PF-07:** add "the Safari content blocker has no 50-entry limit (150k rules per extension)".
 - **PF-16:** add "deferred 2026-12-07 in favour of the Safari content blocker ([[09 Step 7 Safari blocker]])".
 
-Spec changes after the owner answers (not applied now): PRD WB-6 becomes "Safari list (Step 7)"; WB-4 own sites gain the Safari part; FL-10 gains the setup sheet and the tamper rule; 03 Tech R-14 points here; ADR-0003; privacy allowlist gains `heartbeats.web_blocker_state`.
+Spec changes (applied 2026-12-09): PRD WB-6 becomes "Safari list (Step 7)"; WB-4 own sites gain the Safari part; FL-10 gains the setup sheet and the tamper rule; 03 Tech R-14 points here; ADR-0003; privacy allowlist gains `heartbeats.web_blocker_state`.

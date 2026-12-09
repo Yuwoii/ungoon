@@ -2,7 +2,7 @@
 
 Look things up here first, then read only the named section. Files are in `docs/specs/` (read-only mirror of the
 vault folder `05_Projects/Ungoon`, synced by `scripts/sync-specs.sh`). Line numbers drift; search for the heading or
-the ID. Maintained by the `spec-keeper` agent (last full update 2026-12-03: platform-fact pass, then the ID → heading → code map at the end, generated after the Phase 0 build; Improvement Round 1 Step 1 IDs added 2026-12-05; Step 2 IDs added 2026-12-05; Step 3 IDs and headings added 2026-12-05; Step 4 (VPN-independent parts) IDs added 2026-12-05; Step 6 (why media) IDs added 2026-12-05; Step 5 prep (new look, direction open) IDs added 2026-12-05; Step 5 "Hearth" (direction picked) headings updated 2026-12-06).
+the ID. Maintained by the `spec-keeper` agent (last full update 2026-12-03: platform-fact pass, then the ID → heading → code map at the end, generated after the Phase 0 build; Improvement Round 1 Step 1 IDs added 2026-12-05; Step 2 IDs added 2026-12-05; Step 3 IDs and headings added 2026-12-05; Step 4 (VPN-independent parts) IDs added 2026-12-05; Step 6 (why media) IDs added 2026-12-05; Step 5 prep (new look, direction open) IDs added 2026-12-05; Step 5 "Hearth" (direction picked) headings updated 2026-12-06; Step 7 Safari blocker PF-41 / PF-42 and WB-6 (Safari list, build 5) added 2026-12-09).
 
 ## Precedence
 `00 Product Brief.md` > `04 PRD.md` > `03 Tech Architecture.md` > `05 User Flows.md` > `06 Wireframes.md` >
@@ -20,7 +20,7 @@ the owner; proposed brief edits sit in platform-facts §9).
 | `04 PRD.md` | Epics + user stories with Given/When/Then | ~60 KB | by story heading |
 | `05 User Flows.md` | Ground rules G1–G11, canonical screen inventory, FL-01…FL-10 | ~63 KB | by section |
 | `06 Wireframes.md` | ASCII wireframes per screen state (same IDs as 05 §1) | ~180 KB | by state heading only |
-| `research/platform-facts.md` | Fact check PF-01…PF-32, PF-34 (+ PF-35 parked) with verdicts and design impact | ~60 KB | by PF heading |
+| `research/platform-facts.md` | Fact check PF-01…PF-34, PF-41, PF-42 (+ PF-35 parked) with verdicts and design impact | ~65 KB | by PF heading |
 | `README.md` | Vault project index: doc list, status, open owner decisions | ~6 KB | whole |
 | `research/weekly-log.md` | Session log: what finished, owner questions, next 3 tasks | small | newest entry |
 
@@ -45,7 +45,7 @@ the owner; proposed brief edits sit in platform-facts §9).
 | F1 | Onboarding + Screen Time authorisation | ON | app + `ScreenTimeAdapter` |
 | F2 | Modules + FamilyActivityPicker — cap **50 tokens per type** (PF-07), perishable tokens (PF-09) | MO | app + adapter; cap constant in `UngoonCore` |
 | F3 | Levels Nudge / Commit / Lockdown | LV | `UngoonCore` rules + ShieldConfiguration/ShieldAction |
-| F4 | Web blocking (Porn, Gambling) — string domains work **only** in `webContent.blockedByFilter`, max 50 shared (PF-13, answered) → 40 gambling + 10 own sites (Decided 2026-12-05 overnight, owner may overturn); bundled `App/Resources/gambling-domains.json` via `GamblingListLoader`; M9 screen; large lists = WB-6 (later); local VPN open (PF-32) | WB | adapter, one web store (03 §4.4) |
+| F4 | Web blocking (Porn, Gambling) — string domains work **only** in `webContent.blockedByFilter`, max 50 shared (PF-13, answered) → 40 gambling + 10 own sites (Decided 2026-12-05 overnight, owner may overturn); bundled `App/Resources/gambling-domains.json` via `GamblingListLoader`; M9 screen; large list in Safari = WB-6 (Step 7, build 5; PF-41/42); local VPN open (PF-32) | WB | adapter, one web store (03 §4.4) |
 | F5 | Schedules and allowances | SC | DeviceActivityMonitor |
 | F6 | Partner pairing | PA | backend + app |
 | F7 | Unlock requests | UR | backend + push + adapter |
@@ -142,6 +142,7 @@ the owner; proposed brief edits sit in platform-facts §9).
 - Summary table of **PF-01 … PF-34**: `## 1. Summary table` (`| PF-07 |` …). Detail: `### PF-07 …` headings in
   §3 (iOS account/authorisation PF-01–06), §4 (shields/tokens PF-07–13, then **PF-33 shield rendering** (Step 5 prep; Hearth Mist block screen since 2026-12-06; device results pending), PF-35 parked, then **PF-34 why-media pipeline** (Step 6)), §5 (network/DeviceActivity PF-14–18; **PF-32 local VPN** sits after PF-16),
   §6 (Android PF-19–22), §7 (Spielsperre PF-23–30), §8 (one sec evidence PF-31).
+- **2026-12-09 (Step 7, build 5):** PF-41 Safari content blocker (150k rules, VPN-proof, Safari + `SFSafariViewController` only; `BGTask` calls UNVERIFIED) and PF-42 (per-site / Private Browsing / profile switches: not lockable, not observable) sit in §5 after **PF-32**, before PF-17 (`### PF-41 …`, `### PF-42 …`). PF-36…PF-40 are only proposals in `08 Step 7 URL filter.md` §15 (deferred), never applied. Plan: `09 Step 7 Safari blocker.md` (§9 slices, §13 owner decisions 2026-12-09); PRD `#### WB-6 Big website list in Safari (Step 7)`; FL-10 steps 10–11; 03 Tech §6.1 `blocker/` row, §6.4 `heartbeats.web_blocker_state`; repo `docs/decisions/ADR-0003-safari-blocker-adapter-seam.md`.
 - §2: status of every UNVERIFIED item in the brief and 02. §9: brief edits (all 13 approved and applied 2026-12-03).
 - Most-used: PF-07 token cap 50/type · PF-08 50 named stores · PF-09 tokens rotate · PF-10 shield opens the app on
   26.5+ · PF-12 shield = 2 buttons + ≤ 3 submenu items (26.4+) · PF-13 string domains only in the web filter (≤ 50) ·
@@ -211,7 +212,7 @@ Path prefixes: `Core/` = `apps/ios/Packages/UngoonCore/Sources/UngoonCore/`, `Co
 | WB-3 | `#### WB-3 Blocklist updates through app releases` | — | `App/Features/Settings/SettingsViews.swift`, `Core/Rules/Module.swift` | — |
 | WB-4 | `#### WB-4 Custom blocked domains` | §4.4, §6.1 | `App/Features/Modules/ModuleDetailStore.swift`, `Core/Rules/Module.swift`, `Core/ScreenTime/ShieldTargets.swift`, `Core/ScreenTime/WebFilterPlan.swift` | `CoreTests/LockPeriodAndLimitTests.swift` |
 | WB-5 | `#### WB-5 Web filter is hard; turning it off follows the level` | — | `Core/Rules/ChangePolicy.swift`, `Core/Rules/Module.swift`, `Core/ScreenTime/ShieldTargets.swift` | `CoreTests/ChangePolicyTests.swift`, `CoreTests/LockPeriodAndLimitTests.swift` |
-| WB-6 | `#### WB-6 Later: large-list URL filter` (post-v1, Proposed; added 2026-12-05) | R-14, §13 | — (nothing in v1) | — |
+| WB-6 | `#### WB-6 Big website list in Safari (Step 7)` (build 5, built 2026-12-09; was "Later: large-list URL filter") | §6.1 `blocker/`, §6.4, R-14 | UngoonCore `SafariBlocker/`, `App/Sources/SafariBlocker/`, `Extensions/SafariBlocker/`, `App/Resources/blocker/`, `scripts/safari-blocker/` | migrations `20261209000100`, `20261209000200`; pgTAP `50_web_blocker.test.sql` |
 | SC-1 | `#### SC-1 Schedule windows per module` | §5.2, §11 | `Ext/DeviceActivityMonitor/DeviceActivityMonitorExtension.swift`, `Core/Rules/Module.swift`, `Core/Rules/RuleConstants.swift`, `Core/Rules/RuleError.swift`, `Core/Rules/Schedule.swift`, `Core/Rules/UnlockDecision.swift`, `Core/ScreenTime/ShieldSelfCheck.swift` | `CoreTests/ScheduleAndTimeTests.swift` |
 | SC-2 | `#### SC-2 Always-on by default` | §5.2 | `Core/Rules/Module.swift`, `Core/Rules/Schedule.swift` | `CoreTests/ScheduleAndTimeTests.swift` |
 | SC-3 | `#### SC-3 Daily allowance in minutes` | §5.2 | `Ext/DeviceActivityMonitor/DeviceActivityMonitorExtension.swift`, `Core/Rules/Module.swift`, `Core/Rules/ModuleRuntime.swift`, `Core/Rules/RuleConstants.swift`, `Core/Rules/RuleError.swift` | `CoreTests/UnlockDecisionTests.swift` |
