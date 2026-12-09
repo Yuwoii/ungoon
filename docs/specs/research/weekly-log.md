@@ -147,3 +147,18 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
   1. Owner: build 3 phone checks (Mac log "On the phone"), register App ID `ch.phish.ungoon.SafariBlocker`.
   2. Mac + owner: Safari blocker spike, 12 device tests.
   3. NUC: slice 1 (UngoonCore seam, rule builder, classifier) in parallel, if the owner agrees.
+
+## 2026-12-08 — NUC: build 4 uploaded, Safari spike done, Apple forum answer
+- Finished:
+  - Mac: issue 10 bug A fixed (settled Screen Time read at launch, PF-06), build 4 archived; owner uploaded it 2026-12-08 22:59. UngoonCore 406 tests (re-run on the NUC), app 590 tests pass. `round1` fast-forwarded to `39c1968` and pushed.
+  - Mac + owner: Safari blocker spike, all 12 device tests on iOS 27.2.1 (TestFlight 3.1/3.2). Pick: shape A, 100k loads 20/20. Three bypasses invisible to `isEnabled`; owner accepted all three recommendations. Folded into note 09. Spike branch pushed to GitHub as `mac/2026-12-07-safari-spike` (never merged).
+  - Apple DTS forum answer: no known restriction for Individual teams on NE URL filters, Individual teams have been onboarded, 5.4 does not seem to apply; no guarantee. Key-config/relay question unanswered. Note 08 §13/§14.
+  - The Safari blocker ships in build 5 (note 09 §9).
+- Open owner questions:
+  - Build 4 phone checklist (Mac log `docs/log/2026-12-08-mac-build4.md`), incl. 20 cold starts and Get help 10/10.
+  - Build 3 checklist results still unrecorded; block-screen default style (Hearth vs Off).
+  - Two spike screenshots (blocked page, extension Settings page).
+- Next 3 tasks:
+  1. Owner: build 4 phone checks.
+  2. NUC: Safari blocker slices 1, 2, 4 (UngoonCore rule builder shape A, list pipeline incl. redirect targets).
+  3. Mac: slice 3 (extension + app wiring) from the spike code, then build 5.
