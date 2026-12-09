@@ -141,6 +141,13 @@ The look fixes the owner's TestFlight feedback #1 (block-screen icon barely visi
 | F9 | Get help / urge mode (was "SOS"; renamed 2026-12-05) | One "Get help" screen from every entry: 10-minute urge guide with a yes/no outcome (on device only), the user's own "why" note with optional photos and short videos (on this phone only; Step 6, 2026-12-05), one-tap message to the partner, Swiss helplines for every module |
 | F10 | Streaks | Kept per module; only counts are shared |
 
+> [!success] Owner decision 2026-12-09: clear block-screen wording (build 5, issue 11)
+> - The second block-screen button says what happens, per level: Pause first "Open after 8 seconds", Commit "Give a reason to open", Lockdown "Ask partner to open" (paired) or "Open {{APP}}". "Close" stays. Its text is **white** (iOS draws it on a grey pill; Sage was unreadable on the device).
+> - No "opens left" count on the block screen.
+> - Commit: the reason is typed **during** the wait; it opens when the wait is over and the reason is written.
+> - **Nudge is renamed "Pause first"** in all user-facing text (code name `nudge` unchanged). Commit and Lockdown keep their names. Every level shows a one-line description where it is picked or shown.
+> - Full texts (EN + DE) in repo `docs/issues/11-clear-block-screen-wording.md`. F3, D5 and screens in 05/06 still say "Nudge" / "Get help" until the build 5 spec sweep.
+
 **Later:** Squads (v1.1), Spielsperre flow (v1.1), Android (v2), an AI coach on Claude Haiku that can never see browsing data (v2), pricing/StoreKit (pre-launch), and a possible "overall state only" partner privacy option (D6).
 
 ## 3. Known platform risks

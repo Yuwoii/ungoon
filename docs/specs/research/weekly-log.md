@@ -162,3 +162,12 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
   1. Owner: build 4 phone checks.
   2. NUC: Safari blocker slices 1, 2, 4 (UngoonCore rule builder shape A, list pipeline incl. redirect targets).
   3. Mac: slice 3 (extension + app wiring) from the spike code, then build 5.
+
+## 2026-12-09 — NUC: build 4 checks pass, block-screen wording decided
+- Finished: owner ran the build 4 phone checks: **all pass** (no false "Protection is off" after cold starts, real switch-off and both T6 buttons work, Get help opens the app). Extension Settings screenshot added; the content-blocker page screenshot is dropped (build 4 has no extension; redo on build 5 if wanted).
+- Owner decisions: block-screen second button per level with white text, no opens-left count, Commit reason typed during the wait, Nudge renamed "Pause first", one-line level descriptions. Repo issue 11 (Mac, build 5); brief callout under F3.
+- Build 5 = Safari blocker (slices 1–4) + issue 11.
+- Next 3 tasks:
+  1. NUC: Safari blocker slices 1, 2, 4.
+  2. Mac: issue 11, then slice 3 and build 5.
+  3. NUC: spec sweep for the level rename and the new block-screen texts (05, 06, brief F3/D5).
