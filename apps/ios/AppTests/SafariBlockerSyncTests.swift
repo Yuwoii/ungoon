@@ -102,7 +102,7 @@ struct SafariBlockerSyncTests {
 
     await safari.removeStoredRules()
     #expect(
-      await safari.loadedRules == SafariBlockerRules.canaryOnly, "only the fallback is loaded")
+      await safari.loadedRules == SafariBlockerRules.fallbackOnly, "only the fallback is loaded")
     await fixture.model.refresh()
     #expect(await safari.applyCallCount == 2)
     #expect(await safari.loadedRules == Fixture.rules([.porn]))
@@ -132,6 +132,49 @@ struct SafariBlockerSyncTests {
     #expect(coordinator.reloadFault == nil)
     #expect(coordinator.meta?.rulesFingerprint != nil)
     #expect(coordinator.rowStatus == .on)
+  }
+
+  @Test(
+    "Review H3: a reload that failed after rules were applied is planned again, also with the same bytes"
+  )
+  func failedReloadIsNeverTakenForUnchanged() async {
+    let safari = FakeSafariBlockerAdapter(state: .on)
+    let fixture = await Fixture.launched(modules: [Fixture.module(.porn)], safari: safari)
+    let coordinator = fixture.model.safariBlocker
+    #expect(coordinator.meta?.rulesFingerprint != nil)
+    // "Try again" with unchanged rules, and the reload fails twice.
+    await safari.failNextApply(.reloadFailed, times: 2)
+    await fixture.model.retrySafariBlocker()
+    #expect(coordinator.reloadFault == .reloadFailed)
+    #expect(coordinator.meta?.rulesFingerprint == nil, "cleared before the reload, not restored")
+    #expect(fixture.meta.meta?.rulesFingerprint == nil, "and saved that way")
+    let applies = await safari.applyCallCount
+
+    // A new process (the old one was killed, or the user reopens the app): the same rules are reloaded.
+    let relaunched = Fixture.stored(
+      modules: [Fixture.module(.porn)], safari: safari,
+      meta: InMemorySafariBlockerMetaStore(meta: fixture.meta.meta))
+    await relaunched.model.refresh()
+    #expect(await safari.applyCallCount == applies + 1)
+    #expect(relaunched.model.safariBlocker.reloadFault == nil)
+    #expect(relaunched.meta.meta?.rulesFingerprint != nil)
+    // Then unchanged really means no reload.
+    await relaunched.model.refresh()
+    #expect(await safari.applyCallCount == applies + 1)
+  }
+
+  @Test(
+    "Review M2: no meta file and no sync yet (background run): the heartbeat leaves the state out")
+  func missingMetaInTheBackgroundSendsNoState() async throws {
+    let safari = FakeSafariBlockerAdapter(state: .off)
+    let fixture = Fixture.stored(modules: [Fixture.module(.porn)], safari: safari)
+    await fixture.model.backgroundCheckIn()
+    #expect(fixture.partner.sentHeartbeats.count == 1)
+    #expect(fixture.lastHeartbeatState == nil, "never not_set_up from a stand-in meta")
+    #expect(fixture.webBlockerOffReports.isEmpty)
+    // Once a foreground wrote what Ungoon wants, the state is known.
+    await fixture.model.refresh()
+    #expect(fixture.lastHeartbeatState == .notSetUp, "never seen on by this install")
   }
 
   @Test("One failure, then the retry works: no fault")
@@ -201,9 +244,9 @@ struct SafariBlockerSyncTests {
   }
 
   @Test(
-    "A module outside its schedule or switched off contributes nothing; an open does not lift the list"
+    "A switched-off module contributes nothing (schedules do not count, owner decision 2026-12-09)"
   )
-  func inputsFollowActiveModules() async throws {
+  func inputsFollowEnabledModules() async throws {
     let off = Fixture.module(.porn, own: ["a.example"], enabled: false)
     let fixture = await Fixture.launched(modules: [off, Fixture.module(.gambling)])
     #expect(fixture.model.safariBlockerInputs == SafariBlockerInputs(categories: [.gambling]))

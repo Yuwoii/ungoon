@@ -72,23 +72,43 @@ public enum SafariBlockerTestResult: String, Sendable, Hashable, CaseIterable {
   case inconclusive
 }
 
-/// The two loads of one "Test now" run: `SafariBlockerRules.canaryURL` and `SafariBlockerRules.controlURL`.
+/// The loads of one "Test now" run: `SafariBlockerRules.canaryURL` and `SafariBlockerRules.controlURL`, and
+/// `SafariBlockerRules.fallbackCanaryURL` only when the first two loaded (`SafariBlockerSelfTest.needsFallbackLoad`).
 public struct SafariBlockerProbe: Sendable, Hashable {
   public var canary: SafariBlockerProbeLoad
   public var control: SafariBlockerProbeLoad
+  /// The fallback canary; nil when it was not loaded.
+  public var fallback: SafariBlockerProbeLoad?
 
-  public init(canary: SafariBlockerProbeLoad, control: SafariBlockerProbeLoad) {
+  public init(
+    canary: SafariBlockerProbeLoad, control: SafariBlockerProbeLoad,
+    fallback: SafariBlockerProbeLoad? = nil
+  ) {
     self.canary = canary
     self.control = control
+    self.fallback = fallback
   }
 
   public var result: SafariBlockerTestResult {
     SafariBlockerSelfTest.classify(canary: canary, control: control)
   }
+
+  /// Safari runs the extension's bundled fallback only (the App Group file was missing when Safari asked): the
+  /// full rules' canary loaded, the fallback's canary was blocked. The result is `.rulesNotActive`; the app then
+  /// reloads the rules once.
+  public var isBackupOnly: Bool { result == .rulesNotActive && fallback == .blocked }
 }
 
 /// "Test now" (plan 09 §6.4): runs only on the user's tap and once right after setup, never silently.
 public enum SafariBlockerSelfTest {
+  /// The fallback canary is loaded only when the full rules' canary and the control page both loaded: that is the
+  /// one case where "only the fallback is active" is still open.
+  public static func needsFallbackLoad(
+    canary: SafariBlockerProbeLoad, control: SafariBlockerProbeLoad
+  ) -> Bool {
+    canary == .loaded && control == .loaded
+  }
+
   public static func classify(
     canary: SafariBlockerProbeLoad, control: SafariBlockerProbeLoad
   ) -> SafariBlockerTestResult {

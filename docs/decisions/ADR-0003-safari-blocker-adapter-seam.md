@@ -43,25 +43,36 @@ The spike on the owner's iPhone found four things the design has to carry:
    - `SafariBlockerRules`: builds the rule file on the device from the bundled lists, the enabled categories and
      the own sites. Deterministic bytes, so "unchanged" means **no reload**.
    - `SafariBlockerSync.plan`: reload on first launch, when the rule file is missing although the switch reads on,
-     and when the bytes changed; otherwise not.
+     and when the bytes changed; otherwise not. "Changed" is measured against the fingerprint of the last rules
+     whose reload **worked**: it is cleared before every reload and stored again only after success, so a failed
+     reload, or a process killed between writing the file and the reload, is always planned again.
    - `SafariBlockerReloadGate`: never two reloads in quick succession, one retry after 2 s, then a fault.
    - `SafariBlockerSettingsThrottle`: 15 s between Settings opens.
    - `SafariBlockerTamperClassifier`: the truth table of plan 09 §7.2.
 4. **Because a reload proves nothing**, "the rules are loaded" is never concluded from `apply` succeeding. The app
-   relies on `isEnabled` for the switch and on the visible "Test now" check (a canary address the first rule
-   blocks, plus a control address that must load) for the rules. The canary is a request to the reserved host
-   `example.com` with a neutral token that does not name the app.
-5. **Because three bypasses are invisible**, the partner is alerted only for the main switch: off in Settings while
-   Ungoon wanted the list on and did not change it itself. A fault (reload failed, rules rejected, state call
+   relies on `isEnabled` for the switch and on the visible "Test now" check (a canary address the **last** rule of
+   the built file blocks, plus a control address that must load) for the rules. The extension's bundled
+   `fallback.json` has a canary of its own with a different token, never in a built file: when the built canary
+   opens, "Test now" loads the fallback canary too, and "only the fallback is active" (blocked there) makes the app
+   reload the rules once. The canaries are requests to the reserved host `example.com` with neutral tokens that do
+   not name the app.
+5. **Because three bypasses are invisible**, the partner is alerted only for the main switch: off while Ungoon
+   wants the list on and the switch was on at some time before (setup was completed). **Owner decision
+   2026-12-09:** this includes a module that wants the list being turned on (again) while the switch is off; an
+   "on" since the list became wanted is no longer required. When the list is no longer wanted, an open switch-off
+   episode ends quietly (the heartbeat says `not_set_up`; the server closes the episode without a push). A fault (reload failed, rules rejected, state call
    failed) is shown to the user only. The app and the partner copy say plainly that the Safari list is a
    Safari-only layer with gaps; the most important sites stay in the Screen Time list too (the first 10 own sites,
    the 40 gambling sites, Apple's adult filter).
-6. **Rule shape A:** the canary rule first, then grouped `if-domain` rules of 5,000 `*domain` entries each,
-   `url-filter` ".*", action `block`. 47k domains are 11 rules and about 0.8 MB. **Shape B** (one `url-filter`
+6. **Rule shape A:** grouped `if-domain` rules of 5,000 `*domain` entries each,
+   `url-filter` ".*", action `block`, then the canary rule last. 47k domains are 11 rules and about 0.8 MB. **Shape B** (one `url-filter`
    per domain, AdGuard style, `resource-type: document`) is the documented fallback and is not built: it also
    catches iframes, but 47k rules is the size where developers reported reload failures, and the file is about
    seven times larger.
-7. Sites, list names and categories never leave the device (D7). The only thing that may reach the backend is the
+7. **Owner decision 2026-12-09:** the Safari list blocks all day for every enabled module (its categories and own
+   sites); module schedules do not shape the Safari rules, and an open session or a partner grant does not lift
+   them.
+8. Sites, list names and categories never leave the device (D7). The only thing that may reach the backend is the
    state (`not set up`, `on`, `off`, `fault`), and "off" only while a switch-off episode is open, so the server
    can never alert a partner for a list that was never set up or that Ungoon itself turned off. The list types in
    `UngoonCore` are not `Encodable`.

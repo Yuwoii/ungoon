@@ -36,6 +36,9 @@ struct SystemBackgroundRefreshScheduler: BackgroundRefreshScheduler {
 }
 extension String {
   nonisolated init(localized value: String) { self = value }
+  nonisolated init(localized key: String, defaultValue: String, comment: String? = nil) {
+    self = defaultValue
+  }
 }
 nonisolated final class RelativeDateTimeFormatter {
   enum UnitsStyle { case full, short }
@@ -99,4 +102,5 @@ let package = Package(
 SWIFT
 cd "$DIR"
 swift build --build-tests -Xswiftc -warnings-as-errors
-swift test 2>&1 | tail -3
+# The test result is the exit code (before, `| tail -3` hid a failing test behind exit 0).
+swift test 2>&1 | tail -3; exit "${PIPESTATUS[0]}"

@@ -119,6 +119,24 @@ struct SafariBlockerSyncTests {
     #expect(plan.metaWhenDone != Self.synced)
   }
 
+  @Test func plan_reloadThatNeverFinished_isPlannedAgain_evenWithTheSameBytes() {
+    // Review H3: the fingerprint is cleared before every reload and set again only after it worked. A failed
+    // reload, or a process killed between the write and the reload (the file then holds the new bytes), is
+    // never taken for "unchanged".
+    let started = Self.synced.recordingReloadStarted()
+    #expect(started.rulesFingerprint == nil)
+    #expect(started.listVersion == Self.synced.listVersion)
+    #expect(started.expectedEnabled == Self.synced.expectedEnabled)
+    let plan = SafariBlockerSync.plan(
+      meta: started, fingerprint: "aaaa", listVersion: 3, hasStoredRules: true)
+    #expect(plan.reload != nil)
+    // After the reload worked, the same bytes need no reload again.
+    let done = started.recordingApplied(fingerprint: "aaaa", listVersion: 3)
+    #expect(
+      SafariBlockerSync.plan(meta: done, fingerprint: "aaaa", listVersion: 3, hasStoredRules: true)
+        .reload == nil)
+  }
+
   // MARK: Reload gate (never two reloads in quick succession; one retry after 2 s, then fault)
 
   @Test func gate_firstRequest_reloadsAtOnce_thenIsIdle() {

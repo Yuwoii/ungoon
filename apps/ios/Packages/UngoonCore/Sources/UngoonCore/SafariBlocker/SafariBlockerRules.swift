@@ -50,10 +50,14 @@ public struct SafariBlockerOwnSites: Sendable, Hashable {
   }
 }
 
-/// Builds the content blocker rule file on the device (plan 09 §5.2, §5.3). Rule shape **A**: the canary rule
-/// first, then `if-domain` rules of 5,000 `*domain` entries each (`*` = the domain and its subdomains) with
-/// `url-filter` ".*" and action `block`. Shape B (one `url-filter` per domain) is the documented fallback and
-/// is not built (ADR-0003).
+/// Builds the content blocker rule file on the device (plan 09 §5.2, §5.3). Rule shape **A**: `if-domain` rules
+/// of 5,000 `*domain` entries each (`*` = the domain and its subdomains) with `url-filter` ".*" and action `block`,
+/// then the canary rule **last** (Safari compiles the file as a whole, so a blocked canary proves this file is
+/// loaded). Shape B (one `url-filter` per domain) is the documented fallback and is not built (ADR-0003).
+///
+/// Two canaries with distinct neutral tokens: `canaryRule` is in every built file and never in the extension's
+/// `fallback.json`; `fallbackCanaryRule` is the only rule of `fallback.json` and never in a built file. So "Test
+/// now" tells the full rules from the fallback (`SafariBlockerProbe.isBackupOnly`).
 ///
 /// Guarantees: only valid lowercase ASCII domains (Punycode for IDNs), sorted, distinct; at most `maxRules`
 /// rules; the same input gives the same bytes (hand-written JSON, no dictionary order involved).
@@ -67,8 +71,8 @@ public enum SafariBlockerRules {
   /// Own sites that also stay in Screen Time (WB-4).
   public static let screenTimeOwnSiteCap = WebFilterPlanner.customDomainCap
 
-  /// The neutral token of the "Test now" canary. It does not name the app (owner decision 3, 2026-12-08): when
-  /// the blocker is off, the request reaches the reserved host `example.com`.
+  /// The neutral token of the "Test now" canary of the built rules. It does not name the app (owner decision 3,
+  /// 2026-12-08): when the blocker is off, the request reaches the reserved host `example.com`.
   public static let canaryToken = "check-5b1d9e7a"
   /// The address the canary rule blocks.
   public static let canaryAddress = "https://example.com/?check-5b1d9e7a"
@@ -77,13 +81,24 @@ public enum SafariBlockerRules {
   public static let canaryURL = URL(string: canaryAddress)!
   public static let controlURL = URL(string: controlAddress)!
 
-  /// The fixed first rule of every rule file.
+  /// The fixed last rule of every built rule file. Never in `fallback.json`.
   public static let canaryRule =
     #"{"trigger":{"url-filter":"^https?://example\\.com/.*check-5b1d9e7a"},"action":{"type":"block"}}"#
 
-  /// A rule file with only the canary: the extension's bundled fallback when the App Group file is missing
-  /// (never an over-blocking default, never an empty file), and what `build` returns when nothing is on.
+  /// A rule file with only the canary: what `build` returns when nothing is on.
   public static let canaryOnly = Data(("[" + canaryRule + "]").utf8)
+
+  /// The neutral token of the extension's fallback canary (no app name, owner decision 3).
+  public static let fallbackCanaryToken = "check-e3a07c42"
+  /// "Test now", third load, only when `canaryAddress` loaded: blocked = Safari has only the fallback.
+  public static let fallbackCanaryAddress = "https://example.com/?check-e3a07c42"
+  public static let fallbackCanaryURL = URL(string: fallbackCanaryAddress)!
+  /// The only rule of the extension's bundled `fallback.json`. Never in a built file.
+  public static let fallbackCanaryRule =
+    #"{"trigger":{"url-filter":"^https?://example\\.com/.*check-e3a07c42"},"action":{"type":"block"}}"#
+  /// The extension's bundled fallback when the App Group file is missing (never an over-blocking default, never an
+  /// empty file). Byte-equal to `Extensions/SafariBlocker/fallback.json` (`SafariBlockerBundleTests`).
+  public static let fallbackOnly = Data(("[" + fallbackCanaryRule + "]").utf8)
 
   /// - Parameters:
   ///   - categories: the lists that are on (`SafariBlockerCategory.enabled(by:)`).
@@ -124,13 +139,13 @@ public enum SafariBlockerRules {
     var bytes: [UInt8] = []
     bytes.reserveCapacity(canaryRule.utf8.count + used.count * 28 + 128)
     bytes.append(UInt8(ascii: "["))
-    bytes.append(contentsOf: canaryRule.utf8)
     var ruleCount = 1
     for (index, domain) in used.enumerated() {
       let position = index % domainsPerRule
       if position == 0 {
         if index > 0 { bytes.append(contentsOf: ruleEnd) }
-        bytes.append(contentsOf: ruleStart)
+        // The first domain rule has no comma in front of it.
+        bytes.append(contentsOf: index == 0 ? Array(ruleStart.dropFirst()) : ruleStart)
         ruleCount += 1
       } else {
         bytes.append(UInt8(ascii: ","))
@@ -140,7 +155,11 @@ public enum SafariBlockerRules {
       bytes.append(contentsOf: domain.utf8)
       bytes.append(quote)
     }
-    if !used.isEmpty { bytes.append(contentsOf: ruleEnd) }
+    if !used.isEmpty {
+      bytes.append(contentsOf: ruleEnd)
+      bytes.append(UInt8(ascii: ","))
+    }
+    bytes.append(contentsOf: canaryRule.utf8)
     bytes.append(UInt8(ascii: "]"))
     return SafariBlockerRuleSet(data: Data(bytes), domainCount: used.count, ruleCount: ruleCount)
   }

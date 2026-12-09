@@ -141,30 +141,45 @@ struct SafariBlockerTamperClassifierTests {
     #expect(!result.meta.switchedOffReported)
   }
 
-  @Test func ownChange_listTurnedOnAgainWhileTheSwitchIsOff_isNothingUntilSeenOn() {
-    // Switched off while Ungoon did not want the list, then the user turns a category on again: strengthening
-    // must not alert the partner. The row still reads "switched off" so the user can repair it.
+  @Test func row1b_listWantedAgainWhileTheSwitchIsOff_alertsThePartner() {
+    // Owner decision 2026-12-09: switched off while Ungoon did not want the list, then a module that wants it is
+    // turned on again: the switch was on before (setup done), so the partner is told at the next read.
     let unwanted = Self.armed.expecting(false)
     let wantedAgain = Classifier.classify(state: .off, meta: unwanted).meta.expecting(true)
     let result = Classifier.classify(state: .off, meta: wantedAgain)
-    #expect(result.decision == .nothing)
+    #expect(result.decision == .alertPartnerSwitchedOff)
     #expect(result.state == .off)
-    #expect(!result.meta.switchedOffReported)
-    // Once it was seen on while wanted, a later switch-off alerts.
-    let seenOn = Classifier.classify(state: .on, meta: result.meta)
-    #expect(seenOn.decision == .nothing)
-    #expect(
-      Classifier.classify(state: .off, meta: seenOn.meta).decision == .alertPartnerSwitchedOff)
+    #expect(result.meta.switchedOffReported)
+    // Once per episode.
+    #expect(Classifier.classify(state: .off, meta: result.meta).decision == .nothing)
   }
 
-  @Test func ownChange_expectingTheSameValue_keepsTheBaseline() {
+  @Test func row1b_switchOffNeedsNoOnSinceTheListBecameWanted() {
+    // `seenOnSinceExpected` no longer arms the alert; `everSeenOn` does.
+    let meta = SafariBlockerMeta(
+      expectedEnabled: true, everSeenOn: true, seenOnSinceExpected: false)
+    #expect(Classifier.classify(state: .off, meta: meta).decision == .alertPartnerSwitchedOff)
+    // Never seen on (setup never completed): still "not set up", never an alert.
+    #expect(Classifier.classify(state: .off, meta: Self.fresh).decision == .nothing)
+  }
+
+  @Test func row1b_faultWhenTheListIsWantedAgain_isUserOnly() {
+    let wantedAgain = Self.armed.expecting(false).expecting(true)
+    let result = Classifier.classify(state: .fault(.reloadFailed), meta: wantedAgain)
+    #expect(result.decision == .showFaultToUser(.reloadFailed))
+    #expect(!result.meta.switchedOffReported)
+  }
+
+  @Test func ownChange_listNoLongerWanted_endsAnOpenEpisodeQuietly() {
     #expect(Self.armed.expecting(true) == Self.armed)
     #expect(!Self.armed.expecting(false).seenOnSinceExpected)
-    // An open episode survives Ungoon's own change; only "on" closes it.
-    #expect(Self.reported.expecting(false).switchedOffReported)
-    let back = Classifier.classify(state: .on, meta: Self.reported.expecting(false))
-    #expect(back.decision == .notifyPartnerRestored)
-    // "On" while the list is not wanted does not arm the alert.
+    // Owner decision 2026-12-09 (Mac log question 5): the episode ends without a restore.
+    let unwanted = Self.reported.expecting(false)
+    #expect(!unwanted.switchedOffReported)
+    #expect(Classifier.reportableState(.off, meta: unwanted) == .notSetUp)
+    let back = Classifier.classify(state: .on, meta: unwanted)
+    #expect(back.decision == .nothing)
+    // "On" while the list is not wanted does not arm anything.
     #expect(!back.meta.seenOnSinceExpected)
   }
 

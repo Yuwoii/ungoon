@@ -48,6 +48,15 @@ final class SafariListStore {
   private(set) var isTesting = false
   /// "Open Safari settings" was tapped and the app has not read the switch since.
   @ObservationIgnored private var isAwaitingSettings = false
+  /// When "Open Safari settings" last opened Settings (`SafariBlockerPacing` time).
+  @ObservationIgnored private var settingsOpenedAt: Date?
+
+  /// Review L1: a return from Settings later than this after the tap no longer runs the check after setup. The
+  /// visible check never runs unprompted later (owner decision); "Test now" stays on the row.
+  static let setupTestWindow: TimeInterval = 10 * 60
+  /// Review L1: Safari loads the rules a few seconds after the switch goes on. Waited before the check after setup,
+  /// and before its one retry when the canary still opened.
+  static let setupTestDelay: TimeInterval = 4
 
   init(app: AppModel) {
     self.app = app
@@ -102,6 +111,7 @@ final class SafariListStore {
     case .opened:
       notice = nil
       isAwaitingSettings = true
+      settingsOpenedAt = app.env.safari.pacing.now
       // On fakes (Simulator, previews, tests) the switch flips at once and the app never leaves the screen, so the
       // return from Settings is played here. On the device `returnedFromSettings()` runs when the app is back.
       if app.env.safari.fake != nil { await settle() }
@@ -148,6 +158,11 @@ final class SafariListStore {
       return
     }
     switch blocker.state {
+    case .on? where isSetupTestExpired:
+      // Back long after the tap: set up, but the visible check does not run by itself any more (review L1). The
+      // sheet closes; the row shows the state and offers "Test now".
+      isAwaitingSettings = false
+      isSetupPresented = false
     case .on?:
       await finishSetup()
     case .notSetUp?, .off?:
@@ -169,21 +184,43 @@ final class SafariListStore {
       setupPhase = .notWorking
       return
     }
-    setupPhase = .done(await runTest())
+    // Review L1: give Safari the few seconds it takes to load the list, and check once more if the test page still
+    // opened (Safari may still have been loading).
+    let pacing = app.env.safari.pacing
+    await pacing.sleep(seconds: Self.setupTestDelay)
+    var result = await runTest()
+    if result == .rulesNotActive {
+      await pacing.sleep(seconds: Self.setupTestDelay)
+      result = await runTest()
+    }
+    setupPhase = .done(result)
   }
 
-  /// The two loads, the result into the store, then one more read of the switch (`checkSafariBlocker`).
+  /// The check after setup is only run within `setupTestWindow` of the tap on "Open Safari settings".
+  private var isSetupTestExpired: Bool {
+    guard let settingsOpenedAt else { return true }
+    let elapsed = app.env.safari.pacing.now.timeIntervalSince(settingsOpenedAt)
+    return elapsed < 0 || elapsed > Self.setupTestWindow
+  }
+
+  /// The loads, the result into the store, then one more read of the switch (`checkSafariBlocker`). When only the
+  /// extension's fallback is active (review H2), the rules are reloaded once ("Try again" without the tap).
   private func runTest() async -> SafariBlockerTestResult {
     isTesting = true
     defer { isTesting = false }
     let probe = await app.env.safari.probe.run()
     let result = blocker.recordTest(probe)
-    await app.checkSafariBlocker()
+    if probe.isBackupOnly {
+      await app.retrySafariBlocker()
+    } else {
+      await app.checkSafariBlocker()
+    }
     return result
   }
 
   private func endSetup() {
     isAwaitingSettings = false
+    settingsOpenedAt = nil
     setupPhase = .intro
     notice = nil
   }

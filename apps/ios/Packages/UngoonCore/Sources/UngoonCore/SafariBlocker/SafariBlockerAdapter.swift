@@ -96,7 +96,7 @@ public protocol SafariBlockerAdapter: Sendable {
   /// Opens Settings on the extension's page. Foreground only, rate-limited by the system.
   func openSettings() async throws(SafariBlockerError)
   /// Whether the App Group rule file exists. After delete + reinstall the switch still reads on while the file
-  /// is gone and the extension serves its canary-only fallback (§9.1), so the app must rebuild.
+  /// is gone and the extension serves its fallback (`SafariBlockerRules.fallbackOnly`) (§9.1), so the app must rebuild.
   func hasStoredRules() async -> Bool
 }
 

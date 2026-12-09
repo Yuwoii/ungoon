@@ -54,9 +54,9 @@ struct SafariBlockerRulesTests {
       categories: [.gambling, .porn], ownSites: ["Own.Example", "adult.example"],
       lists: Self.lists)
     let expected =
-      "[" + Self.canary
-      + #",{"trigger":{"url-filter":".*","if-domain":["*adult.example","*bet.example","#
-      + #""*casino.example","*own.example","*xn--bcher-kva.example"]},"action":{"type":"block"}}]"#
+      #"[{"trigger":{"url-filter":".*","if-domain":["*adult.example","*bet.example","#
+      + #""*casino.example","*own.example","*xn--bcher-kva.example"]},"action":{"type":"block"}},"#
+      + Self.canary + "]"
     #expect(Self.text(data) == expected)
   }
 
@@ -74,7 +74,7 @@ struct SafariBlockerRulesTests {
   }
 
   @Test func build_goldenFingerprint_for12345Domains() {
-    // Three `if-domain` rules (5,000 + 5,000 + 2,345) after the canary. The digest was computed independently
+    // Three `if-domain` rules (5,000 + 5,000 + 2,345), then the canary. The digest was computed independently
     // (Python, hashlib) from the same input. A changed digest means the bytes changed and every phone reloads
     // its rules after the update: change it on purpose only.
     let set = SafariBlockerRules.ruleSet(
@@ -82,20 +82,21 @@ struct SafariBlockerRulesTests {
     #expect(set.ruleCount == 4)
     #expect(set.domainCount == 12_345)
     #expect(
-      set.fingerprint == "46d203623b413b09ed472fdd40da268d5ee3489ef90390bfdba87c770910b2dd")
+      set.fingerprint == "7de5164d9006b9f83c9e1e42e09b4f17aaec52a8de54a6862018a00514568f94")
   }
 
   // MARK: Shape
 
-  @Test func build_canaryRuleIsFirst_andIsTheOnlyRuleWithoutIfDomain() throws {
+  @Test func build_canaryRuleIsLast_andIsTheOnlyRuleWithoutIfDomain() throws {
+    // Review H2: last, so a blocked canary proves the whole built file is compiled.
     let data = SafariBlockerRules.build(categories: [.gambling], ownSites: [], lists: Self.lists)
-    #expect(Self.text(data).hasPrefix("[" + SafariBlockerRules.canaryRule + ","))
+    #expect(Self.text(data).hasSuffix("," + SafariBlockerRules.canaryRule + "]"))
     #expect(SafariBlockerRules.canaryRule == Self.canary)
     let rules = try Self.decoded(data)
-    let first = try #require(rules.first?["trigger"] as? [String: Any])
-    #expect(first["url-filter"] as? String == #"^https?://example\.com/.*check-5b1d9e7a"#)
-    #expect(first["if-domain"] == nil)
-    for rule in rules.dropFirst() {
+    let last = try #require(rules.last?["trigger"] as? [String: Any])
+    #expect(last["url-filter"] as? String == #"^https?://example\.com/.*check-5b1d9e7a"#)
+    #expect(last["if-domain"] == nil)
+    for rule in rules.dropLast() {
       let trigger = try #require(rule["trigger"] as? [String: Any])
       #expect(trigger["url-filter"] as? String == ".*")
       #expect(trigger["if-domain"] is [String])
@@ -126,9 +127,38 @@ struct SafariBlockerRulesTests {
     let rules = try Self.decoded(SafariBlockerRules.canaryOnly)
     #expect(rules.count == 1)
     #expect(Self.text(SafariBlockerRules.canaryOnly) == "[" + Self.canary + "]")
-    // Nothing switched on = the same bytes as the extension's fallback.
+    // Nothing switched on = only the built-rules canary (never the extension's fallback bytes).
     let empty = SafariBlockerRules.build(categories: [], ownSites: [], lists: Self.lists)
     #expect(empty == SafariBlockerRules.canaryOnly)
+    #expect(empty != SafariBlockerRules.fallbackOnly)
+  }
+
+  @Test func fallback_hasItsOwnNeutralCanary_neverInABuiltFile() throws {
+    // Review H2: "Test now" must tell the full rules from the extension's fallback.
+    #expect(SafariBlockerRules.fallbackCanaryToken != SafariBlockerRules.canaryToken)
+    #expect(!SafariBlockerRules.canaryToken.contains(SafariBlockerRules.fallbackCanaryToken))
+    #expect(!SafariBlockerRules.fallbackCanaryToken.contains(SafariBlockerRules.canaryToken))
+    #expect(SafariBlockerRules.fallbackCanaryAddress == "https://example.com/?check-e3a07c42")
+    #expect(
+      SafariBlockerRules.fallbackCanaryURL.absoluteString
+        == SafariBlockerRules.fallbackCanaryAddress)
+    #expect(SafariBlockerRules.fallbackCanaryURL.host == "example.com")
+    for word in ["ungoon", "goon", "phish"] {
+      #expect(!SafariBlockerRules.fallbackCanaryAddress.lowercased().contains(word))
+      #expect(!SafariBlockerRules.fallbackCanaryRule.lowercased().contains(word))
+    }
+    let rules = try Self.decoded(SafariBlockerRules.fallbackOnly)
+    #expect(rules.count == 1)
+    #expect(
+      Self.text(SafariBlockerRules.fallbackOnly) == "[" + SafariBlockerRules.fallbackCanaryRule
+        + "]")
+    #expect(SafariBlockerRules.fallbackCanaryRule.contains(SafariBlockerRules.fallbackCanaryToken))
+    #expect(!SafariBlockerRules.fallbackCanaryRule.contains(SafariBlockerRules.canaryToken))
+    #expect(!SafariBlockerRules.controlAddress.contains(SafariBlockerRules.fallbackCanaryToken))
+    let built = SafariBlockerRules.build(
+      categories: [.gambling, .porn], ownSites: ["own.example"], lists: Self.lists)
+    #expect(!Self.text(built).contains(SafariBlockerRules.fallbackCanaryToken))
+    #expect(Self.text(built).contains(SafariBlockerRules.canaryToken))
   }
 
   @Test func build_everyDomainHasTheStarPrefix_isSorted_andUnique() throws {
@@ -192,7 +222,7 @@ struct SafariBlockerRulesTests {
     let rules = try Self.decoded(set.data)
     #expect(rules.count == 4)
     #expect(set.ruleCount == 4)
-    let sizes = rules.dropFirst().map { rule in
+    let sizes = rules.dropLast().map { rule in
       ((rule["trigger"] as? [String: Any])?["if-domain"] as? [String])?.count ?? 0
     }
     #expect(sizes == [5_000, 5_000, 1])
@@ -201,7 +231,7 @@ struct SafariBlockerRulesTests {
 
   @Test func build_ruleCountNeverExceedsTheWebKitCap() throws {
     #expect(SafariBlockerRules.maxRules == 150_000)
-    // The cap with small numbers: 3 rules of 2 domains = canary + 2 domain rules = 4 domains at most.
+    // The cap with small numbers: 3 rules of 2 domains = 2 domain rules + canary = 4 domains at most.
     let set = SafariBlockerRules.serialise(Self.synthetic(9), domainsPerRule: 2, maxRules: 3)
     #expect(set.ruleCount == 3)
     #expect(set.domainCount == 4)

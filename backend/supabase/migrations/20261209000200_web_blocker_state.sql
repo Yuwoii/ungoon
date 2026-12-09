@@ -6,9 +6,14 @@
 -- partner push says only that the list was switched off ("{name}'s Safari website list was switched off.").
 --
 -- Server rule (record_heartbeat, same pattern as auth_status → auth_revoked, 03 Tech §7.3):
---   off                      → open ONE web_blocker_off episode (partial unique index) + partner alert
---   on                       → resolve the open episode; "protection_restored" if the partner was (or will be) told
---   fault / not_set_up / null → nothing (owner rule: a fault is never a partner alert; null = older app versions)
+--   off          → open ONE web_blocker_off episode (partial unique index) + partner alert
+--   on           → resolve the open episode; "protection_restored" if the partner was (or will be) told
+--   not_set_up   → resolve the open episode SILENTLY, no push (orchestrator decision 2026-12-09, Mac log question
+--                  5: the device says not_set_up once the Safari list is no longer wanted, a change the partner
+--                  already hears about through the weakening gate; otherwise the episode would stay open forever)
+--   fault / null → nothing (owner rule: a fault is never a partner alert; null = older app versions)
+--   Several devices (heartbeats PK (user_id, device_id), one row per device = its latest state): on / not_set_up
+--   resolve the episode only while NO OTHER device of the user still has web_blocker_state = 'off'.
 -- The device may also report the kind itself (report_tamper_event); both paths share the one open episode.
 --
 -- Never edit the 20261203* / 20261204* / 20261205* migrations; this file only layers on top of them.
@@ -52,6 +57,8 @@ drop function public.record_heartbeat(uuid, timestamptz, public.auth_status, sma
 --                          the Safari content blocker reported on again after a web_blocker_off episode (note 09)
 --   auth_revoked         — first heartbeat reporting a non-approved state after an approved one (TA-1 backstop)
 --   web_blocker_off      — a heartbeat reporting the Safari content blocker off while no episode is open (note 09)
+-- web_blocker_state 'not_set_up' resolves an open web_blocker_off episode without any notification (note 09);
+-- 'on' / 'not_set_up' resolve it only when no other device of the user still reports 'off'.
 -- Returns the list for the response; delivery is via notification_outbox.
 create function public.record_heartbeat(
   p_device_id uuid, p_sent_at timestamptz, p_auth_status public.auth_status,
@@ -127,9 +134,17 @@ begin
     end loop;
   end if;
 
-  -- note 09 §8: Safari content blocker. 'fault', 'not_set_up' and null fall through: nothing happens, and an open
-  -- episode stays open (a fault is not a restore).
-  if p_web_blocker_state = 'on' then
+  -- note 09 §8: Safari content blocker. 'fault' and null fall through: nothing happens, and an open episode stays
+  -- open (a fault is not a restore). 'not_set_up' closes an open episode silently (decision 2026-12-09). A
+  -- web_blocker_off alert still queued stays queued (the switch really did go off).
+  -- The episode is per USER, the state per DEVICE: 'on' / 'not_set_up' close it only when no other device of the
+  -- user still reports 'off' on its heartbeat row (one row per (user_id, device_id), overwritten above, so that row
+  -- IS the device's latest state). This device's own row was just overwritten, hence <>.
+  if p_web_blocker_state in ('on', 'not_set_up') and exists (
+       select 1 from public.heartbeats h
+        where h.user_id = v_uid and h.device_id <> p_device_id and h.web_blocker_state = 'off') then
+    null;  -- another device is still switched off: the episode stays open, nothing is sent
+  elsif p_web_blocker_state = 'on' then
     for v_ev in
       update public.tamper_events set resolved_at = greatest(now(), detected_at)
        where user_id = v_uid and kind = 'web_blocker_off' and resolved_at is null
@@ -141,6 +156,9 @@ begin
         end if;
       end if;
     end loop;
+  elsif p_web_blocker_state = 'not_set_up' then
+    update public.tamper_events set resolved_at = greatest(now(), detected_at)
+     where user_id = v_uid and kind = 'web_blocker_off' and resolved_at is null;
   elsif p_web_blocker_state = 'off' then
     for v_ev in
       insert into public.tamper_events (user_id, kind, detected_at)
@@ -165,7 +183,9 @@ grant execute on function public.record_heartbeat(uuid, timestamptz, public.auth
 comment on function public.record_heartbeat(uuid, timestamptz, public.auth_status, smallint, smallint, smallint, smallint, smallint, text, public.web_blocker_state) is
   'TA-2 heartbeat (one row per device, overwritten). Ends silence (TA-3) and revocation (TA-7) episodes, opens '
   'auth_revoked (TA-1 backstop), and since build 5 (note 09 §8) opens / resolves the web_blocker_off episode from '
-  'p_web_blocker_state: off opens it once, on resolves it, fault / not_set_up / null do nothing. States only (D7).';
+  'p_web_blocker_state: off opens it once, on resolves it (protection_restored), not_set_up resolves it silently, '
+  'fault / null do nothing; on / not_set_up resolve only while no other device of the user reports off. States '
+  'only (D7).';
 
 -- ---------- 4. report_tamper_event: same signature, the new index predicate ----------
 -- Body copied from 20261203000300_functions.sql unchanged, except the `on conflict` predicate (it must match the

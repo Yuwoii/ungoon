@@ -53,7 +53,7 @@ needed for build 5.** It is needed before build 6 (real partner connection); see
   file put back after a failed reload, `openExtensionsSettings`, rate limit → "wait a few seconds".
   The mapping of a rule compile error to `.rulesRejected` (WKErrorDomain 6) is a guess from the headers.
 - `App/Sources/SafariBlocker/SafariViewProbeClient.swift`: the visible "Test now" Safari sheet (canary, then
-  control load, 10 s timeout). After setup it is presented **on top of the setup sheet**.
+  control load, then the fallback canary only when the canary opened; 10 s timeout each). After setup it is presented **on top of the setup sheet**.
 - `Extensions/SafariBlocker/ContentBlockerRequestHandler.swift`: hands over `rules.json` or `fallback.json`.
 - The switch read is bounded to 5 s (no answer = "Not working", never a partner alert).
 

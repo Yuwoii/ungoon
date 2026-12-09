@@ -115,22 +115,33 @@ struct SafariBlockerAdapterTests {
     #expect(await !fake.hasStoredRules())
   }
 
-  @Test func missingRuleFile_switchStaysOn_onlyTheCanaryFallbackIsLoaded() async throws {
+  @Test func missingRuleFile_switchStaysOn_onlyTheFallbackIsLoaded() async throws {
     // Spike finding (§9.1): delete + reinstall keeps the switch on, but the rule file is gone.
     let fake = FakeSafariBlockerAdapter(state: .on)
     try await fake.apply(Self.rules)
     await fake.removeStoredRules()
     #expect(await fake.state() == .on)
     #expect(await !fake.hasStoredRules())
-    #expect(await fake.loadedRules == SafariBlockerRules.canaryOnly)
-    // The canary still blocks, so "Test now" cannot see the missing list: the app must rebuild on launch.
-    #expect(await fake.probe().result == .working)
+    #expect(await fake.loadedRules == SafariBlockerRules.fallbackOnly)
+    // The fallback has its own canary, so "Test now" sees that only the backup is loaded.
+    let probe = await fake.probe()
+    #expect(probe == SafariBlockerProbe(canary: .loaded, control: .loaded, fallback: .blocked))
+    #expect(probe.result == .rulesNotActive)
+    #expect(probe.isBackupOnly)
   }
 
-  @Test func switchOnWithoutStoredRules_loadsTheCanaryFallback() async {
+  @Test func probe_fullRulesLoaded_needsNoFallbackLoad() async throws {
+    let fake = FakeSafariBlockerAdapter(state: .on)
+    try await fake.apply(Self.rules)
+    let probe = await fake.probe()
+    #expect(probe == SafariBlockerProbe(canary: .blocked, control: .loaded))
+    #expect(!probe.isBackupOnly)
+  }
+
+  @Test func switchOnWithoutStoredRules_loadsTheFallback() async {
     let fake = FakeSafariBlockerAdapter()
     await fake.setSwitch(on: true)
-    #expect(await fake.loadedRules == SafariBlockerRules.canaryOnly)
+    #expect(await fake.loadedRules == SafariBlockerRules.fallbackOnly)
     await fake.setSwitch(on: false)
     #expect(await fake.loadedRules == nil)
   }

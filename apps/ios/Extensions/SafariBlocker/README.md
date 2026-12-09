@@ -8,8 +8,9 @@ Controls. Plan: `docs/specs/09 Step 7 Safari blocker.md` §6.2; decision: ADR-00
 Job: hand Safari one file.
 - `<App Group>/blocker/rules.json`, written by the app (`SafariContentBlockerAdapter`), when it is there, readable
   and not empty;
-- otherwise the bundled `fallback.json`: the canary rule only. Its bytes equal UngoonCore's
-  `SafariBlockerRules.canaryOnly` (pinned by `AppTests/SafariBlockerBundleTests.swift`).
+- otherwise the bundled `fallback.json`: its own canary rule only (a token the app's rule file never has, so
+  "Test now" can tell "only the fallback is active"). Its bytes equal UngoonCore's
+  `SafariBlockerRules.fallbackOnly` (pinned by `AppTests/SafariBlockerBundleTests.swift`).
 
 It never parses the rules, never uses the network, never logs and never writes a file. It does not link UngoonCore;
 the App Group ID, the folder and the file name are repeated in the handler and pinned by the same test.

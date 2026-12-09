@@ -2,7 +2,8 @@
 //
 // It hands Safari the rule file the app wrote to the App Group (`blocker/rules.json`). When that file is missing,
 // empty or unreadable (fresh install, delete + reinstall, the app never ran), Safari gets the bundled
-// `fallback.json`, which holds the canary rule only: never an over-blocking default, never an empty answer.
+// `fallback.json`, which holds only its own canary rule (a token the app's rule file never has, so "Test now" can
+// tell the two apart): never an over-blocking default, never an empty answer.
 //
 // Deliberately nothing else: no parsing (the file can hold 47,000 sites; the extension must not load it into
 // memory), no networking, no logging (a log line could carry a site, D7), no files written, and no dependence on
@@ -21,7 +22,7 @@ final class ContentBlockerRequestHandler: NSObject, NSExtensionRequestHandling {
     context.completeRequest(returningItems: [item], completionHandler: nil)
   }
 
-  /// The app's rule file when it is there and not empty, otherwise the bundled canary-only fallback.
+  /// The app's rule file when it is there and not empty, otherwise the bundled fallback.
   private static func rulesProvider() -> NSItemProvider? {
     if let rules = storedRules(), let provider = NSItemProvider(contentsOf: rules) {
       return provider

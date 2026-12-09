@@ -1,7 +1,8 @@
 // POST /functions/v1/heartbeat — TA-2 check-in (one row per device, overwritten). Also ends silence episodes
 // (TA-3 "back online"), revocation episodes (TA-7 "protection back on") and detects revocation (TA-1 backstop).
 // Note 09 §8 (build 5): the optional `web_blocker_state` (Safari content blocker: not_set_up / on / off / fault) lets
-// the database open a web_blocker_off episode on `off` and resolve it on `on`. A state only, never a list or site.
+// the database open a web_blocker_off episode on `off`, resolve it on `on` and close it silently on `not_set_up`
+// (unless another device of the user is still `off`). A state only, never a list or site.
 // The database queues the partner pushes (notification_outbox) in the same transaction; this function only drains
 // them at once — a direct /rest/v1/rpc/record_heartbeat call is delivered by tamper-watchdog instead.
 import type { Deps } from "../_shared/deps.ts";

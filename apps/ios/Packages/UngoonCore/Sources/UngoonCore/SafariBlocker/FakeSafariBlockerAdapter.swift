@@ -56,19 +56,19 @@ public actor FakeSafariBlockerAdapter: SafariBlockerAdapter {
       scriptedFault = fault
     }
     self.storedRules = storedRules
-    self.loadedRules = isSwitchOn ? storedRules ?? SafariBlockerRules.canaryOnly : nil
+    self.loadedRules = isSwitchOn ? storedRules ?? SafariBlockerRules.fallbackOnly : nil
     self.settingsClock = settingsClock
   }
 
   // MARK: Script
 
   /// The user flips "Allow Extension" in Settings. Switching on makes Safari pull the stored file (or the
-  /// extension's canary-only fallback); switching off unloads everything.
+  /// extension's fallback, `SafariBlockerRules.fallbackOnly`); switching off unloads everything.
   public func setSwitch(on isOn: Bool) {
     isSwitchOn = isOn
     if isOn {
       everSwitchedOn = true
-      loadedRules = storedRules ?? SafariBlockerRules.canaryOnly
+      loadedRules = storedRules ?? SafariBlockerRules.fallbackOnly
     } else {
       loadedRules = nil
     }
@@ -83,10 +83,10 @@ public actor FakeSafariBlockerAdapter: SafariBlockerAdapter {
   }
 
   /// Delete + reinstall: the switch stays as it is, the rule file is gone, Safari is left with the extension's
-  /// canary-only fallback.
+  /// fallback (`SafariBlockerRules.fallbackOnly`).
   public func removeStoredRules() {
     storedRules = nil
-    if isSwitchOn { loadedRules = SafariBlockerRules.canaryOnly }
+    if isSwitchOn { loadedRules = SafariBlockerRules.fallbackOnly }
   }
 
   /// The next `openSettings` throws `error` (for example `.settingsRateLimited`).
@@ -96,13 +96,19 @@ public actor FakeSafariBlockerAdapter: SafariBlockerAdapter {
   /// Settings page for it).
   public func setSwitchOnWhenSettingsOpen(_ value: Bool) { switchOnWhenSettingsOpen = value }
 
-  /// What "Test now" would see in Safari: the canary is blocked only while the switch is on and the loaded
-  /// rules hold the canary rule. Offline, neither page loads.
+  /// What "Test now" would see in Safari: a canary is blocked only while the switch is on and the loaded rules
+  /// hold its rule. The fallback canary is loaded only when the first canary loaded
+  /// (`SafariBlockerSelfTest.needsFallbackLoad`). Offline, neither page loads.
   public func probe(online: Bool = true) -> SafariBlockerProbe {
     guard online else { return SafariBlockerProbe(canary: .blocked, control: .blocked) }
-    let canaryRule = Data(SafariBlockerRules.canaryRule.utf8)
-    let blocks = isSwitchOn && loadedRules?.range(of: canaryRule) != nil
-    return SafariBlockerProbe(canary: blocks ? .blocked : .loaded, control: .loaded)
+    func load(_ rule: String) -> SafariBlockerProbeLoad {
+      isSwitchOn && loadedRules?.range(of: Data(rule.utf8)) != nil ? .blocked : .loaded
+    }
+    let canary = load(SafariBlockerRules.canaryRule)
+    let fallback: SafariBlockerProbeLoad? =
+      SafariBlockerSelfTest.needsFallbackLoad(canary: canary, control: .loaded)
+      ? load(SafariBlockerRules.fallbackCanaryRule) : nil
+    return SafariBlockerProbe(canary: canary, control: .loaded, fallback: fallback)
   }
 
   // MARK: SafariBlockerAdapter

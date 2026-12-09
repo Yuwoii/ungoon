@@ -114,8 +114,6 @@ select results_eq($$select jsonb_array_length(public.record_heartbeat('aaaaaaaa-
   array[0], 'still off → no second episode, no second alert');
 select results_eq($$select jsonb_array_length(public.record_heartbeat('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '0.1.0 (1)', 'fault')->'notifications')$$,
   array[0], 'fault while the episode is open → nothing (a fault is not a restore)');
-select results_eq($$select jsonb_array_length(public.record_heartbeat('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '0.1.0 (1)', 'not_set_up')->'notifications')$$,
-  array[0], 'not_set_up while the episode is open → nothing');
 select results_eq($$select jsonb_array_length(public.record_heartbeat('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '0.1.0 (1)')->'notifications')$$,
   array[0], 'no state (older app version) while the episode is open → nothing');
 reset role;
@@ -188,6 +186,67 @@ select results_eq($$select count(*)::int from public.partner_tamper_events('1111
   array[0], 'TA-6 / D7: as kind + times only, all resolved');
 select results_eq($$select count(*)::int from public.heartbeats$$, array[0], 'the partner cannot read the heartbeat row (state included)');
 reset role;
+
+-- ======================= B1 (decision 2026-12-09): not_set_up resolves an open episode SILENTLY =======================
+reset role; set local role authenticated; set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
+select results_eq($$select public.record_heartbeat('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '0.1.0 (1)', 'off')->'notifications'->0->>'type'$$,
+  array['web_blocker_off'], 'off → a new episode (for the not_set_up case)');
+select set_config('t.wb2', (select id::text from public.tamper_events where kind = 'web_blocker_off' and user_id = '11111111-1111-4111-8111-111111111111' and resolved_at is null), true);
+select results_eq($$select public.record_heartbeat('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '0.1.0 (1)', 'not_set_up')->'notifications'$$,
+  array['[]'::jsonb], 'not_set_up while the episode is open → nothing to notify');
+reset role;
+select results_eq($$select count(*)::int from public.tamper_events where kind = 'web_blocker_off' and user_id = '11111111-1111-4111-8111-111111111111' and resolved_at is null$$,
+  array[0], 'not_set_up resolved the episode');
+select results_eq($$select array_agg(type::text order by id) from public.notification_outbox where event_id = current_setting('t.wb2')::uuid$$,
+  $$values (array['web_blocker_off'])$$, 'not_set_up queued no protection_restored (the switch-off alert stays queued)');
+reset role; set local role authenticated; set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
+select results_eq($$select public.record_heartbeat('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '0.1.0 (1)', 'not_set_up')->'notifications'$$,
+  array['[]'::jsonb], 'not_set_up without an open episode → nothing');
+select results_eq($$select public.record_heartbeat('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '0.1.0 (1)', 'fault')->'notifications'$$,
+  array['[]'::jsonb], 'fault without an open episode → nothing');
+
+-- ======================= B2: several devices, the episode per user, the state per device =======================
+-- Device A ('aaaa…') and device B ('bbbb…') of alice. Each has ONE heartbeat row (PK user_id, device_id).
+select results_eq($$select public.record_heartbeat('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '0.1.0 (1)', 'off')->'notifications'->0->>'type'$$,
+  array['web_blocker_off'], 'device A off → episode opens');
+select results_eq($$select public.record_heartbeat('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '0.1.0 (1)', 'on')->'notifications'$$,
+  array['[]'::jsonb], 'device B on while A is still off → nothing (no restore)');
+reset role;
+select results_eq($$select count(*)::int from public.tamper_events where kind = 'web_blocker_off' and user_id = '11111111-1111-4111-8111-111111111111' and resolved_at is null$$,
+  array[1], 'device B on does not close the episode while A is off');
+reset role; set local role authenticated; set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
+select results_eq($$select public.record_heartbeat('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '0.1.0 (1)', 'not_set_up')->'notifications'$$,
+  array['[]'::jsonb], 'device B not_set_up while A is still off → nothing');
+reset role;
+select results_eq($$select count(*)::int from public.tamper_events where kind = 'web_blocker_off' and user_id = '11111111-1111-4111-8111-111111111111' and resolved_at is null$$,
+  array[1], 'device B not_set_up does not close the episode while A is off');
+reset role; set local role authenticated; set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
+select results_eq($$select public.record_heartbeat('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '0.1.0 (1)', 'off')->'notifications'$$,
+  array['[]'::jsonb], 'device B off too → same episode, no second alert');
+select results_eq($$select public.record_heartbeat('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '0.1.0 (1)', 'on')->'notifications'$$,
+  array['[]'::jsonb], 'device A on while B is off → still open, nothing');
+reset role;
+select results_eq($$select count(*)::int from public.tamper_events where kind = 'web_blocker_off' and user_id = '11111111-1111-4111-8111-111111111111' and resolved_at is null$$,
+  array[1], 'A on does not close the episode while B is off');
+reset role; set local role authenticated; set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
+select results_eq($$select public.record_heartbeat('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '0.1.0 (1)', 'on')->'notifications'->0->>'type'$$,
+  array['protection_restored'], 'device B on, no device off any more → resolved + protection_restored');
+reset role;
+select results_eq($$select count(*)::int from public.tamper_events where kind = 'web_blocker_off' and user_id = '11111111-1111-4111-8111-111111111111' and resolved_at is null$$,
+  array[0], 'no open episode once every device is on');
+select results_eq($$select count(*)::int from public.heartbeats where user_id = '11111111-1111-4111-8111-111111111111'$$,
+  array[2], 'TA-2: one row per device (two devices)');
+reset role; set local role authenticated; set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
+-- A device that is off, then not_set_up on the OTHER device: the episode stays; not_set_up on the off device itself
+-- (it no longer wants the list) closes it silently once no other device is off.
+select results_eq($$select public.record_heartbeat('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '0.1.0 (1)', 'off')->'notifications'->0->>'type'$$,
+  array['web_blocker_off'], 'device A off again → new episode');
+select results_eq($$select public.record_heartbeat('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '0.1.0 (1)', 'not_set_up')->'notifications'$$,
+  array['[]'::jsonb], 'device A not_set_up (B is on) → closed silently');
+reset role;
+select results_eq($$select count(*)::int from public.tamper_events where kind = 'web_blocker_off' and user_id = '11111111-1111-4111-8111-111111111111' and resolved_at is null$$,
+  array[0], 'closed by A''s own not_set_up');
+delete from public.heartbeats where user_id = '11111111-1111-4111-8111-111111111111' and device_id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
 -- ======================= no partner: the episode is kept, nothing is queued =======================
 reset role; set local role authenticated; set local request.jwt.claims = '{"sub":"33333333-3333-4333-8333-333333333333","role":"authenticated"}';

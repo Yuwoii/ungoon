@@ -4,9 +4,9 @@ import UngoonCore
 
 @testable import Ungoon
 
-/// Step 7, review round after build 5 wave 2 (plan 09 §7.2, §7.3): schedule edges are not Ungoon's own change, the
-/// state read is bounded, a forced reload is never dropped, and the row only says "your partner was told" when the
-/// partner was told.
+/// Step 7, review round after build 5 wave 2 (plan 09 §7.2, §7.3): schedules do not shape the Safari list (owner
+/// decision 2026-12-09: it blocks all day), the state read is bounded, a forced reload is never dropped, and the row
+/// only says "your partner was told" when the partner was told.
 @MainActor
 @Suite("Safari blocker: review fixes (schedule, bounded read, forced reload, partner line)")
 struct SafariBlockerFixRoundTests {
@@ -29,20 +29,19 @@ struct SafariBlockerFixRoundTests {
     (fixture.model.env.clock as? FixedClock)?.advance(by: hours * 3600)
   }
 
-  // MARK: Schedule (review finding 1)
+  // MARK: Schedule (owner decision 2026-12-09: the Safari list blocks all day)
 
-  @Test("Outside its schedule a module adds nothing to the rules, and the list is still wanted")
-  func wantedOutsideTheSchedule() async {
+  @Test("Outside its schedule a module still has its lists and own sites in the Safari rules")
+  func safariListIgnoresTheSchedule() async {
     let fixture = await Self.scheduled()
     let inputs = fixture.model.safariBlockerInputs
-    #expect(inputs.categories.isEmpty)
-    #expect(inputs.ownSites.isEmpty)
-    #expect(inputs.isWantedOutsideSchedule)
+    #expect(inputs == SafariBlockerInputs(categories: [.porn], ownSites: ["own.example"]))
     #expect(inputs.expectedEnabled)
-    #expect(await fixture.safari.storedRules == SafariBlockerRules.canaryOnly)
+    #expect(
+      await fixture.safari.storedRules == Fixture.rules([.porn], ownSites: ["own.example"]))
+    #expect(
+      await fixture.safari.loadedRules == Fixture.rules([.porn], ownSites: ["own.example"]))
     #expect(fixture.meta.meta?.expectedEnabled == true)
-    #expect(fixture.meta.meta?.seenOnSinceExpected == true, "the alert is armed")
-    // The row shows the switch as it is, not "Off".
     #expect(fixture.model.safariBlocker.rowStatus == .on)
 
     // A module that is switched off wants nothing, at any hour.
@@ -50,63 +49,42 @@ struct SafariBlockerFixRoundTests {
     off.isEnabled = false
     let quiet = await Fixture.launched(
       modules: [off], safari: FakeSafariBlockerAdapter(state: .on))
-    #expect(!quiet.model.safariBlockerInputs.expectedEnabled)
+    #expect(quiet.model.safariBlockerInputs == .none)
     #expect(quiet.model.safariBlocker.rowStatus == .off)
-    // Inside the schedule nothing is "outside" and the inputs are what they were before.
-    let always = await Fixture.launched(modules: [Fixture.module(.gambling)])
-    #expect(always.model.safariBlockerInputs == SafariBlockerInputs(categories: [.gambling]))
   }
 
-  @Test(
-    "Switched off outside the schedule: the partner is told once the schedule is active again"
-  )
+  @Test("Switched off outside the schedule: the partner is told at the next read")
   func switchOffOutsideTheScheduleIsReported() async {
     // 14:02: the app is opened outside the window, the switch is on.
     let fixture = await Self.scheduled()
-    // 14:07: "Allow Extension" goes off in Settings. Ungoon is not opened.
+    // "Allow Extension" goes off in Settings; the next read is still outside the window.
     await fixture.safari.setSwitch(on: false)
-    // 19:02: inside the window, the app is opened.
-    Self.advance(fixture, hours: 5)
     await fixture.model.refresh()
-    #expect(fixture.model.safariBlockerInputs.categories == [.porn])
     #expect(fixture.webBlockerOffReports.count == 1)
     #expect(fixture.lastHeartbeatState == .off)
     #expect(fixture.model.safariBlocker.rowStatus == .switchedOff)
     #expect(fixture.model.safariBlocker.isSwitchOffReported)
-  }
-
-  @Test("Switched off outside the schedule: a run that sees it there tells the partner at that run")
-  func switchOffIsToldAtTheRunThatSeesIt() async {
-    let fixture = await Self.scheduled()
-    await fixture.safari.setSwitch(on: false)
-    await fixture.model.backgroundCheckIn()
-    #expect(fixture.webBlockerOffReports.count == 1)
-    #expect(fixture.lastHeartbeatState == .off)
     // The schedule begins: still the same episode, no second report.
     Self.advance(fixture, hours: 5)
     await fixture.model.refresh()
     #expect(fixture.webBlockerOffReports.count == 1)
   }
 
-  @Test("Schedule edges load and unload the sites without touching the alert baseline")
-  func scheduleEdgesKeepTheBaseline() async {
+  @Test("Schedule edges neither rebuild nor reload the Safari rules")
+  func scheduleEdgesChangeNothingInSafari() async {
     let fixture = await Self.scheduled()
-    let saves = fixture.meta.meta
-    Self.advance(fixture, hours: 5)
-    await fixture.model.refresh()
-    #expect(
-      await fixture.safari.loadedRules == Fixture.rules([.porn], ownSites: ["own.example"]))
-    #expect(fixture.meta.meta?.expectedEnabled == saves?.expectedEnabled)
-    #expect(fixture.meta.meta?.seenOnSinceExpected == true)
-    // 00:02: the window is over, the sites are unloaded, the list is still wanted.
-    Self.advance(fixture, hours: 5)
-    await fixture.model.refresh()
-    #expect(await fixture.safari.loadedRules == SafariBlockerRules.canaryOnly)
-    #expect(fixture.meta.meta?.seenOnSinceExpected == true)
+    let applied = await fixture.safari.applyCallCount
+    let meta = fixture.meta.meta
+    for _ in 0..<2 {
+      // 19:02 (inside the window), then 00:02 (after it).
+      Self.advance(fixture, hours: 5)
+      await fixture.model.refresh()
+      #expect(
+        await fixture.safari.loadedRules == Fixture.rules([.porn], ownSites: ["own.example"]))
+    }
+    #expect(await fixture.safari.applyCallCount == applied)
+    #expect(fixture.meta.meta?.expectedEnabled == meta?.expectedEnabled)
     #expect(fixture.webBlockerOffReports.isEmpty)
-    await fixture.safari.setSwitch(on: false)
-    await fixture.model.refresh()
-    #expect(fixture.webBlockerOffReports.count == 1)
   }
 
   // MARK: Bounded state read (review finding 2)
@@ -231,7 +209,7 @@ struct SafariBlockerFixRoundTests {
   // MARK: "Your partner was told" (review finding 4)
 
   @Test(
-    "Off while nothing was on the list, then wanted again: nobody was told, and the row does not say so"
+    "Off while nothing was on the list, then wanted again: the partner is told (owner decision 2026-12-09)"
   )
   func partnerLineOnlyWhenThePartnerWasTold() async throws {
     let fixture = await Fixture.launched(
@@ -245,16 +223,31 @@ struct SafariBlockerFixRoundTests {
     await model.safariBlocker.waitUntilIdle()
     await fixture.safari.setSwitch(on: false)
     await model.refresh()
+    // Not wanted: nobody is told, and the row does not say so.
+    #expect(fixture.webBlockerOffReports.isEmpty)
+    #expect(fixture.lastHeartbeatState == .notSetUp)
+    #expect(!model.safariBlocker.isSwitchOffReported)
+    // Wanted again while the switch is still off: told once.
     await model.commit(original)
+    await model.refresh()
     await model.refresh()
 
     let store = SafariListStore(app: model)
     await store.load()
     #expect(store.status == .switchedOff)
-    #expect(fixture.webBlockerOffReports.isEmpty)
-    #expect(fixture.lastHeartbeatState == .notSetUp)
+    #expect(fixture.webBlockerOffReports.count == 1)
+    #expect(fixture.lastHeartbeatState == .off)
+    #expect(model.safariBlocker.isSwitchOffReported)
+    #expect(
+      store.detail
+        == "The listed sites open in Safari again. Your partner was told that it is off.")
+
+    // No longer wanted while the episode is open: it ends quietly (heartbeat not_set_up, no restore).
+    await model.commit(without)
+    await model.refresh()
     #expect(!model.safariBlocker.isSwitchOffReported)
-    #expect(store.detail == "The listed sites open in Safari again.")
+    #expect(fixture.lastHeartbeatState == .notSetUp)
+    #expect(fixture.webBlockerOffReports.count == 1)
 
     // A switch-off that was reported keeps the sentence.
     let told = await Fixture.launched(

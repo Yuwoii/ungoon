@@ -59,6 +59,34 @@ struct SafariBlockerStatusTests {
     #expect(SafariBlockerProbe(canary: .blocked, control: .loaded).result == .working)
   }
 
+  @Test func testNow_fallbackCanaryIsLoadedOnlyWhenTheCanaryAndTheControlLoaded() {
+    #expect(SafariBlockerSelfTest.needsFallbackLoad(canary: .loaded, control: .loaded))
+    for canary in SafariBlockerProbeLoad.allCases {
+      for control in SafariBlockerProbeLoad.allCases
+      where !(canary == .loaded && control == .loaded) {
+        #expect(!SafariBlockerSelfTest.needsFallbackLoad(canary: canary, control: control))
+      }
+    }
+  }
+
+  @Test func testNow_backupOnly_whenOnlyTheFallbackCanaryIsBlocked() {
+    // Review H2: the full rules' canary opened, the fallback's canary was blocked.
+    let backup = SafariBlockerProbe(canary: .loaded, control: .loaded, fallback: .blocked)
+    #expect(backup.result == .rulesNotActive)
+    #expect(backup.isBackupOnly)
+    // Nothing loaded at all, or the fallback load gave no answer: not active, but not "backup only".
+    #expect(!SafariBlockerProbe(canary: .loaded, control: .loaded, fallback: .loaded).isBackupOnly)
+    #expect(
+      !SafariBlockerProbe(canary: .loaded, control: .loaded, fallback: .timedOut).isBackupOnly)
+    #expect(!SafariBlockerProbe(canary: .loaded, control: .loaded).isBackupOnly)
+    // Full rules active: never "backup only", whatever a stray fallback load said.
+    #expect(
+      !SafariBlockerProbe(canary: .blocked, control: .loaded, fallback: .blocked).isBackupOnly)
+    // Offline: inconclusive, never "backup only".
+    #expect(
+      !SafariBlockerProbe(canary: .blocked, control: .blocked, fallback: .blocked).isBackupOnly)
+  }
+
   // MARK: M9 row
 
   @Test func row_isOffWhenUngoonDoesNotWantTheList_whateverSafariSays() {

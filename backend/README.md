@@ -160,7 +160,9 @@ Enforcement:
     state: `heartbeats.web_blocker_state` (enum `not_set_up` / `on` / `off` / `fault`; null = app version before
     build 5), overwritten with the heartbeat row, readable only by the user. `off` opens one `web_blocker_off` tamper
     episode (kind + times only; the CHECK constraints refuse a module, level or count on it) and the partner is told
-    once; `on` resolves it; `fault` and `not_set_up` never reach the partner (owner rule). Never which list, which
+    once; `on` resolves it (`protection_restored`); `not_set_up` resolves it silently (no push; decision 2026-12-09);
+    `on` / `not_set_up` resolve it only while no other device of the user still reports `off` (one heartbeat row per
+    device); `fault` never reaches the partner (owner rule). Never which list, which
     web address, how many entries or what kind of content: the lists and the user's own entries stay on the device.
 
 ## Schema (migrations)
@@ -176,7 +178,7 @@ Enforcement:
 | `20261204000300_end_partnership_notice.sql` | `end_partnership` also inserts one `partner_notices` row for the counterpart (never the caller) in the same transaction; otherwise unchanged |
 | `20261205000100_fixed_heartbeat_threshold.sql` | TA-3 fixed 36 h: every profile set to 36, CHECK `= 36`, `threshold_prev_*` cleared (dormant); `authenticated` re-granted insert (`id`, `display_name`, `discreet_notifications`, `partner_view`) / update (`display_name`, `discreet_notifications`, `partner_view`) only; trigger `profiles_threshold_guard` + function dropped; `effective_threshold_hours()` = 36 (same signature); `watchdog_scan()` skips users whose newest heartbeat reports 0 enabled modules (decision 3a). **Local only until a deploy is approved** |
 | `20261209000100_web_blocker_enums.sql` | Build 5: `tamper_kind` += `web_blocker_off`, `notification_type` += `web_blocker_off`, new enum `web_blocker_state` (`not_set_up`, `on`, `off`, `fault`). Enum values only, in a file of its own: a value added with `ALTER TYPE … ADD VALUE` cannot be used in the transaction that added it. **Not run, not deployed** |
-| `20261209000200_web_blocker_state.sql` | Build 5: column `heartbeats.web_blocker_state` (nullable, no default); `web_blocker_off` is a resolvable episode (CHECK `tamper_events_resolution`, partial unique index `tamper_events_one_open_episode` recreated for three kinds); `record_heartbeat` dropped and recreated with a 10th argument `p_web_blocker_state` (default null; `off` opens the episode + partner alert, `on` resolves it + `protection_restored`, `fault` / `not_set_up` / null do nothing); `report_tamper_event` and `watchdog_scan` replaced with the new index predicate; retention keeps an open `web_blocker_off` episode past 90 days. **Not run, not deployed** |
+| `20261209000200_web_blocker_state.sql` | Build 5: column `heartbeats.web_blocker_state` (nullable, no default); `web_blocker_off` is a resolvable episode (CHECK `tamper_events_resolution`, partial unique index `tamper_events_one_open_episode` recreated for three kinds); `record_heartbeat` dropped and recreated with a 10th argument `p_web_blocker_state` (default null; `off` opens the episode + partner alert, `on` resolves it + `protection_restored`, `not_set_up` resolves it silently, `fault` / null do nothing; `on` / `not_set_up` only while no other device of the user is `off`); `report_tamper_event` and `watchdog_scan` replaced with the new index predicate; retention keeps an open `web_blocker_off` episode past 90 days. **Not run, not deployed** |
 
 Tables: `profiles`, `device_tokens`, `partnerships`, `invite_attempts` (server-internal), `squads` +
 `squad_members` (v1.1 stub), `unlock_requests` (unlock + LV-11 weakening requests), `heartbeats`, `module_states`,
@@ -321,8 +323,8 @@ header.
   a threshold_raised event, own-profile insert, `partner_overview` = 36, watchdog skips zero-module users but alerts
   never-checked-in ones, weakenings still notify, a no-module user can pair) (37), Safari content blocker
   (`50_web_blocker.test.sql`: enum / column / index / function shape and grants, one open `web_blocker_off` episode
-  per user, heartbeat `off` → one episode + one partner alert, `on` → resolve + `protection_restored`, `fault` /
-  `not_set_up` / no state → nothing, the 9-argument call of older app versions still works, device report and
+  per user, heartbeat `off` → one episode + one partner alert, `on` → resolve + `protection_restored`, `not_set_up`
+  → resolve silently, another device still `off` keeps the episode open, `fault` / no state → nothing, the 9-argument call of older app versions still works, device report and
   heartbeat share the episode, partner read as kind + times only, unpaired user, retention keeps an open episode)
   (80).
 - Deno (`deno test`): **56 tests** (6 new in build 5, not yet run with the NUC's Deno 2.9.8) — validation (unknown fields rejected, every weaken_change), error mapping, log

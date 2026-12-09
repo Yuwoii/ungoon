@@ -231,6 +231,67 @@ struct SafariListStoreTests {
     #expect(screen.probe.runCount == 1)
   }
 
+  @Test("Check after setup: waits for Safari to load the list, then checks once (review L1)")
+  func setupCheckWaitsForSafari() async {
+    let screen = await SafariListScreen.make()
+    screen.store.startSetup()
+    await screen.fixture.safari.setSwitchOnWhenSettingsOpen(true)
+    await screen.store.openSettings()
+    #expect(screen.store.setupPhase == .done(.working))
+    #expect(screen.probe.runCount == 1)
+    #expect(screen.fixture.pacing.sleeps.contains(SafariListStore.setupTestDelay))
+  }
+
+  @Test(
+    "Check after setup: the test page still opened → one more check after a pause, then the answer")
+  func setupCheckRetriesOnce() async {
+    let screen = await SafariListScreen.make()
+    screen.store.startSetup()
+    screen.probe.scripted = SafariBlockerProbe(canary: .loaded, control: .loaded)
+    await screen.fixture.safari.setSwitchOnWhenSettingsOpen(true)
+    let sleeps = screen.fixture.pacing.sleeps.count
+    await screen.store.openSettings()
+    #expect(screen.probe.runCount == 2, "one retry, never more")
+    #expect(screen.store.setupPhase == .done(.rulesNotActive))
+    #expect(
+      screen.fixture.pacing.sleeps.dropFirst(sleeps).filter { $0 == SafariListStore.setupTestDelay }
+        .count == 2)
+  }
+
+  @Test(
+    "Back from Settings more than 10 minutes later: no check runs by itself, the heartbeat never waits for it"
+  )
+  func setupCheckExpires() async {
+    let screen = await SafariListScreen.make(likeDevice: true)
+    screen.store.startSetup()
+    await screen.store.openSettings()
+    await screen.fixture.safari.setSwitch(on: true)
+    // The app's own foreground (heartbeat included) never runs the visible check.
+    let heartbeats = screen.fixture.partner.sentHeartbeats.count
+    await screen.fixture.model.refresh()
+    #expect(screen.fixture.partner.sentHeartbeats.count == heartbeats + 1)
+    #expect(screen.probe.runCount == 0)
+
+    screen.fixture.pacing.advance(by: SafariListStore.setupTestWindow + 1)
+    await screen.store.returnedFromSettings()
+    #expect(screen.probe.runCount == 0, "the visible check never runs unprompted later")
+    #expect(!screen.store.isSetupPresented)
+    #expect(screen.store.status == .on)
+    #expect(screen.store.actionTitle == "Test now")
+    await screen.store.returnedFromSettings()
+    #expect(screen.probe.runCount == 0)
+
+    // Within the window it still runs.
+    let fresh = await SafariListScreen.make(likeDevice: true)
+    fresh.store.startSetup()
+    await fresh.store.openSettings()
+    await fresh.fixture.safari.setSwitch(on: true)
+    fresh.fixture.pacing.advance(by: SafariListStore.setupTestWindow - 60)
+    await fresh.store.returnedFromSettings()
+    #expect(fresh.probe.runCount == 1)
+    #expect(fresh.store.setupPhase == .done(.working))
+  }
+
   @Test("Setup with a list that does not load: \"not working yet\" and \"Try again\" in the sheet")
   func setupNotWorking() async {
     let screen = await SafariListScreen.make()
@@ -365,6 +426,26 @@ struct SafariListStoreTests {
     await screen.store.act()
     #expect(screen.store.testResult == nil)
     #expect(screen.store.status == .on)
+  }
+
+  @Test(
+    "Test now sees only the extension's fallback (review H2): the list is reloaded once by itself")
+  func testNowBackupOnlyReloads() async {
+    let screen = await SafariListScreen.make(state: .on)
+    let safari = screen.fixture.safari
+    #expect(await safari.loadedRules == SafariFixture.rules([.gambling]))
+    // Delete + reinstall: the switch stays on, Safari is left with the fallback.
+    await safari.removeStoredRules()
+    let applies = await safari.applyCallCount
+    #expect(await safari.probe().isBackupOnly)
+    await screen.store.testNow()
+    #expect(screen.probe.runCount == 1)
+    #expect(await safari.applyCallCount == applies + 1, "reloaded once")
+    #expect(await safari.loadedRules == SafariFixture.rules([.gambling]))
+    #expect(screen.store.status == .on)
+    #expect(screen.fixture.webBlockerOffReports.isEmpty)
+    await screen.store.testNow()
+    #expect(screen.store.testResult == .working)
   }
 
   @Test("Test now offline: could not check, and the row does not change")

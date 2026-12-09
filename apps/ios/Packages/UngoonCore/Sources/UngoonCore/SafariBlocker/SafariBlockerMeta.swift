@@ -9,14 +9,17 @@ public struct SafariBlockerMeta: Sendable, Hashable, Codable {
   public var schema: Int
   /// `manifest.json` version the stored rules were built from.
   public var listVersion: Int?
-  /// SHA-256 (hex) of the rule bytes last handed to `apply` successfully.
+  /// SHA-256 (hex) of the rule bytes last handed to `apply` successfully. Cleared before every reload
+  /// (`recordingReloadStarted`), so a reload that failed or never finished (process killed between writing the
+  /// file and the reload) is never taken for "unchanged" by the next sync.
   public var rulesFingerprint: String?
   /// Ungoon wants the list on (a category is on or an own site exists). Written **before** any change the app
   /// makes itself (§7.3), through `expecting(_:)`.
   public var expectedEnabled: Bool
   /// The switch was seen on at least once: tells "switched off" from "not set up".
   public var everSeenOn: Bool
-  /// The switch was seen on while the list was wanted, since Ungoon's last own change. Arms the partner alert.
+  /// The switch was seen on while the list was wanted, since Ungoon's last own change. Kept for the file format;
+  /// since the owner decision of 2026-12-09 it no longer arms the partner alert (`everSeenOn` does).
   public var seenOnSinceExpected: Bool
   /// A switch-off was reported to the partner and not yet restored (one open episode).
   public var switchedOffReported: Bool
@@ -55,14 +58,26 @@ public struct SafariBlockerMeta: Sendable, Hashable, Codable {
     lastSettingsOpenAt = try box.decodeIfPresent(Date.self, forKey: .lastSettingsOpenAt)
   }
 
-  /// Ungoon's own change (§7.2): the list is wanted or no longer wanted. A change resets the alert baseline, so
-  /// a switch that went off while the list was not wanted is never reported when the user turns it on again.
-  /// An open episode stays open until the switch is seen on.
+  /// Ungoon's own change (§7.2): the list is wanted or no longer wanted.
+  ///
+  /// Owner decisions 2026-12-09: when the list is no longer wanted, an open switch-off episode ends quietly (the
+  /// heartbeat then says `not_set_up`, and the server closes the episode without a push). When it is wanted again
+  /// while the switch is still off, the next read tells the partner again (`SafariBlockerTamperClassifier`).
   public func expecting(_ expected: Bool) -> SafariBlockerMeta {
     guard expected != expectedEnabled else { return self }
     var copy = self
     copy.expectedEnabled = expected
     copy.seenOnSinceExpected = false
+    if !expected { copy.switchedOffReported = false }
+    return copy
+  }
+
+  /// Right before the rules are written and reloaded: what was applied is no longer known until the reload
+  /// worked (`recordingApplied`). A failed reload, or a process killed between the write and the reload, is then
+  /// planned again by the next sync (`SafariBlockerSync.plan`, `.firstLaunch`).
+  public func recordingReloadStarted() -> SafariBlockerMeta {
+    var copy = self
+    copy.rulesFingerprint = nil
     return copy
   }
 

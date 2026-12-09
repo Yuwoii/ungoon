@@ -29,10 +29,14 @@ struct SafariBlockerBundleTests {
 
   // MARK: Extension
 
-  @Test("fallback.json is byte for byte SafariBlockerRules.canaryOnly")
-  func fallbackIsTheCanaryOnly() throws {
+  @Test(
+    "fallback.json is byte for byte SafariBlockerRules.fallbackOnly (its own canary, review H2)")
+  func fallbackIsTheFallbackCanaryOnly() throws {
     let fallback = try Data(contentsOf: Self.extensionFolder.appending(path: "fallback.json"))
-    #expect(fallback == SafariBlockerRules.canaryOnly)
+    #expect(fallback == SafariBlockerRules.fallbackOnly)
+    // Never the built rules' canary: "Test now" must tell the two apart.
+    #expect(fallback != SafariBlockerRules.canaryOnly)
+    #expect(fallback.range(of: Data(SafariBlockerRules.canaryToken.utf8)) == nil)
     // And it is what Safari accepts: one JSON array with one block rule.
     let rules = try #require(try JSONSerialization.jsonObject(with: fallback) as? [[String: Any]])
     #expect(rules.count == 1)
@@ -123,7 +127,7 @@ struct SafariBlockerBundleTests {
     }
   }
 
-  @Test("\"Test now\" opens Safari on the two fixed addresses only")
+  @Test("\"Test now\" opens Safari on the three fixed addresses only")
   func probeLoadsOnlyTheFixedAddresses() throws {
     let source = try String(
       contentsOf: Self.ios.appending(path: "App/Sources/SafariBlocker/SafariViewProbeClient.swift"),
@@ -132,13 +136,20 @@ struct SafariBlockerBundleTests {
     // One place builds the Safari sheet, from the address it is given …
     #expect(code.components(separatedBy: "SFSafariViewController(").count == 2)
     #expect(code.contains("SFSafariViewController(url: url)"))
-    // … which is only ever one of the two constants; the file builds no address itself.
+    // … which is only ever one of the three constants; the file builds no address itself.
     let calls = code.matches(of: /await load\(([^)]*)\)/).map { String($0.output.1) }
-    #expect(calls == ["SafariBlockerRules.canaryURL", "SafariBlockerRules.controlURL"])
+    #expect(
+      calls == [
+        "SafariBlockerRules.canaryURL", "SafariBlockerRules.controlURL",
+        "SafariBlockerRules.fallbackCanaryURL",
+      ])
     #expect(!code.contains("URL("))
     #expect(!code.contains("URLComponents"))
-    // Both are fixed addresses on the reserved example domain, without the app's name (owner decision 3).
-    for url in [SafariBlockerRules.canaryURL, SafariBlockerRules.controlURL] {
+    // All are fixed addresses on the reserved example domain, without the app's name (owner decision 3).
+    for url in [
+      SafariBlockerRules.canaryURL, SafariBlockerRules.controlURL,
+      SafariBlockerRules.fallbackCanaryURL,
+    ] {
       #expect(url.scheme == "https")
       #expect(url.host() == "example.com")
       #expect(!url.absoluteString.lowercased().contains("ungoon"))
@@ -173,7 +184,13 @@ struct SafariBlockerBundleTests {
 
   @Test("The app bundle keeps the blocker folder; the lists load whole, without packaging issues")
   func bundledListsLoad() async throws {
-    let folder = try #require(BundledSafariBlockerLists.folder(in: Bundle(for: AppModel.self)))
+    #if os(Linux)
+      // scripts/app-typecheck-linux.sh builds no app bundle: the checkout's folder stands in (the bundle itself is
+      // checked on the Mac).
+      let folder = Self.ios.appending(path: "App/Resources/blocker")
+    #else
+      let folder = try #require(BundledSafariBlockerLists.folder(in: Bundle(for: AppModel.self)))
+    #endif
     let bundle = BundledSafariBlockerLists.read(folder: folder)
     #expect(bundle.info.issueCount == 0)
     #expect(bundle.info.version >= 1)

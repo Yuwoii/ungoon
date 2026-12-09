@@ -216,8 +216,9 @@ paths:
         state after an approved one (backstop for TA-1).
         Since build 5 the optional `web_blocker_state` reports the Safari content blocker: `off` opens one
         `web_blocker_off` episode (the partner is told once), `on` ends it (`protection_restored` if the partner was
-        or will be told), `fault` / `not_set_up` / a missing field do nothing. It is a state only: never which list,
-        which web address or which kind of content.
+        or will be told), `not_set_up` ends it without any push (the list is no longer wanted), `fault` / a missing
+        field do nothing. `on` / `not_set_up` end the episode only while no other device of the user still reports
+        `off`. It is a state only: never which list, which web address or which kind of content.
       requestBody:
         required: true
         content:
@@ -861,7 +862,8 @@ components:
       type: string
       enum: [not_set_up, 'on', 'off', fault]
       description: |
-        State of the Safari content blocker (build 5). `not_set_up`: never set up. `on`: set up and enabled in
+        State of the Safari content blocker (build 5). `not_set_up`: never set up, or not wanted (any open
+        `web_blocker_off` episode is closed silently). `on`: set up and enabled in
         Safari. `off`: set up, but switched off in Settings (the partner is told). `fault`: not working (only the
         user is told). A state only: never which list, which web address or which kind of content.
         iOS wire type: UngoonCore `WireWebBlockerState`.

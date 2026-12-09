@@ -42,11 +42,15 @@ public struct SafariBlockerTamperResult: Sendable, Hashable {
 ///
 /// | Situation | Decision |
 /// |---|---|
-/// | Switched off in Settings (was on while wanted, Ungoon did not change it) | `alertPartnerSwitchedOff`, once |
+/// | Switched off in Settings while wanted (the switch was on before) | `alertPartnerSwitchedOff`, once |
+/// | Wanted again (a module turned on) while the switch is off (it was on before) | `alertPartnerSwitchedOff`, once |
 /// | Fault (rules not loading, state call error) | `showFaultToUser`, never the partner |
 /// | Back on after a reported switch-off | `notifyPartnerRestored` |
 /// | Never set up | `nothing` |
-/// | Ungoon's own change (the list is no longer wanted, or wanted again) | `nothing` |
+/// | The list is no longer wanted (Ungoon's own change) | `nothing`; an open episode ends quietly |
+///
+/// Owner decision 2026-12-09: "switched off" no longer needs an "on" seen since the list became wanted; an "on"
+/// seen at any time before (`everSeenOn`: setup was completed) is enough.
 ///
 /// Only the main "Allow Extension" switch is seen. Run it on every foreground and in the heartbeat run.
 public enum SafariBlockerTamperClassifier {
@@ -66,9 +70,7 @@ public enum SafariBlockerTamperClassifier {
       return SafariBlockerTamperResult(decision: .notifyPartnerRestored, state: .on, meta: meta)
     case .off, .notSetUp:
       let settled: SafariBlockerState = state == .off && meta.everSeenOn ? .off : .notSetUp
-      let isTamper =
-        settled == .off && meta.expectedEnabled && meta.seenOnSinceExpected
-        && !meta.switchedOffReported
+      let isTamper = settled == .off && meta.expectedEnabled && !meta.switchedOffReported
       guard isTamper else {
         return SafariBlockerTamperResult(decision: .nothing, state: settled, meta: meta)
       }

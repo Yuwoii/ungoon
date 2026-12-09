@@ -6,10 +6,11 @@ import UngoonCore
 /// content blocker instead. No Apple type crosses this seam, so stores and views stay testable.
 ///
 /// Only ever started by the user's tap on "Test now" or once right after setup, never silently (owner decision 2,
-/// 2026-12-08). The addresses are fixed (`SafariBlockerRules.canaryURL`, `.controlURL`): a reserved example domain
-/// and a neutral token, no user data and no app name.
+/// 2026-12-08). The addresses are fixed (`SafariBlockerRules.canaryURL`, `.controlURL`, `.fallbackCanaryURL`): a
+/// reserved example domain and neutral tokens, no user data and no app name.
 protocol SafariBlockerProbeClient {
-  /// Loads the canary and the control address once each and reports what happened.
+  /// Loads the canary and the control address once each, and the fallback canary when both loaded
+  /// (`SafariBlockerSelfTest.needsFallbackLoad`), and reports what happened.
   func run() async -> SafariBlockerProbe
 }
 

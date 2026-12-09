@@ -90,6 +90,23 @@ struct SafariBlockerTamperTests {
     #expect(fixture.partner.sentTamperEvents.count == reports)
   }
 
+  @Test("Review M1: a standing reload fault never hides a real switch-off")
+  func reloadFaultDoesNotHideASwitchOff() async {
+    let fixture = await Self.protected()
+    await fixture.safari.failNextApply(.reloadFailed, times: 2)
+    await fixture.model.retrySafariBlocker()
+    #expect(fixture.model.safariBlocker.reloadFault == .reloadFailed)
+    #expect(fixture.model.safariBlocker.rowStatus == .notWorking)
+    #expect(fixture.webBlockerOffReports.isEmpty)
+    // The fault is still standing when the switch goes off.
+    await fixture.safari.failNextApply(.reloadFailed, times: 2)
+    await fixture.safari.setSwitch(on: false)
+    await fixture.model.refresh()
+    #expect(fixture.webBlockerOffReports.count == 1)
+    #expect(fixture.lastHeartbeatState == .off)
+    #expect(fixture.model.safariBlocker.rowStatus == .switchedOff)
+  }
+
   @Test("Never set up: not told, the heartbeat says not_set_up")
   func neverSetUpIsQuiet() async {
     let fixture = await Fixture.launched(modules: [Fixture.module(.porn)])

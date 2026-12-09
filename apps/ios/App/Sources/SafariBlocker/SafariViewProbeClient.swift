@@ -6,7 +6,7 @@
 // after 12 s on iOS 27.2.1, on or off); the visible sheet told on from off 10/10 in about 1 s (Mac spike
 // 2026-12-07/08, device test 10). The presentation code follows the spike's `SafariSpikeProbe`.
 //
-// Privacy (D7): two fixed addresses on a reserved example domain, no user data, no app name; nothing is logged.
+// Privacy (D7): three fixed addresses on a reserved example domain, no user data, no app name; nothing is logged.
 #if UNGOON_FAMILY_CONTROLS
   import SafariServices
   import UIKit
@@ -30,7 +30,12 @@
       defer { isRunning = false }
       let canary = await load(SafariBlockerRules.canaryURL)
       let control = await load(SafariBlockerRules.controlURL)
-      return SafariBlockerProbe(canary: canary, control: control)
+      // Review H2: the full rules' canary opened. Is only the extension's fallback active?
+      guard SafariBlockerSelfTest.needsFallbackLoad(canary: canary, control: control) else {
+        return SafariBlockerProbe(canary: canary, control: control)
+      }
+      let fallback = await load(SafariBlockerRules.fallbackCanaryURL)
+      return SafariBlockerProbe(canary: canary, control: control, fallback: fallback)
     }
 
     /// Presents Safari's sheet on `url` over whatever is on screen, waits for the first load to end, closes it.

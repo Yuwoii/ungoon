@@ -2,21 +2,17 @@ import Foundation
 import Observation
 import UngoonCore
 
-/// What the Safari list is built from (plan 09 §5.2): the lists the active modules switch on and their own sites,
-/// oldest first. Device-only (D7).
+/// What the Safari list is built from (plan 09 §5.2): the lists the enabled modules switch on and their own sites,
+/// oldest first (all day, owner decision 2026-12-09). Device-only (D7).
 nonisolated struct SafariBlockerInputs: Sendable, Equatable {
   var categories: Set<SafariBlockerCategory> = []
   var ownSites: [String] = []
-  /// A module that is switched on has a list or an own site, but is outside its schedule right now: the rules hold
-  /// nothing of it, and Ungoon still wants Safari's switch on. A schedule edge is not "Ungoon's own change".
-  var isWantedOutsideSchedule = false
 
   static let none = SafariBlockerInputs()
 
-  /// Ungoon wants the list on (`SafariBlockerSync.expectedEnabled`), now or at the next schedule window.
+  /// Ungoon wants the list on (`SafariBlockerSync.expectedEnabled`).
   var expectedEnabled: Bool {
-    isWantedOutsideSchedule
-      || SafariBlockerSync.expectedEnabled(categories: categories, ownSites: ownSites)
+    SafariBlockerSync.expectedEnabled(categories: categories, ownSites: ownSites)
   }
 }
 
@@ -57,6 +53,9 @@ final class SafariBlockerCoordinator {
 
   /// `blocker/meta.json`; nil until it could be read (a locked phone before the first unlock, or no App Group).
   private(set) var meta: SafariBlockerMeta?
+  /// The meta was read from the file, or a sync wrote what Ungoon wants into it. False while `meta` is only the
+  /// `.initial` stand-in for a missing file (review M2).
+  @ObservationIgnored private(set) var isMetaKnown = false
   /// The settled state of the last read (`SafariBlockerTamperResult.state`); nil before the first read.
   private(set) var state: SafariBlockerState?
   /// The last reload gave up after its retry (`SafariBlockerReloadGate.fault`); nil after a reload that worked.
@@ -122,9 +121,11 @@ final class SafariBlockerCoordinator {
 
   /// The one word the heartbeat may carry (plan 09 §8): the settled state through
   /// `SafariBlockerTamperClassifier.reportableState`, never the raw adapter state. nil = not known, the field is
-  /// left out.
+  /// left out. Review M2: also nil while the meta is not known (`isMetaKnown`), so a background run that found no
+  /// `meta.json` (first run after the update, before any sync) never sends `not_set_up`, which would close an open
+  /// switch-off episode on the server.
   var heartbeatState: WireWebBlockerState? {
-    guard let state, let meta else { return nil }
+    guard isMetaKnown, let state, let meta else { return nil }
     switch SafariBlockerTamperClassifier.reportableState(state, meta: meta) {
     case .notSetUp: return .notSetUp
     case .on: return .on
@@ -151,6 +152,7 @@ final class SafariBlockerCoordinator {
       lastTest = nil
     }
     updateMeta { $0.expecting(inputs.expectedEnabled) }
+    isMetaKnown = true
     guard pump == nil else { return }
     isSyncing = true
     pump = Task { [weak self] in
@@ -215,6 +217,9 @@ final class SafariBlockerCoordinator {
       } else {
         data = await Self.build(inputs, lists: bundled).data
       }
+      // Review H3: what was applied is unknown from here until the reload worked. Saved before the write, so a
+      // failed reload, or a process killed between the write and the reload, is planned again by the next sync.
+      updateMeta { $0.recordingReloadStarted() }
       gate.request()
       if await runGate(rules: data) {
         // Only after a reload that worked; never after a failure (the next sync then plans the reload again).
@@ -338,7 +343,9 @@ final class SafariBlockerCoordinator {
   private func loadMeta() -> Bool {
     if meta != nil { return true }
     switch metaStore.load() {
-    case .loaded(let stored): meta = stored
+    case .loaded(let stored):
+      meta = stored
+      isMetaKnown = true
     case .missing: meta = .initial
     case .unreadable: return false
     }
@@ -364,6 +371,7 @@ final class SafariBlockerCoordinator {
     ) {
       self.state = state
       self.meta = meta
+      self.isMetaKnown = true
       self.reloadFault = reloadFault
       self.lastTest = lastTest
       self.listInfo = listInfo ?? self.listInfo

@@ -48,7 +48,7 @@ public enum SafariBlockerSync {
     if meta.rulesFingerprint == nil {
       reason = .firstLaunch
     } else if !hasStoredRules {
-      // Even when the bytes are the same and the switch reads on: only the canary fallback is loaded.
+      // Even when the bytes are the same and the switch reads on: only the extension's fallback is loaded.
       reason = .ruleFileMissing
     } else if meta.rulesFingerprint != fingerprint {
       reason = meta.listVersion == listVersion ? .rulesChanged : .listVersionChanged

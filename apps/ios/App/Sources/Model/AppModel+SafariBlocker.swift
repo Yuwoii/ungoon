@@ -40,25 +40,15 @@ nonisolated enum OwnSiteRemoval: Sendable, Equatable {
 extension AppModel {
   // MARK: Sync
 
-  /// What the Safari list is built from right now: the web filters and own sites of the modules that are on and
-  /// inside their schedule, the same modules whose web filter Screen Time holds (`WebFilterPlanner.plan`). An open
-  /// (S10 / S6) or a partner grant does **not** take a module out: nothing would put the rules back when it ends
-  /// while the app is closed.
-  ///
-  /// Whether Ungoon **wants** the list does not follow the schedule: a module that is switched on wants Safari's
-  /// switch on at every hour (`isWantedOutsideSchedule`). The schedule only shapes the rule bytes. Otherwise every
-  /// schedule edge would count as Ungoon's own change and reset the alert baseline, and a switch-off made outside
-  /// the window would never be told to the partner (plan 09 §7.2: "was on, Ungoon did not change it").
+  /// What the Safari list is built from: the web filters and own sites of every module that is switched on.
+  /// Owner decision 2026-12-09: the Safari list blocks all day; a module's schedule does not shape it (Screen Time
+  /// still follows the schedule). An open (S10 / S6) or a partner grant does **not** take a module out either:
+  /// nothing would put the rules back when it ends while the app is closed.
   var safariBlockerInputs: SafariBlockerInputs {
     let enabled = moduleList.filter(\.isEnabled)
-    let active = enabled.filter { $0.isActive(at: now, calendar: calendar) }
-    let wantedByEnabled = SafariBlockerSync.expectedEnabled(
+    return SafariBlockerInputs(
       categories: SafariBlockerCategory.enabled(by: enabled.map(\.webFilter)),
       ownSites: ownSites.domains(in: Set(enabled.map(\.id))))
-    return SafariBlockerInputs(
-      categories: SafariBlockerCategory.enabled(by: active.map(\.webFilter)),
-      ownSites: ownSites.domains(in: Set(active.map(\.id))),
-      isWantedOutsideSchedule: active.count < enabled.count && wantedByEnabled)
   }
 
   /// Rebuilds the rules for the current modules and reloads them when their bytes changed. Returns at once. Never

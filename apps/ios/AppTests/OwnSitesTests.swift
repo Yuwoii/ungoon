@@ -100,7 +100,8 @@ struct OwnSitesTests {
     // And the migrated list is saved, so the order is fixed from now on.
     let saved = try #require(model.env.storage as? InMemoryLocalStateStorage)
     #expect(saved.snapshot?.ownSites?.allDomains == all)
-    let relaunched = AppModel(environment: .fake(), snapshot: try #require(saved.snapshot))
+    let stored: DeviceSnapshot = try #require(saved.snapshot)
+    let relaunched = AppModel(environment: .fake(), snapshot: stored)
     #expect(relaunched.ownSites == model.ownSites)
     #expect(relaunched.modules == model.modules)
   }
