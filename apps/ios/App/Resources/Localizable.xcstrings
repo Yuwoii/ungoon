@@ -11564,6 +11564,24 @@
         }
       }
     },
+    "push.web_blocker_off": {
+      "comment": "Partner push (Step 7): the user's Safari content blocker main switch was turned off in Settings. %@ = display name. Never a site, list or category.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@'s Safari website list was switched off."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Safari-Webseitenliste von %@ wurde ausgeschaltet."
+          }
+        }
+      }
+    },
     "Lower %@'s level": {
       "localizations": {
         "en": {

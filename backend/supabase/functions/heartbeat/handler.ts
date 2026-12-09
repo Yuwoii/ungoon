@@ -1,5 +1,7 @@
 // POST /functions/v1/heartbeat — TA-2 check-in (one row per device, overwritten). Also ends silence episodes
 // (TA-3 "back online"), revocation episodes (TA-7 "protection back on") and detects revocation (TA-1 backstop).
+// Step 7: web_blocker_state 'off' opens a web_blocker_off episode (partner told), 'on' ends it (protection_restored);
+// 'fault' / 'not_set_up' / absent never alert (note 09 §7.2).
 // The database queues the partner pushes (notification_outbox) in the same transaction; this function only drains
 // them at once — a direct /rest/v1/rpc/record_heartbeat call is delivered by tamper-watchdog instead.
 import type { Deps } from "../_shared/deps.ts";
@@ -11,7 +13,7 @@ import { parseHeartbeat } from "../_shared/validate.ts";
 interface HeartbeatResult {
   ok: boolean;
   user_id: string;
-  notifications: Array<{ type: "back_online" | "protection_restored" | "auth_revoked"; event_id: string }>;
+  notifications: Array<{ type: "back_online" | "protection_restored" | "auth_revoked" | "web_blocker_off"; event_id: string }>;
 }
 
 export async function handle(req: Request, deps: Deps): Promise<Response> {
@@ -28,6 +30,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       p_enabled_commit_count: hb.enabled_commit_count,
       p_enabled_lockdown_count: hb.enabled_lockdown_count,
       p_app_version: hb.app_version,
+      p_web_blocker_state: hb.web_blocker_state,
     });
     if (error || !data) throw fromDbError(error ?? { message: "" });
     const notes = data.notifications ?? [];

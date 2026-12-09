@@ -62,6 +62,13 @@ Deno.test("TA-2 heartbeat: exactly the allowlisted fields", () => {
   assertEquals(fieldOf(() => parseHeartbeat({ ...hb, sent_at: "yesterday" })), "sent_at");
   assertEquals(fieldOf(() => parseHeartbeat({ ...hb, shields_applied_count: -1 })), "shields_applied_count");
   assertEquals(fieldOf(() => parseHeartbeat({ ...hb, auth_status: "revoked" })), "auth_status");
+  // Step 7: optional web blocker STATE (absent / null → null = old app); only the four enum values.
+  assertEquals(p.web_blocker_state, null);
+  assertEquals(parseHeartbeat({ ...hb, web_blocker_state: null }).web_blocker_state, null);
+  for (const s of ["not_set_up", "on", "off", "fault"]) assertEquals(parseHeartbeat({ ...hb, web_blocker_state: s }).web_blocker_state, s);
+  assertEquals(fieldOf(() => parseHeartbeat({ ...hb, web_blocker_state: "example.com" })), "web_blocker_state");
+  assertEquals(fieldOf(() => parseHeartbeat({ ...hb, web_blocker_state: true })), "web_blocker_state");
+  assertEquals(fieldOf(() => parseHeartbeat({ ...hb, web_blocker_state: "off", blocked_site_count: 1 })), "blocked_site_count"); // privacy-ok: negative test — proves the field is REJECTED
 });
 Deno.test("TA-1/4/5 tamper report shapes", () => {
   const at = "2026-12-03T10:00:00Z";
@@ -75,6 +82,13 @@ Deno.test("TA-1/4/5 tamper report shapes", () => {
   assertEquals(fieldOf(() => parseTamperReport({ ...lw })), "level_from");
   assertEquals(selfcheck(at), 2);
   assertEquals(fieldOf(() => parseTamperReport({ kind: "selfcheck_mismatch", detected_at: at })), "mismatch_count");
+  // Step 7: Safari main switch off — the kind and the time, nothing else.
+  assertEquals(parseTamperReport({ kind: "web_blocker_off", detected_at: at }),
+    { kind: "web_blocker_off", detected_at: "2026-12-03T10:00:00.000Z", module_kind: null, module_slot: null,
+      weaken_change: null, level_from: null, level_to: null, effective_at: null, mismatch_count: null });
+  assertEquals(fieldOf(() => parseTamperReport({ kind: "web_blocker_off", detected_at: at, module_kind: "porn" })), "module_kind");
+  assertEquals(fieldOf(() => parseTamperReport({ kind: "web_blocker_off", detected_at: at, mismatch_count: 1 })), "mismatch_count");
+  assertEquals(fieldOf(() => parseTamperReport({ kind: "web_blocker_off", detected_at: at, site_count: 1 })), "site_count"); // privacy-ok: negative test — proves the field is REJECTED
 });
 function selfcheck(at: string) {
   return parseTamperReport({ kind: "selfcheck_mismatch", detected_at: at, mismatch_count: 2 }).mismatch_count;
@@ -169,6 +183,7 @@ const ALL: Message[] = [
   { type: "sos", moduleKind: "gambling" },
   { type: "back_online", eventId: "e1" },
   { type: "protection_restored", eventId: "e1" },
+  { type: "web_blocker_off", eventId: "e1" },
 ];
 const ALLOWED_KEYS = new Set(["aps", "alert", "loc-key", "loc-args", "title-loc-key", "sound", "thread-id", "category", "ungoon", "type", "request_id", "event_id"]); // privacy-ok: APNs notification category (action set), not an app category
 
@@ -264,4 +279,19 @@ Deno.test("PA-5: partner_unpaired is tamper-style like auth_revoked (name + time
   assertEquals(unpaired.aps["interruption-level"], revoked.aps["interruption-level"]);
   assertEquals(unpaired.aps.alert, { "loc-key": "push.partner_unpaired", "loc-args": ["Alice"] });
   assertEquals(unpaired.ungoon, { type: "partner_unpaired" });
+});
+
+Deno.test("Step 7: web_blocker_off push = name + time only, tamper-style (note 09 §7.2)", () => {
+  const m: Message = { type: "web_blocker_off", eventId: "e1" };
+  for (const subject of [{ displayName: "Alice", discreet: false }, { displayName: "Alice", discreet: true },
+    { displayName: "Alice", discreet: false, overall: true }]) {
+    const p = buildPayload(m, subject) as { aps: Record<string, unknown>; ungoon: Record<string, string> };
+    assertEquals(p.aps.alert, { "loc-key": "push.web_blocker_off", "loc-args": ["Alice"] });
+    assertEquals(p.aps.category, "TAMPER_ALERT"); // privacy-ok: APNs notification category (action set), not an app category
+    assertEquals(p.aps["thread-id"], "partner");
+    assertEquals(p.ungoon, { type: "web_blocker_off", event_id: "e1" });
+  }
+  assertEquals(outboxMessage({ id: 1, type: "web_blocker_off", recipient_id: "b", subject_id: "a", module_owner_id: "a",
+    module_kind: null, weaken_change: null, level_from: null, level_to: null, minutes: null, hours_from: null,
+    hours_to: null, request_id: null, event_id: "e1" }), m);
 });

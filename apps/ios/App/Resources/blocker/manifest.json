@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-09",
+  "format": 1,
+  "format_note": "Each list: one domain per line, lowercase ASCII (IDN as Punycode), no 'www.', no key whose parent is listed, sorted bytewise, unique, LF, final newline. Rule builder adds '*' itself.",
+  "lists": {
+    "gambling": {
+      "bytes": 74292,
+      "count": 4820,
+      "file": "gambling.txt",
+      "sha256": "e3c822865df7af3ad78c074883353ffd4b23d08a6a4d4a7cb9b6e8faa34f1379"
+    },
+    "porn": {
+      "bytes": 655297,
+      "count": 41838,
+      "file": "porn.txt",
+      "sha256": "4e8eca019fdfa94c43f50670de511be780676f8d4ab24af0f15e56ed459686de"
+    }
+  },
+  "notices": {
+    "porn-license.txt": {
+      "bytes": 1078,
+      "sha256": "b32ce488900c449c858b636ac18aab77ae483586508e3aa2e6a916d7a6ace1ae"
+    }
+  },
+  "sources": [
+    {
+      "id": "esbk",
+      "note": "ESBK blocklist of 2026-11-24 (pdftotext -layout)",
+      "sha256": "41d65c708968c6ee013857b99b34a20f65512c52fe7116a3e2f91ad242356ff6",
+      "url": "https://www.esbk.admin.ch/dam/de/sd-web/YLAPjnaIcePw/sperrliste-2026-11-24-dfi.pdf"
+    },
+    {
+      "id": "gespa",
+      "note": "Gespa serial 20261124, RSA/SHA-256 signature verified, key pinned",
+      "sha256": "89485cacb37171dc5d1ad939dcf6534ed92d4128d7e24ce6352223bc66b6639c",
+      "url": "https://blocklist.gespa.ch/gespa_blocklist.txt"
+    },
+    {
+      "id": "porn",
+      "note": "Sinfonietta pornography-hosts, MIT",
+      "sha256": "d017cacf564e80382c5bc659b7998f4bc07c32bfa0d0a1d084f99292529203a4",
+      "url": "https://raw.githubusercontent.com/Sinfonietta/hostfiles/ebc26a55c012af6ffc6978374de4f633043304c7/pornography-hosts"
+    },
+    {
+      "id": "porn-license",
+      "note": "MIT notice",
+      "sha256": "b32ce488900c449c858b636ac18aab77ae483586508e3aa2e6a916d7a6ace1ae",
+      "url": "https://raw.githubusercontent.com/Sinfonietta/hostfiles/ebc26a55c012af6ffc6978374de4f633043304c7/LICENSE"
+    },
+    {
+      "id": "psl",
+      "note": "guard only",
+      "sha256": "4d0a367574d89792bf8f3ec4b6b7cc5676fb8f4af21e796bb391a00bcbcdc503",
+      "url": "https://raw.githubusercontent.com/publicsuffix/list/46320cb23b6d1c992705ca025e47ff1ec3e2e3a5/public_suffix_list.dat"
+    },
+    {
+      "id": "tranco",
+      "note": "review report only",
+      "sha256": "2d542cc8c9626d867a3f7be7e2a6c93fb192958c553b957b1ba484e602d0bd67",
+      "url": "https://tranco-list.eu/download/GQ5JK/20000"
+    }
+  ],
+  "version": 1
+}

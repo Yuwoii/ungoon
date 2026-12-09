@@ -1,0 +1,109 @@
+# Never-block guard (note 09 §5.1 step 5). One line: <domain> <reason>. A list key that equals one of these, is a
+# parent of one (would block it) or sits under one fails the build loudly. Fix with remove.txt (false positive) or,
+# for a reviewed subdomain that really is porn/gambling (e.g. a platform's adult section), keep.txt.
+# Every host linked from apps/ios/App/Resources/helplines.json is added automatically.
+#
+# Canary + reserved test domains (the "Test now" canary and its control load use example.com)
+example.com reserved, canary + control load
+example.org reserved
+example.net reserved
+# Apple, Google, Microsoft, big platforms (the phone must keep working)
+apple.com Apple
+icloud.com Apple
+mzstatic.com Apple CDN
+google.com Google
+google.ch Google
+gstatic.com Google CDN
+googleapis.com Google APIs
+youtube.com YouTube
+gmail.com Google mail
+microsoft.com Microsoft
+live.com Microsoft accounts
+outlook.com Microsoft mail
+office.com Microsoft Office
+bing.com search
+duckduckgo.com search
+wikipedia.org reference
+wikimedia.org reference
+amazon.com shopping
+cloudflare.com infrastructure
+akamaihd.net infrastructure CDN
+github.com developer platform
+whatsapp.com messaging
+telegram.org messaging
+signal.org messaging
+facebook.com social (Social module, not this list)
+instagram.com social (Social module, not this list)
+x.com social
+twitter.com social
+reddit.com social; adult subreddits only via keep.txt
+tiktok.com social
+vk.com social (m.vk.com is the mobile site)
+mail.ru mail + portal
+yandex.ru search portal
+yandex.com search portal
+yandex.com.tr search portal
+quora.com Q&A
+linkedin.com social
+discord.com messaging
+spotify.com music
+netflix.com streaming
+supabase.co Ungoon backend
+# Swiss banks and payments
+ubs.com bank
+credit-suisse.com bank
+postfinance.ch bank
+raiffeisen.ch bank
+zkb.ch bank
+bcv.ch bank
+bcge.ch bank
+migrosbank.ch bank
+valiant.ch bank
+cler.ch bank
+neon-free.ch bank
+yuh.com bank
+revolut.com bank
+twint.ch payments
+paypal.com payments
+# Swiss government, health, help
+admin.ch Swiss federal government (incl. ESBK, BAG)
+ch.ch Swiss government portal
+gespa.ch gambling regulator
+esbk.admin.ch gambling regulator
+sos-spielsucht.ch gambling help
+sos-jeu.ch gambling help
+safezone.ch addiction help
+suchtschweiz.ch addiction help
+addictionsuisse.ch addiction help
+infodrog.ch addiction help
+143.ch helpline
+147.ch helpline
+gamblersanonymous.org gambling help
+begambleaware.org gambling help
+gamcare.org.uk gambling help
+sante-sexuelle.ch sexual health
+sexuelle-gesundheit.ch sexual health
+aids.ch sexual health
+lovelife.ch sexual health
+plannedparenthood.org sexual health
+nhs.uk health
+who.int health
+# News (Swiss + international)
+srf.ch news
+rts.ch news
+rsi.ch news
+swissinfo.ch news
+nzz.ch news
+tagesanzeiger.ch news
+20min.ch news
+blick.ch news
+watson.ch news
+bazonline.ch news
+bbc.com news
+bbc.co.uk news
+theguardian.com news
+nytimes.com news
+spiegel.de news
+zeit.de news
+ekstrabladet.dk news (Danish tabloid)
+bild.de news

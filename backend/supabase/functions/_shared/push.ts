@@ -26,7 +26,8 @@ export type Message =
   | { type: "auth_revoked"; eventId: string } // TA-1 → partner
   | { type: "heartbeat_missing"; eventId: string; thresholdHours: number } // TA-3 → partner
   | { type: "back_online"; eventId: string } // TA-3 → partner
-  | { type: "protection_restored"; eventId: string } // TA-7 → partner
+  | { type: "protection_restored"; eventId: string } // TA-7 / Step 7 → partner
+  | { type: "web_blocker_off"; eventId: string } // Step 7 → partner: Safari main switch off (name + time only)
   | ({ type: "module_weakened" } & Weak) // TA-4 → partner
   | ({ type: "weakening_started" } & Weak) // TA-4 / LV-11 → partner
   | ({ type: "weakening_cancelled" } & Weak) // LV-11 → partner
@@ -52,6 +53,7 @@ const CATEGORY: Partial<Record<Message["type"], string>> = { // privacy-ok: APNs
   module_weakened: "TAMPER_ALERT",
   weakening_started: "TAMPER_ALERT",
   threshold_raised: "TAMPER_ALERT",
+  web_blocker_off: "TAMPER_ALERT", // Step 7 (owner rule 2026-12-07): told at once, like auth_revoked
   sos: "HARD_MOMENT", // SO-4 "hard moment" message (Round 1 Step 3: no "SOS" anywhere the partner sees); loc-keys stay push.sos.*
 };
 
@@ -110,6 +112,7 @@ export function buildPayload(msg: Message, subject: Subject): Record<string, unk
     case "auth_revoked":
     case "back_online":
     case "protection_restored":
+    case "web_blocker_off": // Step 7: no site, no list, no module (note 09 §7.2)
       locKey = `push.${msg.type}`;
       data.event_id = msg.eventId;
       break;
@@ -249,6 +252,7 @@ export function outboxMessage(r: OutboxRow): Message | null {
     case "auth_revoked":
     case "back_online":
     case "protection_restored":
+    case "web_blocker_off":
       return ev ? { type: r.type, eventId: ev } : null;
     case "sos":
       return { type: "sos", moduleKind: r.module_kind };

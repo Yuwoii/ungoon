@@ -1,0 +1,4 @@
+# Reviewed exceptions to the never-block guard: subdomains of a never-block site that really are porn/gambling and
+# stay on the list. One line: <domain> <reason>. Only for keys UNDER a never-block site, never for the site itself.
+nsfw.reddit.com Reddit's adult section (reddit.com itself stays open)
+fullporn.quora.com a porn Space on Quora (quora.com itself stays open)

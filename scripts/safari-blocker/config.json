@@ -1,0 +1,30 @@
+{
+  "_comment": "Pins and guard limits for the Safari blocker list pipeline (note 09 §5.1). Change a pin only together with its sha256; fetch.sh refuses a download whose sha256 differs.",
+  "porn": {
+    "name": "Sinfonietta pornography-hosts (MIT), the careful list (note 08 §13 owner answer 2)",
+    "repo": "https://github.com/Sinfonietta/hostfiles",
+    "commit": "ebc26a55c012af6ffc6978374de4f633043304c7",
+    "file": "pornography-hosts",
+    "sha256": "d017cacf564e80382c5bc659b7998f4bc07c32bfa0d0a1d084f99292529203a4",
+    "license_file": "LICENSE",
+    "license_sha256": "b32ce488900c449c858b636ac18aab77ae483586508e3aa2e6a916d7a6ace1ae"
+  },
+  "psl": {
+    "name": "Public Suffix List",
+    "repo": "https://github.com/publicsuffix/list",
+    "commit": "46320cb23b6d1c992705ca025e47ff1ec3e2e3a5",
+    "file": "public_suffix_list.dat",
+    "sha256": "4d0a367574d89792bf8f3ec4b6b7cc5676fb8f4af21e796bb391a00bcbcdc503"
+  },
+  "tranco": {
+    "name": "Tranco top 20k (review report only)",
+    "list_id": "GQ5JK",
+    "top": 20000,
+    "sha256": "2d542cc8c9626d867a3f7be7e2a6c93fb192958c553b957b1ba484e602d0bd67"
+  },
+  "parse_min": {"esbk": 1000, "gespa": 300},
+  "bounds": {
+    "porn": {"min": 35000, "max": 55000, "max_change": 0.10},
+    "gambling": {"min": 4000, "max": 7000, "max_change": 0.15}
+  }
+}

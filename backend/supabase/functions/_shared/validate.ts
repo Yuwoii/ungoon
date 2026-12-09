@@ -9,7 +9,8 @@ export const REASON_CODES = ["work", "talking", "other"] as const; // UR-1 prese
 export const AUTH_STATUSES = ["approved", "denied", "not_determined"] as const; // TA-2
 export const CLIENT_TAMPER_KINDS = [
   "auth_revoked", "module_weakened", "weakening_started", "weakening_cancelled", "selfcheck_mismatch",
-] as const; // TA-1/4/5, LV-11 (heartbeat_missing is server-only; threshold_raised is dormant since 2026-12-05, never client-sent)
+  "web_blocker_off",
+] as const; // TA-1/4/5, LV-11, Step 7 (Safari main switch off) (heartbeat_missing is server-only; threshold_raised is dormant since 2026-12-05, never client-sent)
 export const WEAKENING_TAMPER_KINDS = ["module_weakened", "weakening_started", "weakening_cancelled"] as const;
 /** LV-10 / LV-11 / TA-4: the KIND of a weakening (mirrors UngoonCore `WeakeningReason`), never its target. */
 export const WEAKEN_CHANGES = [
@@ -17,6 +18,8 @@ export const WEAKEN_CHANGES = [
   "narrow_schedule", "shorten_pause", "shorten_cooldown", "web_filter_off",
   "remove_custom_domain", // privacy-ok: a change KIND; the domain itself never leaves the device
 ] as const; // unpairing is not a weakening (PA-5, owner decision 2026-12-04)
+// Step 7 (note 09 §7.2): Ungoon's own Safari blocker STATE (mirrors UngoonCore `SafariBlockerState`), never a site.
+export const WEB_BLOCKER_STATES = ["not_set_up", "on", "off", "fault"] as const;
 export const REQUEST_KINDS = ["unlock", "weakening"] as const;
 
 export type ModuleKind = typeof MODULE_KINDS[number];
@@ -25,6 +28,7 @@ export type ReasonCode = typeof REASON_CODES[number];
 export type AuthStatus = typeof AUTH_STATUSES[number];
 export type ClientTamperKind = typeof CLIENT_TAMPER_KINDS[number];
 export type WeakenChange = typeof WEAKEN_CHANGES[number];
+export type WebBlockerState = typeof WEB_BLOCKER_STATES[number];
 export type RequestKind = typeof REQUEST_KINDS[number];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -172,12 +176,14 @@ export interface HeartbeatInput {
   enabled_commit_count: number;
   enabled_lockdown_count: number;
   app_version: string;
+  /** Step 7: null = absent / null (app version without the Safari blocker). */
+  web_blocker_state: WebBlockerState | null;
 }
-/** TA-2: exactly timestamp, authorisation state, counts and app version. */
+/** TA-2: exactly timestamp, authorisation state, counts, app version and (Step 7) the web blocker state. */
 export function parseHeartbeat(body: Record<string, unknown>): HeartbeatInput {
   onlyKeys(body, [
     "device_id", "sent_at", "auth_status", "shields_expected_count", "shields_applied_count",
-    "enabled_nudge_count", "enabled_commit_count", "enabled_lockdown_count", "app_version",
+    "enabled_nudge_count", "enabled_commit_count", "enabled_lockdown_count", "app_version", "web_blocker_state",
   ]);
   const v = body.app_version;
   if (typeof v !== "string" || !APP_VERSION.test(v)) bad("app_version");
@@ -191,6 +197,7 @@ export function parseHeartbeat(body: Record<string, unknown>): HeartbeatInput {
     enabled_commit_count: optInt(body, "enabled_commit_count", 0, 50, 0) as number,
     enabled_lockdown_count: optInt(body, "enabled_lockdown_count", 0, 50, 0) as number,
     app_version: v,
+    web_blocker_state: optOneOf(body, "web_blocker_state", WEB_BLOCKER_STATES),
   };
 }
 

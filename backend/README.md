@@ -126,6 +126,8 @@ Enforcement:
 | `20261204000200_partner_notices.sql` | PA-5 Home card: `partner_notices` table (RLS forced, recipient SELECT only), `list_partner_notices()`, `dismiss_partner_notice(p_id)`, `ungoon_private.prune_partner_notices()` + daily cron `ungoon-partner-notices-retention` (03:17 UTC, deletes `created_at` < now() − 30 days) |
 | `20261204000300_end_partnership_notice.sql` | `end_partnership` also inserts one `partner_notices` row for the counterpart (never the caller) in the same transaction; otherwise unchanged |
 | `20261205000100_fixed_heartbeat_threshold.sql` | TA-3 fixed 36 h: every profile set to 36, CHECK `= 36`, `threshold_prev_*` cleared (dormant); `authenticated` re-granted insert (`id`, `display_name`, `discreet_notifications`, `partner_view`) / update (`display_name`, `discreet_notifications`, `partner_view`) only; trigger `profiles_threshold_guard` + function dropped; `effective_threshold_hours()` = 36 (same signature); `watchdog_scan()` skips users whose newest heartbeat reports 0 enabled modules (decision 3a). **Local only until a deploy is approved** |
+| `20261209000100_web_blocker_enums.sql` | Step 7 Safari blocker: `tamper_kind` + `notification_type` gain `web_blocker_off`; new enum `web_blocker_state` (`not_set_up`, `on`, `off`, `fault`). Separate file because a new enum value cannot be used in the transaction that adds it. **Local only until a deploy is approved** |
+| `20261209000200_web_blocker_state.sql` | Step 7 Safari blocker: `heartbeats.web_blocker_state` (nullable enum); `tamper_events_resolution` + `tamper_events_one_open_episode` cover `web_blocker_off`; `record_heartbeat` gains trailing `p_web_blocker_state` (default null; old 9-arg overload dropped): `off` → one `web_blocker_off` episode + partner alert, `on` → resolve + `protection_restored`, `fault` / `not_set_up` / null → nothing; `report_tamper_event` + `watchdog_scan` re-created with the 3-kind ON CONFLICT predicate (retention keeps open `web_blocker_off` episodes). **Local only until a deploy is approved** |
 
 Tables: `profiles`, `device_tokens`, `partnerships`, `invite_attempts` (server-internal), `squads` +
 `squad_members` (v1.1 stub), `unlock_requests` (unlock + LV-11 weakening requests), `heartbeats`, `module_states`,
@@ -230,7 +232,7 @@ module, change or event id; English copy "{name} unpaired from you. You no longe
 the same sentence as the app's P7-Unpaired row), `push.auth_revoked` (name), `push.heartbeat_missing` (name, hours),
 `push.module_weakened.<kind>.<change>`, `push.weakening_started.<kind>.<change>`,
 `push.weakening_cancelled.<kind>.<change>` (name), `push.threshold_raised` (name, from h, to h; dormant),
-`push.back_online` (name), `push.protection_restored` (name), `push.sos.<kind|none>` (name; category `HARD_MOMENT`; title `push.sos.title` = "Hard moment": the partner sees "{name} is having a hard moment.", never "SOS",
+`push.back_online` (name), `push.protection_restored` (name; also Step 7 Safari blocker back on), `push.web_blocker_off` (name; Step 7: Safari's main "Allow Extension" switch went off, tamper-style: thread `partner`, category `TAMPER_ALERT`, no module, site, list or category; English copy "{name}'s Safari website list was switched off.", German "Die Safari-Webseitenliste von {name} wurde ausgeschaltet.", both in the app's String Catalog), `push.sos.<kind|none>` (name; category `HARD_MOMENT`; title `push.sos.title` = "Hard moment": the partner sees "{name} is having a hard moment.", never "SOS",
 Round 1 Step 3; the loc-keys keep the internal name).
 Custom data: `ungoon.type` + `request_id` / `event_id` only.
 
@@ -256,7 +258,7 @@ header.
 
 ## Tests
 
-- pgTAP (`supabase test db`): 6 files, **330 assertions** — privacy/grants scan incl. the pinned column allowlist
+- pgTAP (`supabase test db`): 7 files, **380 assertions** — privacy/grants scan incl. the pinned column allowlist
   (14), constraints (39), RLS matrix positive + negative incl. other user, anon, ex-partner after unpairing, the
   overall partner view and a NEW partner who must not see the earlier pairing's history (90), state machines,
   outbox, fixed threshold, SOS, weakening requests, invite brakes, retention and watchdog (105), partner notices
@@ -264,8 +266,11 @@ header.
   the caller in both roles, none for a withdrawn invite, list/dismiss, name snapshot, shape checks, 30-day retention
   + cron job, cascade on account deletion) (45), fixed 36 h threshold (CHECK, default, column grants, 42501 without
   a threshold_raised event, own-profile insert, `partner_overview` = 36, watchdog skips zero-module users but alerts
-  never-checked-in ones, weakenings still notify, a no-module user can pair) (37).
-- Deno (`deno test`): **49 tests** — validation (unknown fields rejected, every weaken_change), error mapping, log
+  never-checked-in ones, weakenings still notify, a no-module user can pair) (37), Step 7 Safari blocker (enum,
+  column, one open `web_blocker_off` episode, heartbeat off → alert / on → `protection_restored`, fault /
+  not_set_up / null silent, `report_tamper_event` kind + shape, partner read, unpaired user, 90-day retention keeps
+  open episodes) (50).
+- Deno (`deno test`): **54 tests** — validation (unknown fields rejected, every weaken_change), error mapping, log
   sanitising (no module kinds), push payload allowlist + discreet / overall mode, outbox row mapping, APNs ES256
   token verified with a key generated at test time, sender status mapping, and every handler with fake deps
   (auth, limits, outbox drain/lease settlement/retry).

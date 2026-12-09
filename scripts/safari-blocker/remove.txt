@@ -1,0 +1,26 @@
+# Owner-reviewed false positives (note 09 §5.1 step 5). One line: <domain> <porn|gambling|*> <reason>.
+# The key is dropped from that list after normalising. A line whose key left the source list is reported as stale.
+# First pass 2026-12-09 (WP2 agent, from the Tranco top-20k report of build 1; owner to confirm on the diff card).
+ekstrabladet.dk porn Danish daily newspaper, not a porn site
+m.vk.com porn VK's mobile site (social network), would block VK on the phone
+my.mail.ru porn Mail.ru "My World" social network
+bar.love.mail.ru porn Mail.ru dating chat, not porn; mail.ru is never-block
+gs.yandex.com.tr porn Yandex infrastructure host
+video-preview.s3.yandex.net porn Yandex video preview storage (all Yandex video, not porn-only)
+yandex.by porn Yandex Belarus search portal
+odkazy.seznam.cz porn Seznam link directory (Czech portal)
+kinopoisk.ru porn Russian film database
+activesafetystage.3m.com porn 3M corporate subdomain
+blogs.icrc.org porn Red Cross blog
+articulo.mercadolibre.com.co porn Mercado Libre product pages (all listings in Colombia)
+refinery29.com porn women's lifestyle magazine
+policies.tinder.com porn Tinder policy pages
+imap.online.fr porn mail server of a French ISP
+1337x.to porn general torrent index, not porn-specific
+rutor.info porn general torrent index, not porn-specific
+chomikuj.pl porn general Polish file sharing site
+mangago.me porn general manga reader
+radikal.ru porn general image host
+fastpic.ru porn general image host
+postimage.org porn general image host
+imgbox.com porn general image host

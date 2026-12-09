@@ -10,6 +10,9 @@ select is_empty($$
     from information_schema.columns
    where table_schema in ('public', 'ungoon_private')
      and column_name !~ '^apns_(token|env)$'
+     -- Step 7 (note 09 §8): the Safari blocker STATE. Exempt only while it is the 4-value enum, never text.
+     and not (table_schema = 'public' and table_name = 'heartbeats' and column_name = 'web_blocker_state'
+              and udt_name = 'web_blocker_state')
      and column_name ~* '(bundle|app_?name|app_?id|applica|domain|url|uri|host|site|web|brows|history|visit|screenshot|screen_?(capture|record)|categor|activity|selection|family|token|label|reason_text|note|comment|message|text|title|description|payload|metadata|json|data$|usage|minutes_by|per_app)'
 $$, 'D7: no identity-carrying column names in public / ungoon_private');
 
@@ -47,6 +50,8 @@ select is_empty($$
     from pg_proc p, unnest(coalesce(p.proargnames, '{}')) a
    where p.pronamespace in ('public'::regnamespace, 'ungoon_private'::regnamespace)
      and a ~* '(bundle|app_?name|domain|url|host|site|web|brows|history|screenshot|categor|selection|label|note|text$|payload|json)'
+     -- Step 7: record_heartbeat's enum-typed Safari blocker state (a state, never a site).
+     and not (p.proname = 'record_heartbeat' and a = 'p_web_blocker_state')
 $$, 'D7: no identity-carrying function argument names');
 
 -- 6. RLS enabled AND forced on every table in public.
@@ -110,7 +115,7 @@ $$, array[
   'heartbeats.enabled_lockdown_count:smallint', 'heartbeats.enabled_nudge_count:smallint',
   'heartbeats.received_at:timestamp with time zone', 'heartbeats.sent_at:timestamp with time zone',
   'heartbeats.shields_applied_count:smallint', 'heartbeats.shields_expected_count:smallint',
-  'heartbeats.user_id:uuid', 'invite_attempts.attempted_at:timestamp with time zone', 'invite_attempts.id:bigint',
+  'heartbeats.user_id:uuid', 'heartbeats.web_blocker_state:web_blocker_state', 'invite_attempts.attempted_at:timestamp with time zone', 'invite_attempts.id:bigint',
   'invite_attempts.succeeded:boolean', 'invite_attempts.user_id:uuid', 'module_states.enabled:boolean',
   'module_states.level:protection_level', 'module_states.lock_until:timestamp with time zone',
   'module_states.module_kind:module_kind', 'module_states.module_slot:smallint',

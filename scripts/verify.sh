@@ -66,6 +66,14 @@ scripts/check-no-sos.sh
 echo "== why media stays on this phone (SO-3, PR-2)"
 scripts/check-why-media-guards.sh
 
+echo "== Safari blocker lists (note 09 §5.1, §6.3)"
+# Bundled porn.txt / gambling.txt / porn-license.txt match manifest.json (sha256, bytes, count, format), plus the
+# pipeline's own unit tests (stdlib, no network). Rebuild lists: scripts/safari-blocker/README.md.
+python3 -I -B scripts/safari-blocker/check_bundle.py 2>&1 | sed 's/^/   /'; [ "${PIPESTATUS[0]}" -eq 0 ] \
+  || { echo "   FAIL: apps/ios/App/Resources/blocker does not match its manifest" >&2; exit 1; }
+python3 -I -B scripts/safari-blocker/test_pipeline.py 2>&1 | tail -1 | sed 's/^/   pipeline tests: /'; [ "${PIPESTATUS[0]}" -eq 0 ] \
+  || { echo "   FAIL: scripts/safari-blocker/test_pipeline.py" >&2; exit 1; }
+
 echo "== spec mirror (docs/specs)"
 [ -f "docs/specs/00 Product Brief.md" ] || { echo "   FAIL: docs/specs/00 Product Brief.md missing — run scripts/sync-specs.sh (NUC)" >&2; exit 1; }
 VAULT="${UNGOON_VAULT:-/mnt/data/samba/shared/obsidian/Personal/05_Projects/Ungoon}"

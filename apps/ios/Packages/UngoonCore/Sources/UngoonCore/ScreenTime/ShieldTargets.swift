@@ -133,6 +133,15 @@ public struct WebFilterSetting: Sendable, Codable, Hashable {
 public enum DomainValidator {
   /// Returns the normalised (lower-cased, trailing dot removed) domain, or nil when invalid.
   public static func normalise(_ input: String) -> String? {
+    // Step 7: the Safari rule builder runs this on ~47k–100k list entries, so plain ASCII takes a byte path with the
+    // same rules (`asciiFastPathMatchesCharacterPath` test). Anything else keeps the Character path below.
+    if input.utf8.allSatisfy({ $0 < 0x80 }) { return normaliseASCII(input) }
+    return normaliseCharacters(input)
+  }
+
+  /// The original Character-based `normalise` (any input; non-ASCII ends up rejected unless lowercasing maps it to
+  /// ASCII).
+  static func normaliseCharacters(_ input: String) -> String? {
     var text = input.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
     if text.hasSuffix(".") { text.removeLast() }
     guard !text.isEmpty, text.count <= 253 else { return nil }
@@ -146,6 +155,42 @@ public enum DomainValidator {
     }
     guard let tld = labels.last, tld.contains(where: { $0.isLetter }) else { return nil }
     return text
+  }
+
+  /// `normalise` for an all-ASCII input, on bytes. Same rules: trim ASCII whitespace/newlines, lowercase, drop one
+  /// trailing dot, ≤ 253 characters, ≥ 2 labels of 1–63 of `a-z0-9-` not starting or ending with "-", a TLD with
+  /// a letter.
+  static func normaliseASCII(_ input: String) -> String? {
+    var bytes = Array(input.utf8)
+    let isSpace: (UInt8) -> Bool = { $0 == 0x20 || (0x09...0x0D).contains($0) }
+    while let last = bytes.last, isSpace(last) { bytes.removeLast() }
+    let leading = bytes.prefix(while: isSpace).count
+    if leading > 0 { bytes.removeFirst(leading) }
+    for index in bytes.indices where (0x41...0x5A).contains(bytes[index]) { bytes[index] |= 0x20 }
+    if bytes.last == UInt8(ascii: ".") { bytes.removeLast() }
+    guard !bytes.isEmpty, bytes.count <= 253 else { return nil }
+    var labels = 0
+    var labelStart = 0
+    var tldHasLetter = false
+    for index in 0...bytes.count {
+      guard index == bytes.count || bytes[index] == UInt8(ascii: ".") else { continue }
+      let label = bytes[labelStart..<index]
+      guard (1...63).contains(label.count), label.first != UInt8(ascii: "-"),
+        label.last != UInt8(ascii: "-")
+      else { return nil }
+      tldHasLetter = false
+      for byte in label {
+        switch byte {
+        case UInt8(ascii: "a")...UInt8(ascii: "z"): tldHasLetter = true
+        case UInt8(ascii: "0")...UInt8(ascii: "9"), UInt8(ascii: "-"): break
+        default: return nil
+        }
+      }
+      labels += 1
+      labelStart = index + 1
+    }
+    guard labels >= 2, tldHasLetter else { return nil }
+    return String(decoding: bytes, as: UTF8.self)
   }
 
   /// M9-InvalidDomain "Use example.com" (WB-4): the bare site a user most likely meant when they pasted a link.

@@ -116,6 +116,26 @@ Deno.test("heartbeat: queued back_online + auth_revoked are delivered to the par
   assertEquals(finish(f.calls), { p_sent: [1, 2], p_retry: [] });
 });
 
+Deno.test("heartbeat: web_blocker_state is passed through; web_blocker_off is drained to the partner (Step 7)", async () => {
+  const f = fakeDeps({
+    userRpc: () => ({ data: { ok: true, user_id: ALICE, notifications: [{ type: "web_blocker_off", event_id: "e3" }] }, error: null }),
+    outbox: [row("web_blocker_off", { id: 3, event_id: "e3" })],
+  });
+  const r = await heartbeat(post({ ...HB, web_blocker_state: "off" }), f.deps);
+  assertEquals([r.status, await r.json()], [200, { ok: true, notifications: ["web_blocker_off"] }]);
+  assertEquals(f.calls[0].args.p_web_blocker_state, "off");
+  assertEquals(f.push.sent.map((s) => locKey(s.payload)), ["push.web_blocker_off"]);
+  assertEquals(finish(f.calls), { p_sent: [3], p_retry: [] });
+});
+Deno.test("heartbeat: no web_blocker_state (old app) → p_web_blocker_state null; unknown state → 400", async () => {
+  const f = fakeDeps({ userRpc: () => ({ data: { ok: true, user_id: ALICE, notifications: [] }, error: null }) });
+  await heartbeat(post(HB), f.deps);
+  assertEquals(f.calls[0].args.p_web_blocker_state, null);
+  const g = fakeDeps({ userRpc: () => ({ data: { ok: true, user_id: ALICE, notifications: [] }, error: null }) });
+  assertEquals((await heartbeat(post({ ...HB, web_blocker_state: "disabled" }), g.deps)).status, 400);
+  assertEquals(g.calls.length, 0);
+});
+
 // ---------- tamper-report ----------
 const WEAKENED = { kind: "module_weakened", detected_at: "2026-12-03T10:00:00Z", module_kind: "gambling",
   weaken_change: "lower_level", level_from: "lockdown", level_to: "commit" };
@@ -134,6 +154,14 @@ Deno.test("tamper-report: web filter off is reportable and pushed (TA-4, every w
   const r = await tamperReport(post({ kind: "module_weakened", detected_at: "2026-12-03T10:00:00Z", module_kind: "porn", weaken_change: "web_filter_off" }), f.deps);
   assertEquals(r.status, 201);
   assertEquals(locKey(f.push.sent[0].payload), "push.module_weakened.porn.web_filter_off");
+});
+Deno.test("tamper-report: web_blocker_off is reportable and pushed (Step 7)", async () => {
+  const f = fakeDeps({ userRpc: () => ({ data: { ok: true, user_id: ALICE, event_id: "e7", notify: true }, error: null }),
+    outbox: [row("web_blocker_off", { id: 7, event_id: "e7" })] });
+  const r = await tamperReport(post({ kind: "web_blocker_off", detected_at: "2026-12-03T10:00:00Z" }), f.deps);
+  assertEquals([r.status, (await r.json()).pushed], [201, 1]);
+  assertEquals(f.calls[0].args.p_kind, "web_blocker_off");
+  assertEquals(locKey(f.push.sent[0].payload), "push.web_blocker_off");
 });
 Deno.test("tamper-report: a transient push failure leaves the row for the watchdog retry", async () => {
   const f = fakeDeps({ push: new FakePush("failed"), userRpc: () => ({ data: { ok: true, user_id: ALICE, event_id: "e9", notify: true }, error: null }), outbox: [WEAK_ROW] });

@@ -1,0 +1,6 @@
+# Known forward targets (note 09 §9.1: bücher.de -> buecher.de, only the first address was blocked).
+# One line: <from> <to> <porn|gambling> <reason, checked date>. When <from> is on that list, <to> is added.
+# Candidates: diff/<list>-idn-twins.txt from build.py, and probe_redirects.py (writes a review file, never this one).
+# probe_redirects.py over the 40 curated Swiss gambling entries, 2026-12-09 (pmur.ch -> jeux.loro.ch already covered by loro.ch)
+22bet.com 22playgame.com gambling https://22bet.com/ forwarded here, seen 2026-12-09
+rabona.com rab0na-9313.com gambling https://rabona.com/ forwarded to this rotating mirror (not on ESBK yet), seen 2026-12-09

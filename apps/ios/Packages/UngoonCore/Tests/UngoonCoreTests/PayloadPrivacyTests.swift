@@ -18,7 +18,9 @@ struct PayloadPrivacyTests {
   ]
   /// Keys that contain a forbidden word but are reviewed and safe: `app_version` is **Ungoon's own** version,
   /// validated as digits/dots only (TA-2).
-  static let reviewedKeys: Set<String> = ["app_version"]
+  /// `web_blocker_state` is the state of **Ungoon's own** Safari blocker, the 4-value `WireWebBlockerState` enum
+  /// (Step 7, note 09 §8), never a site.
+  static let reviewedKeys: Set<String> = ["app_version", "web_blocker_state"]
 
   static let device = UUID(uuidString: "0B7C1E1A-3F7D-4C2E-9A51-6F2D8E4B1C90")!
   static let user = UUID(uuidString: "5D0F7A52-8A3E-4F0E-B7A4-2A9C3E1D6B11")!
@@ -70,6 +72,13 @@ struct PayloadPrivacyTests {
           slot: .custom2, level: .lockdown, change: .lowerLevel, levelTo: .commit, reason: .work)
       ),
       ("tamper-revoked", TamperEventPayload.authRevoked(at: TS.now)),
+      ("tamper-web-blocker-off", TamperEventPayload.webBlockerOff(at: TS.now)),
+      (
+        "heartbeat-web-blocker",
+        try HeartbeatPayload.make(
+          deviceID: device, modules: modules, authorization: .approved, selfCheck: nil,
+          appVersion: "1.1.0 (57)", webBlocker: .off, now: TS.now)
+      ),
       ("tamper-selfcheck", try TamperEventPayload.selfcheckMismatch(count: 2, at: TS.now)),
     ]
   }
@@ -123,6 +132,7 @@ struct PayloadPrivacyTests {
     let enums = Set(ModuleKind.allCases.map(\.rawValue))
       .union(Level.allCases.map(\.rawValue))
       .union(WireAuthStatus.allCases.map(\.rawValue))
+      .union(WireWebBlockerState.allCases.map(\.rawValue))
       .union(UnlockPresetReason.allCases.map(\.rawValue))
       .union(TamperEventKind.allCases.map(\.rawValue))
       .union(WeakeningReason.allCases.map(\.wireCode))
@@ -511,6 +521,7 @@ struct PayloadContractTests {
       "tamper": "TamperReport", "tamper-revoked": "TamperReport",
       "tamper-selfcheck": "TamperReport", "tamper-started": "TamperReport",
       "tamper-unpair": "TamperReport", "weakening-request": "UnlockRequestCreate",
+      "tamper-web-blocker-off": "TamperReport", "heartbeat-web-blocker": "Heartbeat",
     ]
     for (name, payload) in try PayloadPrivacyTests.samplePayloads() {
       try Self.checkKeys(payload, against: try Self.schema(try #require(names[name])), name)
@@ -537,6 +548,10 @@ struct PayloadContractTests {
     #expect(
       changes.contains(
         "enum: [\(WeakeningReason.allCases.map(\.wireCode).joined(separator: ", "))]"))
+    let webBlocker = try Self.schema("WebBlockerState").text
+    #expect(
+      webBlocker.contains(
+        "enum: [\(WireWebBlockerState.allCases.map(\.rawValue).joined(separator: ", "))]"))
     let auth = try Self.schema("AuthStatus").text
     #expect(
       auth.contains("enum: [\(WireAuthStatus.allCases.map(\.rawValue).joined(separator: ", "))]"))
@@ -545,6 +560,34 @@ struct PayloadContractTests {
       kinds.contains("enum: [\(ModuleKind.allCases.map(\.rawValue).joined(separator: ", "))]"))
     let levels = try Self.schema("Level").text
     #expect(levels.contains("enum: [\(Level.allCases.map(\.rawValue).joined(separator: ", "))]"))
+  }
+
+  /// Step 7 (note 09 §8): the heartbeat carries only the web blocker STATE; nil leaves the key out (old
+  /// behaviour).
+  @Test func webBlockerStateIsAnOptionalEnum() throws {
+    let base = try HeartbeatPayload.make(
+      deviceID: PayloadPrivacyTests.device, enabled: LevelCounts(lockdown: 1),
+      authorization: .approved, selfCheck: nil, appVersion: "1.1.0", now: Date(timeIntervalSince1970: 1_765_270_800))
+    let plain = String(decoding: try OutboundPayloadKeys.encoder().encode(base), as: UTF8.self)
+    #expect(!plain.contains("web_blocker_state"))
+    for state in WireWebBlockerState.allCases {
+      let hb = try HeartbeatPayload.make(
+        deviceID: PayloadPrivacyTests.device, enabled: LevelCounts(lockdown: 1),
+        authorization: .approved, selfCheck: nil, appVersion: "1.1.0", webBlocker: state,
+        now: Date(timeIntervalSince1970: 1_765_270_800))
+      let data = try OutboundPayloadKeys.encoder().encode(hb)
+      let text = String(decoding: data, as: UTF8.self)
+      #expect(text.contains(#""web_blocker_state":"\#(state.rawValue)""#))
+      #expect(try OutboundPayloadKeys.decoder().decode(HeartbeatPayload.self, from: data) == hb)
+    }
+    #expect(WireWebBlockerState.allCases.map(\.rawValue) == ["not_set_up", "on", "off", "fault"])
+    let bad =
+      #"{"device_id":"0b7c1e1a-3f7d-4c2e-9a51-6f2d8e4b1c90","sent_at":"2026-12-09T09:00:00Z","#
+      + #""auth_status":"approved","shields_expected_count":0,"shields_applied_count":0,"#
+      + #""app_version":"1.1.0","web_blocker_state":"example.com"}"#
+    #expect(throws: (any Error).self) {
+      try OutboundPayloadKeys.decoder().decode(HeartbeatPayload.self, from: Data(bad.utf8))
+    }
   }
 
   @Test func invalidExamplesAreRejectedOnDecode() throws {
@@ -557,6 +600,8 @@ struct PayloadContractTests {
       #"{"kind":"weakening_cancelled","detected_at":"2026-12-03T09:00:00Z","module_slot":1,"weaken_change":"remove_targets"}"#,
       #"{"kind":"level_weakened","detected_at":"2026-12-03T09:00:00Z"}"#,
       #"{"kind":"auth_revoked","detected_at":"2026-12-03T09:00:00Z","module_kind":"porn"}"#,
+      #"{"kind":"web_blocker_off","detected_at":"2026-12-03T09:00:00Z","module_kind":"porn"}"#,
+      #"{"kind":"web_blocker_off","detected_at":"2026-12-03T09:00:00Z","mismatch_count":1}"#,
       #"{"kind":"selfcheck_mismatch","detected_at":"2026-12-03T09:00:00Z"}"#,
     ]
     for json in bad {
