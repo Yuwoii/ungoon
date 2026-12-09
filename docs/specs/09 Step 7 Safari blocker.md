@@ -252,15 +252,22 @@ Fits D7: only states, never a site, list or category.
 | # | Slice | Size | Where | Gate |
 |---|---|---|---|---|
 | 0 | ✅ **Done 2026-12-08.** **Spike**: minimal content-blocker target in a branch of `project.screentime.yml`, rule shapes A and B with 5k / 47k / 100k domains (generated on the NUC); device tests 1–12 (§11). Registers App ID `ch.phish.ungoon.SafariBlocker` | S–M | Mac + owner's iPhone | owner registers the App ID (or Xcode does it); free |
-| 1 | UngoonCore: `SafariBlockerAdapter`, state, fake, `SafariBlockerRules` builder, tamper classifier, normaliser reuse, ADR-0003 | S | NUC | parallel to 0 |
-| 2 | List pipeline `scripts/safari-blocker/` (fetch/verify, normalise, guards, diff card, manifest, sha check) — mostly reuse of 08 §5 design | M | NUC | parallel to 0 |
-| 3 | App integration: extension target, App Group file I/O, real adapter, reload/state calls, M9 row, setup sheet, own-sites Safari part, weakening wiring, BGTask state read, EN+DE copy, `verify.sh` checks | M | NUC writes code; Mac compiles and runs | 0 results (rule shape, device test 5) |
-| 4 | Backend enums + heartbeat column + server rule + OpenAPI + payloads + push loc-key, pgTAP | S | NUC (local stack) | device test 5 (hard gate for partner copy) |
+| 1 | ✅ **Built 2026-12-09** (NUC, `round1`). UngoonCore: `SafariBlockerAdapter`, state, fake, `SafariBlockerRules` builder, tamper classifier, normaliser reuse, ADR-0003 | S | NUC | parallel to 0 |
+| 2 | ✅ **Built 2026-12-09**: porn 41,838 + gambling 4,820 domains bundled with a sha256 manifest. List pipeline `scripts/safari-blocker/` (fetch/verify, normalise, guards, diff card, manifest, sha check) — mostly reuse of 08 §5 design | M | NUC | parallel to 0 |
+| 3 | 🟡 **Code written 2026-12-09 on the NUC, not yet compiled** (Mac: `docs/MAC-HANDOFF-BUILD5.md`). App integration: extension target, App Group file I/O, real adapter, reload/state calls, M9 row, setup sheet, own-sites Safari part, weakening wiring, BGTask state read, EN+DE copy, `verify.sh` checks | M | NUC writes code; Mac compiles and runs | 0 results (rule shape, device test 5) |
+| 4 | ✅ **Built 2026-12-09, local only, not deployed** (migrations `20261209000100/200`). Backend enums + heartbeat column + server rule + OpenAPI + payloads + push loc-key, pgTAP | S | NUC (local stack) | device test 5 (hard gate for partner copy) |
 | 5 | TestFlight **build 5** with the blocker; owner on-device checklist (§11 TestFlight part). (Build 4 shipped 2026-12-08 with only the issue-10 fix.) | S | Mac + owner | 3 + 4 |
 | 6 | *Later, owner question 2:* signed list download without an app update | M | NUC + Mac | separate decision |
 | 7 | *Later:* other-browser suggestion polish, Safari web-extension block page, unparking the URL filter (08) | — | — | separate decisions |
 
 Total for v1 (slices 0–5): **M** overall, about **1–2 weeks** of agent work plus the Mac/owner test days. No waiting on Apple.
+
+> [!info] Build 5 decisions taken during the NUC build (2026-12-09)
+> - **Own sites:** up to 500 in Safari. The **first 10 added** also block in Screen Time; a new site never pushes one of those 10 out, and removing one goes through the waiting period.
+> - **Two test tokens:** the full rules end with their own canary, and the bundled fallback has a different one, so "Test now" can tell "full list loaded" from "only the backup rules".
+> - **Server:** `not_set_up` silently closes an open `web_blocker_off` episode (the removal itself reaches the partner through the weakening gate). With several devices an episode closes only when no other device still reports `off`.
+> - **Pipeline:** the Tranco top-20k check only reports; the hard guard is the hand-made never-block list. 23 false positives were removed from the porn list by hand (owner to confirm).
+> - **Open (owner):** the Safari list ignores schedules and partner unlocks (it blocks all day). A device that reported `off` and then disappears keeps the episode open.
 
 ### 9.1 Spike findings for slices 2, 3 and 4 (Mac spike 2026-12-07/08, iOS 27.2.1)
 - **A reload returns "ok" even when the extension is off.** Before the switch was on, reloads succeeded in 0.01–0.02 s and Safari never asked the extension. Only `isEnabled` plus a block test prove the rules are loaded.

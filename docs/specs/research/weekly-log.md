@@ -172,3 +172,23 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
   1. NUC: Safari blocker slices 1, 2, 4.
   2. Mac: issue 11, then slice 3 and build 5.
   3. NUC: spec sweep for the level rename and the new block-screen texts (05, 06, brief F3/D5).
+
+## 2026-12-09 (later) — NUC: build 5 Safari blocker, NUC part done
+
+**Finished**
+- Slice 1: Safari blocker seam in UngoonCore (adapter, fake, rule builder shape A, tamper classifier, Punycode, SHA-256), ADR-0003.
+- Slice 2: list pipeline `scripts/safari-blocker/`; bundled porn 41,838 + gambling 4,820 domains, deterministic, sha-checked by `verify.sh`.
+- Slice 4: backend `web_blocker_state` + `web_blocker_off` (local stack only, 411 pgTAP green).
+- Slice 3: app + extension code written on the NUC (not compiled yet), reviewed for bugs and privacy (privacy PASS); 3 real bugs and 5 smaller ones fixed.
+- Mac hand-off `docs/MAC-HANDOFF-BUILD5.md`.
+
+**Open owner questions**
+1. Backend deploy before testers get build 5 (needed: today's server rejects the new heartbeat field).
+2. Safari list ignores schedules and partner unlocks (blocks all day) — keep?
+3. Confirm the 23 hand-removed porn-list entries (card at `/mnt/data/ungoon/safari-blocker/2026-12-09/card.md`).
+
+**Next 3**
+1. Mac: merge `round1`, issue 11, compile + test slice 3, device checks, archive build 5.
+2. NUC: backend deploy when the owner says yes.
+3. Build 6: partner connection (Step 2D), Sign in with Apple steps for the owner.
+
