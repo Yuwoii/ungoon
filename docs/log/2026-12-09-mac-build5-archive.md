@@ -77,6 +77,9 @@ names; only the NUC can run them on a Supabase stack.
   `xcodebuild -exportArchive -archivePath ~/Library/Developer/Xcode/Archives/2026-12-09/Ungoon-build5.xcarchive
   -exportOptionsPlist ~/Documents/projects/ungoon/ungoon/artifacts/archive/ExportOptions-upload.plist
   -exportPath /tmp/ungoon-b5-export -allowProvisioningUpdates`
+- **The owner uploaded build 5 with that command (2026-12-09 22:00): "Uploaded Ungoon TestFlight", EXPORT
+  SUCCEEDED.** Two earlier tries failed with "Failed to Use Accounts" (no signed-in account with App Store Connect
+  access for the team in Xcode); it worked after the owner fixed the account in Xcode › Settings › Accounts.
 
 ## Simulator walk
 Screenshots: `docs/log/assets/2026-12-09-build5-*.png`.
