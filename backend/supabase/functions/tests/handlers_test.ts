@@ -115,6 +115,39 @@ Deno.test("heartbeat: queued back_online + auth_revoked are delivered to the par
   assertEquals(f.push.sent.map((s) => locKey(s.payload)), ["push.back_online", "push.auth_revoked"]);
   assertEquals(finish(f.calls), { p_sent: [1, 2], p_retry: [] });
 });
+Deno.test("heartbeat: web_blocker_state goes to the RPC only when the app sent it (note 09 §8)", async () => {
+  const quiet = () => ({ data: { ok: true, user_id: ALICE, notifications: [] }, error: null });
+  const old = fakeDeps({ userRpc: quiet });
+  await heartbeat(post(HB), old.deps);
+  assert(!("p_web_blocker_state" in old.calls[0].args), "app before build 5: same RPC call as before");
+  for (const state of ["not_set_up", "on", "off", "fault"]) {
+    const f = fakeDeps({ userRpc: quiet });
+    const r = await heartbeat(post({ ...HB, web_blocker_state: state }), f.deps);
+    assertEquals(r.status, 200);
+    assertEquals(f.calls[0].args.p_web_blocker_state, state);
+  }
+  const bad = fakeDeps({ userRpc: quiet });
+  const r = await heartbeat(post({ ...HB, web_blocker_state: "some list" }), bad.deps);
+  assertEquals(r.status, 400);
+  assertEquals(bad.calls.length, 0);
+});
+Deno.test("heartbeat: queued web_blocker_off and its restore are delivered to the partner and settled", async () => {
+  const off = fakeDeps({
+    userRpc: () => ({ data: { ok: true, user_id: ALICE, notifications: [{ type: "web_blocker_off", event_id: "e3" }] }, error: null }),
+    outbox: [row("web_blocker_off", { id: 3, event_id: "e3" })],
+  });
+  const r = await heartbeat(post({ ...HB, web_blocker_state: "off" }), off.deps);
+  assertEquals(await r.json(), { ok: true, notifications: ["web_blocker_off"] });
+  assertEquals(off.push.sent.map((s) => locKey(s.payload)), ["push.web_blocker_off"]);
+  assertEquals(off.push.sent[0].payload.ungoon, { type: "web_blocker_off", event_id: "e3" });
+  assertEquals(finish(off.calls), { p_sent: [3], p_retry: [] });
+  const on = fakeDeps({
+    userRpc: () => ({ data: { ok: true, user_id: ALICE, notifications: [{ type: "protection_restored", event_id: "e3" }] }, error: null }),
+    outbox: [row("protection_restored", { id: 4, event_id: "e3" })],
+  });
+  await heartbeat(post({ ...HB, web_blocker_state: "on" }), on.deps);
+  assertEquals(on.push.sent.map((s) => locKey(s.payload)), ["push.protection_restored"]);
+});
 
 // ---------- tamper-report ----------
 const WEAKENED = { kind: "module_weakened", detected_at: "2026-12-03T10:00:00Z", module_kind: "gambling",
@@ -134,6 +167,18 @@ Deno.test("tamper-report: web filter off is reportable and pushed (TA-4, every w
   const r = await tamperReport(post({ kind: "module_weakened", detected_at: "2026-12-03T10:00:00Z", module_kind: "porn", weaken_change: "web_filter_off" }), f.deps);
   assertEquals(r.status, 201);
   assertEquals(locKey(f.push.sent[0].payload), "push.module_weakened.porn.web_filter_off");
+});
+Deno.test("tamper-report: web_blocker_off is reportable with the time only and pushed (note 09 §8)", async () => {
+  const f = fakeDeps({ userRpc: () => ({ data: { ok: true, user_id: ALICE, event_id: "e7", notify: true }, error: null }),
+    outbox: [row("web_blocker_off", { id: 7, event_id: "e7" })] });
+  const r = await tamperReport(post({ kind: "web_blocker_off", detected_at: "2026-12-03T10:00:00Z" }), f.deps);
+  assertEquals([r.status, (await r.json()).pushed], [201, 1]);
+  assertEquals(f.calls[0].args, { p_kind: "web_blocker_off", p_detected_at: "2026-12-03T10:00:00.000Z", p_module_kind: null,
+    p_module_slot: null, p_weaken_change: null, p_level_from: null, p_level_to: null, p_effective_at: null,
+    p_mismatch_count: null });
+  assertEquals(locKey(f.push.sent[0].payload), "push.web_blocker_off");
+  const bad = await tamperReport(post({ kind: "web_blocker_off", detected_at: "2026-12-03T10:00:00Z", module_kind: "porn" }), f.deps);
+  assertEquals(bad.status, 400);
 });
 Deno.test("tamper-report: a transient push failure leaves the row for the watchdog retry", async () => {
   const f = fakeDeps({ push: new FakePush("failed"), userRpc: () => ({ data: { ok: true, user_id: ALICE, event_id: "e9", notify: true }, error: null }), outbox: [WEAK_ROW] });

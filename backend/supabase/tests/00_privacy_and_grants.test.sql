@@ -4,12 +4,16 @@ create extension if not exists pgtap with schema extensions;
 select plan(14);
 
 -- 1. No column anywhere in our schemas has a name that could carry app/site/domain/token identity,
---    browsing data, screenshots or free text. (apns_token is the APNs device token, explicitly allowed.)
+--    browsing data, screenshots or free text. (apns_token is the APNs device token, explicitly allowed.
+--    heartbeats.web_blocker_state — note 09 §8, name fixed by the spec — is allowed ONLY as that one column with
+--    the enum type web_blocker_state (not_set_up / on / off / fault): a state, it cannot hold a web address.)
 select is_empty($$
   select table_schema || '.' || table_name || '.' || column_name
     from information_schema.columns
    where table_schema in ('public', 'ungoon_private')
      and column_name !~ '^apns_(token|env)$'
+     and not (table_schema = 'public' and table_name = 'heartbeats' and column_name = 'web_blocker_state'
+              and data_type = 'USER-DEFINED' and udt_name = 'web_blocker_state')
      and column_name ~* '(bundle|app_?name|app_?id|applica|domain|url|uri|host|site|web|brows|history|visit|screenshot|screen_?(capture|record)|categor|activity|selection|family|token|label|reason_text|note|comment|message|text|title|description|payload|metadata|json|data$|usage|minutes_by|per_app)'
 $$, 'D7: no identity-carrying column names in public / ungoon_private');
 
@@ -41,11 +45,14 @@ select is_empty($$
         and u.table_name || '.' || u.column_name = c)
 $$, 'every allowlisted text column has a CHECK constraint');
 
--- 5. No function argument in our API schema is named like identity data either.
+-- 5. No function argument in our API schema is named like identity data either. (record_heartbeat's
+--    p_web_blocker_state is the one reviewed exception: tests/50_web_blocker.test.sql pins that this argument name
+--    exists only on record_heartbeat and that its type is the enum web_blocker_state.)
 select is_empty($$
   select p.proname || '(' || a || ')'
     from pg_proc p, unnest(coalesce(p.proargnames, '{}')) a
    where p.pronamespace in ('public'::regnamespace, 'ungoon_private'::regnamespace)
+     and not (p.proname = 'record_heartbeat' and a = 'p_web_blocker_state')
      and a ~* '(bundle|app_?name|domain|url|host|site|web|brows|history|screenshot|categor|selection|label|note|text$|payload|json)'
 $$, 'D7: no identity-carrying function argument names');
 
@@ -110,7 +117,8 @@ $$, array[
   'heartbeats.enabled_lockdown_count:smallint', 'heartbeats.enabled_nudge_count:smallint',
   'heartbeats.received_at:timestamp with time zone', 'heartbeats.sent_at:timestamp with time zone',
   'heartbeats.shields_applied_count:smallint', 'heartbeats.shields_expected_count:smallint',
-  'heartbeats.user_id:uuid', 'invite_attempts.attempted_at:timestamp with time zone', 'invite_attempts.id:bigint',
+  'heartbeats.user_id:uuid', 'heartbeats.web_blocker_state:web_blocker_state',
+  'invite_attempts.attempted_at:timestamp with time zone', 'invite_attempts.id:bigint',
   'invite_attempts.succeeded:boolean', 'invite_attempts.user_id:uuid', 'module_states.enabled:boolean',
   'module_states.level:protection_level', 'module_states.lock_until:timestamp with time zone',
   'module_states.module_kind:module_kind', 'module_states.module_slot:smallint',

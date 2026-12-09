@@ -11564,6 +11564,23 @@
         }
       }
     },
+    "push.web_blocker_off": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@'s Safari website list was switched off."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Safari-Websiteliste von %@ wurde ausgeschaltet."
+          }
+        }
+      }
+    },
     "Lower %@'s level": {
       "localizations": {
         "en": {

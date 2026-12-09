@@ -4,7 +4,7 @@
 #   client payload/service code, backend column allowlist (JSON == pgTAP list), helplines.json `checked` ≤ 90 days,
 #   no user-visible "SOS" in the app or extensions (scripts/check-no-sos.sh), why-media guards (no media in
 #   Services/ or Extensions/, no required-reason APIs, no photoLibrary:, no photo/camera/mic keys, pinned privacy
-#   manifests; scripts/check-why-media-guards.sh).
+#   manifests; scripts/check-why-media-guards.sh), bundled Safari blocker lists (scripts/safari-blocker/check-lists.py).
 #   If available: Supabase local stack (db reset + test db), Edge Function deno tests, OpenAPI lint.
 #   macOS: also xcodegen + xcodebuild test of the Simulator spec (project.yml); missing xcodegen is a skip.
 # Exits non-zero on the first failing check. Missing tools are reported as "skipped", never as failures.
@@ -65,6 +65,9 @@ scripts/check-no-sos.sh
 
 echo "== why media stays on this phone (SO-3, PR-2)"
 scripts/check-why-media-guards.sh
+
+echo "== Safari blocker lists (Step 7: format, sha256 and counts == manifest, never-block, not in project.yml)"
+python3 -I scripts/safari-blocker/check-lists.py
 
 echo "== spec mirror (docs/specs)"
 [ -f "docs/specs/00 Product Brief.md" ] || { echo "   FAIL: docs/specs/00 Product Brief.md missing — run scripts/sync-specs.sh (NUC)" >&2; exit 1; }

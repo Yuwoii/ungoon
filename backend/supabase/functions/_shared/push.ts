@@ -24,6 +24,9 @@ export type Message =
   | { type: "partner_paired" } // PA-2 → inviter
   | { type: "partner_unpaired" } // PA-5 → the other side; tamper-style like auth_revoked (name + time only)
   | { type: "auth_revoked"; eventId: string } // TA-1 → partner
+  // Note 09 §7.2 → partner: "{name}'s Safari website list was switched off." Name + event id only — the payload
+  // never says which list or what it blocks. The restore reuses protection_restored.
+  | { type: "web_blocker_off"; eventId: string }
   | { type: "heartbeat_missing"; eventId: string; thresholdHours: number } // TA-3 → partner
   | { type: "back_online"; eventId: string } // TA-3 → partner
   | { type: "protection_restored"; eventId: string } // TA-7 → partner
@@ -47,6 +50,7 @@ const CATEGORY: Partial<Record<Message["type"], string>> = { // privacy-ok: APNs
   unlock_requested: "UNLOCK_REQUEST", // actions Approve / Deny / Approve for… (UR-2), defined in the app
   weakening_requested: "WEAKENING_REQUEST", // actions Approve / Deny (LV-11)
   auth_revoked: "TAMPER_ALERT",
+  web_blocker_off: "TAMPER_ALERT", // note 09 §7.2: partner-alerting like auth_revoked
   partner_unpaired: "TAMPER_ALERT", // PA-5 (owner decision 2026-12-04): unpairing alerts like a tamper event
   heartbeat_missing: "TAMPER_ALERT",
   module_weakened: "TAMPER_ALERT",
@@ -108,6 +112,7 @@ export function buildPayload(msg: Message, subject: Subject): Record<string, unk
       data.event_id = msg.eventId;
       break;
     case "auth_revoked":
+    case "web_blocker_off":
     case "back_online":
     case "protection_restored":
       locKey = `push.${msg.type}`;
@@ -247,6 +252,7 @@ export function outboxMessage(r: OutboxRow): Message | null {
     case "threshold_raised":
       return ev && r.hours_from && r.hours_to ? { type: r.type, eventId: ev, fromHours: r.hours_from, toHours: r.hours_to } : null;
     case "auth_revoked":
+    case "web_blocker_off":
     case "back_online":
     case "protection_restored":
       return ev ? { type: r.type, eventId: ev } : null;

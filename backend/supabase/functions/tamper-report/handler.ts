@@ -1,6 +1,7 @@
 // POST /functions/v1/tamper-report — device-detected tamper events: TA-1 authorisation revoked, TA-4 module
 // weakened (any weaken_change), LV-11 24 h weakening started / cancelled, TA-5 self-check mismatch (count only,
-// never pushed). The database queues the partner push in the same transaction (TA-6); this function drains it at
+// never pushed), and (note 09 §8) web_blocker_off: the Safari content blocker was switched off in Settings (time
+// only). The database queues the partner push in the same transaction (TA-6); this function drains it at
 // once and tamper-watchdog retries anything that failed.
 import type { Deps } from "../_shared/deps.ts";
 import { fromDbError } from "../_shared/errors.ts";

@@ -1,0 +1,253 @@
+# Keys that never ship, whatever a source says: reviewed false positives and keys held for review.
+# Columns (tab-separated): domain<TAB>scope<TAB>reason. A reason is required.
+#   scope site  = the domain and every subdomain a source lists are removed (the normal case)
+#   scope exact = only the domain itself is removed; subdomains a source lists still ship
+# Seeded 2026-12-09 by the build 5 agent from the Tranco guard, from the names alone (no site was opened).
+# OWNER REVIEW PENDING: move a row to confirmed-block.tsv to block that site.
+1337x.to	site	top-site rank 4963; not a porn site: image or file host, torrent index or web proxy
+3m.com	site	top-site rank 5448; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+4chan.org	site	top-site rank 5906; not a porn site: general platform, shop, forum or media with mixed content
+50megs.com	site	top-site rank 17601; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+9vids.com	site	top-site rank 19319; not recognised, held until the owner reviews it
+adam4adam.com	site	top-site rank 7791; escort, dating or hook-up listings: owner decides whether the Porn list covers them
+adult-machiko.com	site	top-site rank 10087; not recognised, held until the owner reviews it
+ahacdn.me	site	top-site rank 869; ad network or delivery domain, not a site people open
+ahcdn.com	site	top-site rank 4401; ad network or delivery domain, not a site people open
+allhen.online	site	top-site rank 9227; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+allocine.fr	site	top-site rank 5102; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+allthefallen.moe	site	top-site rank 7433; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+alpha-hen.com	site	top-site rank 9934; not recognised, held until the owner reviews it
+amazonaws.com	site	top-site rank 3; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+angelfire.com	site	top-site rank 3365; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+app.link	site	top-site rank 2031; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+arabtnt.com	site	top-site rank 1686; not recognised, held until the owner reviews it
+arabx.cam	site	top-site rank 1685; not recognised, held until the owner reviews it
+arabxn.com	site	top-site rank 9441; not recognised, held until the owner reviews it
+arbada.com	site	top-site rank 9317; not recognised, held until the owner reviews it
+assoass.com	site	top-site rank 8471; not recognised, held until the owner reviews it
+auntmia.com	site	top-site rank 16618; not recognised, held until the owner reviews it
+avizoone.com	site	top-site rank 9377; not recognised, held until the owner reviews it
+avjb.com	site	top-site rank 8889; not recognised, held until the owner reviews it
+avple.tv	site	top-site rank 8926; not recognised, held until the owner reviews it
+b-cdn.net	site	top-site rank 80; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+bemyhole.com	site	top-site rank 18859; not recognised, held until the owner reviews it
+bing.net	site	top-site rank 2269; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+blog.hu	site	top-site rank 19849; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+blogspot.com.es	site	top-site rank 5835; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+blogspot.ru	site	top-site rank 14584; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+bodgirls.com	site	top-site rank 8948; not recognised, held until the owner reviews it
+booth.pm	site	top-site rank 5210; not a porn site: general platform, shop, forum or media with mixed content
+bunkr.cr	site	top-site rank 15476; not a porn site: image or file host, torrent index or web proxy
+bustybus.com	site	top-site rank 8863; not recognised, held until the owner reviews it
+cambaddies.com	site	top-site rank 12674; not recognised, held until the owner reviews it
+camstreams.tv	site	top-site rank 8063; not recognised, held until the owner reviews it
+canalblog.com	site	top-site rank 8508; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+candy.ai	site	top-site rank 12374; adult AI chat: owner decides whether the Porn list covers it
+chatango.com	site	top-site rank 19800; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+chochox.com	site	top-site rank 9433; not recognised, held until the owner reviews it
+chomikuj.pl	site	top-site rank 13631; not a porn site: image or file host, torrent index or web proxy
+cjb.net	site	top-site rank 11098; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+com.com	site	top-site rank 3845; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+cool18.com	site	top-site rank 8467; not a porn site: general platform, shop, forum or media with mixed content
+crushon.ai	site	top-site rank 6621; adult AI chat: owner decides whether the Porn list covers it
+cums.net	site	top-site rank 16384; not recognised, held until the owner reviews it
+damplips.com	site	top-site rank 19305; not recognised, held until the owner reviews it
+darknaija.com	site	top-site rank 9862; not recognised, held until the owner reviews it
+datezone.com	site	top-site rank 8369; escort, dating or hook-up listings: owner decides whether the Porn list covers them
+dcbosf.com	site	top-site rank 14471; ad network or delivery domain, not a site people open
+dditscdn.com	site	top-site rank 14150; ad network or delivery domain, not a site people open
+definebabe.com	site	top-site rank 17895; not recognised, held until the owner reviews it
+derpibooru.org	site	top-site rank 18065; not a porn site: general platform, shop, forum or media with mixed content
+deviantart.com	site	top-site rank 597; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+directnic.com	site	top-site rank 3169; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+distintas.net	site	top-site rank 18359; escort, dating or hook-up listings: owner decides whether the Porn list covers them
+djatoya.com	site	top-site rank 9861; not recognised, held until the owner reviews it
+dlsite.com	site	top-site rank 1207; not a porn site: general platform, shop, forum or media with mixed content
+dmm.co.jp	site	top-site rank 1170; not a porn site: general platform, shop, forum or media with mixed content
+doctissimo.fr	site	top-site rank 17794; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+donmai.us	site	top-site rank 1341; not a porn site: general platform, shop, forum or media with mixed content
+dropmms.com	site	top-site rank 8641; not recognised, held until the owner reviews it
+ekstrabladet.dk	site	top-site rank 1447; not a porn site: news or magazine
+ero-video.net	site	top-site rank 9129; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+eroterest.net	site	top-site rank 1689; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+evooli.com	site	top-site rank 10860; not recognised, held until the owner reviews it
+exoclick.com	site	top-site rank 12655; ad network or delivery domain, not a site people open
+eyny.com	site	top-site rank 12632; not a porn site: general platform, shop, forum or media with mixed content
+fanbox.cc	site	top-site rank 12817; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+fantia.jp	site	top-site rank 7730; not a porn site: general platform, shop, forum or media with mixed content
+fastpic.org	site	top-site rank 6656; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+fastpic.ru	site	top-site rank 11529; not a porn site: image or file host, torrent index or web proxy
+fatalmodel.com	site	top-site rank 1533; escort, dating or hook-up listings: owner decides whether the Porn list covers them
+fc2.com	site	top-site rank 1294; not a porn site: general platform, shop, forum or media with mixed content
+firebaseio.com	site	top-site rank 1121; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+flixcdn.com	site	top-site rank 2813; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+fngml.com	site	top-site rank 9558; not recognised, held until the owner reviews it
+free.fr	site	top-site rank 707; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+freehostia.com	site	top-site rank 14396; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+freevideo.cz	site	top-site rank 9687; not recognised, held until the owner reviews it
+garotacomlocal.com	site	top-site rank 9276; escort, dating or hook-up listings: owner decides whether the Porn list covers them
+gay0day.com	site	top-site rank 18689; not recognised, held until the owner reviews it
+gekso.org	site	top-site rank 9200; not recognised, held until the owner reviews it
+gelbooru.com	site	top-site rank 6383; not a porn site: general platform, shop, forum or media with mixed content
+gemidos.tv	site	top-site rank 18372; not recognised, held until the owner reviews it
+godaddysites.com	site	top-site rank 9133; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+gumroad.com	site	top-site rank 2949; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+hiaiabc.com	site	top-site rank 15945; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+highwebmedia.com	site	top-site rank 7058; ad network or delivery domain, not a site people open
+hog.tv	site	top-site rank 18683; not recognised, held until the owner reviews it
+homestead.com	site	top-site rank 4886; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+hornybank.com	site	top-site rank 17931; not recognised, held until the owner reviews it
+hotpic.cc	site	top-site rank 9515; not a porn site: image or file host, torrent index or web proxy
+hotxv.com	site	top-site rank 1677; not recognised, held until the owner reviews it
+hpyjmp.com	site	top-site rank 19064; ad network or delivery domain, not a site people open
+icrc.org	site	top-site rank 7533; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+iha.ee	site	top-site rank 10094; escort, dating or hook-up listings: owner decides whether the Porn list covers them
+imagetwist.com	site	top-site rank 14909; not a porn site: image or file host, torrent index or web proxy
+imagevenue.com	site	top-site rank 16282; not a porn site: image or file host, torrent index or web proxy
+imgbox.com	site	top-site rank 19468; not a porn site: image or file host, torrent index or web proxy
+inkbunny.net	site	top-site rank 15700; not a porn site: general platform, shop, forum or media with mixed content
+itch.io	site	top-site rank 700; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+iwara.tv	site	top-site rank 12742; not a porn site: general platform, shop, forum or media with mixed content
+jennymovies.com	site	top-site rank 7640; not recognised, held until the owner reviews it
+jjgirls.com	site	top-site rank 8758; not recognised, held until the owner reviews it
+jovencitas.gratis	site	top-site rank 9486; not recognised, held until the owner reviews it
+juicyads.com	site	top-site rank 12289; ad network or delivery domain, not a site people open
+kinopoisk.ru	site	top-site rank 3019; not a porn site: search portal or film database
+kir2kos.net	site	top-site rank 1649; not recognised, held until the owner reviews it
+kompoz2.com	site	top-site rank 6107; not recognised, held until the owner reviews it
+krx18.com	site	top-site rank 19396; not recognised, held until the owner reviews it
+ladys.one	site	top-site rank 16636; escort, dating or hook-up listings: owner decides whether the Porn list covers them
+ladyxena.com	site	top-site rank 9848; escort, dating or hook-up listings: owner decides whether the Porn list covers them
+lanl.gov	site	top-site rank 13091; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+leaktube.net	site	top-site rank 9737; not recognised, held until the owner reviews it
+listcrawler.eu	site	top-site rank 1522; escort, dating or hook-up listings: owner decides whether the Porn list covers them
+lootedpinay.com	site	top-site rank 9933; not recognised, held until the owner reviews it
+looti.net	site	top-site rank 9273; not recognised, held until the owner reviews it
+lovense.com	site	top-site rank 16296; not a porn site: general platform, shop, forum or media with mixed content
+lpsg.com	site	top-site rank 7924; escort, dating or hook-up listings: owner decides whether the Porn list covers them
+luticlip.com	site	top-site rank 1554; not recognised, held until the owner reviews it
+mail.ru	site	top-site rank 22; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+mangago.me	site	top-site rank 1438; not a porn site: general platform, shop, forum or media with mixed content
+manhwaweb.com	site	top-site rank 1699; not a porn site: general platform, shop, forum or media with mixed content
+markt.de	site	top-site rank 1481; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+massagerepublic.com	site	top-site rank 8966; escort, dating or hook-up listings: owner decides whether the Porn list covers them
+mat6tube.com	site	top-site rank 5899; not recognised, held until the owner reviews it
+melonbooks.co.jp	site	top-site rank 18310; not a porn site: general platform, shop, forum or media with mixed content
+mercadolibre.com.co	site	top-site rank 5635; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+mileroticos.com	site	top-site rank 1671; escort, dating or hook-up listings: owner decides whether the Porn list covers them
+mjedge.net	site	top-site rank 5249; ad network or delivery domain, not a site people open
+mob.com	site	top-site rank 9947; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+momvids.com	site	top-site rank 8848; not recognised, held until the owner reviews it
+mooo.com	site	top-site rank 4722; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+myavlive.com	site	top-site rank 12997; not recognised, held until the owner reviews it
+mym.fans	site	top-site rank 7761; not recognised, held until the owner reviews it
+mystrikingly.com	site	top-site rank 3602; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+myvidster.com	site	top-site rank 15101; not a porn site: general platform, shop, forum or media with mixed content
+naiadsystems.com	site	top-site rank 12581; ad network or delivery domain, not a site people open
+nan-net.com	site	top-site rank 9543; not recognised, held until the owner reviews it
+napiszex.com	site	top-site rank 9708; not recognised, held until the owner reviews it
+netangels.ru	site	top-site rank 533; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+online.fr	site	top-site rank 16531; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+ourdream.ai	site	top-site rank 9956; adult AI chat: owner decides whether the Porn list covers it
+over-blog.com	site	top-site rank 3909; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+paheal.net	site	top-site rank 6710; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+pemsrv.com	site	top-site rank 2802; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+photoacompanhantes.com	site	top-site rank 9223; escort, dating or hook-up listings: owner decides whether the Porn list covers them
+pictoa.com	site	top-site rank 14316; not recognised, held until the owner reviews it
+pimpbunny.com	site	top-site rank 884; not recognised, held until the owner reviews it
+pixhost.to	site	top-site rank 5646; not a porn site: image or file host, torrent index or web proxy
+pixnet.net	site	top-site rank 7546; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+playboy.com	site	top-site rank 19268; not a porn site: general platform, shop, forum or media with mixed content
+popcash.net	site	top-site rank 12968; ad network or delivery domain, not a site people open
+porzo.com	site	top-site rank 18684; not recognised, held until the owner reviews it
+postimage.org	site	top-site rank 17091; not a porn site: image or file host, torrent index or web proxy
+punishworld.com	site	top-site rank 8669; not recognised, held until the owner reviews it
+pvvstream.pro	site	top-site rank 12100; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+qfilm.tv	site	top-site rank 10070; not recognised, held until the owner reviews it
+quartier-rouge.be	site	top-site rank 9857; escort, dating or hook-up listings: owner decides whether the Porn list covers them
+quoka.de	site	top-site rank 16383; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+quora.com	site	top-site rank 506; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+radikal.ru	site	top-site rank 12129; not a porn site: image or file host, torrent index or web proxy
+readwrite.com	site	top-site rank 13144; on the ESBK blocklist but a tech news site, held until the owner reviews it
+recu.me	site	top-site rank 19999; not recognised, held until the owner reviews it
+reddit.com	site	top-site rank 116; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+redlights.be	site	top-site rank 9727; escort, dating or hook-up listings: owner decides whether the Porn list covers them
+refinery29.com	site	top-site rank 10483; not a porn site: news or magazine
+roshy.tv	site	top-site rank 10282; not recognised, held until the owner reviews it
+rosszlanyok.hu	site	top-site rank 9475; escort, dating or hook-up listings: owner decides whether the Porn list covers them
+rou.video	site	top-site rank 8752; not recognised, held until the owner reviews it
+ru.actor	site	top-site rank 7305; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+rutor.info	site	top-site rank 15374; not a porn site: image or file host, torrent index or web proxy
+sapo.pt	site	top-site rank 1939; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+sarapbabe.com	site	top-site rank 9999; not recognised, held until the owner reviews it
+sb-cd.com	site	top-site rank 11269; ad network or delivery domain, not a site people open
+semprot.com	site	top-site rank 9145; not recognised, held until the owner reviews it
+seznam.cz	site	top-site rank 856; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+shahvani.com	site	top-site rank 1549; not recognised, held until the owner reviews it
+silverdaddies.com	site	top-site rank 19102; escort, dating or hook-up listings: owner decides whether the Porn list covers them
+site123.me	site	top-site rank 11879; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+skipthegames.com	site	top-site rank 1651; escort, dating or hook-up listings: owner decides whether the Porn list covers them
+skokka.com	site	top-site rank 1666; escort, dating or hook-up listings: owner decides whether the Porn list covers them
+skyrock.com	site	top-site rank 17518; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+sniffies.com	site	top-site rank 6272; escort, dating or hook-up listings: owner decides whether the Porn list covers them
+socialmediagirls.com	site	top-site rank 8132; not recognised, held until the owner reviews it
+softonic.com	site	top-site rank 3160; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+soup.io	site	top-site rank 19902; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+spicychat.ai	site	top-site rank 6918; adult AI chat: owner decides whether the Porn list covers it
+strip2.in	site	top-site rank 17194; not recognised, held until the owner reviews it
+strpst.com	site	top-site rank 2659; ad network or delivery domain, not a site people open
+superchatlive.com	site	top-site rank 5603; not recognised, held until the owner reviews it
+taktube.net	site	top-site rank 1648; not recognised, held until the owner reviews it
+teenxy.com	site	top-site rank 8713; not recognised, held until the owner reviews it
+tgtube.com	site	top-site rank 19296; not recognised, held until the owner reviews it
+theblowers.com	site	top-site rank 1450; not recognised, held until the owner reviews it
+thothd.com	site	top-site rank 8440; not recognised, held until the owner reviews it
+tinder.com	site	top-site rank 8218; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+toomics.com	site	top-site rank 9392; not a porn site: general platform, shop, forum or media with mixed content
+tripod.com	site	top-site rank 2227; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+tryst.link	site	top-site rank 6900; escort, dating or hook-up listings: owner decides whether the Porn list covers them
+tsyndicate.com	site	top-site rank 2473; ad network or delivery domain, not a site people open
+ttcache.com	site	top-site rank 12190; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+tumbex.com	site	top-site rank 8071; not a porn site: general platform, shop, forum or media with mixed content
+ukdevilz.com	site	top-site rank 1459; not recognised, held until the owner reviews it
+unblog.fr	site	top-site rank 15475; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+utorrent.com	site	top-site rank 1889; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+videosdemadurasx.com	site	top-site rank 18947; not recognised, held until the owner reviews it
+videosxgays.com	site	top-site rank 8930; not recognised, held until the owner reviews it
+vk.com	site	top-site rank 162; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+vox.com	site	top-site rank 2476; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+vps-vids.com	site	top-site rank 10958; ad network or delivery domain, not a site people open
+w4nkr.com	site	top-site rank 6798; not recognised, held until the owner reviews it
+wav.tv	site	top-site rank 18012; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+webshots.com	site	top-site rank 16962; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+weebly.com	site	top-site rank 386; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+wordpress.com	site	top-site rank 101; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+x-video.tube	site	top-site rank 8015; not recognised, held until the owner reviews it
+x-x-x.tube	site	top-site rank 7973; not recognised, held until the owner reviews it
+x3arabi.com	site	top-site rank 9531; not recognised, held until the owner reviews it
+xanimu.com	site	top-site rank 8847; not recognised, held until the owner reviews it
+xasiat.com	site	top-site rank 8335; not recognised, held until the owner reviews it
+xcadr.online	site	top-site rank 19512; not recognised, held until the owner reviews it
+xchina.co	site	top-site rank 19247; not recognised, held until the owner reviews it
+xdate.ch	site	top-site rank 9460; escort, dating or hook-up listings: owner decides whether the Porn list covers them
+xfeed.com	site	top-site rank 7738; not recognised, held until the owner reviews it
+xgx.mobi	site	top-site rank 10558; not recognised, held until the owner reviews it
+xleche.com	site	top-site rank 19078; not recognised, held until the owner reviews it
+xlecx.one	site	top-site rank 10149; not recognised, held until the owner reviews it
+xmegadrive.com	site	top-site rank 17139; not recognised, held until the owner reviews it
+xn----ztbcbceder.net	site	top-site rank 10226; not recognised, held until the owner reviews it
+xn--mgbkt9eckr.net	site	top-site rank 8412; not recognised, held until the owner reviews it
+xossipy.com	site	top-site rank 8881; not recognised, held until the owner reviews it
+xsz-av.com	site	top-site rank 19986; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+xxbrits.com	site	top-site rank 7966; not recognised, held until the owner reviews it
+xxxpostpic.org	site	top-site rank 1757; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+yandex.by	site	top-site rank 4372; not a porn site: search portal or film database
+yandex.com.tr	site	top-site rank 1014; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+yandex.net	site	top-site rank 127; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+yaoimangaonline.com	site	top-site rank 9298; not a porn site: general platform, shop, forum or media with mixed content
+yaoiscan.com	site	top-site rank 9029; not a porn site: general platform, shop, forum or media with mixed content
+yksdks.com	site	top-site rank 13259; only subdomains of it are listed (user pages, mirrors or service hosts), held until the owner reviews them
+zbiornik.com	site	top-site rank 14821; escort, dating or hook-up listings: owner decides whether the Porn list covers them
+zebawy.com	site	top-site rank 1683; not recognised, held until the owner reviews it
+zproxy.org	site	top-site rank 12338; not a porn site: image or file host, torrent index or web proxy
+zzztube.com	site	top-site rank 9523; not recognised, held until the owner reviews it

@@ -3,7 +3,8 @@
   "$notes": {
     "profiles.heartbeat_threshold_hours": "constant 36 (TA-3, fixed since 2026-12-05, migration 20261205000100: CHECK = 36, no client grant)",
     "profiles.threshold_prev_hours": "dormant since 2026-12-05: always null, no client grant",
-    "profiles.threshold_raised_at": "dormant since 2026-12-05: always null, no client grant"
+    "profiles.threshold_raised_at": "dormant since 2026-12-05: always null, no client grant",
+    "heartbeats.web_blocker_state": "build 5 (note 09 \u00a78, migration 20261209000200): enum web_blocker_state = not_set_up / on / off / fault, the state of the Safari content blocker; null = app version before build 5. A state only: it cannot name a list, a web address or a kind of content. The column name contains 'web', so pgTAP tests 1 and 5 exempt exactly this name with this enum type."
   },
   "columns": {
     "device_tokens.apns_env": "apns_environment",
@@ -22,6 +23,7 @@
     "heartbeats.shields_applied_count": "smallint",
     "heartbeats.shields_expected_count": "smallint",
     "heartbeats.user_id": "uuid",
+    "heartbeats.web_blocker_state": "web_blocker_state",
     "invite_attempts.attempted_at": "timestamp with time zone",
     "invite_attempts.id": "bigint",
     "invite_attempts.succeeded": "boolean",
