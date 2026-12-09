@@ -266,7 +266,17 @@ final class ModuleDetailStore {
   /// "Web blocking ›" → M9 (one store per visit; the view pushes it while `webBlocking != nil`).
   func openWebBlocking() {
     guard showsWebBlocking else { return }
-    webBlocking = WebBlockingStore(app: app, slot: slot, gamblingList: gamblingList)
+    // Step 7 §13 answer 1: M9's "Pick browsers" closes M9 and opens this module's picker (M3).
+    webBlocking = WebBlockingStore(
+      app: app, slot: slot, gamblingList: gamblingList,
+      onPickBrowsers: { [weak self] in
+        self?.closeWebBlocking()
+        Task {
+          // Let the pop finish first: a sheet presented during the pop animation can be dropped (Mac to confirm).
+          try? await Task.sleep(for: .milliseconds(450))
+          await self?.openPicker()
+        }
+      })
   }
 
   func closeWebBlocking() { webBlocking = nil }

@@ -185,15 +185,16 @@ struct WebFilterPlannerTests {
     var gambling = WebFilterSetting.defaultSetting(for: .gambling)
     let plan = try WebFilterPlanner.plan(filters: [custom, porn, gambling], gamblingDomains: list)
     #expect(plan.domains.count == TokenLimit.webFilterDomains)
+    // Step 7: an 11th own site goes into the Safari list only; Screen Time keeps the first 10 (sorted).
     gambling.customDomains = ["c.example"]
-    #expect(throws: RuleError.tooManyWebFilterDomains) {
-      try WebFilterPlanner.plan(filters: [custom, porn, gambling], gamblingDomains: list)
-    }
+    let eleven = try WebFilterPlanner.plan(filters: [custom, porn, gambling], gamblingDomains: list)
+    #expect(eleven.domains.count == TokenLimit.webFilterDomains)
+    #expect(!eleven.domains.contains("c.example"))
   }
 
   @Test func editCheckCountsDistinctDomainsAcrossModules() throws {
     var porn = Module.withDefaults(.porn)
-    porn.webFilter.customDomains = Set((0..<10).map { "a\($0).example" })
+    porn.webFilter.customDomains = Set((0..<500).map { "a\($0).example" })
     var gambling = Module.withDefaults(.gambling)
     gambling.webFilter.customDomains = ["a0.example"]
     try WebFilterPlanner.validateCustomDomains([porn, gambling])

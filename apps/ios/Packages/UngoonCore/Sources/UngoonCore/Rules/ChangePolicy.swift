@@ -101,6 +101,10 @@ public enum ModuleEditClassifier {
     }
     if !oldWeb.customDomains.isSubset(of: newWeb.customDomains) { weak.insert(.removeCustomDomain) }
     if !newWeb.customDomains.isSubset(of: oldWeb.customDomains) { stronger = true }
+    // Review H1: a site leaving Screen Time (Safari only from then on) is a weakening even when it stays an own site;
+    // a site gaining a Screen Time slot is a strengthening.
+    if !oldWeb.screenTimeSites.isSubset(of: newWeb.screenTimeSites) { weak.insert(.removeCustomDomain) }
+    if !newWeb.screenTimeSites.isSubset(of: oldWeb.screenTimeSites) { stronger = true }
 
     switch (old.lockPeriod, new.lockPeriod) {
     case (let before?, let after?) where after.end > before.end: stronger = true

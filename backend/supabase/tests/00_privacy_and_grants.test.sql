@@ -1,7 +1,7 @@
 -- PR-1 / brief D7: schema-level privacy guarantees + default-deny grants. Runs on the seeded local DB.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(15);
 
 -- 1. No column anywhere in our schemas has a name that could carry app/site/domain/token identity,
 --    browsing data, screenshots or free text. (apns_token is the APNs device token, explicitly allowed.)
@@ -45,14 +45,34 @@ select is_empty($$
 $$, 'every allowlisted text column has a CHECK constraint');
 
 -- 5. No function argument in our API schema is named like identity data either.
+--    proargnames covers ALL args (incl. OUT) when proallargtypes is set, otherwise only the IN args of proargtypes;
+--    the two-array unnest pairs each name with its type at the same position.
 select is_empty($$
-  select p.proname || '(' || a || ')'
-    from pg_proc p, unnest(coalesce(p.proargnames, '{}')) a
+  select (p.proname::text || '(' || a.name || ' ' || format_type(a.typ, null) || ')') collate "default"
+    from pg_proc p,
+         unnest(coalesce(p.proargnames, '{}'), coalesce(p.proallargtypes, p.proargtypes::oid[])) as a(name, typ)
    where p.pronamespace in ('public'::regnamespace, 'ungoon_private'::regnamespace)
-     and a ~* '(bundle|app_?name|domain|url|host|site|web|brows|history|screenshot|categor|selection|label|note|text$|payload|json)'
-     -- Step 7: record_heartbeat's enum-typed Safari blocker state (a state, never a site).
-     and not (p.proname = 'record_heartbeat' and a = 'p_web_blocker_state')
+     and a.name ~* '(bundle|app_?name|domain|url|host|site|web|brows|history|screenshot|categor|selection|label|note|text$|payload|json)'
+     -- Step 7: record_heartbeat's Safari blocker state, exempt ONLY while it is the 4-value enum (a state, never a
+     -- site); the same name with any other type (text, …) fails here.
+     and not (p.proname = 'record_heartbeat' and a.name = 'p_web_blocker_state'
+              and a.typ = 'public.web_blocker_state'::regtype)
 $$, 'D7: no identity-carrying function argument names');
+
+-- 5b. The exemption above is type-pinned: a text-typed p_web_blocker_state on record_heartbeat is caught.
+--     (Throwaway overload, dropped at once; the whole file runs in a rolled-back transaction anyway.)
+create function public.record_heartbeat(p_web_blocker_state text) returns void language sql as $f$ select $f$;
+select results_eq($$
+  select (p.proname::text || '(' || a.name || ' ' || format_type(a.typ, null) || ')') collate "default"
+    from pg_proc p,
+         unnest(coalesce(p.proargnames, '{}'), coalesce(p.proallargtypes, p.proargtypes::oid[])) as a(name, typ)
+   where p.pronamespace in ('public'::regnamespace, 'ungoon_private'::regnamespace)
+     and a.name ~* '(bundle|app_?name|domain|url|host|site|web|brows|history|screenshot|categor|selection|label|note|text$|payload|json)'
+     and not (p.proname = 'record_heartbeat' and a.name = 'p_web_blocker_state'
+              and a.typ = 'public.web_blocker_state'::regtype)
+$$, array['record_heartbeat(p_web_blocker_state text)'],
+  'D7: a text-typed p_web_blocker_state is NOT exempt (exemption pinned to the enum type; same query as 5)');
+drop function public.record_heartbeat(text);
 
 -- 6. RLS enabled AND forced on every table in public.
 select is_empty($$

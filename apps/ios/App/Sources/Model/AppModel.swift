@@ -39,6 +39,9 @@ nonisolated enum PingResult: Sendable, Hashable {
 @Observable
 final class AppModel {
   let env: AppEnvironment
+  /// Step 7 (note 09 §6, §7): the Safari content blocker (rules, state, classifier, "Test now"). Fed from `persist()`,
+  /// `refresh()` and the background check-in; M9 reads it.
+  let safariBlocker: SafariBlockerController
 
   // MARK: Device state (persisted)
   private(set) var modules: [ModuleSlot: Module] = [:]
@@ -179,11 +182,19 @@ final class AppModel {
 
   init(environment: AppEnvironment, snapshot: DeviceSnapshot? = nil) {
     env = environment
+    safariBlocker = SafariBlockerController(
+      adapter: environment.safari, metaStore: environment.safariMeta,
+      testRunner: environment.safariTest, lists: environment.safariLists,
+      retryDelay: environment.fakeSafari == nil ? .seconds(2) : .zero,
+      autoTestDelay: environment.fakeSafari == nil ? .seconds(4) : .zero,
+      now: { environment.clock.now })
     if let snapshot {
       restore(snapshot)
     } else {
       loadStoredState()
     }
+    // Step 7 §7.2: a switch-off of the Safari blocker while Ungoon wants it on is told to the partner at once.
+    safariBlocker.onSwitchedOff = { [weak self] in await self?.reportWebBlockerOff() }
   }
 
   // MARK: Time (SC-6)
@@ -308,6 +319,9 @@ final class AppModel {
     await refreshPartner()
     if onboardingComplete { await refreshWeakeningRequests() }
     await syncNotificationPrivacy()
+    // Step 7: rebuild the Safari rules once per process (delete + reinstall, new list version) and read its switch,
+    // after the partner state is known (a switch-off is reported only while paired) and before the heartbeat.
+    await safariBlocker.foreground(modules: moduleList)
     await sendHeartbeatIfPaired()
     scheduleBackgroundCheckIn()
     persist()
@@ -334,6 +348,8 @@ final class AppModel {
     if authorization == .approved { everApprovedScreenTime = true }
     notificationPermission = await env.notifications.status()
     await refreshPartner()
+    // Step 7 §7.3: the Safari blocker's switch for the heartbeat (state read only, no rule build here).
+    await safariBlocker.background()
     await sendHeartbeatIfPaired()
     scheduleBackgroundCheckIn()
     persist()
@@ -353,6 +369,8 @@ final class AppModel {
       authorization = await env.screenTime.settledAuthorizationStatus()
       notificationPermission = await env.notifications.status()
       await refreshPartner()
+      // Step 7 §7.3: the App Group meta is readable after the first unlock, so the switch is classified here too.
+      await safariBlocker.background()
       if hasPartner { await sendHeartbeat(context) }
     }
     env.backgroundRefresh.submit(
@@ -1611,7 +1629,8 @@ extension AppModel {
     guard
       let payload = try? HeartbeatPayload.make(
         deviceID: context.deviceID, enabled: context.enabled, authorization: authorization,
-        selfCheck: context.shieldCounts?.report, appVersion: version, now: now)
+        selfCheck: context.shieldCounts?.report, appVersion: version,
+        webBlocker: safariBlocker.heartbeatValue, now: now)
     else { return }
     do {
       try await env.partner.sendHeartbeat(payload)
@@ -1660,6 +1679,12 @@ extension AppModel {
   private func report(_ event: TamperEventPayload) async {
     guard hasPartner else { return }
     try? await env.partner.reportTamper(event)
+  }
+
+  /// Step 7 §7.2: Safari's main switch for the blocker went off while Ungoon wanted it on. A state only: no site, no
+  /// category, no list (D7). If this report fails, the heartbeat's `web_blocker_state = off` raises it on the server.
+  private func reportWebBlockerOff() async {
+    await report(.webBlockerOff(at: now))
   }
 
   // MARK: Persistence
@@ -1765,6 +1790,8 @@ extension AppModel {
     guard !isStoredStateUnreadable, !isStoredStateDamaged else { return }
     env.storage.save(snapshot)
     writeHeartbeatContext()
+    // Step 7: a changed web filter or own site (strengthening at once, weakening after M7) rebuilds the Safari rules.
+    safariBlocker.noteModules(moduleList)
   }
 
   /// TA-3b: keeps the heartbeat context file next to the snapshot in step with it. Same guard as `persist()` (an

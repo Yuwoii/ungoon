@@ -424,7 +424,9 @@ import UngoonCore
       case .ownSitesFull:
         let app = model(.protected)
         if var porn = app.modules[.porn] {
-          porn.webFilter.customDomains = Set((1...10).map { "site\($0).example" })
+          // Step 7: the shared own-site cap is 500 (`WebFilterPlanner.ownSiteCap`).
+          porn.webFilter.customDomains = Set(
+            (1...WebFilterPlanner.ownSiteCap).map { "site\($0).example" })
           app.setUpModules([porn])
         }
         return WebBlockingStore(app: app, slot: .porn, gamblingList: gamblingList())

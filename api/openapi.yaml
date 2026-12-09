@@ -216,7 +216,10 @@ paths:
         state after an approved one (backstop for TA-1).
         Step 7 (Safari content blocker, note 09 §7.2): `web_blocker_state: off` opens one `web_blocker_off` episode
         and tells the partner (backstop for the device's own tamper report); `on` ends it with `protection_restored`
-        (only if the partner was or will be told); `fault`, `not_set_up` and an absent state never alert the partner.
+        (only if the partner was or will be told); `not_set_up` ends an open episode silently (no push); `fault` and an
+        absent state leave it as is. `fault`, `not_set_up` and an absent state never alert the partner. The episode is
+        per user: with several devices, `on` / `not_set_up` end it only when no other device of the user still reports
+        `off`.
       requestBody:
         required: true
         content:

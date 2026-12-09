@@ -84,7 +84,7 @@ struct WebBlockingStoreTests {
     #expect(store.addError == nil)
     #expect(store.draft.isEmpty)
     #expect(store.sheet == nil)
-    #expect(store.ownSitesCount == "1 of 10")
+    #expect(store.ownSitesCount == "1 of 500")
   }
 
   @Test(
@@ -122,31 +122,47 @@ struct WebBlockingStoreTests {
   }
 
   @Test(
-    "The 11th own site (across all modules) is refused: 'You can add 10 sites. Remove one first.'")
-  func eleventhShowsFull() async {
-    let porn = Self.module(.porn, own: Set((1...6).map { "p\($0).example" }))
-    let gambling = Self.module(.gambling, own: Set((1...4).map { "g\($0).example" }))
+    "The 501st own site (across all modules) is refused: 'You can add 500 sites. Remove one first.' (Step 7)")
+  func fiveHundredFirstShowsFull() async {
+    let porn = Self.module(.porn, own: Set((1...300).map { "p\($0).example" }))
+    let gambling = Self.module(.gambling, own: Set((1...200).map { "g\($0).example" }))
     let (model, _, _) = await Self.app(modules: [porn, gambling])
     let store = Self.store(model, .gambling)
     #expect(store.variant == .ownSitesFull)
     #expect(!store.canAdd)
-    #expect(store.ownSitesCount == "10 of 10")
-    #expect(store.addErrorText == "You can add 10 sites. Remove one first.")
-    // A module that holds none of the ten says where they are (Mac walk W-07).
-    let full = Self.module(.gambling, own: Set((1...10).map { "g\($0).example" }))
+    #expect(store.ownSitesCount == "500 of 500")
+    #expect(store.addErrorText == "You can add 500 sites. Remove one first.")
+    // A module that holds none of them says where they are (Mac walk W-07).
+    let full = Self.module(.gambling, own: Set((1...500).map { "g\($0).example" }))
     let (other, _, _) = await Self.app(modules: [Self.module(.porn, own: []), full])
     #expect(
       Self.store(other, .porn).addErrorText
-        == "You can add 10 sites across all modules. Remove one in Gambling first.")
-    store.draft = "eleventh.example"
+        == "You can add 500 sites across all modules. Remove one in Gambling first.")
+    store.draft = "five-hundred-first.example"
     await store.addSite()
     #expect(store.addError == .full)
     #expect(store.variant == .ownSitesFull)
-    #expect(model.modules[.gambling]?.webFilter.customDomains.count == 4)
+    #expect(model.modules[.gambling]?.webFilter.customDomains.count == 200)
     // A site already on another module's list is not a new one: it still fits.
     store.draft = "p1.example"
     await store.addSite()
     #expect(model.modules[.gambling]?.webFilter.customDomains.contains("p1.example") == true)
+  }
+
+  @Test("H1: an 11th site that sorts first goes to Safari only and never pushes one of the first 10 out")
+  func H1_addKeepsTheFirstTenInScreenTime() async {
+    let first = (0..<10).map { "zz\($0).example" }
+    let (model, _, _) = await Self.app(modules: [Self.module(.porn, own: Set(first))])
+    let store = Self.store(model, .porn)
+    store.draft = "aaa.example"
+    await store.addSite()
+    let web = model.modules[.porn]?.webFilter
+    #expect(web?.customDomains.contains("aaa.example") == true)
+    #expect(web?.screenTimeSites == Set(first))
+    #expect(
+      store.ownSitesScreenTimeNote
+        == "The first 10 sites you add also block in other browsers and apps. The others block in Safari only."
+    )
   }
 
   @Test("Adding a site the module already has changes nothing")

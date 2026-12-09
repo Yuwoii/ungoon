@@ -90,20 +90,37 @@ public enum TokenLimit {
 }
 
 /// Per-module web filter (WB-1, WB-2, WB-4, WB-5). Device-only: the domain strings never leave the phone (PR-2).
-public struct WebFilterSetting: Sendable, Codable, Hashable {
+public struct WebFilterSetting: Sendable, Hashable {
   /// WB-1: Apple's adult filter (Porn module).
   public var adultFilter: Bool
   /// WB-2: the shipped curated gambling list (Gambling module).
   public var gamblingList: Bool
   /// WB-4: user-added domains (validated by `DomainValidator`), on device only.
-  public var customDomains: Set<String>
+  ///
+  /// Step 7 (note 09 §6.4, §13; review H1): changing this keeps `screenTimeSites` in step. A removed site leaves its
+  /// Screen Time slot; added sites take a free slot of THIS setting (A to Z within one assignment) while it holds
+  /// fewer than `WebFilterPlanner.customDomainCap`. The shared cap across modules is applied by
+  /// `WebFilterPlanner.addingOwnSite(_:to:others:)`, the path the M9 "Add" button uses.
+  public var customDomains: Set<String> {
+    didSet { syncScreenTimeSites(previous: oldValue) }
+  }
+  /// Step 7 (review H1): the own sites that also block in Screen Time (`ungoon.web`, every browser and app), pinned
+  /// when they were added and never displaced by a later site: a new site only takes a free slot, and taking a site
+  /// out of here (while it stays in `customDomains`) is a weakening (`ModuleEditClassifier`, LV-10/WB-5). Always a
+  /// subset of `customDomains`; at most `WebFilterPlanner.customDomainCap` (`Module.validate`).
+  public private(set) var screenTimeSites: Set<String>
 
+  /// - Parameter screenTimeSites: the pinned Screen Time sites; nil = the deterministic fallback for data without
+  ///   pins: the first `customDomainCap` of `customDomains` A to Z (byte order). Kept to `customDomains`.
   public init(
-    adultFilter: Bool = false, gamblingList: Bool = false, customDomains: Set<String> = []
+    adultFilter: Bool = false, gamblingList: Bool = false, customDomains: Set<String> = [],
+    screenTimeSites: Set<String>? = nil
   ) {
     self.adultFilter = adultFilter
     self.gamblingList = gamblingList
     self.customDomains = customDomains
+    self.screenTimeSites =
+      screenTimeSites?.intersection(customDomains) ?? Self.fallbackPins(customDomains)
   }
 
   public static let off = WebFilterSetting()
@@ -119,13 +136,72 @@ public struct WebFilterSetting: Sendable, Codable, Hashable {
   }
 
   /// WB-5: the combined device filter is the union of every enabled module's filter; weakening one module only
-  /// removes what that module contributed.
+  /// removes what that module contributed. `screenTimeSites` is the union of the pins (may exceed the cap only with
+  /// data that bypassed the edit path; `WebFilterPlanner.plan` caps it).
   public static func combined(_ settings: [WebFilterSetting]) -> WebFilterSetting {
-    settings.reduce(into: WebFilterSetting.off) { result, item in
-      result.adultFilter = result.adultFilter || item.adultFilter
-      result.gamblingList = result.gamblingList || item.gamblingList
-      result.customDomains.formUnion(item.customDomains)
+    var adult = false
+    var gambling = false
+    var domains = Set<String>()
+    var pinned = Set<String>()
+    for item in settings {
+      adult = adult || item.adultFilter
+      gambling = gambling || item.gamblingList
+      domains.formUnion(item.customDomains)
+      pinned.formUnion(item.screenTimeSites)
     }
+    return WebFilterSetting(
+      adultFilter: adult, gamblingList: gambling, customDomains: domains, screenTimeSites: pinned)
+  }
+
+  /// Takes `domain` out of the Screen Time pins while it stays an own site (Safari only). Used by
+  /// `WebFilterPlanner.addingOwnSite` when the shared cap is full; anywhere else it is a weakening.
+  public mutating func unpinScreenTimeSite(_ domain: String) {
+    screenTimeSites.remove(domain)
+  }
+
+  /// Pins `domain` for Screen Time when it is an own site (a strengthening).
+  public mutating func pinScreenTimeSite(_ domain: String) {
+    guard customDomains.contains(domain) else { return }
+    screenTimeSites.insert(domain)
+  }
+
+  /// Data stored before the pins existed (and `init` without pins): A to Z once; stored with pins from then on.
+  static func fallbackPins(_ domains: Set<String>) -> Set<String> {
+    let cap = WebFilterPlanner.customDomainCap
+    guard domains.count > cap else { return domains }
+    return Set(domains.sorted().prefix(cap))
+  }
+
+  private mutating func syncScreenTimeSites(previous: Set<String>) {
+    screenTimeSites.formIntersection(customDomains)
+    let cap = WebFilterPlanner.customDomainCap
+    for domain in customDomains.subtracting(previous).sorted() where screenTimeSites.count < cap {
+      screenTimeSites.insert(domain)
+    }
+  }
+}
+
+extension WebFilterSetting: Codable {
+  private enum CodingKeys: String, CodingKey {
+    case adultFilter, gamblingList, customDomains, screenTimeSites
+  }
+
+  /// Backward compatible: data written before review H1 has no `screenTimeSites` and gets the A-to-Z fallback once.
+  public init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    self.init(
+      adultFilter: try container.decode(Bool.self, forKey: .adultFilter),
+      gamblingList: try container.decode(Bool.self, forKey: .gamblingList),
+      customDomains: try container.decode(Set<String>.self, forKey: .customDomains),
+      screenTimeSites: try container.decodeIfPresent(Set<String>.self, forKey: .screenTimeSites))
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(adultFilter, forKey: .adultFilter)
+    try container.encode(gamblingList, forKey: .gamblingList)
+    try container.encode(customDomains, forKey: .customDomains)
+    try container.encode(screenTimeSites, forKey: .screenTimeSites)
   }
 }
 

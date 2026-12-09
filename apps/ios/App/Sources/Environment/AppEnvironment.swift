@@ -36,6 +36,16 @@ struct AppEnvironment {
   var backgroundTime: any BackgroundTimeClient
   /// SO-3: the why viewer's audio session (muted = mixes with other audio; "Sound on" plays on silent).
   var audio: any WhyMediaAudioSession
+  /// Step 7 (note 09 §6.1, ADR-0003): Safari's content blocker. Real only in the device build (`UNGOON_FAMILY_CONTROLS`).
+  var safari: any SafariBlockerAdapter
+  /// Non-nil while the Safari blocker is the fake (Simulator, previews, tests).
+  var fakeSafari: FakeSafariBlockerAdapter?
+  /// Step 7 §7.3: the classifier's memory and `expectedEnabled` (App Group `blocker/meta.json` on the device).
+  var safariMeta: any SafariBlockerMetaStore
+  /// Step 7 §6.4: "Test now" (a visible Safari sheet on the device).
+  var safariTest: any SafariBlockerTestRunner
+  /// Step 7 §5.1: the bundled Safari lists.
+  var safariLists: SafariListSource
 
   /// The real app. Phase 0: fake Screen Time unless the build flag is set; the backend is always the fake until
   /// the Supabase client lands (no network yet).
@@ -47,6 +57,10 @@ struct AppEnvironment {
       let fakeHandoffs: FakeShieldHandoffInbox? = nil
       let subtitles: any ShieldSubtitleWriter = AppGroupShieldSubtitleWriter()
       let fakeSubtitles: FakeShieldSubtitleWriter? = nil
+      let safari: any SafariBlockerAdapter = SafariContentBlockerAdapter()
+      let fakeSafari: FakeSafariBlockerAdapter? = nil
+      let safariMeta: any SafariBlockerMetaStore = AppGroupSafariBlockerMetaStore()
+      let safariTest: any SafariBlockerTestRunner = SafariViewTestRunner()
     #else
       #if DEBUG
         // The fake remembers its authorisation and shields across launches, like the real system does.
@@ -62,6 +76,11 @@ struct AppEnvironment {
       let handoffs: any ShieldHandoffInbox = fakeHandoffs
       let fakeSubtitles = FakeShieldSubtitleWriter()
       let subtitles: any ShieldSubtitleWriter = fakeSubtitles
+      // No content-blocker extension in the Simulator build: the fake (in memory, starts "not set up").
+      let fakeSafari = FakeSafariBlockerAdapter()
+      let safari: any SafariBlockerAdapter = fakeSafari
+      let safariMeta: any SafariBlockerMetaStore = InMemorySafariBlockerMetaStore()
+      let safariTest: any SafariBlockerTestRunner = FakeSafariBlockerTestRunner(adapter: fakeSafari)
     #endif
     // The fakes' memory files exist only in the DEBUG build without Screen Time (the Simulator build). A Screen
     // Time build or a Release build never reads or writes them: a fake pairing must not outlive the process there.
@@ -88,7 +107,12 @@ struct AppEnvironment {
       media: FileWhyMediaStore(),
       transcoder: SystemMediaTranscoder(),
       backgroundTime: SystemBackgroundTimeClient(),
-      audio: SystemWhyMediaAudioSession())
+      audio: SystemWhyMediaAudioSession(),
+      safari: safari,
+      fakeSafari: fakeSafari,
+      safariMeta: safariMeta,
+      safariTest: safariTest,
+      safariLists: .bundled)
   }
 
   /// Previews and tests: everything fake, nothing persisted.
@@ -105,7 +129,10 @@ struct AppEnvironment {
     media: InMemoryWhyMediaStore = InMemoryWhyMediaStore(),
     transcoder: FakeMediaTranscoder = FakeMediaTranscoder(),
     backgroundTime: FakeBackgroundTimeClient = FakeBackgroundTimeClient(),
-    audio: FakeWhyMediaAudioSession = FakeWhyMediaAudioSession()
+    audio: FakeWhyMediaAudioSession = FakeWhyMediaAudioSession(),
+    safari: FakeSafariBlockerAdapter = FakeSafariBlockerAdapter(),
+    safariMeta: InMemorySafariBlockerMetaStore = InMemorySafariBlockerMetaStore(),
+    safariLists: SafariListSource = .empty
   ) -> AppEnvironment {
     partner.clock = { [clock] in clock.now }
     return AppEnvironment(
@@ -126,6 +153,11 @@ struct AppEnvironment {
       media: media,
       transcoder: transcoder,
       backgroundTime: backgroundTime,
-      audio: audio)
+      audio: audio,
+      safari: safari,
+      fakeSafari: safari,
+      safariMeta: safariMeta,
+      safariTest: FakeSafariBlockerTestRunner(adapter: safari),
+      safariLists: safariLists)
   }
 }

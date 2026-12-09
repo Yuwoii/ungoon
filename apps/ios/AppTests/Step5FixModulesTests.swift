@@ -13,7 +13,8 @@ struct Step5FixModulesTests {
   @Test("M9: own sites sort numbers by value (site2 before site10)")
   func ownSitesNaturalOrder() {
     let store = PreviewData.webBlockingStore(.ownSitesFull)
-    #expect(store.ownSites == (1...10).map { "site\($0).example" })
+    // Step 7: the full fixture holds `WebFilterPlanner.ownSiteCap` (500) sites.
+    #expect(store.ownSites == (1...WebFilterPlanner.ownSiteCap).map { "site\($0).example" })
   }
 
   @Test("M9: a domain may break only after a dot, on at most one line per label")

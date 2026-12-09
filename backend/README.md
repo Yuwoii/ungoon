@@ -127,7 +127,7 @@ Enforcement:
 | `20261204000300_end_partnership_notice.sql` | `end_partnership` also inserts one `partner_notices` row for the counterpart (never the caller) in the same transaction; otherwise unchanged |
 | `20261205000100_fixed_heartbeat_threshold.sql` | TA-3 fixed 36 h: every profile set to 36, CHECK `= 36`, `threshold_prev_*` cleared (dormant); `authenticated` re-granted insert (`id`, `display_name`, `discreet_notifications`, `partner_view`) / update (`display_name`, `discreet_notifications`, `partner_view`) only; trigger `profiles_threshold_guard` + function dropped; `effective_threshold_hours()` = 36 (same signature); `watchdog_scan()` skips users whose newest heartbeat reports 0 enabled modules (decision 3a). **Local only until a deploy is approved** |
 | `20261209000100_web_blocker_enums.sql` | Step 7 Safari blocker: `tamper_kind` + `notification_type` gain `web_blocker_off`; new enum `web_blocker_state` (`not_set_up`, `on`, `off`, `fault`). Separate file because a new enum value cannot be used in the transaction that adds it. **Local only until a deploy is approved** |
-| `20261209000200_web_blocker_state.sql` | Step 7 Safari blocker: `heartbeats.web_blocker_state` (nullable enum); `tamper_events_resolution` + `tamper_events_one_open_episode` cover `web_blocker_off`; `record_heartbeat` gains trailing `p_web_blocker_state` (default null; old 9-arg overload dropped): `off` → one `web_blocker_off` episode + partner alert, `on` → resolve + `protection_restored`, `fault` / `not_set_up` / null → nothing; `report_tamper_event` + `watchdog_scan` re-created with the 3-kind ON CONFLICT predicate (retention keeps open `web_blocker_off` episodes). **Local only until a deploy is approved** |
+| `20261209000200_web_blocker_state.sql` | Step 7 Safari blocker: `heartbeats.web_blocker_state` (nullable enum); `tamper_events_resolution` + `tamper_events_one_open_episode` cover `web_blocker_off`; `record_heartbeat` gains trailing `p_web_blocker_state` (default null; old 9-arg overload dropped): `off` → one `web_blocker_off` episode + partner alert, `on` → resolve + `protection_restored`, `not_set_up` → resolve the open episode silently (no push, no `protection_restored`; the blocker's removal reaches the partner via the weakening gate), `fault` / null → nothing (episode stays open); `on` / `not_set_up` resolve only when no other device of the user still reports `off` (multi-device, review M3); `report_tamper_event` + `watchdog_scan` re-created with the 3-kind ON CONFLICT predicate (retention keeps open `web_blocker_off` episodes). **Local only until a deploy is approved** |
 
 Tables: `profiles`, `device_tokens`, `partnerships`, `invite_attempts` (server-internal), `squads` +
 `squad_members` (v1.1 stub), `unlock_requests` (unlock + LV-11 weakening requests), `heartbeats`, `module_states`,
@@ -258,8 +258,8 @@ header.
 
 ## Tests
 
-- pgTAP (`supabase test db`): 7 files, **380 assertions** — privacy/grants scan incl. the pinned column allowlist
-  (14), constraints (39), RLS matrix positive + negative incl. other user, anon, ex-partner after unpairing, the
+- pgTAP (`supabase test db`): 7 files, **411 assertions** — privacy/grants scan incl. the pinned column allowlist
+  and the type-pinned `p_web_blocker_state` argument exemption (15), constraints (39), RLS matrix positive + negative incl. other user, anon, ex-partner after unpairing, the
   overall partner view and a NEW partner who must not see the earlier pairing's history (90), state machines,
   outbox, fixed threshold, SOS, weakening requests, invite brakes, retention and watchdog (105), partner notices
   (PA-5 Home card: recipient-only RLS incl. ex-partner after unpairing, one notice for the counterpart and none for
@@ -268,8 +268,9 @@ header.
   a threshold_raised event, own-profile insert, `partner_overview` = 36, watchdog skips zero-module users but alerts
   never-checked-in ones, weakenings still notify, a no-module user can pair) (37), Step 7 Safari blocker (enum,
   column, one open `web_blocker_off` episode, heartbeat off → alert / on → `protection_restored`, fault /
-  not_set_up / null silent, `report_tamper_event` kind + shape, partner read, unpaired user, 90-day retention keeps
-  open episodes) (50).
+  not_set_up / null silent, not_set_up resolves an open episode with no push while fault keeps it open, two devices (B on / not_set_up never
+  closes A's off episode: one alert, one `protection_restored`, no flapping), `report_tamper_event` kind + shape, partner read, unpaired user, 90-day retention keeps
+  open episodes) (80).
 - Deno (`deno test`): **54 tests** — validation (unknown fields rejected, every weaken_change), error mapping, log
   sanitising (no module kinds), push payload allowlist + discreet / overall mode, outbox row mapping, APNs ES256
   token verified with a key generated at test time, sender status mapping, and every handler with fake deps

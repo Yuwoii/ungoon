@@ -36,6 +36,9 @@ struct SystemBackgroundRefreshScheduler: BackgroundRefreshScheduler {
 }
 extension String {
   nonisolated init(localized value: String) { self = value }
+  nonisolated init(localized key: String, defaultValue: String, comment: StaticString? = nil) {
+    self = defaultValue
+  }
 }
 nonisolated final class RelativeDateTimeFormatter {
   enum UnitsStyle { case full, short }

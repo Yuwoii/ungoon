@@ -105,11 +105,28 @@ struct WebFilterPlannerBudgetTests {
     #expect(plan.domains.contains("bet0.example"))
   }
 
-  @Test func eleventhOwnSiteThrows() throws {
+  /// Step 7 (note 09 §6.4, §13; review H1): the 11th own site is kept (Safari list) but only the first 10 ADDED go
+  /// into Screen Time, whatever their alphabetical order; above 500 the edit is refused.
+  @Test func eleventhOwnSiteStaysOutOfScreenTime() throws {
     var custom = WebFilterSetting()
     custom.customDomains = Set(Self.own)
-    _ = try WebFilterPlanner.plan(filters: [custom], gamblingDomains: [])
     custom.customDomains.insert("eleventh.example")
+    let plan = try WebFilterPlanner.plan(filters: [custom], gamblingDomains: [])
+    #expect(plan.domains.count == WebFilterPlanner.customDomainCap)
+    #expect(plan.domains.contains("own9.example"))  // added before "eleventh", although it sorts after it
+    #expect(!plan.domains.contains("eleventh.example"))
+    #expect(WebFilterPlanner.screenTimeOwnSites(custom) == plan.domains)
+    var module = Module.withDefaults(.custom1)
+    module.webFilter = custom
+    try module.validate()
+  }
+
+  @Test func ownSitesAboveTheSafariCapThrow() throws {
+    #expect(WebFilterPlanner.ownSiteCap == 500)
+    var custom = WebFilterSetting()
+    custom.customDomains = Set((0..<500).map { "site\($0).example" })
+    _ = try WebFilterPlanner.plan(filters: [custom], gamblingDomains: [])
+    custom.customDomains.insert("one-more.example")
     #expect(throws: RuleError.tooManyWebFilterDomains) {
       try WebFilterPlanner.plan(filters: [custom], gamblingDomains: [])
     }
@@ -125,9 +142,9 @@ struct WebFilterPlannerBudgetTests {
     var gambling = Module.withDefaults(.gambling)
     gambling.webFilter.customDomains = ["own0.example", "x.example"]
     #expect(WebFilterPlanner.customDomains(in: [porn, gambling]).count == 8)
-    #expect(WebFilterPlanner.customDomainsLeft(in: [porn, gambling]) == 2)
+    #expect(WebFilterPlanner.customDomainsLeft(in: [porn, gambling]) == 492)
     gambling.webFilter.customDomains.formUnion(["y.example", "z.example"])
-    #expect(WebFilterPlanner.customDomainsLeft(in: [porn, gambling]) == 0)
+    #expect(WebFilterPlanner.customDomainsLeft(in: [porn, gambling]) == 490)
   }
 
   /// MO-3: picker web tokens live in `shield.webDomains` (≤ 50 of their own), never in the 50 filter entries.
@@ -137,10 +154,111 @@ struct WebFilterPlannerBudgetTests {
     gambling.webFilter.customDomains = Set(Self.own)
     try gambling.validate()
     try WebFilterPlanner.validateCustomDomains([gambling])
-    #expect(WebFilterPlanner.customDomainsLeft(in: [gambling]) == 0)
+    #expect(WebFilterPlanner.customDomainsLeft(in: [gambling]) == 490)
     let plan = try WebFilterPlanner.plan(filters: [gambling.webFilter], gamblingDomains: Self.list)
     #expect(plan.domains.count == 50)
     #expect(TokenLimit.status(for: gambling.targets.counts) == .nearLimit([.webDomains]))
+  }
+}
+
+/// Review H1 (LV-10, WB-5): the 10 own sites that also block in Screen Time are pinned in add order. A later site
+/// never pushes one of them out (that would be a silent weakening committed as a strengthening); a new site only takes
+/// a free slot; taking a site out of the 10 is a gated weakening.
+@Suite("H1 Screen Time own sites keep add order")
+struct ScreenTimeOwnSitePinTests {
+  static let early = (0..<10).map { "zz\($0).example" }
+
+  static func custom(_ slot: ModuleSlot = .custom1, _ own: [String]) -> Module {
+    var module = TS.module(slot, level: .commit)
+    for domain in own {
+      module = WebFilterPlanner.addingOwnSite(domain, to: module, others: [])
+    }
+    return module
+  }
+
+  @Test func H1_addingASiteThatSortsFirstNeverDisplacesAPinnedSite() throws {
+    let before = Self.custom(.custom1, Self.early)
+    let after = WebFilterPlanner.addingOwnSite("aaa.example", to: before, others: [])
+    let plan = try WebFilterPlanner.plan(filters: [after.webFilter], gamblingDomains: [])
+    #expect(plan.domains == Set(Self.early))
+    #expect(!plan.domains.contains("aaa.example"))
+    #expect(after.webFilter.customDomains.contains("aaa.example"))  // still in the Safari list
+    let change = ModuleEditClassifier.classify(from: before, to: after)
+    #expect(change.weakenings.isEmpty)
+    #expect(change.strengthens)
+  }
+
+  @Test func H1_theSharedCapCountsPinsOfEveryModuleOnOrOff() {
+    var porn = TS.module(.porn, level: .commit)
+    for domain in Self.early.prefix(6) {
+      porn = WebFilterPlanner.addingOwnSite(domain, to: porn, others: [])
+    }
+    porn.isEnabled = false
+    var gambling = TS.module(.gambling, level: .commit)
+    for domain in Self.early.suffix(4) {
+      gambling = WebFilterPlanner.addingOwnSite(domain, to: gambling, others: [porn])
+    }
+    #expect(gambling.webFilter.screenTimeSites == Set(Self.early.suffix(4)))
+    // All 10 slots are used (porn is off but keeps its slots), so a new site is Safari only.
+    let full = WebFilterPlanner.addingOwnSite("aaa.example", to: gambling, others: [porn])
+    #expect(full.webFilter.customDomains.contains("aaa.example"))
+    #expect(!full.webFilter.screenTimeSites.contains("aaa.example"))
+    // A site already pinned in another module shares that slot.
+    let shared = WebFilterPlanner.addingOwnSite("zz0.example", to: gambling, others: [porn])
+    #expect(shared.webFilter.screenTimeSites.contains("zz0.example"))
+    #expect(WebFilterPlanner.screenTimeOwnSites(in: [porn, shared]).count == 10)
+  }
+
+  @Test func H1_removingAPinnedSiteFreesItsSlotForTheNextAddedSite() throws {
+    var module = Self.custom(.custom1, Self.early)
+    module = WebFilterPlanner.addingOwnSite("late1.example", to: module, others: [])
+    let before = module
+    module.webFilter.customDomains.remove("zz3.example")
+    let removal = ModuleEditClassifier.classify(from: before, to: module)
+    #expect(removal.weakenings == [.removeCustomDomain])
+    #expect(module.webFilter.screenTimeSites.count == 9)
+    // The slot goes to the next site added, not to the older Safari-only one.
+    module = WebFilterPlanner.addingOwnSite("late2.example", to: module, others: [])
+    #expect(module.webFilter.screenTimeSites.contains("late2.example"))
+    #expect(!module.webFilter.screenTimeSites.contains("late1.example"))
+    try module.validate()
+  }
+
+  @Test func H1_unpinningASiteThatStaysIsAWeakening() {
+    let before = Self.custom(.custom1, ["a.example", "b.example"])
+    var after = before
+    after.webFilter.unpinScreenTimeSite("a.example")
+    let change = ModuleEditClassifier.classify(from: before, to: after)
+    #expect(change.weakenings == [.removeCustomDomain])
+    #expect(!change.strengthens)
+  }
+
+  @Test func H1_oldDataWithoutPinsGetsTheAToZFallbackOnceThenKeepsIt() throws {
+    let legacy = #"{"adultFilter":false,"gamblingList":false,"customDomains":["#
+      + (Self.early + ["aaa.example"]).map { "\"\($0)\"" }.joined(separator: ",") + "]}"
+    var setting = try JSONDecoder().decode(WebFilterSetting.self, from: Data(legacy.utf8))
+    let fallback = Set((Self.early + ["aaa.example"]).sorted().prefix(10))
+    #expect(setting.screenTimeSites == fallback)
+    #expect(!setting.screenTimeSites.contains("zz9.example"))
+    // Stored with pins from now on: a later site that sorts first does not change them.
+    let stored = try JSONDecoder().decode(
+      WebFilterSetting.self, from: try JSONEncoder().encode(setting))
+    #expect(stored == setting)
+    setting.customDomains.insert("a.example")
+    #expect(setting.screenTimeSites == fallback)
+  }
+
+  @Test func H1_pinsAreASubsetAndAtMostTenOrValidateRefuses() throws {
+    var module = TS.module(.custom1, level: .commit)
+    module.webFilter = WebFilterSetting(
+      customDomains: ["a.example"], screenTimeSites: ["a.example", "gone.example"])
+    #expect(module.webFilter.screenTimeSites == ["a.example"])
+    let eleven = (0..<11).map { "s\($0).example" }
+    module.webFilter = WebFilterSetting(customDomains: Set(eleven), screenTimeSites: Set(eleven))
+    #expect(throws: RuleError.tooManyWebFilterDomains) { try module.validate() }
+    // Defence in depth: the plan still never holds more than 10 own sites.
+    let plan = try WebFilterPlanner.plan(filters: [module.webFilter], gamblingDomains: [])
+    #expect(plan.domains.count == WebFilterPlanner.customDomainCap)
   }
 }
 

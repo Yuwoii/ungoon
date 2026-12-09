@@ -121,9 +121,12 @@ public struct Module: Sendable, Codable, Hashable, Identifiable {
     for domain in webFilter.customDomains where DomainValidator.normalise(domain) != domain {
       throw .invalidDomain
     }
-    guard webFilter.customDomains.count <= WebFilterPlanner.customDomainCap else {
+    guard webFilter.customDomains.count <= WebFilterPlanner.ownSiteCap else {
       throw .tooManyWebFilterDomains
     }
+    guard webFilter.screenTimeSites.count <= WebFilterPlanner.customDomainCap,
+      webFilter.screenTimeSites.isSubset(of: webFilter.customDomains)
+    else { throw .tooManyWebFilterDomains }
     if case .overLimit(let excess) = TokenLimit.status(for: targets.counts) {
       throw .tokenLimitExceeded(excess)
     }

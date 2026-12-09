@@ -205,7 +205,8 @@ struct SelfCheckAndAdapterTests {
 
   @Test func fakeEnforcesWebFilterDomainCap() async {
     let adapter = FakeScreenTimeAdapter()
-    let domains = Set((0...50).map { "site\($0).example" })
+    // Step 7: own sites above 10 go to the Safari list only; above 500 (`ownSiteCap`) nothing is applied.
+    let domains = Set((0...500).map { "site\($0).example" })
     await #expect(throws: ScreenTimeError.tooManyWebFilterDomains) {
       try await adapter.applyShield(
         ShieldRequest(

@@ -110,6 +110,97 @@ select results_eq($$select (select jsonb_agg(x->>'type' order by x->>'type') fro
 select results_eq($$select (select jsonb_agg(x->>'type' order by x->>'type') from jsonb_array_elements(public.record_heartbeat('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '1.1.0 (5)', 'on')->'notifications') x)$$,
   array['["protection_restored", "protection_restored"]'::jsonb], 'approved + on → both episodes restored');
 
+-- blocker removed (not_set_up) while switched off → the episode is resolved SILENTLY (no push, no
+-- protection_restored; the removal reaches the partner via the weakening gate). fault keeps it open.
+select results_eq($$select public.record_heartbeat('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '1.1.0 (5)', 'off')->'notifications'->0->>'type'$$,
+  array['web_blocker_off'], 'off again → a new web_blocker_off episode, partner told');
+reset role;
+create temp table wb_ep on commit drop as
+  select id from public.tamper_events
+   where user_id = '11111111-1111-4111-8111-111111111111' and kind = 'web_blocker_off' and resolved_at is null;
+select results_eq($$select count(*)::int from wb_ep$$, array[1], 'one open episode to follow');
+set local role authenticated; set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
+select results_eq($$select public.record_heartbeat('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '1.1.0 (5)', 'fault')->'notifications'$$,
+  array['[]'::jsonb], 'fault after off → nothing');
+reset role;
+select results_eq($$select count(*)::int from public.tamper_events t join wb_ep using (id) where t.resolved_at is null$$,
+  array[1], 'fault keeps the off episode open');
+set local role authenticated; set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
+select results_eq($$select public.record_heartbeat('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '1.1.0 (5)', 'not_set_up')->'notifications'$$,
+  array['[]'::jsonb], 'not_set_up after off → no notification in the response');
+select results_eq($$select public.record_heartbeat('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '1.1.0 (5)', 'not_set_up')->'notifications'$$,
+  array['[]'::jsonb], 'not_set_up again → still nothing');
+reset role;
+select results_eq($$select count(*)::int from public.tamper_events t join wb_ep using (id) where t.resolved_at is not null and t.resolved_at >= t.detected_at$$,
+  array[1], 'not_set_up resolves the open web_blocker_off episode');
+select results_eq($$select count(*)::int from public.tamper_events where user_id = '11111111-1111-4111-8111-111111111111' and kind = 'web_blocker_off' and resolved_at is null$$,
+  array[0], 'no web_blocker_off episode left open');
+select results_eq($$select o.type::text from public.notification_outbox o join wb_ep e on e.id = o.event_id$$,
+  array['web_blocker_off'], 'only the original off alert is queued for this episode: no protection_restored, no new push');
+set local role authenticated; set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
+select results_eq($$select public.record_heartbeat('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '1.1.0 (5)', 'on')->'notifications'$$,
+  array['[]'::jsonb], 'on after a silently resolved episode → nothing to restore');
+
+-- Review M3: two devices. The episode is per user, the state per device: device B's 'on' / 'not_set_up' must not
+-- close an episode while device A is still 'off' (else A re-alerts every cycle). A = aaaaaaaa, B = dddddddd.
+set local role authenticated; set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
+select results_eq($$select public.record_heartbeat('dddddddd-dddd-4ddd-8ddd-dddddddddddd'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '1.1.0 (5)', 'on')->'notifications'$$,
+  array['[]'::jsonb], 'M3: device B on, no open episode → nothing');
+select results_eq($$select public.record_heartbeat('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '1.1.0 (5)', 'off')->'notifications'->0->>'type'$$,
+  array['web_blocker_off'], 'M3: device A off → episode opened, partner told once');
+reset role;
+create temp table md_ep on commit drop as
+  select id from public.tamper_events
+   where user_id = '11111111-1111-4111-8111-111111111111' and kind = 'web_blocker_off' and resolved_at is null;
+select results_eq($$select count(*)::int from md_ep$$, array[1], 'M3: one open episode to follow');
+set local role authenticated; set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
+select results_eq($$select public.record_heartbeat('dddddddd-dddd-4ddd-8ddd-dddddddddddd'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '1.1.0 (5)', 'on')->'notifications'$$,
+  array['[]'::jsonb], 'M3: device B on while A is off → nothing, no protection_restored');
+select results_eq($$select public.record_heartbeat('dddddddd-dddd-4ddd-8ddd-dddddddddddd'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '1.1.0 (5)', 'not_set_up')->'notifications'$$,
+  array['[]'::jsonb], 'M3: device B not_set_up while A is off → nothing');
+select results_eq($$select public.record_heartbeat('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '1.1.0 (5)', 'off')->'notifications'$$,
+  array['[]'::jsonb], 'M3: device A off again → no duplicate alert (episode was not closed by B)');
+select results_eq($$select public.record_heartbeat('dddddddd-dddd-4ddd-8ddd-dddddddddddd'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '1.1.0 (5)', 'on')->'notifications'$$,
+  array['[]'::jsonb], 'M3: device B on again while A is off → still nothing');
+reset role;
+select results_eq($$select count(*)::int from public.tamper_events t join md_ep using (id) where t.resolved_at is null$$,
+  array[1], 'M3: B on / not_set_up did not resolve the episode while A is off');
+select results_eq($$select o.type::text from public.notification_outbox o join md_ep e on e.id = o.event_id order by o.id$$,
+  array['web_blocker_off'], 'M3: exactly one alert queued so far (no flapping)');
+set local role authenticated; set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
+select results_eq($$select public.record_heartbeat('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '1.1.0 (5)', 'on')->'notifications'->0->>'type'$$,
+  array['protection_restored'], 'M3: device A on (B on) → episode resolved with protection_restored');
+select results_eq($$select public.record_heartbeat('dddddddd-dddd-4ddd-8ddd-dddddddddddd'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '1.1.0 (5)', 'on')->'notifications'$$,
+  array['[]'::jsonb], 'M3: device B on after the restore → nothing');
+reset role;
+select results_eq($$select count(*)::int from public.tamper_events t join md_ep using (id) where t.resolved_at is null$$,
+  array[0], 'M3: the episode is resolved once A is on');
+select results_eq($$select o.type::text from public.notification_outbox o join md_ep e on e.id = o.event_id order by o.id$$,
+  array['web_blocker_off', 'protection_restored'], 'M3: one web_blocker_off then one protection_restored, no duplicates');
+
+-- M3, silent path: both devices off, A comes back on (B still off) → stays open; B not_set_up → silent resolve.
+set local role authenticated; set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
+select results_eq($$select public.record_heartbeat('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '1.1.0 (5)', 'off')->'notifications'->0->>'type'$$,
+  array['web_blocker_off'], 'M3: A off → new episode, partner told');
+select results_eq($$select public.record_heartbeat('dddddddd-dddd-4ddd-8ddd-dddddddddddd'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '1.1.0 (5)', 'off')->'notifications'$$,
+  array['[]'::jsonb], 'M3: B off too → no second alert');
+select results_eq($$select public.record_heartbeat('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '1.1.0 (5)', 'on')->'notifications'$$,
+  array['[]'::jsonb], 'M3: A on while B is off → nothing, episode stays open');
+reset role;
+create temp table md_ep2 on commit drop as
+  select id from public.tamper_events
+   where user_id = '11111111-1111-4111-8111-111111111111' and kind = 'web_blocker_off' and resolved_at is null;
+select results_eq($$select count(*)::int from public.tamper_events t join md_ep2 using (id) where t.resolved_at is null$$,
+  array[1], 'M3: A on did not resolve while B is off');
+set local role authenticated; set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
+select results_eq($$select public.record_heartbeat('dddddddd-dddd-4ddd-8ddd-dddddddddddd'::uuid, now(), 'approved', 3::smallint, 3::smallint, 1::smallint, 0::smallint, 2::smallint, '1.1.0 (5)', 'not_set_up')->'notifications'$$,
+  array['[]'::jsonb], 'M3: B not_set_up (A on) → silent resolve, no notification');
+reset role;
+select results_eq($$select count(*)::int from public.tamper_events t join md_ep2 using (id) where t.resolved_at is null$$,
+  array[0], 'M3: B not_set_up resolved the episode once no device is off');
+select results_eq($$select o.type::text from public.notification_outbox o join md_ep2 e on e.id = o.event_id order by o.id$$,
+  array['web_blocker_off'], 'M3: silent path queued only the one off alert (no protection_restored)');
+
 -- the partner sees the kind (no site, no list) through partner_tamper_events; the user's own view too
 reset role; set local role authenticated; set local request.jwt.claims = '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}';
 select ok((select count(*) from public.partner_tamper_events('11111111-1111-4111-8111-111111111111') where kind = 'web_blocker_off') >= 1,

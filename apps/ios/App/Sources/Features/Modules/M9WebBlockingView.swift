@@ -26,6 +26,12 @@ struct M9WebBlockingView: View {
           if store.showsFilterToggle {
             filterSection
           }
+          // Step 7 (note 09 §6.4): the big Safari list (one extension for all modules) and, for Porn and Gambling,
+          // the other-browser tip (§13 answer 1).
+          M9SafariListSection(store: store.safariList)
+          if store.showsBrowserTip {
+            M9BrowserTipSection(store: store)
+          }
           ownSitesSection
           Section {
             Text(store.footer)
@@ -97,6 +103,13 @@ struct M9WebBlockingView: View {
         ownSiteRow(domain)
       }
       addField
+      // Step 7: above 10 own sites, only the first 10 also block outside Safari.
+      if let note = store.ownSitesScreenTimeNote {
+        Text(note)
+          .font(.footnote)
+          .foregroundStyle(.secondaryText)
+          .fixedSize(horizontal: false, vertical: true)
+      }
       if store.variant == .ownSitesFull, let full = store.addErrorText {
         // M9-OwnSitesFull: the add field is off; removing one goes through M7 first.
         StatusBanner(kind: .warning, title: full)

@@ -29,11 +29,19 @@ public enum WebFilterPlan: Sendable, Hashable {
 /// Builds the `ungoon.web` plan (PF-13). The 50-domain cap is shared by the whole store, so it is split:
 /// at most **40** curated gambling domains (WB-2, by list priority) and at most **10** custom domains (WB-4) across
 /// all modules. *Proposed.*
+///
+/// Step 7 (note 09 §6.4, default decision §13): a user may keep up to `ownSiteCap` (500) own sites across all
+/// modules. All of them go into the Safari list (`SafariBlockerRules`); only the first `customDomainCap` (10) the user
+/// added (`WebFilterSetting.screenTimeSites`, `screenTimeOwnSites`) also go into `ungoon.web`, the hard layer that works
+/// in every browser. A later site never pushes one of those 10 out (review H1): it only takes a free slot.
 public enum WebFilterPlanner {
   /// WB-2: curated gambling domains that fit in the shared store.
   public static let gamblingDomainCap = 40
-  /// WB-4: user-added domains across all modules.
+  /// WB-4: user-added domains across all modules that also go into Screen Time (`ungoon.web`).
   public static let customDomainCap = 10
+  /// Step 7 (note 09 §6.4): own sites a user may keep across all modules (the Safari list's own-site cap). The first
+  /// `customDomainCap` the user added also go into Screen Time (`screenTimeOwnSites`).
+  public static let ownSiteCap = SafariBlockerRules.ownSiteCap
   /// PF-13: the whole `ungoon.web` filter budget. `gamblingDomainCap + customDomainCap` must equal it
   /// (`capsFillFilterBudget`, checked by a test), so the planner can never exceed Apple's 50 entries.
   public static let filterDomainCap = TokenLimit.webFilterDomains
@@ -51,14 +59,15 @@ public enum WebFilterPlanner {
   /// - Parameters:
   ///   - filters: the web filter of every module that is shielded right now (one per slot).
   ///   - gamblingDomains: the shipped curated list in priority order (highest first).
-  /// - Throws: `.tooManyWebFilterDomains` when the modules hold more than `customDomainCap` distinct custom domains
-  ///   (edits are validated against the same cap, so this is defence in depth).
+  /// - Throws: `.tooManyWebFilterDomains` when the modules hold more than `ownSiteCap` distinct custom domains
+  ///   (edits are validated against the same cap, so this is defence in depth). Only the first `customDomainCap` of
+  ///   them (`screenTimeOwnSites`) are planned; the rest are blocked by the Safari list only.
   public static func plan(
     filters: [WebFilterSetting], gamblingDomains: [String]
   ) throws(RuleError) -> WebFilterPlan {
     let combined = WebFilterSetting.combined(filters)
-    guard combined.customDomains.count <= customDomainCap else { throw .tooManyWebFilterDomains }
-    var domains = combined.customDomains
+    guard combined.customDomains.count <= ownSiteCap else { throw .tooManyWebFilterDomains }
+    var domains = screenTimeOwnSites(combined)
     // A custom domain that is also on the list is one entry (a set), so it never costs two of the 50.
     if combined.gamblingList { domains.formUnion(cappedGamblingDomains(gamblingDomains)) }
     // Holds by construction (≤ 10 custom + ≤ 40 list); kept so a future cap change can never overfill the store,
@@ -82,23 +91,63 @@ public enum WebFilterPlanner {
     return result
   }
 
+  /// Step 7 (note 09 §6.4, §13; review H1): the own sites that also go into Screen Time: the pinned ones
+  /// (`WebFilterSetting.screenTimeSites`) of `filter` (a single or a `combined` filter). The edit path keeps the pins of
+  /// all modules at `customDomainCap`; only data that bypassed it can hold more, and then the first `customDomainCap`
+  /// A to Z are kept (deterministic, defence in depth for Apple's 50 entries).
+  public static func screenTimeOwnSites(_ filter: WebFilterSetting) -> Set<String> {
+    let pinned = filter.screenTimeSites.intersection(filter.customDomains)
+    guard pinned.count > customDomainCap else { return pinned }
+    return Set(pinned.sorted().prefix(customDomainCap))
+  }
+
+  /// The Screen Time pins of all modules (on or off): the slots in use. A module that is off keeps its slots, so
+  /// switching it back on never displaces anything.
+  public static func screenTimeOwnSites(in modules: some Collection<Module>) -> Set<String> {
+    modules.reduce(into: Set<String>()) { $0.formUnion($1.webFilter.screenTimeSites) }
+  }
+
+  /// WB-4 "Add" (review H1): `module` with `domain` added as an own site. It also blocks in Screen Time when it is
+  /// already pinned in another module (same slot) or a slot of the shared `customDomainCap` is free (and `module`
+  /// itself holds fewer than `customDomainCap` pins); otherwise it
+  /// blocks in Safari only. It never displaces a pinned site, so adding stays a pure strengthening (LV-9).
+  /// - Parameters:
+  ///   - domain: a normalised domain (`DomainValidator.normalise`).
+  ///   - others: every other module (on or off); `module` itself is left out.
+  public static func addingOwnSite(
+    _ domain: String, to module: Module, others: some Collection<Module>
+  ) -> Module {
+    var result = module
+    guard !result.webFilter.customDomains.contains(domain) else { return result }
+    let othersPinned = screenTimeOwnSites(in: others)
+    let used = othersPinned.union(module.webFilter.screenTimeSites)
+    result.webFilter.customDomains.insert(domain)
+    let moduleHasRoom = module.webFilter.screenTimeSites.count < customDomainCap
+    if moduleHasRoom, othersPinned.contains(domain) || used.count < customDomainCap {
+      result.webFilter.pinScreenTimeSite(domain)
+    } else {
+      result.webFilter.unpinScreenTimeSite(domain)
+    }
+    return result
+  }
+
   /// WB-4 edit check: the distinct custom domains of all modules (the edited one replacing its stored version) must
-  /// fit the shared cap.
+  /// fit the shared cap (`ownSiteCap`, Step 7).
   public static func validateCustomDomains(_ modules: [Module]) throws(RuleError) {
-    guard customDomains(in: modules).count <= customDomainCap else {
+    guard customDomains(in: modules).count <= ownSiteCap else {
       throw .tooManyWebFilterDomains
     }
   }
 
-  /// WB-4: every distinct own site across all modules (on or off): the "N of 10" on M9 counts these.
+  /// WB-4: every distinct own site across all modules (on or off): the "N of 500" on M9 counts these.
   /// Picker web tokens (`targets.counts.webDomains`, MO-3) are a separate budget and never counted here.
   public static func customDomains(in modules: [Module]) -> Set<String> {
     modules.reduce(into: Set<String>()) { $0.formUnion($1.webFilter.customDomains) }
   }
 
-  /// WB-4: how many more own sites fit (0 = M9-OwnSitesFull).
+  /// WB-4: how many more own sites fit (0 = M9-OwnSitesFull; cap `ownSiteCap`, Step 7).
   public static func customDomainsLeft(in modules: [Module]) -> Int {
-    max(0, customDomainCap - customDomains(in: modules).count)
+    max(0, ownSiteCap - customDomains(in: modules).count)
   }
 }
 

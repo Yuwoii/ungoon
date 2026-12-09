@@ -4,7 +4,9 @@ import UngoonCore
 
 /// M9 · Web blocking (WB-1 … WB-5, LV-9, LV-10; Improvement Round 1 Step 4): one module's web filter. Porn shows
 /// Apple's adult filter, Gambling the bundled list (version, checked date, count), every web module "Your own sites"
-/// (at most `WebFilterPlanner.customDomainCap` across all modules).
+/// (at most `WebFilterPlanner.ownSiteCap` across all modules since Step 7; the first `customDomainCap` also go into
+/// Screen Time, all of them into the Safari list). Step 7 adds the "Safari list" section (`SafariListStore`) and, for
+/// Porn and Gambling, the other-browser tip with "Pick browsers" (note 09 §6.4, §13 answer 1).
 ///
 /// Rules (all from UngoonCore, never decided here):
 /// - adding a valid own site or turning a filter on is a strengthening: it is committed at once and applied through
@@ -77,6 +79,10 @@ final class WebBlockingStore {
   let gate: ScreenTimeAccessGate
   /// The bundled list as decoded for this process (`BundledGamblingList.bundled`); tests and previews inject one.
   let gamblingList: BundledGamblingList.Loaded
+  /// Step 7: the Safari list section and its setup sheet.
+  let safariList: SafariListStore
+  /// Step 7 §13 answer 1: "Pick browsers" opens this module's app picker (M2 closes M9 first). nil hides the button.
+  let onPickBrowsers: (() -> Void)?
   /// The add field ("Add a site, like example.com").
   var draft = "" {
     didSet { if draft != oldValue, addError != .full { addError = nil } }
@@ -92,11 +98,13 @@ final class WebBlockingStore {
   init(
     app: AppModel, slot: ModuleSlot,
     gamblingList: BundledGamblingList.Loaded = BundledGamblingList.bundled,
-    draft: String = "", addError: AddError? = nil
+    draft: String = "", addError: AddError? = nil, onPickBrowsers: (() -> Void)? = nil
   ) {
     self.app = app
     self.slot = slot
     self.gamblingList = gamblingList
+    self.onPickBrowsers = onPickBrowsers
+    safariList = SafariListStore(app: app)
     self.draft = draft
     self.addError = addError
     gate = ScreenTimeAccessGate(app: app)
@@ -226,10 +234,37 @@ final class WebBlockingStore {
 
   var ownSitesTitle: String { String(localized: "Your own sites") }
 
-  /// "3 of 10".
+  /// "3 of 500".
   var ownSitesCount: String {
-    String(localized: "\(ownSitesUsed) of \(WebFilterPlanner.customDomainCap)")
+    String(localized: "\(ownSitesUsed) of \(WebFilterPlanner.ownSiteCap)")
   }
+
+  /// Step 7 (note 09 §6.4, §13; review H1): above 10 own sites, which ones also block outside Safari (the first 10
+  /// added, never pushed out by a later one). nil up to 10.
+  var ownSitesScreenTimeNote: String? {
+    let cap = WebFilterPlanner.customDomainCap
+    guard ownSitesUsed > cap else { return nil }
+    return String(
+      localized:
+        "The first \(cap) sites you add also block in other browsers and apps. The others block in Safari only."
+    )
+  }
+
+  // MARK: Other browsers (Step 7, §13 answer 1)
+
+  /// Porn and Gambling: the Safari list does not work in other browsers, so the module offers to block them too.
+  var showsBrowserTip: Bool { kind != .custom }
+
+  var browserTip: String {
+    String(
+      localized:
+        "The Safari list doesn't work in Chrome, Firefox or other browsers. You can block those apps in this module."
+    )
+  }
+
+  var pickBrowsersTitle: String { String(localized: "Pick browsers") }
+
+  func pickBrowsers() { onPickBrowsers?() }
 
   var addPlaceholder: String { String(localized: "Add a site, like example.com") }
   /// The field's visible prompt at standard sizes: the same English, a shorter German that fits on one line
@@ -285,7 +320,7 @@ final class WebBlockingStore {
   /// M9-OwnSitesFull. The cap is shared by all modules, so when this module lists none of the 10 the message says
   /// where they are ("… Remove one in Gambling first."); otherwise the user could not tell what to remove.
   private var ownSitesFullText: String {
-    let cap = WebFilterPlanner.customDomainCap
+    let cap = WebFilterPlanner.ownSiteCap
     let others = otherModulesWithOwnSites
     guard ownSites.isEmpty, !others.isEmpty else {
       return String(localized: "You can add \(cap) sites. Remove one first.")
@@ -342,7 +377,9 @@ final class WebBlockingStore {
       addError = .duplicate
       return
     }
-    proposed.webFilter.customDomains.insert(domain)
+    // Review H1: a new site takes a free Screen Time slot only; it never pushes one of the first 10 out.
+    proposed = WebFilterPlanner.addingOwnSite(
+      domain, to: proposed, others: app.modules.values.filter { $0.id != slot })
     var all = app.modules
     all[slot] = proposed
     do {

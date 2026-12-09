@@ -91,12 +91,15 @@ public protocol SafariBlockerAdapter: Sendable {
   /// (`SafariBlockerTamperClassifier`). Works in the background with the phone locked (§9.1, test 9).
   func state() async -> SafariBlockerState
   /// The bytes of the App Group rule file, or nil when it is missing or unreadable (fresh install, delete +
-  /// reinstall: the switch stays on but the file is gone, §9.1). Used to skip unchanged reloads and to rebuild on
-  /// first launch.
+  /// reinstall: the switch stays on but the file is gone, §9.1). Used (with the last reloaded digest) to skip
+  /// unchanged reloads, to put the last good file back and to rebuild on first launch.
   func currentRules() async -> Data?
   /// Writes the rule file atomically (`blocker/rules.json.tmp` → rename), creating the `blocker/` folder when
   /// needed. On failure the previous file stays as the last good one.
   func writeRules(_ rules: Data) async throws(SafariBlockerError)
+  /// Deletes the App Group rule file (best effort; missing is fine). Review H3: a file Safari never reloaded is not
+  /// left behind when there is no previous file to put back; the extension then serves its fallback.
+  func removeRules() async
   /// `reloadContentBlocker`. Success proves nothing: it is also "ok" while the extension is off (§9.1). Callers never
   /// reload twice in quick succession (a second reload right after a big one can be ignored, §6.1); use
   /// `applyRules(_:retryDelay:)`.
@@ -108,9 +111,10 @@ public protocol SafariBlockerAdapter: Sendable {
   func openSettings() async throws(SafariBlockerError)
 }
 
-/// What `applyRules(_:retryDelay:)` did.
+/// What `applyRules(_:lastAppliedDigest:retryDelay:)` did.
 public enum SafariBlockerApplyOutcome: Sendable, Hashable {
-  /// The file already held these bytes: nothing written, no reload (note 09 §5.2 "unchanged means no reload").
+  /// These exact bytes were reloaded successfully before (digest stored in `SafariBlockerMeta`) and the file still
+  /// holds them: nothing written, no reload (note 09 §5.2 "unchanged means no reload").
   case unchanged
   /// Written and reloaded on the first try.
   case applied
@@ -122,18 +126,25 @@ extension SafariBlockerAdapter {
   /// Note 09 §6.1: write the rule file and reload, the one path the app uses after a web-filter change, on launch
   /// (rebuilds a file lost by delete + reinstall), after an app update (new list version) and on foreground.
   ///
-  /// - Skips both steps when the file already holds exactly `rules` (deterministic builder bytes, §5.2).
+  /// - Skips both steps only when `rules` are the bytes of the last SUCCESSFUL reload (`lastAppliedDigest`, kept in
+  ///   `SafariBlockerMeta.appliedRulesDigest`) and the file still holds them (review H3). Equal file bytes alone are
+  ///   not enough: a process killed between the write and the reload, or a failed reload, leaves the new bytes in the
+  ///   file although Safari never took them.
   /// - On a reload error retries once after `retryDelay` (2 s on the device); when that fails too, puts the previous
-  ///   file back as the last good one (best effort, no extra reload: Safari still runs the rules it compiled before)
-  ///   and throws `.reloadFailed`. The next call sees different bytes and tries again.
+  ///   file back as the last good one, or deletes the new file when there was none (best effort, no extra reload:
+  ///   Safari still runs the rules it compiled before), and throws `.reloadFailed`. The digest is not stored, so the
+  ///   next call tries again.
   /// - A write error throws at once (`.writeFailed` / `.appGroupUnavailable`); the old file was never replaced.
   ///
-  /// Success does not mean the rules are active (§9.1); the state read and "Test now" tell that.
+  /// The caller stores `digest` (default: computed here) as the new `lastAppliedDigest` after any non-throwing
+  /// return. Success does not mean the rules are active (§9.1); the state read and "Test now" tell that.
   public func applyRules(
-    _ rules: Data, retryDelay: Duration = .seconds(2)
+    _ rules: Data, digest: String? = nil, lastAppliedDigest: String?,
+    retryDelay: Duration = .seconds(2)
   ) async throws(SafariBlockerError) -> SafariBlockerApplyOutcome {
+    let digest = digest ?? SHA256Digest.hex(rules)
     let previous = await currentRules()
-    if previous == rules { return .unchanged }
+    if digest == lastAppliedDigest, previous == rules { return .unchanged }
     try await writeRules(rules)
     do {
       try await reload()
@@ -145,7 +156,11 @@ extension SafariBlockerAdapter {
       try await reload()
       return .appliedAfterRetry
     } catch {
-      if let previous { try? await writeRules(previous) }
+      if let previous, previous != rules {
+        try? await writeRules(previous)
+      } else if previous == nil {
+        await removeRules()
+      }
       throw error
     }
   }

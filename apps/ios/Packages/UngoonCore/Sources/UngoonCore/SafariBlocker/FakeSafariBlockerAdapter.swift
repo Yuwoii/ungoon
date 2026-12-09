@@ -4,7 +4,7 @@ import Foundation
 /// spike saw on iOS 27.2.1 (§9.1):
 /// - a reload returns "ok" while the extension is off, and Safari does not take the rules then;
 /// - Safari pulls the rules by itself when the switch goes on (the fake does it at once, the device after 3–4 s);
-/// - delete + reinstall keeps the switch on but removes the rule file, so Safari serves the canary-only fallback;
+/// - delete + reinstall keeps the switch on but removes the rule file, so Safari serves the fallback (its own canary);
 /// - `openSettings` is rate-limited to one call per 15 s.
 public actor FakeSafariBlockerAdapter: SafariBlockerAdapter {
   /// Starting points (`not_set_up`, `on`, `off`, `fault`).
@@ -40,6 +40,7 @@ public actor FakeSafariBlockerAdapter: SafariBlockerAdapter {
   public private(set) var writeCount = 0
   public private(set) var reloadCount = 0
   public private(set) var openSettingsCount = 0
+  public private(set) var removeCount = 0
   /// Every successful `openSettings`, oldest first.
   public private(set) var settingsOpenedAt: [Date] = []
   public private(set) var limiter = SafariSettingsOpenLimiter()
@@ -81,6 +82,11 @@ public actor FakeSafariBlockerAdapter: SafariBlockerAdapter {
     ruleFile = rules
   }
 
+  public func removeRules() async {
+    removeCount += 1
+    ruleFile = nil
+  }
+
   public func reload() async throws(SafariBlockerError) {
     reloadCount += 1
     if pendingReloadFailures > 0 {
@@ -94,8 +100,9 @@ public actor FakeSafariBlockerAdapter: SafariBlockerAdapter {
   public func openSettings() async throws(SafariBlockerError) {
     let time = now()
     let wait = limiter.waitTime(now: time)
-    limiter.recordAttempt(at: time)
+    // Like the real adapter (review L2): a rate-limited call never reaches the system, so it is not an attempt.
     guard wait == 0 else { throw .settingsRateLimited(retryAfter: wait) }
+    limiter.recordAttempt(at: time)
     if let error = failNextOpenSettings {
       failNextOpenSettings = nil
       throw error
@@ -131,9 +138,22 @@ public actor FakeSafariBlockerAdapter: SafariBlockerAdapter {
   /// compiled until it asks again.
   public func simulateReinstall() { ruleFile = nil }
 
-  /// Whether the "Test now" canary would be blocked: Safari runs some rules (the fallback holds the canary too).
-  /// The device answers this only through the visible Safari sheet (§6.4).
-  public var blocksCanary: Bool { switchOn && servedRules != nil }
+  /// Whether the "Test now" built-rules canary would be blocked: Safari runs a built rule file (review H2: the
+  /// fallback holds only its own canary). The device answers this only through the visible Safari sheet (§6.4).
+  public var blocksCanary: Bool { blocks(SafariBlockerRules.canaryURL) }
+
+  /// Whether Safari would block `address` with the rules it runs now: only the two "Test now" canaries are modelled
+  /// (a served file blocks a canary when it holds that canary's rule).
+  public func blocks(_ address: String) -> Bool {
+    guard switchOn, let servedRules else { return false }
+    let served = String(decoding: servedRules, as: UTF8.self)
+    switch address {
+    case SafariBlockerRules.canaryURL: return served.contains(SafariBlockerRules.canaryRuleJSON)
+    case SafariBlockerRules.fallbackCanaryURL:
+      return served.contains(SafariBlockerRules.fallbackCanaryRuleJSON)
+    default: return false
+    }
+  }
 
   private func serveRules() { servedRules = ruleFile ?? SafariBlockerRules.fallbackRules }
 }

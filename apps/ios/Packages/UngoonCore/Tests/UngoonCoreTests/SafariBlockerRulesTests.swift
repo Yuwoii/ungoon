@@ -22,7 +22,7 @@ struct SafariBlockerRulesTests {
   }
 
   func ifDomains(_ set: SafariBlockerRuleSet) throws -> [String] {
-    try json(set).dropFirst().flatMap { rule in
+    try json(set).dropLast().flatMap { rule in
       ((rule["trigger"] as? [String: Any])?["if-domain"] as? [String]) ?? []
     }
   }
@@ -34,9 +34,9 @@ struct SafariBlockerRulesTests {
 
   @Test func s52ByteStableForFixedInput() throws {
     let expected =
-      #"[{"trigger":{"url-filter":"^https?://example\\.com/.*cb-7b1f3c"},"action":{"type":"block"}},"#
-      + #"{"trigger":{"url-filter":".*","if-domain":["*bet.ch","*casino.ch","*mine.org","*porn-a.com","#
-      + #""*porn-b.com","*xn--bcher-kva.de"]},"action":{"type":"block"}}]"#
+      #"[{"trigger":{"url-filter":".*","if-domain":["*bet.ch","*casino.ch","*mine.org","*porn-a.com","#
+      + #""*porn-b.com","*xn--bcher-kva.de"]},"action":{"type":"block"}},"#
+      + #"{"trigger":{"url-filter":"^https?://example\\.com/.*cb-7b1f3c"},"action":{"type":"block"}}]"#
     let set = try build(own: ["Mine.org", "sub.porn-a.com"])
     #expect(String(decoding: set.data, as: UTF8.self) == expected)
     // Same input in another order and as a Set → same bytes.
@@ -51,27 +51,43 @@ struct SafariBlockerRulesTests {
     #expect(set.invalidEntries == 1)
   }
 
-  @Test func s52CanaryFirstAndFallbackIsCanaryOnly() throws {
+  /// Review H2: the built file ends with its own canary; the fallback holds only a different one, so "Test now" can
+  /// tell the full list from the backup.
+  @Test func H2_builtCanaryLastAndFallbackHasItsOwnToken() throws {
     let set = try build()
     let rules = try json(set)
-    let canary = try #require(rules.first?["trigger"] as? [String: Any])
+    let canary = try #require(rules.last?["trigger"] as? [String: Any])
     #expect(canary["url-filter"] as? String == #"^https?://example\.com/.*cb-7b1f3c"#)
-    #expect(SafariBlockerRules.fallbackJSON == "[" + SafariBlockerRules.canaryRuleJSON + "]")
+    #expect(SafariBlockerRules.fallbackJSON == "[" + SafariBlockerRules.fallbackCanaryRuleJSON + "]")
     let fallback = try #require(
       JSONSerialization.jsonObject(with: SafariBlockerRules.fallbackRules) as? [[String: Any]])
     #expect(fallback.count == 1)
-    // No category and no own site → exactly the fallback.
+    let fallbackFilter = try #require(
+      (fallback.first?["trigger"] as? [String: Any])?["url-filter"] as? String)
+    #expect(fallbackFilter == #"^https?://example\.com/.*cb-fb-2e94d0"#)
+    // The two canaries never block each other's address.
+    let text = String(decoding: set.data, as: UTF8.self)
+    #expect(!text.contains("cb-fb-"))
+    #expect(!SafariBlockerRules.fallbackJSON.contains("cb-7b1f3c"))
+    #expect(!SafariBlockerRules.canaryURL.contains("cb-fb-"))
+    #expect(!SafariBlockerRules.fallbackCanaryURL.contains("cb-7b1f3c"))
+    // No category and no own site → the built canary only (never the fallback).
     let empty = try build([], own: [])
-    #expect(empty.data == SafariBlockerRules.fallbackRules)
+    #expect(String(decoding: empty.data, as: UTF8.self) == "[" + SafariBlockerRules.canaryRuleJSON + "]")
+    #expect(empty.ruleCount == 1)
     #expect(!SafariBlockerRules.isNeeded(categories: [], ownSites: [String]()))
     #expect(SafariBlockerRules.isNeeded(categories: [], ownSites: ["a.ch"]))
   }
 
   @Test func s64CanaryTokenIsNeutral() {
-    for text in [SafariBlockerRules.canaryURL, SafariBlockerRules.canaryRuleJSON] {
+    for text in [
+      SafariBlockerRules.canaryURL, SafariBlockerRules.canaryRuleJSON,
+      SafariBlockerRules.fallbackCanaryURL, SafariBlockerRules.fallbackCanaryRuleJSON,
+    ] {
       #expect(!text.lowercased().contains("ungoon"))
     }
     #expect(SafariBlockerRules.canaryURL.hasPrefix("https://example.com/"))
+    #expect(SafariBlockerRules.fallbackCanaryURL.hasPrefix("https://example.com/"))
   }
 
   @Test func s64ControlDomainIsNeverBlocked() throws {
@@ -147,11 +163,11 @@ struct SafariBlockerRulesTests {
     let rules = try json(set)
     #expect(rules.count == 1 + 3)
     #expect(set.ruleCount == rules.count)
-    let sizes = rules.dropFirst().map {
+    let sizes = rules.dropLast().map {
       (($0["trigger"] as? [String: Any])?["if-domain"] as? [String])?.count ?? 0
     }
     #expect(sizes == [5_000, 5_000, 2_345])
-    for rule in rules.dropFirst() {
+    for rule in rules.dropLast() {
       #expect((rule["trigger"] as? [String: Any])?["url-filter"] as? String == ".*")
       #expect((rule["action"] as? [String: Any])?["type"] as? String == "block")
     }

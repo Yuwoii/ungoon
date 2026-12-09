@@ -8,6 +8,10 @@
 # listing each value twice). Check the built Info.plist of both specs on the Mac.
 #   - entitlements (com.apple.developer.family-controls + App Group) on the app and the three extensions
 #   - the extension targets ShieldConfiguration, ShieldAction, DeviceActivityMonitor (skeletons, Phase 0 code)
+#   - the Safari content blocker SafariBlocker (Step 7, note 09 §6.2/§6.3, ADR-0003): App Group only, no Family
+#     Controls; embedded in PlugIns/ like the others. The app reads its state through SafariContentBlockerAdapter
+#     (App/Sources/SafariBlocker, compiled with UNGOON_FAMILY_CONTROLS). Its App ID ch.phish.ungoon.SafariBlocker needs
+#     the App Groups capability (group.ch.phish.ungoon), not Family Controls.
 #   - Extensions/Shared (App Group state + selection coding) compiled into the app and all three extensions;
 #     Extensions/Shared/Localizable.xcstrings is the extensions' String Catalog (`String(localized:)` in an extension
 #     reads the extension's own bundle), excluded from the app target
@@ -40,6 +44,31 @@ targets:
       - target: ShieldConfiguration
       - target: ShieldAction
       - target: DeviceActivityMonitor
+      - target: SafariBlocker
+  # Step 7: Safari content blocker (note 09 §6.2). Hands Safari the App Group rule file, or its bundled canary-only
+  # fallback.json. App Group only: no Family Controls, no Network Extension, no UngoonCore, no Extensions/Shared.
+  SafariBlocker:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Extensions/SafariBlocker   # ContentBlockerRequestHandler.swift + fallback.json + InfoPlist.xcstrings (EN/DE name)
+    entitlements:
+      path: Entitlements/SafariBlocker.entitlements
+      properties:   # XcodeGen rewrites the file from these on every generate; without them it writes an empty dict
+        com.apple.security.application-groups: [group.ch.phish.ungoon]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ch.phish.ungoon.SafariBlocker
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: Extensions/SafariBlocker/Info.plist
+      properties:
+        CFBundleDisplayName: Ungoon Web Blocker
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.Safari.content-blocker
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ContentBlockerRequestHandler
   ShieldConfiguration:
     type: app-extension
     platform: iOS
