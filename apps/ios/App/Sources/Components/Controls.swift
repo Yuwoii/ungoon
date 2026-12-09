@@ -305,6 +305,20 @@ private struct GetHelpAccessibility: ViewModifier {
   }
 }
 
+/// The level's one-line description (issue 11 §4), shown under the level name or badge. It wraps instead of
+/// truncating at large text sizes.
+struct LevelDescription: View {
+  let level: Level
+
+  var body: some View {
+    Text(ModuleText.levelDescription(level))
+      .font(.footnote)
+      .foregroundStyle(.secondaryText)
+      .multilineTextAlignment(.leading)
+      .fixedSize(horizontal: false, vertical: true)
+  }
+}
+
 /// LevelBadge: the level word + its level dots (`LevelGlyph`) in Sage (`level.*`); text + number of dots + colour,
 /// never colour alone (NFR-8), and never red (red is for faults only). The level name stays on one line: it is never
 /// truncated or broken inside the word. The badge claims its width before its neighbours (rows reflow around it,

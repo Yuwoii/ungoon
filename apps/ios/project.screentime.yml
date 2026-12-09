@@ -24,7 +24,7 @@ include:
 # build 4 = issue 10 (false "Protection is off" after a cold start).
 settings:
   base:
-    CURRENT_PROJECT_VERSION: "4"
+    CURRENT_PROJECT_VERSION: "5"
 targets:
   Ungoon:
     settings:

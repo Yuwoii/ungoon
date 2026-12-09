@@ -142,7 +142,7 @@ struct T1SettingsView: View {
       } footer: {
         Text(
           verbatim:
-            "TestFlight only. \"Opens left today = 0\" uses up today's opens of every Nudge module. "
+            "TestFlight only. \"Opens left today = 0\" uses up today's opens of every Pause first module. "
             + "\"Check-in reminder after 2 min\" needs a partner and notifications; leave Ungoon closed until it "
             + "arrives (opening it checks in and moves the reminder back to 30 h). Pairing is simulated until the "
             + "partner service ships, so on a TestFlight build this row stays off. \"Token expiries\" counts "
@@ -202,7 +202,7 @@ struct T1SettingsView: View {
           Button {
             Task { await store.simulateShieldHandoff(level: .nudge) }
           } label: {
-            Text(verbatim: "Simulate: shield Get help (Nudge)")
+            Text(verbatim: "Simulate: shield second button (Pause first)")
           }
         }
         if store.canSimulateSafariSwitch {
@@ -658,8 +658,9 @@ struct T7PrivacyView: View {
           } label: {
             Text("Gambling list")
           }
-          LabeledContent {
-            Text("none (no third-party code)")
+          // The bundled website lists are third-party data with their own notices (MIT; ESBK / Gespa, PF-29).
+          NavigationLink {
+            LicencesView(store: LicencesStore(app: store.app))
           } label: {
             Text("Licences")
           }

@@ -36,6 +36,10 @@ nonisolated struct DeviceSnapshot: Codable, Sendable, Equatable {
   /// LV-5 / PR-4: the Commit reasons typed in S6, part of the private on-device journal (never uploaded, PR-2; nil
   /// when there are none, and in snapshots written before it existed).
   var commitReasons: [CommitReasonRecord]?
+  /// Issue 11 §3: the reason being typed in S6 while the wait runs, by module, kept as long as the wait is
+  /// (`ModuleRuntime.keepsCommitReasonDraft`). On this device only, never sent (PR-2). nil when there is none, and in
+  /// snapshots written before it existed.
+  var commitReasonDrafts: [ModuleSlot: CommitReasonDraft]?
   /// SO-3 / PR-4 (Round 1 Step 6): the why photos and videos, as **references only** (`WhyMediaRef`: id, kind, scope,
   /// date, duration, caption). The bytes stay in `WhyMediaStore` (`Application Support/WhyMedia/`) and never go into
   /// this snapshot: every save rewrites the whole file, and set-aside copies would multiply them. Private journal,
@@ -115,6 +119,14 @@ nonisolated struct CommitReasonRecord: Codable, Sendable, Equatable {
   var at: Date
   /// LV-6: the open was a 5-min extension after the allowance was used.
   var isExtension = false
+}
+
+/// S6 (issue 11 §3): the reason typed so far for the Commit open of `step`, not submitted yet. Same privacy rule as
+/// `CommitReasonRecord`: local snapshot only, never in a payload, a backend call or the App Group (D7, PR-2).
+nonisolated struct CommitReasonDraft: Codable, Sendable, Equatable {
+  var text: String
+  /// `DayUsage.commitOpens` when it was typed: the cooldown step the draft belongs to.
+  var step: Int
 }
 
 /// FL-01 (Round 1 Step 2): how the first run ended. Stays on the device; nothing is uploaded.

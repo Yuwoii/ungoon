@@ -188,8 +188,11 @@ final class ModuleDetailStore {
       let count = gamblingList.summary?.count ?? WebFilterPlanner.gamblingDomainCap
       parts.append(String(localized: "Swiss + top foreign gambling sites (\(count))"))
     }
-    if !web.customDomains.isEmpty {
-      parts.append(String(localized: "\(web.customDomains.count) of your own sites"))
+    // Every own site of the module, as M9 lists them: `customDomains` is only the Screen Time part (the first 10),
+    // so the Safari-only sites were missing from the count.
+    let ownSites = app.ownSites(for: slot).count
+    if ownSites > 0 {
+      parts.append(String(localized: "\(ownSites) of your own sites"))
     }
     if parts.isEmpty {
       return slot.kind == .custom ? String(localized: "Add sites") : String(localized: "Off")

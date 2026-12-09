@@ -147,7 +147,9 @@ public enum ShieldStyle {
         subtitle: .system(.secondaryLabel),
         button: .system(.systemBlue),
         buttonLabel: .system(.white),
-        secondaryLabel: .system(.systemBlue),
+        // White, as Hearth (issue 11): iOS draws the second button as a grey pill whatever the style, and system
+        // blue on it measured 1.5:1.
+        secondaryLabel: .system(.white),
         markDisk: BrandPalette.shieldValue(.shieldMarkDisk, direction: .hearth),
         markRing: BrandPalette.shieldValue(.shieldMarkRing, direction: .hearth))
     }

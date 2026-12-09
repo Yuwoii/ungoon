@@ -283,7 +283,10 @@ import UngoonCore
       }
     }
 
-    enum CommitReasonState: Hashable { case cooling, entry, tooShort, done, allowanceUsed }
+    enum CommitReasonState: Hashable {
+      case cooling, coolingTyping, coolingReady, coolingTooShort, entry, tooShort, done,
+        allowanceUsed
+    }
 
     /// S6 for Gaming (Commit) in the protected scenario. The wait is started (and, past S6-Cooling, over).
     static func commitReasonStore(_ state: CommitReasonState) -> CommitReasonStore {
@@ -299,6 +302,20 @@ import UngoonCore
       case .cooling:
         clock?.advance(by: 12)
         return CommitReasonStore(app: model, handoff: handoff)
+      case .coolingTyping:
+        // Issue 11 §3: the field is editable while the wait runs.
+        clock?.advance(by: 12)
+        return CommitReasonStore(app: model, handoff: handoff, reason: "ranked")
+      case .coolingReady:
+        // The reason is long enough, only the wait is missing: the button is still off.
+        clock?.advance(by: 12)
+        return CommitReasonStore(
+          app: model, handoff: handoff, reason: "ranked match with Tim, then bed")
+      case .coolingTooShort:
+        clock?.advance(by: 12)
+        let store = CommitReasonStore(app: model, handoff: handoff, reason: "bored")
+        store.reasonFieldLostFocus()
+        return store
       case .entry:
         waitOut()
         return CommitReasonStore(

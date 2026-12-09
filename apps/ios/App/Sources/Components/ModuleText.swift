@@ -42,10 +42,25 @@ enum ModuleText {
 
   static func levelName(_ level: Level) -> String {
     switch level {
-    case .nudge: String(localized: "Nudge")
+    // Issue 11 §4: the user-facing name of `Level.nudge` is "Pause first"; the code name and raw value stay `nudge`.
+    case .nudge: String(localized: "Pause first")
     case .commit: String(localized: "Commit")
     case .lockdown: String(localized: "Lockdown")
     }
+  }
+
+  /// The one line shown under the level name wherever a level is picked or shown (issue 11 §4).
+  static func levelDescription(_ level: Level) -> String {
+    switch level {
+    case .nudge: String(localized: "Opens after a short pause.")
+    case .commit: String(localized: "Wait and write a reason to open.")
+    case .lockdown: String(localized: "Only your partner or a set date can open it.")
+    }
+  }
+
+  /// "Commit. Wait and write a reason to open.": name and description as one VoiceOver phrase.
+  static func levelSpoken(_ level: Level) -> String {
+    "\(levelName(level)). \(levelDescription(level))"
   }
 
   /// M4 card sentences (numbers from the module's own settings).

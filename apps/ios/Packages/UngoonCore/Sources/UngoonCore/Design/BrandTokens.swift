@@ -222,13 +222,14 @@ public enum BrandPalette {
     precondition(token.group == .shield, "\(token.rawValue) is not a shield token")
     let hex: UInt32 =
       switch (direction, token) {
-      // Hearth (§2.2 "Hearth block screen"): light Mist surface, Sage "Close" with white label, Sage "Get help",
-      // Oat mark on a Sage disk.
+      // Hearth (§2.2 "Hearth block screen"): light Mist surface, Sage "Close" with white label, Oat mark on a Sage
+      // disk. The secondary label is white (issue 11, 2026-12-09): iOS draws the second button as a dark grey pill
+      // (`shieldSecondaryPillMeasured`), not as a text link on the surface.
       case (.hearth, .shieldSurface): 0xE3EEE9
       case (.hearth, .shieldTitle): 0x1E4A41
       case (.hearth, .shieldSubtitle): 0x4A5A55
-      case (.hearth, .shieldButton), (.hearth, .shieldSecondaryLabel), (.hearth, .shieldMarkDisk): 0x2F6B5E
-      case (.hearth, .shieldButtonLabel): 0xFFFFFF
+      case (.hearth, .shieldButton), (.hearth, .shieldMarkDisk): 0x2F6B5E
+      case (.hearth, .shieldButtonLabel), (.hearth, .shieldSecondaryLabel): 0xFFFFFF
       case (.hearth, .shieldMarkRing): 0xFBF6F0
 
       // B "Night Watch" (debug comparison, unchanged from the Step 5 prep).
@@ -269,14 +270,24 @@ public enum BrandPalette {
   ]
 
   /// Block-screen pairs of §2.2 / §6: shield text always 4.5:1; the mark 3:1 on its disk and the disk 3:1 on the
-  /// surface (so the icon reads, feedback #1).
+  /// surface (so the icon reads, feedback #1). The secondary label is not in this list: it sits on the grey pill iOS
+  /// draws (`shieldSecondaryPillMeasured`), which is not a token we can set.
   public static let shieldPairs: [BrandContrastPair] = [
     BrandContrastPair(.shieldTitle, on: .shieldSurface, .text),
     BrandContrastPair(.shieldSubtitle, on: .shieldSurface, .text),
-    BrandContrastPair(.shieldSecondaryLabel, on: .shieldSurface, .text),
     BrandContrastPair(.shieldButtonLabel, on: .shieldButton, .text),
     BrandContrastPair(.shieldMarkRing, on: .shieldMarkDisk, .graphic),
   ]
+
+  /// The background iOS draws behind the **secondary** shield button: a dark grey pill. `ShieldConfiguration` has no
+  /// colour slot for it. **Measured**, not chosen: sampled from the owner's device screenshot
+  /// `docs/log/assets/2026-12-08-safari-spike-ungoon-block-screen.png` (iOS 27.2.1, Hearth block screen, phone in
+  /// light mode; pill interior left and right of the label: mode RGB 106/107/106, range 104…106 / 105…108 / 104…107).
+  /// The Hearth secondary label (white) must reach 4.5:1 on it (issue 11). UNVERIFIED for dark mode and the other
+  /// styles: the pill may be a material that shifts with what is behind it.
+  public static let shieldSecondaryPillMeasured = BrandRGB(hex: 0x6A6B6A)
+  /// The lightest pixel sampled inside the pill (worst case for a white label).
+  public static let shieldSecondaryPillMeasuredLightest = BrandRGB(hex: 0x6A6C6B)
 
   /// The disk-on-surface pair holds for Hearth only (B and C draw a disk the colour of, or close to, their dark
   /// surface; their mark ring carries the icon there).

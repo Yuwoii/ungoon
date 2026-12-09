@@ -2,8 +2,9 @@ import SwiftUI
 import UIKit
 import UngoonCore
 
-// In-app block-screen preview (06 Wireframes §11; Round 1 Step 5, Hearth 2026-12-06). Mimics the 9 ShieldConfiguration template
-// slots (blur, background, icon, title, subtitle, primary label + colour, secondary label; no submenu) from the SAME
+// In-app block-screen preview (06 Wireframes §11; Round 1 Step 5, Hearth 2026-12-06). Mimics the 9 ShieldConfiguration
+// template slots (blur, background, icon, title, subtitle, primary label + colour, secondary label; no submenu; the
+// secondary button sits on the grey pill iOS draws, measured on the device, issue 11) from the SAME
 // `ShieldStyleSpec` the ShieldConfiguration extension uses (`ShieldStyle.resolve(level:variant:)`). Opened from
 // Settings › Debug ("Preview block screen"). DEBUG and TestFlight (`DEBUG_TESTFLIGHT`) only.
 // The real block screen is laid out by iOS: fonts, sizes and spacing here are an approximation (PF-33).
@@ -73,7 +74,7 @@ import UngoonCore
             .fixedSize(horizontal: false, vertical: true)
         }
         .multilineTextAlignment(.center)
-        // The words get their room before the two Spacers: at AX5 the subtitle was cut to "Get help opens…" while
+        // The words get their room before the two Spacers: at AX5 the subtitle was cut short while
         // the Spacers held empty space. No ScrollView: the real block screen does not scroll either.
         .layoutPriority(1)
         Spacer()
@@ -86,10 +87,15 @@ import UngoonCore
             .background(
               Color(palette.button),
               in: RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
+          // iOS draws the second button as a dark grey pill, not as a text link (device, iOS 27.2.1).
           Text(verbatim: content.secondaryLabel)
-            .font(.body)
+            .font(.headline)
             .foregroundStyle(Color(palette.secondaryLabel))
-            .frame(minHeight: 44)
+            .padding(.vertical, Spacing.s)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(
+              Color(ShieldPreviewContent.secondaryPill),
+              in: RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
         }
       }
       .padding(Spacing.l)
@@ -185,8 +191,11 @@ import UngoonCore
   #Preview("S2 · Hearth") {
     ShieldPreview(content: ShieldPreviewContent(level: .commit, variant: .hearth))
   }
-  #Preview("S3 · Hearth") {
+  #Preview("S3 · Hearth · paired") {
     ShieldPreview(content: ShieldPreviewContent(level: .lockdown, variant: .hearth))
+  }
+  #Preview("S3 · Hearth · solo") {
+    ShieldPreview(content: ShieldPreviewContent(level: .lockdown, variant: .hearth, paired: false))
   }
   #Preview("S3 · Hearth · AX5") {
     ShieldPreview(content: ShieldPreviewContent(level: .lockdown, variant: .hearth))

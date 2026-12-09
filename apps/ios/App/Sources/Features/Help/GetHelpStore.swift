@@ -237,7 +237,7 @@ final class GetHelpStore {
       wait > 0
         ? String(
           localized:
-            "Wait \(Fmt.duration(seconds: wait)), then write one sentence. Then it opens for \(commitOpenMinutes) min."
+            "Wait \(Fmt.duration(seconds: wait)) and write a reason. Then it opens for \(commitOpenMinutes) min."
         )
         : String(
           localized:
@@ -297,8 +297,9 @@ final class GetHelpStore {
     switch cardAction {
     case .openAfterPause: String(localized: "Pause, then open")
     case .startCommitWait:
-      isCommitWaitOver
-        ? String(localized: "Write one sentence") : String(localized: "Start the wait")
+      // Issue 11 §3: the button names the real wait ("Start 30 sec wait").
+      commitWaitSeconds.map { String(localized: "Start \(Fmt.duration(seconds: $0)) wait") }
+        ?? String(localized: "Write one sentence")
     case .askPartner:
       app.partnerName.map { String(localized: "Ask \($0) to open it") }
         ?? String(localized: "Ask your partner to open it")
@@ -317,10 +318,10 @@ final class GetHelpStore {
     }
   }
 
-  /// X1-Shield-Commit with the wait already done today (S6 asks for the sentence at once).
-  private var isCommitWaitOver: Bool {
-    if case .commit(let wait, _) = topCard { return wait == 0 }
-    return false
+  /// X1-Shield-Commit: the seconds of wait left. nil once the wait is done (S6 asks for the sentence at once).
+  private var commitWaitSeconds: Int? {
+    if case .commit(let wait, _) = topCard, wait > 0 { return wait }
+    return nil
   }
 
   private var openUntil: Date? {

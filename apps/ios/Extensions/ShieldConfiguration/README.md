@@ -27,7 +27,7 @@ Job (05 User Flows S1–S3, G3; Improvement Round 1 Step 1): draw one block scre
     Settings › Debug "Block-screen style" Hearth · B · C · Plain). `"B"` / `"C"` = the comparison block screens of
     the picture board (dark blur, opaque dark surface, fixed colours); `"off"` = **Plain**, Step 1's styling
     (`.systemThickMaterial`, no background colour, `.label` / `.secondaryLabel`, white on `.systemBlue` "Close",
-    `.systemBlue` "Get help") with the Hearth mark as the icon. A missing key, `"A"` (the old prep value) or any
+    white second button label) with the Hearth mark as the icon. A missing key, `"A"` (the old prep value) or any
     unknown value is Hearth. An App Store build is always Hearth.
   - `DEBUG_TESTFLIGHT` reaches this target: `project.yml` sets it at project level for the TestFlight configuration,
     and this target's `SWIFT_ACTIVE_COMPILATION_CONDITIONS` is `$(inherited) UNGOON_FAMILY_CONTROLS` (confirm in the

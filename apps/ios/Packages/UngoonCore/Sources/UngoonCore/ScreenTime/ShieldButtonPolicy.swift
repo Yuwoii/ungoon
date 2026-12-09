@@ -8,7 +8,7 @@ import Foundation
 public enum ShieldButtonPress: Sendable, Hashable, CaseIterable {
   /// "Close" on every level.
   case primary
-  /// "Get help" on every level (`ShieldCopy.getHelp`).
+  /// The per-level second button (`ShieldCopyRules.secondaryButton`; "Get help" before issue 11).
   case secondary
   /// A secondary-submenu item. Our shields never configure submenus, so this should never arrive.
   case submenu
@@ -35,7 +35,7 @@ public enum ShieldButtonOutcome: Sendable, Hashable, CaseIterable {
 /// G2 / G3: the pure button policy of the ShieldAction extension. Testable on Linux.
 ///
 /// - Primary ("Close") always closes.
-/// - Secondary ("Get help") opens Ungoon when the platform can open it directly (iOS 26.5+); a hand-off is written
+/// - Secondary (per-level label, `ShieldCopyRules`) opens Ungoon when the platform can open it directly (iOS 26.5+); a hand-off is written
 ///   whether or not the token matched a module (slot nil → X1-Shield-Generic, PF-09).
 /// - Submenu and unknown presses close: we never configure them.
 public enum ShieldButtonPolicy {

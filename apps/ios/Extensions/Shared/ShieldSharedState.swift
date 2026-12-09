@@ -114,6 +114,20 @@
       return (try? JSONDecoder().decode(ShieldSubtitleState.self, from: data)) ?? .plain
     }
 
+    // MARK: `shield.paired` (issue 11): one boolean, no name, no id. The app writes, ShieldConfiguration reads only.
+
+    /// `nil` = pairing state not known → the key is removed.
+    static func writePaired(_ paired: Bool?) {
+      guard let defaults else { return }
+      ShieldPairedFlag.store(paired, in: defaults)
+    }
+
+    /// Missing key, no App Group container or a wrong type → `false`.
+    static func isPaired() -> Bool {
+      guard let defaults else { return false }
+      return ShieldPairedFlag.stored(in: defaults)
+    }
+
     // MARK: Debug block-screen style `debug.shieldStyleVariant` (TestFlight only, Round 1 Step 5; 06 Wireframes §2.2
     // "Debug switch"): Hearth · B · C · Plain. The app writes (`"B"`, `"C"`, `"off"`; Hearth removes the key),
     // ShieldConfiguration reads only (and only in DEBUG / DEBUG_TESTFLIGHT builds). A missing key, `"A"` (the old prep

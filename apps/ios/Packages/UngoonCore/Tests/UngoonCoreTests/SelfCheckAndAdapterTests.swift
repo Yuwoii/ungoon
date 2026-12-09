@@ -117,6 +117,52 @@ struct SelfCheckAndAdapterTests {
     #expect(after.isHealthy)
   }
 
+  /// A shield left on after its schedule window ended is cleared, and the module is not expected again on the next
+  /// check: nothing is put back, so nothing may be announced as "was missing and is back on".
+  @Test func leftoverShieldOutsideTheScheduleWindowIsClearedNotRestored() async throws {
+    let night = TS.module(
+      .gambling,
+      schedule: .windows([
+        ScheduleWindow(weekdays: Weekday.everyDay, startMinute: 2 * 60, endMinute: 4 * 60)
+      ]))
+    let adapter = FakeScreenTimeAdapter()
+    try await adapter.applyShield(
+      ShieldRequest(
+        slot: .gambling, level: night.level, targets: night.targets, webFilter: night.webFilter))
+    let evening = TS.date(2026, 12, 3, 18)
+    let (before, after) = await ShieldSelfCheck.run(
+      adapter: adapter, modules: [night], runtimes: [:], now: evening, calendar: TS.cal)
+    #expect(before.discrepancies == [.unexpected(.gambling)])
+    #expect(before.discrepancies.allSatisfy { $0.isRepairable && !$0.restoresProtection })
+    #expect(after.isHealthy)
+    #expect(await adapter.appliedShields().isEmpty)
+    // The next launch finds nothing to do.
+    let again = await ShieldSelfCheck.run(
+      adapter: adapter, modules: [night], runtimes: [:], now: evening, calendar: TS.cal)
+    #expect(again.before.isHealthy)
+    // Inside the window the shield is expected, and putting it back is a repair.
+    let inside = await ShieldSelfCheck.run(
+      adapter: adapter, modules: [night], runtimes: [:], now: TS.date(2026, 12, 4, 3),
+      calendar: TS.cal)
+    #expect(inside.before.discrepancies == [.missing(.gambling)])
+    #expect(inside.before.discrepancies.allSatisfy { $0.restoresProtection })
+    #expect(inside.after.isHealthy)
+  }
+
+  @Test func restoresProtectionOnlyWhenAShieldComesBack() {
+    let counts = TargetCounts()
+    #expect(ShieldDiscrepancy.missing(.social).restoresProtection)
+    let mismatch = ShieldDiscrepancy.targetCountMismatch(.social, expected: counts, applied: counts)
+    #expect(mismatch.restoresProtection)
+    let filterOff = ShieldDiscrepancy.webFilterMismatch(.social, expected: true, applied: false)
+    #expect(filterOff.restoresProtection)
+    let filterLeft = ShieldDiscrepancy.webFilterMismatch(.social, expected: false, applied: true)
+    #expect(!filterLeft.restoresProtection)
+    #expect(!ShieldDiscrepancy.unexpected(.social).restoresProtection)
+    #expect(!ShieldDiscrepancy.emptySelection(.social).restoresProtection)
+    #expect(!ShieldDiscrepancy.authorizationNotApproved(.denied).restoresProtection)
+  }
+
   @Test func runReportsFailedRepairAsNotProtected() async {
     let adapter = FakeScreenTimeAdapter()
     await adapter.setFailNextApply(true)
