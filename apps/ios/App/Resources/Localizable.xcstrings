@@ -12390,7 +12390,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat ein Modul von Commit auf „Erst Pause“ gesenkt."
+            "value": "%@ hat ein Modul von Commit auf «Erst Pause» gesenkt."
           }
         }
       }
@@ -12424,7 +12424,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat ein Modul von Lockdown auf „Erst Pause“ gesenkt."
+            "value": "%@ hat ein Modul von Lockdown auf «Erst Pause» gesenkt."
           }
         }
       }
@@ -12628,7 +12628,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat Eigenes von Commit auf „Erst Pause“ gesenkt."
+            "value": "%@ hat Eigenes von Commit auf «Erst Pause» gesenkt."
           }
         }
       }
@@ -12662,7 +12662,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat Eigenes von Lockdown auf „Erst Pause“ gesenkt."
+            "value": "%@ hat Eigenes von Lockdown auf «Erst Pause» gesenkt."
           }
         }
       }
@@ -12883,7 +12883,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat ein Modul von Commit auf „Erst Pause“ gesenkt."
+            "value": "%@ hat ein Modul von Commit auf «Erst Pause» gesenkt."
           }
         }
       }
@@ -12917,7 +12917,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat ein Modul von Lockdown auf „Erst Pause“ gesenkt."
+            "value": "%@ hat ein Modul von Lockdown auf «Erst Pause» gesenkt."
           }
         }
       }
@@ -13121,7 +13121,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat Glücksspiel von Commit auf „Erst Pause“ gesenkt."
+            "value": "%@ hat Glücksspiel von Commit auf «Erst Pause» gesenkt."
           }
         }
       }
@@ -13155,7 +13155,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat Glücksspiel von Lockdown auf „Erst Pause“ gesenkt."
+            "value": "%@ hat Glücksspiel von Lockdown auf «Erst Pause» gesenkt."
           }
         }
       }
@@ -13359,7 +13359,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat Gaming von Commit auf „Erst Pause“ gesenkt."
+            "value": "%@ hat Gaming von Commit auf «Erst Pause» gesenkt."
           }
         }
       }
@@ -13393,7 +13393,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat Gaming von Lockdown auf „Erst Pause“ gesenkt."
+            "value": "%@ hat Gaming von Lockdown auf «Erst Pause» gesenkt."
           }
         }
       }
@@ -13597,7 +13597,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat Pornos von Commit auf „Erst Pause“ gesenkt."
+            "value": "%@ hat Pornos von Commit auf «Erst Pause» gesenkt."
           }
         }
       }
@@ -13631,7 +13631,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat Pornos von Lockdown auf „Erst Pause“ gesenkt."
+            "value": "%@ hat Pornos von Lockdown auf «Erst Pause» gesenkt."
           }
         }
       }
@@ -13835,7 +13835,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat Social Media von Commit auf „Erst Pause“ gesenkt."
+            "value": "%@ hat Social Media von Commit auf «Erst Pause» gesenkt."
           }
         }
       }
@@ -13869,7 +13869,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat Social Media von Lockdown auf „Erst Pause“ gesenkt."
+            "value": "%@ hat Social Media von Lockdown auf «Erst Pause» gesenkt."
           }
         }
       }
@@ -16538,7 +16538,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bittet, Eigenes von Commit auf „Erst Pause“ zu senken."
+            "value": "%@ bittet, Eigenes von Commit auf «Erst Pause» zu senken."
           }
         }
       }
@@ -16572,7 +16572,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bittet, Eigenes von Lockdown auf „Erst Pause“ zu senken."
+            "value": "%@ bittet, Eigenes von Lockdown auf «Erst Pause» zu senken."
           }
         }
       }
@@ -16793,7 +16793,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bittet, ein Modul von Commit auf „Erst Pause“ zu senken."
+            "value": "%@ bittet, ein Modul von Commit auf «Erst Pause» zu senken."
           }
         }
       }
@@ -16827,7 +16827,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bittet, ein Modul von Lockdown auf „Erst Pause“ zu senken."
+            "value": "%@ bittet, ein Modul von Lockdown auf «Erst Pause» zu senken."
           }
         }
       }
@@ -17031,7 +17031,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bittet, Glücksspiel von Commit auf „Erst Pause“ zu senken."
+            "value": "%@ bittet, Glücksspiel von Commit auf «Erst Pause» zu senken."
           }
         }
       }
@@ -17065,7 +17065,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bittet, Glücksspiel von Lockdown auf „Erst Pause“ zu senken."
+            "value": "%@ bittet, Glücksspiel von Lockdown auf «Erst Pause» zu senken."
           }
         }
       }
@@ -17269,7 +17269,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bittet, Gaming von Commit auf „Erst Pause“ zu senken."
+            "value": "%@ bittet, Gaming von Commit auf «Erst Pause» zu senken."
           }
         }
       }
@@ -17303,7 +17303,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bittet, Gaming von Lockdown auf „Erst Pause“ zu senken."
+            "value": "%@ bittet, Gaming von Lockdown auf «Erst Pause» zu senken."
           }
         }
       }
@@ -17507,7 +17507,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bittet, Pornos von Commit auf „Erst Pause“ zu senken."
+            "value": "%@ bittet, Pornos von Commit auf «Erst Pause» zu senken."
           }
         }
       }
@@ -17541,7 +17541,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bittet, Pornos von Lockdown auf „Erst Pause“ zu senken."
+            "value": "%@ bittet, Pornos von Lockdown auf «Erst Pause» zu senken."
           }
         }
       }
@@ -17745,7 +17745,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bittet, Social Media von Commit auf „Erst Pause“ zu senken."
+            "value": "%@ bittet, Social Media von Commit auf «Erst Pause» zu senken."
           }
         }
       }
@@ -17779,7 +17779,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bittet, Social Media von Lockdown auf „Erst Pause“ zu senken."
+            "value": "%@ bittet, Social Media von Lockdown auf «Erst Pause» zu senken."
           }
         }
       }
@@ -17983,7 +17983,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat eine 24-h-Änderung gestartet: ein Modul von Commit auf „Erst Pause“."
+            "value": "%@ hat eine 24-h-Änderung gestartet: ein Modul von Commit auf «Erst Pause»."
           }
         }
       }
@@ -18017,7 +18017,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat eine 24-h-Änderung gestartet: ein Modul von Lockdown auf „Erst Pause“."
+            "value": "%@ hat eine 24-h-Änderung gestartet: ein Modul von Lockdown auf «Erst Pause»."
           }
         }
       }
@@ -18221,7 +18221,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat eine 24-h-Änderung gestartet: Eigenes von Commit auf „Erst Pause“."
+            "value": "%@ hat eine 24-h-Änderung gestartet: Eigenes von Commit auf «Erst Pause»."
           }
         }
       }
@@ -18255,7 +18255,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat eine 24-h-Änderung gestartet: Eigenes von Lockdown auf „Erst Pause“."
+            "value": "%@ hat eine 24-h-Änderung gestartet: Eigenes von Lockdown auf «Erst Pause»."
           }
         }
       }
@@ -18476,7 +18476,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat eine 24-h-Änderung gestartet: ein Modul von Commit auf „Erst Pause“."
+            "value": "%@ hat eine 24-h-Änderung gestartet: ein Modul von Commit auf «Erst Pause»."
           }
         }
       }
@@ -18510,7 +18510,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat eine 24-h-Änderung gestartet: ein Modul von Lockdown auf „Erst Pause“."
+            "value": "%@ hat eine 24-h-Änderung gestartet: ein Modul von Lockdown auf «Erst Pause»."
           }
         }
       }
@@ -18714,7 +18714,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat eine 24-h-Änderung gestartet: Glücksspiel von Commit auf „Erst Pause“."
+            "value": "%@ hat eine 24-h-Änderung gestartet: Glücksspiel von Commit auf «Erst Pause»."
           }
         }
       }
@@ -18748,7 +18748,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat eine 24-h-Änderung gestartet: Glücksspiel von Lockdown auf „Erst Pause“."
+            "value": "%@ hat eine 24-h-Änderung gestartet: Glücksspiel von Lockdown auf «Erst Pause»."
           }
         }
       }
@@ -18952,7 +18952,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat eine 24-h-Änderung gestartet: Gaming von Commit auf „Erst Pause“."
+            "value": "%@ hat eine 24-h-Änderung gestartet: Gaming von Commit auf «Erst Pause»."
           }
         }
       }
@@ -18986,7 +18986,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat eine 24-h-Änderung gestartet: Gaming von Lockdown auf „Erst Pause“."
+            "value": "%@ hat eine 24-h-Änderung gestartet: Gaming von Lockdown auf «Erst Pause»."
           }
         }
       }
@@ -19190,7 +19190,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat eine 24-h-Änderung gestartet: Pornos von Commit auf „Erst Pause“."
+            "value": "%@ hat eine 24-h-Änderung gestartet: Pornos von Commit auf «Erst Pause»."
           }
         }
       }
@@ -19224,7 +19224,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat eine 24-h-Änderung gestartet: Pornos von Lockdown auf „Erst Pause“."
+            "value": "%@ hat eine 24-h-Änderung gestartet: Pornos von Lockdown auf «Erst Pause»."
           }
         }
       }
@@ -19428,7 +19428,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat eine 24-h-Änderung gestartet: Social Media von Commit auf „Erst Pause“."
+            "value": "%@ hat eine 24-h-Änderung gestartet: Social Media von Commit auf «Erst Pause»."
           }
         }
       }
@@ -19462,7 +19462,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat eine 24-h-Änderung gestartet: Social Media von Lockdown auf „Erst Pause“."
+            "value": "%@ hat eine 24-h-Änderung gestartet: Social Media von Lockdown auf «Erst Pause»."
           }
         }
       }
