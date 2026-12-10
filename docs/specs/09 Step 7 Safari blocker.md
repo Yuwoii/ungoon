@@ -23,7 +23,7 @@ tags: [ungoon, roadmap]
 > - **Hard gate passed** for the main "Allow Extension" switch: `isEnabled` saw every change (test 5).
 > - **Three bypasses the app cannot see:** the Private Browsing switch, a per-profile switch-off, and Safari's per-site "Turn Off Content Blockers" (tests 6–8; §3, §7).
 > - **Owner decisions 2026-12-08 ("run with recommendations"): all three accepted** — partner alert for the main switch only (§7.2), "Test now" with a visible Safari sheet (§6.4), neutral canary token (§6.4).
-> - **Still open:** state/reload inside a system-launched `BGTask` not observed; no memory figures (no cable, no Xcode gauge); iOS 26.x untested (minimum is 26.5); two screenshots outstanding (blocked page, extension's Settings page).
+> - **Still open:** state/reload inside a system-launched `BGTask` not observed; no memory figures (no cable, no Xcode gauge); iOS 26.x untested (minimum is 26.5); two screenshots outstanding (blocked page, extension's Settings page): **dropped 2026-12-10 (owner): not needed**, the read-out text is enough.
 
 ---
 
@@ -328,7 +328,7 @@ Spike (planned as a development build; ran on TestFlight builds 3.1/3.2):
 12. Coexistence with the ManagedSettings `.auto` filter + 50 domains (both block; which error page wins).
    → **Pass, they back each other up** (`bet365.com`, in both lists). In Safari the content-blocker page showed first; after "Turn Off Content Blockers", Ungoon's block screen. Chrome: Ungoon's block screen. A later screenshot showed Safari's "Website Not Allowed" page instead, so which page wins is **not settled**; the site was blocked every time. Recheck in the TestFlight repeat.
 
-TestFlight (build 5): repeat 1, 3, 4, 5, 11 and the page order of 12; delete the app → partner gets the 36 h alert (existing). Still wanted from the spike: the two missing screenshots (blocked page, extension's Settings page), any "BG" / "HEARTBEAT-BG" log lines (would settle test 9), and one run on iOS 26.x if a device is available. If not done yet when spike build 3.2 is replaced: in the spike screen tap "Remove rules (canary only)" and "Clear log".
+TestFlight (build 5): repeat 1, 3, 4, 5, 11 and the page order of 12; delete the app → partner gets the 36 h alert (existing). Still wanted from the spike (the two screenshots were dropped by the owner 2026-12-10): any "BG" / "HEARTBEAT-BG" log lines (would settle test 9), and one run on iOS 26.x if a device is available. If not done yet when spike build 3.2 is replaced: in the spike screen tap "Remove rules (canary only)" and "Clear log".
 
 ---
 
@@ -356,7 +356,7 @@ TestFlight (build 5): repeat 1, 3, 4, 5, 11 and the page order of 12; delete the
 > Also decided 2026-12-09 by the orchestrator (owner may overturn): a list no longer wanted closes an open switch-off episode quietly (Mac log question 5; §7.2, §8); with several devices an episode closes only when no other device still reports `off`; the fallback rules carry their own canary ("backup only" detection, §9).
 
 > [!question] Open owner questions after build 5 (from the Mac log, 2026-12-09)
-> - **Restore push wording:** the Safari list's "back on" reuses the generic `protection_restored` sentence. Own wording? (Mac log Q6.)
+> - ~~**Restore push wording**~~ **Decided 2026-12-10 (owner): no own wording.** The Safari list's "back on" keeps the generic `protection_restored` sentence. (Mac log Q6.)
 > - **Own App Group** for the rule file (least privilege; needs a new App Group registration), or keep the shared one? (Q7.)
 > - **Small items** (Q8): the "Pick browsers" tip sits on the module screen, not in the add-module flow; M9 shows two "List v1" lines on Gambling; the Safari section is hidden while Screen Time access is missing; German switch names in the setup text are a guess; the extension has no German name; own sites with non-ASCII letters are refused; `example.com` as an own site makes "Test now" inconclusive; reload spacing is 2 s.
 

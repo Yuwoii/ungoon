@@ -64,8 +64,7 @@ Use sites that are on the list: `bet365.com`, `swisslos.ch`, `mycasino.ch`, `por
    and "Allow in Private Browsing". Back in Ungoon the row turns "On" and the Safari test sheet shows for about
    1 s, then "It works."
 2. German phone: do the setup texts name the two switches as iOS shows them? (The German labels are a guess.)
-3. Note 09 §11 repeat: tests 1, 3, 4, 5, 11 and the page order of 12. Screenshots still missing: the blocked
-   page and the extension's Settings page.
+3. Note 09 §11 repeat: tests 1, 3, 4, 5, 11 and the page order of 12. No screenshots needed (owner, 2026-12-10).
 4. Switch "Allow Extension" off in Settings, open Ungoon: row "Switched off in Settings" on the first read.
    Switch it on again: "On".
 5. Tap "Open Safari settings" twice quickly: a "wait a few seconds" message, no dead button.
