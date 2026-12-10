@@ -144,28 +144,37 @@ final class AccountStore {
     }
   }
 
-  /// Two complete sentences (with / without a partner) so translators can reorder freely. T2-DeleteConfirm also
-  /// names what is erased on this phone (PR-4, decision 6.2: the private on-device journal).
+  /// T2-DeleteConfirm: complete sentences (each translatable on its own). The server deletes at once (no grace
+  /// period); my partner and the people I support are told; the on-device journal is erased too (PR-4, decision 6.2).
   var deleteMessage: String {
+    var sentences = [
+      String(
+        localized:
+          "Your account, pairing, requests and streak counts are deleted from our server right away."
+      )
+    ]
     if let partner = app.partnerName {
-      return String(
+      sentences.append(String(localized: "\(partner) is told you left."))
+      if app.isSupportingSomeone {
+        sentences.append(String(localized: "People you support are told too."))
+      }
+    } else if app.isSupportingSomeone {
+      sentences.append(String(localized: "People you support are told you left."))
+    }
+    sentences.append(
+      String(
         localized:
           """
-          Your account, pairing, requests and streak counts are deleted from our server within 24 \
-          h. \(partner) is told you left. Your why, its photos and videos, reasons and urge answers \
-          are erased from this phone now. Shields on this phone stay until you remove \
-          \(AppBrand.name).
+          Your why, its photos and videos, reasons and urge answers are erased from this phone now. \
+          Shields on this phone stay until you remove \(AppBrand.name).
           """
-      )
-    }
-    return String(
-      localized:
-        """
-        Your account, pairing, requests and streak counts are deleted from our server within 24 \
-        h. Your why, its photos and videos, reasons and urge answers are erased from this phone \
-        now. Shields on this phone stay until you remove \(AppBrand.name).
-        """
-    )
+      ))
+    return sentences.joined(separator: " ")
+  }
+
+  /// A failed delete (ending a pairing or the delete call): deleting is idempotent, so trying again is safe.
+  static var deleteFailedMessage: String {
+    String(localized: "Couldn't delete your account. Nothing was deleted yet. Try again.")
   }
 
   func export() async {
@@ -194,7 +203,7 @@ final class AccountStore {
       try await app.env.partner.deleteAccount()
       phase = await app.forgetAccountAndRecoveryCopies() ? .deleted : .eraseFailed
     } catch {
-      phase = .error(PartnerErrorText.message(error, calendar: app.calendar))
+      phase = .error(Self.deleteFailedMessage)
     }
   }
 

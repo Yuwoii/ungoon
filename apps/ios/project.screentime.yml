@@ -19,17 +19,32 @@
 # (Distribution) capability enabled (brief D4).
 include:
   - path: project.yml
+# Build 6: supabase-swift for the live backend (auth + Keychain session only; LivePartnerService is pure Foundation).
+# App target only, never in project.yml (the Simulator build stays on the fake partner service).
+packages:
+  Supabase:
+    url: https://github.com/supabase/supabase-swift
+    exactVersion: 2.55.8
 # Build number, repeated from project.yml on purpose so the device spec states it too (XcodeGen merges the two
 # dictionaries; the values must match). Raise both for every TestFlight upload. Build 3 = Round 1 Step 5 (Hearth),
-# build 4 = issue 10 (false "Protection is off" after a cold start).
+# build 4 = issue 10 (false "Protection is off" after a cold start), build 5 = Safari content blocker,
+# build 6 = real partner connection (Round 1 Step 2D).
 settings:
   base:
-    CURRENT_PROJECT_VERSION: "4"
+    CURRENT_PROJECT_VERSION: "6"
 targets:
   Ungoon:
     settings:
       base:
-        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) UNGOON_FAMILY_CONTROLS"
+        # UNGOON_LIVE_BACKEND (build 6) switches AppEnvironment to LivePartnerService; never set it without the package.
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) UNGOON_FAMILY_CONTROLS UNGOON_LIVE_BACKEND"
+    info:
+      path: App/Info.plist
+      properties:
+        # Build 6: hosted Supabase project (brief D8). The publishable key is public by design; RLS protects the data.
+        # A secret or service-role key is refused at launch (LiveBackendConfig.isSecret).
+        UngoonSupabaseURL: https://hwgtpnseprzbciujfzaw.supabase.co  # privacy-ok: backend address
+        UngoonSupabaseAnonKey: sb_publishable_Kr_egtjsC7qVyZmFRp8xsQ_3cfqXu-R
     sources:
       - path: Extensions/Shared
         excludes: ["Localizable.xcstrings", "PrivacyInfo.xcprivacy"]   # the app has its own catalog and privacy manifest (App/Resources); two would collide
@@ -38,7 +53,11 @@ targets:
       properties:   # XcodeGen rewrites the file from these on every generate; without them it writes an empty dict
         com.apple.developer.family-controls: true
         com.apple.security.application-groups: [group.ch.phish.ungoon]
+        com.apple.developer.applesignin: [Default]   # build 6: Sign in with Apple (app only)
+        aps-environment: development                 # build 6: push; distribution signing sets production
     dependencies:
+      - package: Supabase
+        product: Supabase
       - target: ShieldConfiguration
       - target: ShieldAction
       - target: DeviceActivityMonitor

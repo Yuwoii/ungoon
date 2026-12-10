@@ -247,6 +247,19 @@ final class WeakeningGateStore {
 
   func askAgain() async { await askPartner() }
 
+  /// X1's "Ask {partner}" on the M7 card (LV-11): asks from here, where the proposed level is known. Only from the
+  /// choice (or after a denial / expiry: "Ask again"); a request already sent is not sent twice.
+  func takeAskFromHelp() async {
+    guard app.takeGateAsk(request.current.id) else { return }
+    switch phase {
+    case .lockdownChoice(canAsk: true, _), .denied, .expired:
+      guard app.hasPartner else { return }
+      await askPartner()
+    default:
+      return
+    }
+  }
+
   func openHelp() { app.openHelp(.weakeningGate(request.current.id)) }
 
   /// SO-1: the GetHelpButton at the bottom of every M7 state, `.prominent` on M7-Denied (wireframes M7). nil while

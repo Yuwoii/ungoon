@@ -25,6 +25,8 @@ nonisolated enum PartnerError: Error, Sendable, Equatable {
   case notSignedIn
   /// `UG_NOT_FOUND`: the row is not the caller's, or no longer exists (the server never says which).
   case notFound
+  /// The user closed the system sheet (Sign in with Apple). Silent: the screen goes back, no error is shown.
+  case cancelled
   case server
 }
 
@@ -98,7 +100,10 @@ nonisolated enum FriendSharing: Sendable, Hashable {
 /// P6: what the partner is asked.
 nonisolated enum PartnerRequestKind: Sendable, Hashable {
   case unlock(minutes: Int, reason: UnlockPresetReason?)
-  case weakening(from: Level, to: Level)
+  /// LV-11 "Ask partner": the KIND of the change (`weaken_change`, never its target) and the module's current
+  /// level. `to` only for `lower_level` with a `level_to`; every other kind has no target level and is shown by its
+  /// kind alone. `change` is nil when the server sent no kind.
+  case weakening(change: WeakeningReason?, from: Level, to: Level?)
 }
 
 nonisolated struct PartnerRequest: Sendable, Hashable, Identifiable {
@@ -145,8 +150,14 @@ nonisolated enum PartnerAlertKind: Sendable, Hashable {
   case silent(hours: Int)
   case backOnline
   case restored
+  /// `module_weakened` with `lower_level` and both levels (the only change kind that carries them).
   case weakened(slot: ModuleSlot, from: Level, to: Level)
+  /// `module_weakened` without levels: shown by the KIND of change only (`weaken_change`, LV-10), never with
+  /// made-up levels and never with the target. nil when the server sent no kind.
+  case weakenedChange(slot: ModuleSlot, change: WeakeningReason?)
   case weakeningStarted(slot: ModuleSlot, from: Level, to: Level, appliesAt: Date)
+  /// `weakening_started` without levels, like `weakenedChange`.
+  case weakeningStartedChange(slot: ModuleSlot, change: WeakeningReason?, appliesAt: Date)
   case sos
   /// Step 7 (plan 09 §7.2): the friend's Safari website list was switched off in Settings (tamper kind
   /// `web_blocker_off`). The name and the time only: never a site, a list or a category. Its end arrives as

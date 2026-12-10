@@ -12,11 +12,25 @@ protocol PartnerService: AnyObject {
   func currentAccount() async -> Account?
   func signInWithApple() async throws(PartnerError) -> Account
   func sendMagicLink(to email: String) async throws(PartnerError)
+  /// P2 offers "Email me a link" only when the backend has email sign-in (the live build is Sign in with Apple only).
+  var supportsEmailSignIn: Bool { get }
+  /// P2-DisplayName prefill after a FIRST sign-in (no profile yet): Apple's given name, at most 30 characters, kept
+  /// on the phone only until the user saves a name. nil otherwise.
+  var signInNameSuggestion: String? { get }
   func setDisplayName(_ name: String) async throws(PartnerError) -> Account
   /// PR-5: writes `profiles.discreet_notifications` (PATCH /rest/v1/profiles). The server builds the partner's
   /// pushes from this column only, so it must be set at account creation (ON-5) and on every T4 change.
   func setNotificationPrivacy(discreet: Bool) async throws(PartnerError)
   func signOut() async
+  /// §8.3 / ON-7: registers this install's APNs token (`rpc/register_device_token`: `p_device_id`, `p_apns_token`,
+  /// `p_apns_env`). Signed in only.
+  func registerPushToken(_ registration: DeviceTokenRegistration) async throws(PartnerError)
+  /// §8.3: removes this install's row (`rpc/unregister_device_token`, `p_device_id`), before sign-out and when the
+  /// last pairing ends. Idempotent: no row is not an error.
+  func deletePushToken(deviceID: UUID) async throws(PartnerError)
+  /// §8.3: after every successful sign-in (`rpc/claim_device`, `p_device_id`): the server drops other accounts'
+  /// rows for this install, so a phone that changed accounts never pushes to the previous one.
+  func claimDevice(deviceID: UUID) async throws(PartnerError)
   /// T2 export: what the server holds (JSON), for the share sheet.
   func exportData() async throws(PartnerError) -> Data
   func deleteAccount() async throws(PartnerError)
@@ -46,12 +60,27 @@ protocol PartnerService: AnyObject {
 
   // User side (M7, S8, X5, TA-1 … TA-4)
   func sendUnlockRequest(_ payload: UnlockRequestPayload) async throws(PartnerError)
-  func sendWeakeningRequest(slot: ModuleSlot, from: Level, to: Level) async throws(PartnerError)
-    -> UUID
+  /// LV-11 "Ask partner": `change` is the KIND of the weakening (`weaken_change`, never its target); `to` is sent
+  /// only for `.lowerLevel`.
+  func sendWeakeningRequest(
+    slot: ModuleSlot, from: Level, to: Level, change: WeakeningReason
+  ) async throws(PartnerError) -> UUID
   func weakeningRequestStatus(_ id: UUID) async throws(PartnerError) -> OutgoingRequestStatus
   func withdrawWeakeningRequest(_ id: UUID) async throws(PartnerError)
   /// X5: sender and time only (SO-4).
   func sendSOSPing() async throws(PartnerError)
   func sendHeartbeat(_ payload: HeartbeatPayload) async throws(PartnerError)
   func reportTamper(_ event: TamperEventPayload) async throws(PartnerError)
+
+  // S8 / S9 (UR-1 … UR-5; build 6 WP-D)
+  /// S8 Send: `createUnlockRequest` (POST /functions/v1/unlock-request, body `UnlockRequestCreate` =
+  /// `UnlockRequestPayload`). Returns the created row (201 `request`). `429 rate_limited` → `.rateLimited(retryAt:)`.
+  func createUnlockRequest(_ payload: UnlockRequestPayload) async throws(PartnerError)
+    -> OutgoingUnlockRequest
+  /// S9: re-reads one of my own requests from the backend (`listUnlockRequests`, GET /rest/v1/unlock_requests
+  /// `?id=eq.<uuid>`), never from push content alone (UR-3). Unknown id → `.notFound`.
+  func unlockRequest(_ id: UUID) async throws(PartnerError) -> OutgoingUnlockRequest
+  /// S9-Waiting "Withdraw": cancels my own pending request (status → `cancelled`). Already answered or expired →
+  /// `.requestClosed`.
+  func withdrawUnlockRequest(_ id: UUID) async throws(PartnerError)
 }

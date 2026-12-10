@@ -37,14 +37,14 @@ struct GetHelpStoreTests {
     #expect(store.destination == store.handoff.map(GetHelpStore.Destination.nudgePause))
   }
 
-  @Test("Cap reached: no open action, resets at midnight")
+  @Test("Cap reached: no open action, resets at midnight; with a partner 'Ask Sam' instead (build 6, FL row 8)")
   func capHidesOpen() {
     let store = PreviewData.getHelpStore(.protected, slot: .social, capReached: true)
     #expect(store.variantID == "X1-Shield-CapReached")
     #expect(store.cardTitle == "No opens left today.")
     #expect(store.cardDetail == "It resets at midnight.")
-    #expect(store.cardAction == nil)
-    #expect(store.cardActionTitle == nil)
+    #expect(store.cardAction == .askPartner)
+    #expect(store.cardActionTitle == "Ask Sam to open it")
     store.openAfterPause()
     #expect(store.destination == nil)
   }
@@ -116,18 +116,18 @@ struct GetHelpStoreTests {
     #expect(harness.model.runtime(for: .porn).sessionUntil == nil)
   }
 
-  @Test("Lockdown with a partner: 'Ask Sam to open it', shown disabled until Step 2D")
-  func lockdownPairedDisabled() async {
+  @Test("Lockdown with a partner: 'Ask Sam to open it' is live and leads to S8 (build 6)")
+  func lockdownPairedAsksPartner() async {
     let harness = await Harness.protected()
     let store = Self.store(harness, .porn)
     #expect(store.variantID == "X1-Shield-Lockdown-Paired")
     #expect(store.cardAction == .askPartner)
     #expect(store.cardActionTitle == "Ask Sam to open it")
     #expect(store.partnerName == "Sam")
-    #expect(!store.isCardActionEnabled)
-    #expect(store.cardNote == "Partner requests arrive in a later build.")
+    #expect(store.isCardActionEnabled)
+    #expect(store.cardNote == nil)
     store.performCardAction()
-    #expect(store.destination == nil)
+    #expect(store.destination == .unlockRequest(.porn))
   }
 
   @Test("Not shielded right now: X1-Shield-Open, no action")
@@ -306,14 +306,13 @@ struct GetHelpStoreTests {
     #expect(store.cardDetail == "Lowering Porn takes a 24 h wait.")
     #expect(store.cardActionTitle == "Wait 24 h, then it changes")
     #expect(store.isCardActionEnabled)
-    #expect(store.disabledAskTitle == nil)
+    #expect(store.gateAskTitle == nil)
     #expect(store.cardNote == nil)
     store.performCardAction()
     #expect(store.destination == .module(.porn))
   }
 
-  @Test(
-    "M7 for Lockdown with a partner: the wait works; asking the partner stays off until Step 2D")
+  @Test("M7 for Lockdown with a partner: the wait works, and 'Ask Sam' is live (build 6)")
   func weakeningGatePaired() async {
     let harness = await Harness.protected()
     let store = GetHelpStore(
@@ -324,9 +323,14 @@ struct GetHelpStoreTests {
     #expect(store.cardTitle == "Lower Porn's level")
     #expect(store.cardActionTitle == "Wait 24 h, then it changes")
     #expect(store.isCardActionEnabled)
-    // Wireframes "X1 from M7 (block 0)": a disabled "Ask Sam" plus the note.
-    #expect(store.disabledAskTitle == "Ask Sam")
-    #expect(store.cardNote == "Partner requests arrive in a later build.")
+    // Wireframes "X1 from M7 (block 0)": "Ask Sam" (no "later build" note any more). It closes Get help and
+    // M7 sends the request.
+    #expect(store.gateAskTitle == "Ask Sam")
+    #expect(store.cardNote == nil)
+    harness.model.openHelp(.weakeningGate(.porn))
+    store.askPartnerFromGate()
+    #expect(harness.model.helpPresentation == nil)
+    #expect(harness.model.gateAskRequest == .porn)
   }
 
   @Test("M7 for Nudge or Commit: the gate's own path, reached from the module page")

@@ -6,6 +6,9 @@ public enum SessionKind: String, Sendable, Codable, Hashable, CaseIterable {
   case nudge
   /// LV-4 / LV-5 / LV-6: Commit open (or 5-min extension) after the wait and the reason (S6).
   case commit
+  /// UR-3: a partner's approval, applied from S9 (the whole module, for the approved minutes; any level, Lockdown
+  /// included). Added in build 6 (Step 2D); older stored sessions never carry it.
+  case partnerGrant
 }
 
 /// One open: lift a block for one target (or the whole module) until `until` (05 User Flows G11, 03 Tech
@@ -91,7 +94,8 @@ public enum ShieldSubtitleState: Sendable, Codable, Hashable {
   case allowanceUsed(until: Date)
   /// S3-LockedUntil: "Locked until 3 Mar, 14:00". Reads as `.plain` once the date has passed.
   case lockedUntil(Date)
-  /// S3-RequestPending: "Request sent at 14:02".
+  /// S3-RequestPending: "Request sent at 14:02". Reads as `.plain` once the request would have expired unanswered
+  /// (`sentAt` + 30 min, UR-4).
   case requestPending(sentAt: Date)
 
   /// The state as the block screen may show it at `now`. The extension cannot rewrite the App Group, so a state the
@@ -101,7 +105,9 @@ public enum ShieldSubtitleState: Sendable, Codable, Hashable {
     switch self {
     case .capReached(let until), .allowanceUsed(let until), .lockedUntil(let until):
       now >= until ? .plain : self
-    case .plain, .requestPending:
+    case .requestPending(let sentAt):
+      now >= sentAt.addingTimeInterval(RuleConstants.unlockRequestExpirySeconds) ? .plain : self
+    case .plain:
       self
     }
   }

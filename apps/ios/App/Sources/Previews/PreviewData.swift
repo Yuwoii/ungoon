@@ -336,8 +336,16 @@ import UngoonCore
     static var weakeningRequest: PartnerRequest {
       PartnerRequest(
         id: UUID(uuidString: "0B5C6E7F-2222-4A2A-8C8B-1A2B3C4D5E11") ?? UUID(), requesterName: "Jo",
-        slot: .gambling, kind: .weakening(from: .lockdown, to: .commit), sentAt: clockNow - 600,
+        slot: .gambling, kind: .weakening(change: .lowerLevel, from: .lockdown, to: .commit),
+        sentAt: clockNow - 600,
         expiresAt: clockNow - 600 + RuleConstants.lockdownWeakeningDelaySeconds)
+    }
+
+    /// P6-Weakening without a target level: shown by the KIND of change only.
+    static var weakeningKindRequest: PartnerRequest {
+      var request = weakeningRequest
+      request.kind = .weakening(change: .removeTargets, from: .lockdown, to: nil)
+      return request
     }
 
     static func overview(_ variant: FriendOverviewStore.Variant) -> FriendOverview {

@@ -1,5 +1,6 @@
-// POST /functions/v1/pairing — PA-1 create invite, PA-2/PA-3/PA-6 accept, PA-5 end. State machine in SQL
-// (public.create_invite / accept_invite / end_partnership), which also queue the pushes; this wrapper validates
+// POST /functions/v1/pairing — PA-1 create invite, PA-2 lookup (P4-Confirm, no side effects but the failure
+// budget), PA-2/PA-3/PA-6 accept, PA-5 end. State machine in SQL (public.create_invite / lookup_invite /
+// accept_invite / end_partnership), which also queue the pushes; this wrapper validates
 // input and drains the queue at once.
 import type { Deps } from "../_shared/deps.ts";
 import { fromDbError, HttpError } from "../_shared/errors.ts";
@@ -28,6 +29,24 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       deps.log.info("pairing.invite_created");
       // The share sheet message (PA-1) holds only this code, the app's universal link and the display name.
       return json(201, { invite_code: data[0].invite_code, expires_at: data[0].expires_at });
+    }
+
+    if (input.action === "lookup") {
+      // P4-Confirm (PA-2): the inviter's display name for a code, without accepting. Shares accept's guards and
+      // failure budget in SQL (public.lookup_invite); bad codes give the same generic invalid_code.
+      const { data, error } = await deps.userRpc<{
+        ok: boolean; error?: string; retry_at?: string | null; status?: string; display_name?: string; expires_at?: string;
+      }>(auth, "lookup_invite", { p_code: input.code });
+      if (error || !data) throw fromDbError(error ?? { message: "" });
+      if (!data.ok) {
+        const err = data.error ?? "invalid_code";
+        const status = ACCEPT_ERRORS[err] ?? 400;
+        deps.log.info("pairing.lookup_refused", { error: err });
+        return err === "rate_limited" ? json(status, { error: err, retry_at: data.retry_at ?? null })
+          : json(status, { error: err });
+      }
+      deps.log.info("pairing.lookup", { status: data.status });
+      return json(200, { status: data.status, display_name: data.display_name, expires_at: data.expires_at });
     }
 
     if (input.action === "accept") {

@@ -264,15 +264,16 @@ export function parseSos(body: Record<string, unknown>): SosInput {
 export type PairingInput =
   | { action: "create_invite" }
   | { action: "accept"; code: string }
+  | { action: "lookup"; code: string }
   | { action: "end"; partnership_id: string };
-/** PA-1 / PA-2 / PA-5. */
+/** PA-1 / PA-2 (accept, lookup for P4-Confirm) / PA-5. */
 export function parsePairing(body: Record<string, unknown>): PairingInput {
-  const action = oneOf(body, "action", ["create_invite", "accept", "end"] as const);
+  const action = oneOf(body, "action", ["create_invite", "accept", "lookup", "end"] as const);
   if (action === "create_invite") {
     onlyKeys(body, ["action"]);
     return { action };
   }
-  if (action === "accept") {
+  if (action === "accept" || action === "lookup") {
     onlyKeys(body, ["action", "code"]);
     const c = body.code;
     if (typeof c !== "string" || !INVITE_CODE.test(c)) bad("code");

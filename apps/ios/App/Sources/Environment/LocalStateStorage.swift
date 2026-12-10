@@ -69,6 +69,10 @@ nonisolated struct DeviceSnapshot: Codable, Sendable, Equatable {
   /// (D7, PR-2). nil when there are none, and in snapshots written before it existed: the app then builds it from
   /// the modules' own sites, so nobody loses a site.
   var ownSites: OwnSiteList?
+  /// S8 / S9 (UR-1 … UR-5, build 6): the latest own unlock request per module, with the grant once applied here
+  /// (`AppModel.unlockRequests`). Slot, minutes, preset reason, status and times only, all of which the backend
+  /// already has (PR-1). nil when there are none, and in snapshots written before it existed.
+  var unlockRequests: [ModuleSlot: OutgoingUnlockRequest]?
 }
 
 /// The two TA-5 counts a heartbeat carries (`shields_expected_count`, `shields_applied_count`).

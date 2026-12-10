@@ -17,6 +17,11 @@ nonisolated enum HomeRoute: Sendable, Hashable {
   case protectionStatus
   /// P5 · Friend overview (M1-Supporter's friend row).
   case friend(FriendSummary)
+  /// P7 · Alerts feed of a friend (a tamper or hard-moment push tap, `AppModel.openPush`).
+  case alerts(FriendSummary)
+  /// S9 · Status of my own unlock request (an approved / denied / expired push tap). The view is WP-D's
+  /// (`Features/Unlock`).
+  case unlockStatus(requestID: UUID)
 }
 
 /// T6 phases.
@@ -61,6 +66,11 @@ final class AppModel {
   private(set) var moduleWhy: [ModuleSlot: String] = [:]
   private(set) var urgeRecords: [UrgeRecord] = []
   private(set) var unlockHistory: [UnlockRequestRecord] = []
+  /// S8 / S9 (UR-1 … UR-5): the latest own unlock request per module (UR-4: one per module; a newer one replaces
+  /// it). Kept until the user has seen how it ended (`acknowledgeUnlockRequest`).
+  private(set) var unlockRequests: [ModuleSlot: OutgoingUnlockRequest] = [:]
+  /// UR-3: modules whose approval is being applied right now (one lift at a time per module).
+  @ObservationIgnored private var applyingUnlocks: Set<ModuleSlot> = []
   /// LV-5 / PR-4: Commit reasons typed in S6 (private on-device journal; never uploaded, PR-2).
   private(set) var commitReasons: [CommitReasonRecord] = []
   /// SO-3 / PR-4 (Round 1 Step 6): the why photos and videos, as references only (the bytes are in `env.media`).
@@ -120,7 +130,7 @@ final class AppModel {
   private(set) var partnerSyncError: PartnerError?
   /// True when the last `refreshPartner()` reached a verdict (signed out, or the backend answered). While it is
   /// false (offline launch) "no partner" may just mean "not loaded yet", so TA-3a / TA-3b requests are kept.
-  private var isPartnerStateKnown = false
+  private(set) var isPartnerStateKnown = false
   /// PA-5 · M1-UnpairedCard (see `PartnerNoticeState`).
   let notices = PartnerNoticeState()
   private(set) var notificationPermission: NotificationPermission = .notDetermined
@@ -147,6 +157,10 @@ final class AppModel {
   private var writtenHeartbeatContext: HeartbeatContext?
   /// PR-5: whether the server holds the current discreet flag (see `syncNotificationPrivacy`).
   private var notificationPrivacySynced = false
+  /// §8.3 / ON-7: this install's APNs token and its server row (`AppModel+Push.swift`). In-memory defaults and a
+  /// fake registrar until the app attaches the real ones (`attachPush`, `UngoonApp`).
+  @ObservationIgnored var pushTokens = PushTokenStore()
+  @ObservationIgnored var pushRegistrar: any RemotePushRegistrar = FakeRemotePushRegistrar()
 
   // MARK: Presentation
   var selectedTab: AppTab = .home
@@ -159,7 +173,12 @@ final class AppModel {
   /// The root's one help cover (X1 · Get help, every entry). A shield hand-off is identified by its
   /// id, so a newer one replaces what is shown and the same module twice presents twice.
   var helpPresentation: HelpContext?
+  /// X1 from M7 "Ask {partner}" (LV-11, wireframes "X1 from M7 (block 0)"): Get help closes and M7, which holds
+  /// the proposed level, sends the weakening request (`WeakeningGateStore.takeAskFromHelp`). nil = none waiting.
+  private(set) var gateAskRequest: ModuleSlot?
   var prePrompt: PrePromptTrigger?
+  /// A push tap's open request (P6), presented by Home (`HomeStore.takePushedRequest`).
+  var pushedRequest: PartnerRequest?
   /// An O7 pre-prompt whose trigger fired inside a sheet (P3, P4). It is offered when that sheet has closed:
   /// the root presents O7, and it cannot present while another sheet of the same window is up or animating
   /// (UIKit drops the presentation, and SwiftUI then takes the other sheet down with it).
@@ -321,6 +340,7 @@ final class AppModel {
       // LV-11: matured weakenings that waited for the partner state (the first foreground of this process).
       await applyMaturedChanges()
       await refreshWeakeningRequests()
+      await refreshUnlockRequests()
     }
     await syncNotificationPrivacy()
     // Step 7 (plan 09 §7.3): one read of Safari's switch, after the partner state is known (a switch-off is told
@@ -877,14 +897,20 @@ extension AppModel {
     return open
   }
 
-  /// "Ask partner": the backend gets the slot and the two levels only (PR-1). The request is remembered until
+  /// "Ask partner": the backend gets the slot, the two levels and the kind of change only (PR-1). The request is remembered until
   /// it is answered, withdrawn or expired. A newer request for the same module replaces the older one.
   @discardableResult
   func askPartner(
     current: Module, proposed: Module, isDelete: Bool = false
   ) async throws(PartnerError) -> OpenWeakeningRequest {
+    // `weaken_change` is the KIND of the change (LV-10), never its target; deleting a module is its own kind.
+    let change =
+      isDelete
+      ? WeakeningReason.deleteModule
+      : ModuleEditClassifier.classify(from: current, to: proposed).weakenings.first
+        ?? (proposed.level < current.level ? .lowerLevel : .removeTargets)
     let id = try await env.partner.sendWeakeningRequest(
-      slot: current.id, from: current.level, to: proposed.level)
+      slot: current.id, from: current.level, to: proposed.level, change: change)
     await closeWeakeningRequest(current.id)
     let open = OpenWeakeningRequest(
       id: id, base: current, proposed: proposed, isDelete: isDelete, sentAt: now)
@@ -978,6 +1004,209 @@ extension AppModel {
     }
     for slot in weakeningRequests.keys.sorted() {
       _ = try? await checkWeakeningRequest(slot)
+    }
+  }
+
+  // MARK: Unlock requests (S8 / S9; UR-1 … UR-5)
+
+  /// S9 for a request id (a push tap, `HomeRoute.unlockStatus`): the module's request this phone knows, if any.
+  func unlockRequest(id: UUID) -> OutgoingUnlockRequest? {
+    unlockRequests.values.first { $0.id == id }
+  }
+
+  /// S8-LimitReached before anything is sent (UR-4 client mirror; the backend stays authoritative).
+  var unlockRequestLimit: UnlockRequestLimit? {
+    UnlockRequestPolicy.limit(history: unlockHistory, now: now)
+  }
+
+  /// S8 Send (UR-1, UR-4): the backend gets the slot, the module's level, the minutes and the preset reason code
+  /// only (`UnlockRequestPayload`, PR-1, PR-2). Never queued when offline (a stale request is no use, FL-05 step 6).
+  /// The new request replaces the module's older one (UR-4) and the block screen says "Request sent at …".
+  @discardableResult
+  func sendUnlockRequest(
+    slot: ModuleSlot, minutes: Int, reason: UnlockPresetReason?
+  ) async throws(UnlockSendError) -> OutgoingUnlockRequest {
+    guard let module = modules[slot], hasPartner else { throw .notAvailable }
+    if let limit = unlockRequestLimit { throw .limitReached(limit) }
+    let payload: UnlockRequestPayload
+    do {
+      payload = try UnlockRequestPayload(
+        slot: slot, level: module.level, requestedMinutes: minutes, reason: reason)
+    } catch {
+      throw .notAvailable
+    }
+    let request: OutgoingUnlockRequest
+    do {
+      request = try await env.partner.createUnlockRequest(payload)
+    } catch {
+      switch error {
+      case .offline:
+        throw .offline
+      case .rateLimited(let retryAt):
+        throw .limitReached(
+          UnlockRequestPolicy.limit(history: unlockHistory, now: now, serverRetryAt: retryAt))
+      default:
+        throw .failed
+      }
+    }
+    unlockHistory = UnlockRequestPolicy.replacing(
+      unlockHistory, with: request.historyRecord, now: now)
+    unlockRequests[slot] = request
+    persist()
+    writeShieldSubtitles()
+    return request
+  }
+
+  /// S9: re-reads the module's request from the backend while it waits for an answer (never trusts a push alone,
+  /// UR-3), and applies an approval at once (`applyUnlockApproval`). Returns the state to show; nil = no request.
+  /// A failed read throws and changes nothing; a request the backend no longer has counts as unanswered.
+  @discardableResult
+  func checkUnlockRequest(_ slot: ModuleSlot) async throws(PartnerError) -> UnlockRequestPhase? {
+    guard let local = unlockRequests[slot] else { return nil }
+    if local.status == .pending {
+      var server: OutgoingUnlockRequest
+      do {
+        server = try await env.partner.unlockRequest(local.id)
+      } catch {
+        guard error == .notFound || error == .requestClosed else { throw error }
+        server = local
+        server.status = .expired
+      }
+      // Replaced, withdrawn or acknowledged while the call was under way.
+      guard unlockRequests[slot]?.id == local.id else { return unlockRequests[slot]?.phase(at: now) }
+      unlockRequests[slot]?.update(from: server)
+      noteUnlockStatusChanged(slot)
+    }
+    if case .approved = unlockRequests[slot]?.phase(at: now) {
+      try? await applyUnlockApproval(slot)
+    }
+    return unlockRequests[slot]?.phase(at: now)
+  }
+
+  /// S9-Approved → S9-Active (UR-3): stores the approval in the module's runtime, applies it at trusted time and
+  /// lifts the whole module through the adapter until `apply time + approved minutes` (`SessionRequest` kind
+  /// `.partnerGrant`; the Monitor extension re-shields at the end, G11). Opens Lockdown too, also during a lock
+  /// period (brief D5); never changes the module. Nothing is counted when the lift fails (try again within the
+  /// 10 min).
+  func applyUnlockApproval(_ slot: ModuleSlot) async throws(UnlockApplyError) {
+    guard let request = unlockRequests[slot], let module = modules[slot],
+      let approval = request.pendingGrant
+    else { throw .notAvailable }
+    guard applyingUnlocks.insert(slot).inserted else { throw .notAvailable }
+    defer { applyingUnlocks.remove(slot) }
+    let appliedAt = now
+    var trial = runtime(for: slot)
+    do {
+      try trial.receiveGrant(approval, for: module)
+      try trial.applyGrant(module: module, now: appliedAt)
+    } catch {
+      throw error == .approvalTimeInFuture ? .notYetValid : .stale
+    }
+    guard let grant = trial.grant, case .active(let until) = grant.state(at: appliedAt) else {
+      throw .notAvailable
+    }
+    do {
+      try await env.screenTime.openSession(
+        SessionRequest(slot: slot, target: nil, until: until, kind: .partnerGrant))
+    } catch {
+      throw .liftFailed
+    }
+    // Applied on the current runtime (a refresh may have run during the platform call).
+    var current = runtime(for: slot)
+    do {
+      try current.receiveGrant(approval, for: module)
+      try current.applyGrant(module: module, now: appliedAt)
+    } catch {
+      current = trial
+    }
+    runtimes[slot] = current
+    if unlockRequests[slot]?.id == request.id {
+      try? unlockRequests[slot]?.recordApplied(current.grant ?? grant)
+    }
+    recordLift(nil, slot: slot, until: until)
+    persist()
+    writeShieldSubtitles()
+  }
+
+  /// S9-Waiting "Withdraw": the backend cancels the request. Already answered meanwhile → the answer is read instead.
+  func withdrawUnlockRequest(_ slot: ModuleSlot) async throws(PartnerError) {
+    guard let request = unlockRequests[slot], request.status == .pending else { return }
+    do {
+      try await env.partner.withdrawUnlockRequest(request.id)
+    } catch {
+      guard error == .requestClosed else { throw error }
+      try await checkUnlockRequest(slot)
+      return
+    }
+    guard unlockRequests[slot]?.id == request.id else { return }
+    unlockRequests[slot]?.status = .cancelled
+    noteUnlockStatusChanged(slot)
+  }
+
+  /// The user has seen how the request ended (S9-Ended, -Denied, -NoAnswer, -ApprovalStale, withdrawn): it is
+  /// forgotten. A request still waiting, approved or open stays.
+  func acknowledgeUnlockRequest(_ slot: ModuleSlot) {
+    guard let request = unlockRequests[slot], request.phase(at: now).isFinished else { return }
+    unlockRequests[slot] = nil
+    persist()
+  }
+
+  /// A push tap for a request this phone does not know (reinstall, or the state was reset): the backend's row is
+  /// taken over if its module exists here and no newer request of that module is known. Returns the module.
+  @discardableResult
+  func adoptUnlockRequest(id: UUID) async throws(PartnerError) -> ModuleSlot? {
+    if let known = unlockRequest(id: id) {
+      try await checkUnlockRequest(known.slot)
+      return known.slot
+    }
+    let server = try await env.partner.unlockRequest(id)
+    guard modules[server.slot] != nil else { return nil }
+    if let newer = unlockRequests[server.slot], newer.sentAt > server.sentAt { return nil }
+    unlockRequests[server.slot] = server
+    noteUnlockStatusChanged(server.slot)
+    if case .approved = server.phase(at: now) { try? await applyUnlockApproval(server.slot) }
+    return server.slot
+  }
+
+  /// Every foreground: answers that arrived while the app was closed, and approvals still to apply (UR-3: push tap,
+  /// foreground or Realtime). After the pairing ended the backend cancelled the open requests (PA-5).
+  private func refreshUnlockRequests() async {
+    guard !unlockRequests.isEmpty else { return }
+    guard hasPartner || partnerSyncError != nil else {
+      cancelPendingUnlockRequests()
+      return
+    }
+    for slot in unlockRequests.keys.sorted() {
+      _ = try? await checkUnlockRequest(slot)
+    }
+  }
+
+  /// PA-5: the pairing ended (either side) or the user signed out; the backend cancels pending requests. An approval
+  /// already given (applied or not) stays: it was given while paired.
+  private func cancelPendingUnlockRequests() {
+    var changed = false
+    for (slot, request) in unlockRequests where request.status == .pending {
+      unlockRequests[slot]?.status = .cancelled
+      changed = true
+    }
+    guard changed else { return }
+    for slot in unlockRequests.keys { syncUnlockHistory(slot) }
+    persist()
+    writeShieldSubtitles()
+  }
+
+  private func noteUnlockStatusChanged(_ slot: ModuleSlot) {
+    syncUnlockHistory(slot)
+    persist()
+    writeShieldSubtitles()
+  }
+
+  /// UR-6: the history entry of the module's request follows its status (counts of approvals and denials).
+  private func syncUnlockHistory(_ slot: ModuleSlot) {
+    guard let request = unlockRequests[slot] else { return }
+    for index in unlockHistory.indices
+    where unlockHistory[index].slot == slot && unlockHistory[index].sentAt == request.sentAt {
+      unlockHistory[index].status = request.status
     }
   }
 
@@ -1152,6 +1381,7 @@ extension AppModel {
 
   func requestNotifications() async {
     notificationPermission = await env.notifications.request()
+    await syncPushRegistration()
   }
 
   /// Shows an O7 pre-prompt once per trigger, only while permission is undetermined.
@@ -1231,6 +1461,18 @@ extension AppModel {
   /// context each time, so a second tap presents again. The origin stays on the phone (D7).
   func openHelp(_ origin: HelpOrigin) {
     helpPresentation = HelpContext(origin: origin)
+  }
+
+  func requestGateAsk(_ slot: ModuleSlot) {
+    gateAskRequest = slot
+    closeHelp()
+  }
+
+  /// True once for the M7 of `slot` after X1 asked for it.
+  func takeGateAsk(_ slot: ModuleSlot) -> Bool {
+    guard gateAskRequest == slot else { return false }
+    gateAskRequest = nil
+    return true
   }
 
   /// Closes the help cover (X1 · Get help). A Commit wait started from X1 stops counting when Get
@@ -1342,6 +1584,7 @@ extension AppModel {
       isPartnerStateKnown = false
     }
     await loadPartnerNotices()
+    await syncPushRegistration()
   }
 
   func setAccount(_ value: Account?) { account = value }
@@ -1353,10 +1596,14 @@ extension AppModel {
     notificationPrivacySynced = false
     await syncNotificationPrivacy()
   }
-  func setMyPartner(_ value: MyPartnerState) { myPartner = value }
+  func setMyPartner(_ value: MyPartnerState) {
+    myPartner = value
+    schedulePushRegistrationSync()
+  }
   func addFriend(_ friend: FriendSummary) {
     friends.removeAll { $0.id == friend.id }
     friends.append(friend)
+    schedulePushRegistrationSync()
   }
 
   /// PA-5 / LV-12: the enabled Lockdown modules that have no active lock period. Once the user has no partner
@@ -1395,13 +1642,18 @@ extension AppModel {
     myPartner = .none
     await stopCheckIns()
     weakeningRequests = [:]
+    cancelPendingUnlockRequests()
     for slot in cancelled { try? pending.cancel(slot) }
     // A mutual pairing is no longer mutual in the other direction.
     if let list = try? await env.partner.friends() { friends = list }
     persist()
+    // §8.3: no partner, no invite and nobody I support → this install's token row goes.
+    await syncPushRegistration()
   }
 
   func signOutAndForget() async {
+    // §8.3: the token row is deleted while the session still exists (afterwards RLS would refuse it).
+    await unregisterPushToken()
     await env.partner.signOut()
     account = nil
     myPartner = .none
@@ -1413,6 +1665,7 @@ extension AppModel {
       weakeningRequests = [:]
       persist()
     }
+    cancelPendingUnlockRequests()
   }
 
   /// "Delete account" (PR-4), device side: the session is forgotten, the private on-device journal is erased from
@@ -1602,17 +1855,24 @@ extension AppModel {
   /// at the same step (LV-4). Starts the wait if none runs for today's step.
   func resumeCommitWait(_ slot: ModuleSlot) { startCommitWait(slot) }
 
-  /// S1 / S3 subtitles: writes `shield.subtitleState.<slot>` for every slot ("No opens left today", "Locked until …";
-  /// "Request sent at …" once S8 exists in Step 2D). Slots without a module get `.plain` (the key is removed).
+  /// S1 / S3 subtitles: writes `shield.subtitleState.<slot>` for every slot ("No opens left today", "Locked until …",
+  /// "Request sent at …" while the module's unlock request waits for an answer, S3-RequestPending). Slots without a
+  /// module get `.plain` (the key is removed).
   func writeShieldSubtitles() {
+    let now = self.now
     let context = DecisionContext(now: now, calendar: calendar, hasPartner: hasPartner)
     for slot in ModuleSlot.allCases {
       guard let module = modules[slot] else {
         env.shieldSubtitles.write(.plain, for: slot)
         continue
       }
+      let waiting = unlockRequests[slot].flatMap { request -> Date? in
+        if case .waiting = request.phase(at: now) { return request.sentAt }
+        return nil
+      }
       env.shieldSubtitles.write(
-        ShieldSubtitleState.current(module: module, runtime: runtime(for: slot), context: context),
+        ShieldSubtitleState.current(
+          module: module, runtime: runtime(for: slot), context: context, requestSentAt: waiting),
         for: slot)
     }
   }
@@ -1723,6 +1983,7 @@ extension AppModel {
     urgeRecords = snapshot.urgeRecords
     urgeOutcomePendingSince = snapshot.urgeOutcomePendingSince
     unlockHistory = snapshot.unlockHistory
+    unlockRequests = (snapshot.unlockRequests ?? [:]).filter { modules[$0.key] != nil }
     commitReasons = snapshot.commitReasons ?? []
     whyMedia = snapshot.whyMedia ?? []
     shownPrePrompts = Set(snapshot.shownPrePrompts.compactMap(PrePromptTrigger.init(rawValue:)))
@@ -1780,7 +2041,8 @@ extension AppModel {
       tokenExpiryLog: tokenExpiryLog.isEmpty ? nil : tokenExpiryLog,
       tokenRepickProposalSlots: tokenRepickProposalSlots.isEmpty ? nil : tokenRepickProposalSlots,
       lastDailyTokenRefresh: lastDailyTokenRefresh,
-      ownSites: ownSites.isEmpty ? nil : ownSites)
+      ownSites: ownSites.isEmpty ? nil : ownSites,
+      unlockRequests: unlockRequests.isEmpty ? nil : unlockRequests)
   }
 
   /// Reads the stored state. A file that exists but cannot be read is not a fresh install.

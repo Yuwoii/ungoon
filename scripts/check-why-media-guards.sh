@@ -99,7 +99,7 @@ for path in specs + plists:
 # 5. Privacy manifests pinned.
 PINNED = {
     IOS / "App/Resources/PrivacyInfo.xcprivacy":
-        "96a3a3712b4d648c911695babe81c52a3a2b78eb1ee546792eb168559db0d83d",
+        "36d93fcc48c176561cc4655cb02e6417f8feac15fd51df1f207c70c064142d43",  # build 6: collected data types (privacy review 2026-12-10)
     IOS / "Extensions/Shared/PrivacyInfo.xcprivacy":
         "d9b381f55565094453fc62604ee93d90922f339417d063ae5ca3b6dd54a57342",
     # Step 7: the Safari content blocker extension's own manifest (no tracking, no data, no required-reason API).

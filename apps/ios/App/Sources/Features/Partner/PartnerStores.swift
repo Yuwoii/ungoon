@@ -162,15 +162,23 @@ final class SignInStore {
   var trimmedName: String { displayName.trimmingCharacters(in: .whitespacesAndNewlines) }
   var isNameValid: Bool { Account.displayNameLength.contains(trimmedName.count) }
 
+  /// P2: the live build hides "or", the email field and "Email me a link" (Sign in with Apple only).
+  var supportsEmailSignIn: Bool { app.env.partner.supportsEmailSignIn }
+
   func continueWithApple() async {
     phase = .working
     do {
       let account = try await app.env.partner.signInWithApple()
+      await app.claimThisDevice()
       await app.accountCreated(account)
-      displayName = account.displayName
+      // A first sign-in has no name yet: Apple's given name (if Apple sent one) prefills P2-DisplayName.
+      displayName =
+        account.displayName.isEmpty
+        ? (app.env.partner.signInNameSuggestion ?? "") : account.displayName
       phase = account.displayName.isEmpty ? .displayName : .done
     } catch {
-      phase = .error
+      // Closing the Apple sheet is not an error: back to the choice, no banner.
+      phase = error == .cancelled ? .choose : .error
     }
   }
 
@@ -535,6 +543,35 @@ final class RequestDecisionStore {
     return PresetReasonText.name(reason)
   }
 
+  /// P6-Weakening without a target level (every kind but `lower_level`).
+  func weakeningSentence(change: WeakeningReason?) -> String {
+    let name = request.requesterName
+    guard let change else {
+      return String(localized: "\(name) wants to make \(moduleName) less strict.")
+    }
+    return String(
+      localized:
+        "\(name) wants to make \(moduleName) less strict: \(Self.requestChangeName(change)).")
+  }
+
+  /// P6 without a target level: "{name} wants to make {module} less strict: {kind}." Never the target.
+  static func requestChangeName(_ change: WeakeningReason) -> String {
+    switch change {
+    case .lowerLevel: String(localized: "lower the level")
+    case .disableModule: String(localized: "switch the module off")
+    case .deleteModule: String(localized: "delete the module")
+    case .removeTargets: String(localized: "remove blocked items")
+    case .raiseAllowance: String(localized: "raise the daily allowance")
+    case .raiseOpenCap: String(localized: "allow more opens per day")
+    case .narrowSchedule: String(localized: "shorten the blocking schedule")
+    case .shortenPause: String(localized: "shorten the pause before opening")
+    case .shortenCooldown: String(localized: "shorten the cooldown")
+    case .webFilterOff: String(localized: "switch the web filter off")
+    // privacy-ok: the change kind only, never the site
+    case .removeCustomDomain: String(localized: "remove a blocked website")  // privacy-ok: kind
+    }
+  }
+
   var sentText: String {
     String(
       localized:
@@ -636,6 +673,20 @@ final class AlertsStore {
           \(ModuleText.levelName(from)) → \(ModuleText.levelName(to)).
           """
       )
+    case .weakenedChange(let slot, let change):
+      let module = ModuleText.partnerFacingName(slot)
+      guard let change else { return String(localized: "\(name) made \(module) less strict.") }
+      return String(localized: "\(name) made \(module) less strict: \(Self.changeName(change)).")
+    case .weakeningStartedChange(let slot, let change, let appliesAt):
+      let module = ModuleText.partnerFacingName(slot)
+      let applies = Fmt.dayTime(appliesAt, app.calendar)
+      guard let change else {
+        return String(localized: "\(name) started a 24 h change to \(module). Applies \(applies).")
+      }
+      return String(
+        localized:
+          "\(name) started a 24 h change to \(module): \(Self.changeName(change)). Applies \(applies)."
+      )
     case .weakeningStarted(let slot, let from, let to, let appliesAt):
       return String(
         localized:
@@ -663,12 +714,30 @@ final class AlertsStore {
     }
   }
 
+  /// The KIND of a weakening for P7 (`weaken_change`, LV-10): never its target (no app, site or list).
+  static func changeName(_ change: WeakeningReason) -> String {
+    switch change {
+    case .lowerLevel: String(localized: "lowered the level")
+    case .disableModule: String(localized: "switched the module off")
+    case .deleteModule: String(localized: "deleted the module")
+    case .removeTargets: String(localized: "removed blocked items")
+    case .raiseAllowance: String(localized: "raised the daily allowance")
+    case .raiseOpenCap: String(localized: "allowed more opens per day")
+    case .narrowSchedule: String(localized: "shortened the blocking schedule")
+    case .shortenPause: String(localized: "shortened the pause before opening")
+    case .shortenCooldown: String(localized: "shortened the cooldown")
+    case .webFilterOff: String(localized: "switched the web filter off")
+    // privacy-ok: the change kind only, never the site
+    case .removeCustomDomain: String(localized: "removed a blocked website")  // privacy-ok: kind
+    }
+  }
+
   func symbol(_ alert: PartnerAlert) -> String {
     switch alert.kind {
     case .revoked, .silent, .unpaired, .webBlockerOff: "exclamationmark.triangle.fill"
     case .backOnline, .restored: "checkmark.circle.fill"
-    case .weakened: "arrow.down.circle.fill"
-    case .weakeningStarted: "clock"
+    case .weakened, .weakenedChange: "arrow.down.circle.fill"
+    case .weakeningStarted, .weakeningStartedChange: "clock"
     case .sos: "heart.fill"
     }
   }

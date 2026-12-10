@@ -2,7 +2,7 @@
 // set of enum-like string fields. Anything else — names, ids, tokens, free text — is dropped, so a careless call
 // cannot leak a display name, user id, APNs token or anything that could identify an app or site.
 
-const ALLOWED_STRING_FIELDS = new Set(["fn", "type", "code", "status", "action", "kind", "result"]);
+const ALLOWED_STRING_FIELDS = new Set(["fn", "type", "code", "error", "status", "action", "kind", "result"]);
 const ENUMISH = /^[a-z][a-z0-9_.-]{0,40}$/;
 // Vice categories (module kinds) are sensitive (they reveal e.g. a gambling problem) and logs sit next to the
 // platform's request metadata (IP, time). 03 Tech Architecture §6.4: logs carry event type, status and counts only.

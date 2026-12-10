@@ -1,0 +1,6 @@
+[
+  {"module_kind": "gambling", "module_slot": 0, "enabled": true, "level": "lockdown", "lock_until": "2026-12-20T00:00:00+00:00", "current_streak": 4, "best_streak": 9, "streak_as_of": "2026-12-09", "updated_at": "2026-12-10T07:30:00+00:00", "modules_on": 1},
+  {"module_kind": "custom", "module_slot": 2, "enabled": true, "level": "commit", "lock_until": null, "current_streak": 1, "best_streak": 1, "streak_as_of": "2026-12-09", "updated_at": "2026-12-10T07:30:00+00:00", "modules_on": 1},
+  {"module_kind": "social", "module_slot": 0, "enabled": false, "level": "nudge", "lock_until": null, "current_streak": null, "best_streak": null, "streak_as_of": null, "updated_at": "2026-12-10T07:30:00+00:00", "modules_on": 0},
+  {"module_kind": "porn", "module_slot": 0, "enabled": null, "level": null, "lock_until": null, "current_streak": 3, "best_streak": 3, "streak_as_of": "2026-12-01", "updated_at": "2026-12-01T07:30:00+00:00", "modules_on": 0}
+]

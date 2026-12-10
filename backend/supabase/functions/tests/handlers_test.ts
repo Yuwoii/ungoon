@@ -279,6 +279,37 @@ Deno.test("pairing: accept errors map without enumeration; success drains the in
   assertEquals(f.push.sent[0].target.token, "a".repeat(64));
   assertEquals((f.push.sent[0].payload as { aps: { alert: { "loc-args": string[] } } }).aps.alert["loc-args"], ["Bob"]);
 });
+Deno.test("pairing: lookup names the inviter (P4-Confirm), maps refusals like accept, never pushes", async () => {
+  const calls: Array<[string, Record<string, unknown>]> = [];
+  const f = fakeDeps({ userRpc: (fn, args) => {
+    calls.push([fn, args]);
+    return { data: { ok: true, status: "ok", display_name: "Alex", expires_at: "2026-12-11T10:00:00Z" }, error: null };
+  } });
+  const r = await pairing(post({ action: "lookup", code: "ABCDEFGH" }), f.deps);
+  assertEquals([r.status, await r.json()], [200, { status: "ok", display_name: "Alex", expires_at: "2026-12-11T10:00:00Z" }]);
+  assertEquals(calls, [["lookup_invite", { p_code: "ABCDEFGH" }]]);
+  assertEquals(f.push.sent.length, 0);
+  for (const st of ["self_pairing", "inviter_has_partner", "partner_limit"]) {
+    const g = fakeDeps({ userRpc: () => ({ data: { ok: true, status: st, display_name: "Alex", expires_at: "2026-12-11T10:00:00Z" }, error: null }) });
+    const rr = await pairing(post({ action: "lookup", code: "ABCDEFGH" }), g.deps);
+    assertEquals([rr.status, (await rr.json()).status], [200, st]);
+  }
+  for (const [err, status] of [["invalid_code", 404], ["unverified_account", 403]] as const) {
+    const g = fakeDeps({ userRpc: () => ({ data: { ok: false, error: err }, error: null }) });
+    const rr = await pairing(post({ action: "lookup", code: "ABCDEFGH" }), g.deps);
+    assertEquals([rr.status, await rr.json()], [status, { error: err }]);
+    // the refusal is logged under `error` (never `code`, which reads like the invite code)
+    const line = g.log.lines.find((l) => l.event === "pairing.lookup_refused");
+    assertEquals([line?.error, line && "code" in line], [err, false]);
+  }
+  const h = fakeDeps({ userRpc: () => ({ data: { ok: false, error: "rate_limited", retry_at: "2026-12-10T15:20:00Z" }, error: null }) });
+  const rl = await pairing(post({ action: "lookup", code: "ABCDEFGH" }), h.deps);
+  assertEquals([rl.status, await rl.json()], [429, { error: "rate_limited", retry_at: "2026-12-10T15:20:00Z" }]);
+  // shape: code required, no extra keys, no display name ever leaks into the logs
+  assertEquals((await pairing(post({ action: "lookup" }), f.deps)).status, 400);
+  assertEquals((await pairing(post({ action: "lookup", code: "ABCDEFGH", name: "x" }), f.deps)).status, 400);
+  assertEquals(JSON.stringify([...f.log.lines, ...h.log.lines]).includes("Alex"), false);
+});
 Deno.test("pairing: end drains the unpair push only when the pairing was active (PA-5)", async () => {
   const f = fakeDeps({
     userRpc: () => ({ data: { ok: true, was_active: true, ended_by_role: "partner", counterpart_id: ALICE, caller_id: BOB, requester_id: ALICE }, error: null }),

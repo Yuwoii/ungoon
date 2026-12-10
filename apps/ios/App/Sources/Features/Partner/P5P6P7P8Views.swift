@@ -232,12 +232,18 @@ struct P6RequestDecisionView: View {
           Task { await store.deny() }
         }
         Text("You'll never see which app.").font(.footnote).foregroundStyle(.secondaryText)
-      case .weakening(let from, let to):
-        Text("\(name) wants to make \(store.moduleName) less strict:").font(.headline)
-        ReflowStack {
+      case .weakening(let change, let from, let to):
+        if let to {
+          Text("\(name) wants to make \(store.moduleName) less strict:").font(.headline)
+          ReflowStack {
+            LevelBadge(level: from)
+            Image(systemName: "arrow.right").accessibilityLabel(Text("to"))
+            LevelBadge(level: to)
+          }
+        } else {
+          // No target level (every kind but `lower_level`): the kind of change only, never its target.
+          Text(store.weakeningSentence(change: change)).font(.headline)
           LevelBadge(level: from)
-          Image(systemName: "arrow.right").accessibilityLabel(Text("to"))
-          LevelBadge(level: to)
         }
         PrimaryButton(title: String(localized: "Approve"), isLoading: store.phase == .sending) {
           Task { await store.approve() }
@@ -451,6 +457,12 @@ struct P8UnpairView: View {
     P6RequestDecisionView(
       store: RequestDecisionStore(
         app: PreviewData.model(.partnerFor), request: PreviewData.weakeningRequest))
+  }
+
+  #Preview("P6-Weakening-Kind") {
+    P6RequestDecisionView(
+      store: RequestDecisionStore(
+        app: PreviewData.model(.partnerFor), request: PreviewData.weakeningKindRequest))
   }
 
   #Preview("P6-Answered") {

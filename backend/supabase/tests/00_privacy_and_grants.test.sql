@@ -91,10 +91,10 @@ $$, 'anon cannot execute any Ungoon function');
 select is_empty($$
   select t || ':' || priv from unnest(array['partnerships', 'invite_attempts', 'unlock_requests', 'heartbeats',
                                             'tamper_events', 'sos_pings', 'notification_outbox', 'squads',
-                                            'squad_members', 'partner_notices']) t,
+                                            'squad_members', 'partner_notices', 'device_tokens']) t,
                                unnest(array['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE']) priv
    where has_table_privilege('authenticated', 'public.' || t, priv)
-$$, 'authenticated has no direct DML on state-machine tables');
+$$, 'authenticated has no direct DML on state-machine tables (device_tokens: RPCs only since build 6)');
 
 -- 10. authenticated cannot read invite_attempts at all.
 select ok(not has_table_privilege('authenticated', 'public.invite_attempts', 'SELECT')

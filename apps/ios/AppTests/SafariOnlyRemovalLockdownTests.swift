@@ -235,7 +235,7 @@ extension SafariOnlyRemovalLockdownTests {
     #expect(gate.variantID == "M7-Sent")
     #expect(
       fixture.partner.sentWeakeningRequests
-        == [.init(slot: .porn, from: .lockdown, to: .lockdown)])
+        == [.init(slot: .porn, from: .lockdown, to: .lockdown, change: .removeCustomDomain)])
     #expect(model.ownSites(for: .porn).count == 11)
     #expect(await fixture.safari.applyCallCount == reloads)
     try Self.expectNoSite(fixture.partner)

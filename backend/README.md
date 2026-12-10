@@ -7,9 +7,12 @@ Deployed: migrations 0100–0400 (`db push --remote`), all 7 functions, Vault `u
 13/13 public tables at that time. **2026-12-04 deploy:** `20261204000100` (retire `unpair_with_lockdown`), `20261204000200`
 (`partner_notices`, 14th table) and `20261204000300` (`end_partnership` writes the notice) applied, functions redeployed. Develop on the local stack; deploy only on the owner's request. The pgTAP suite depends on
 `seed.sql` users and must run locally, never against the hosted DB.
-**Not deployed (2026-12-09):** migrations `20261205000100`, `20261209000100`, `20261209000200` and the build 5 function
-changes; the two `20261209*` migrations have not run on a Supabase stack yet. See
-[Not yet run / not yet deployed](#not-yet-run--not-yet-deployed-build-5-2026-12-09).
+**2026-12-10 deploys (owner-approved):** `20261205000100`, `20261209000100`, `20261209000200` (build 5) and
+`20261210000100` (account RPCs, device-token RPCs, `claim_device`, direct `device_tokens` writes revoked),
+`20261210000200` (invite lookup, `withdraw_request`, `sos_count_30d`) applied; all 7 functions redeployed (v5+).
+Apple provider on (native only, Client ID `ch.phish.ungoon`, no secret). Local gate before deploy: pgTAP 618,
+Deno 57. Not yet proven on the hosted project: `delete_my_account` deleting from `auth.users` (two-phone test step 11).
+The CLI uses `SUPABASE_ACCESS_TOKEN` from `~/ungoon/.env` (never print it).
 
 Contract: [`../api/openapi.yaml`](../api/openapi.yaml). PRD story IDs (PA-*, UR-*, TA-*, ST-*, PR-*) are in the
 SQL and TypeScript comments.
@@ -39,7 +42,7 @@ The CLI 3.x writes `supabase/config.jsonc` (not `config.toml`). Disabled to save
 (`local_smtp`), Storage, Analytics/Logflare/Vector. Enabled: Postgres, PostgREST, Auth, Realtime (for UR-3),
 Kong, Edge Runtime.
 
-## Not yet run / not yet deployed (build 5, 2026-12-09)
+## Build 5 backend history (deployed 2026-12-10)
 
 | Migration | Local Supabase stack (NUC) | Hosted project |
 |---|---|---|
@@ -187,8 +190,9 @@ card for the person who did not unpair).
 `partnerships.requester_id` = the protected user who invited; `partner_id` = the accountability partner.
 Mutual pairing (PA-3) = two rows in opposite directions, both `mutual = true`.
 
-**Write model.** Clients write directly (PostgREST, column-scoped grants) only to `profiles`, `device_tokens`,
-`module_states` and `streak_counts`, own rows. Everything else goes through SECURITY DEFINER functions (called by
+**Write model.** Clients write directly (PostgREST, column-scoped grants) only to `profiles`, `module_states`
+and `streak_counts`, own rows. `device_tokens` is read-only for clients since build 6: writes go through
+`register_device_token`, `unregister_device_token` and `claim_device` (one account per install and per token). Everything else goes through SECURITY DEFINER functions (called by
 the Edge Functions with the user's JWT), so rate limits and state machines cannot be bypassed.
 
 **Durable notifications (outbox).** Every function that must tell someone (pairing, unpairing, request created /
@@ -217,7 +221,7 @@ client grant: a write fails with 42501). The old raise-guard trigger is dropped;
 | Table | own | partner | other | anon | writes |
 |---|---|---|---|---|---|
 | profiles | read, insert (id, name, discreet, partner_view), update (name, discreet, partner_view); no threshold grant | read (active counterpart either direction) | — | — | direct |
-| device_tokens | read, insert, update, delete | — | — | — | direct |
+| device_tokens | read (writes: `register_device_token` / `unregister_device_token` / `claim_device`, build 6) | — | — | — | definer fn only |
 | partnerships | read all own (as requester) | read **active** rows where they are partner | — | — | `pairing` fn only |
 | invite_attempts | — | — | — | — | definer fn only |
 | squads / squad_members (stub) | read if member | — | — | — | none yet |

@@ -103,6 +103,10 @@ struct GetHelpView: View {
           M2ModuleDetailView(store: ModuleDetailStore(app: store.app, slot: slot))
         case .why:
           X4WhyView(store: store.makePushedWhyStore())
+        case .unlockRequest(let slot):
+          UnlockRequestView(store: UnlockRequestStore(app: store.app, slot: slot))
+        case .unlockStatus(let slot):
+          UnlockStatusView(store: UnlockStatusStore(app: store.app, slot: slot))
         }
       }
     }
@@ -177,9 +181,13 @@ struct GetHelpView: View {
           title: title, isEnabled: store.isCardActionEnabled, isLoading: store.isOpeningToo,
           action: store.performCardAction)
       }
-      if let ask = store.disabledAskTitle {
-        // M7 with a partner: "Ask {partner}" stays off until Step 2D (the note below says so).
-        SecondaryButton(title: ask, isEnabled: false) {}
+      if let ask = store.secondaryAskTitle {
+        // X1-Shield-Commit with today's allowance used and a partner (FL table row 8).
+        SecondaryButton(title: ask, action: store.askPartner)
+      }
+      if let ask = store.gateAskTitle {
+        // M7 with a partner: "Ask {partner}" closes Get help and M7 sends the request (LV-11).
+        SecondaryButton(title: ask, action: store.askPartnerFromGate)
       }
       if let error = store.openTooErrorText {
         StatusBanner(kind: .error, title: error)

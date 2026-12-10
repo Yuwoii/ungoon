@@ -50,10 +50,12 @@ struct ShieldSubtitleRulesTests {
     #expect(state.effective(at: end + 60) == .plain)
   }
 
-  @Test func plainAndRequestPendingNeverExpire() {
+  @Test func plainNeverExpiresAndRequestPendingEndsWithTheRequest() {
     let pending = ShieldSubtitleState.requestPending(sentAt: TS.now)
-    #expect(pending.effective(at: TS.now + TS.hours(48)) == pending)
-    #expect(ShieldSubtitleState.plain.effective(at: TS.now) == .plain)
+    // UR-4: an unanswered request expires after 30 min, so "Request sent at …" goes with it.
+    #expect(pending.effective(at: TS.now + TS.minutes(29)) == pending)
+    #expect(pending.effective(at: TS.now + TS.minutes(30)) == .plain)
+    #expect(ShieldSubtitleState.plain.effective(at: TS.now + TS.hours(48)) == .plain)
   }
 
   @Test func commitAllowanceUsedSaysTodaysMinutesAreUsed() {

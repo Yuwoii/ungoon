@@ -1,0 +1,3 @@
+[
+  {"partnership_id": "3b2a1c0d-9e8f-4a7b-8c6d-5e4f3a2b1c0d", "user_id": "2f3e4d5c-6b7a-4980-a1b2-c3d4e5f60718", "display_name": "Robin", "mutual": false, "accepted_at": "2026-12-09T08:00:00+00:00", "last_check_in_at": "2026-12-10T07:30:00.25+00:00", "auth_status": "approved", "heartbeat_threshold_hours": 36, "silent": false, "partner_view": "per_module", "last_sos_at": "2026-12-10T06:00:00+00:00", "sos_count_30d": 2}
+]
