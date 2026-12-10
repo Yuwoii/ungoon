@@ -21,12 +21,13 @@ Start: `gh workflow run ci.yml --ref nuc/build6 -f ios=true`.
 | 48646408857 | device compile: 1 error (P6) | 1 min 23 s |
 | 48646797643 | device compile OK; Simulator: Supabase import | 2 min 13 s |
 | 48647355616 | device OK; 824 of 825 Simulator tests pass (DE-12) | 5 min 37 s |
-| 48648555222 | attempts 1 and 2 got no runner ("not acquired by Runner of type hosted"), nothing ran; being retried | 0 |
+| 48648555222 | attempts 1–3: GitHub had no free Mac, nothing ran. **Attempt 4: all green, device build + 825 of 825 tests** | 5 min 28 s |
+
+About 17 of the 100 Mac minutes used (each run rounded up).
 
 ## Other gates (NUC, on fcaa7db)
 `verify.sh` exit 0 (UngoonCore 560, pgTAP 618, Deno 57, OpenAPI valid); Linux app type-check + AppTests 785.
 
 ## Next
-1. A green Simulator run on 2eb61f0 (confirms DE-12).
-2. Steps 4–5: the owner creates the App Store Connect key; signed export check without upload. Awaiting owner.
-3. Steps 6–7: owner uploads, two-phone test.
+1. Steps 4–5: the owner creates the App Store Connect key; signed export check without upload. Awaiting owner.
+2. Steps 6–7: owner uploads, two-phone test.

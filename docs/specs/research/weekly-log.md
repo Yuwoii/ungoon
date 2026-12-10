@@ -206,3 +206,8 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
   1. Mac: compile the never-compiled files, build and archive build 6 (`docs/MAC-HANDOFF-BUILD6.md`); NUC checks the `profiles` row after the first sign-in.
   2. Owner + friend: two-phone test (`docs/PLAN-BUILD6-NUC.md` §4); results into UR-1 / FL-07.
   3. App Store blockers: Sign in with Apple token revocation on delete (SIWA key + `revoke-apple` function) and the privacy label.
+
+## 2026-12-10 — NUC — build 6 compiled and tested on GitHub's Macs (steps 1–3)
+- Finished: manual `ios-macos` job on `nuc/build6` (Xcode 27.2, replaces the broken MacBook). Device build compiles with all four extensions; Simulator 825 of 825 tests; `verify.sh` green. Three small fixes: P6 level line, Supabase file only in the device build, German quotes in 40 push texts. About 17 of 100 Mac minutes. Nothing sent to Apple. Details: repo `docs/log/2026-12-10-github-build6.md`.
+- Open for the owner: create the App Store Connect key and store it as GitHub secrets.
+- Next 3 tasks: (1) owner: upload key; (2) agent: signed export check without upload; (3) owner: upload, then the two-phone test.
