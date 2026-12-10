@@ -143,6 +143,7 @@ struct FriendModuleRow: View {
             Text("off").foregroundStyle(.secondaryText)
           }
         }
+        if row.isEnabled { LevelDescription(level: row.level) }
         if let until = row.lockedUntil {
           Text("until \(Fmt.day(until, calendar))").font(.subheadline).foregroundStyle(
             .secondaryText)
@@ -245,6 +246,8 @@ struct P6RequestDecisionView: View {
           Text(store.weakeningSentence(change: change)).font(.headline)
           LevelBadge(level: from)
         }
+        // Issue 11 §4: what the level they are asking for means, under its name.
+        LevelDescription(level: to)
         PrimaryButton(title: String(localized: "Approve"), isLoading: store.phase == .sending) {
           Task { await store.approve() }
         }

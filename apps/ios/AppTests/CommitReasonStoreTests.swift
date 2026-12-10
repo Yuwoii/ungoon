@@ -106,6 +106,106 @@ struct CommitReasonStoreTests {
     #expect(store.waitOverAnnouncement == "The wait is over. Write your reason.")
   }
 
+  // MARK: Issue 11 §3: the reason is typed during the wait
+
+  @Test("Typing during the wait: open stays off until the wait is over AND the reason is long")
+  func openNeedsBothConditions() async {
+    let harness = await Harness.protected()
+    let store = Self.started(harness)
+    // Wait running, nothing typed.
+    #expect(store.variantID(at: harness.model.now) == "S6-Cooling")
+    #expect(!store.canSubmit(at: harness.model.now))
+    // Wait running, reason long enough: still off, with the hint.
+    store.reason = Self.reason
+    #expect(store.isReasonLongEnough)
+    #expect(store.variantID(at: harness.model.now) == "S6-Cooling-Ready")
+    #expect(!store.canSubmit(at: harness.model.now))
+    #expect(store.openHint(at: harness.model.now) == "The button works when the wait is over.")
+    harness.clock.advance(by: Self.firstWait - 1)
+    #expect(!store.canSubmit(at: harness.model.now))
+    // Wait over, reason too short: still off.
+    harness.clock.advance(by: 1)
+    store.reason = "bored"
+    #expect(store.isWaitOver(at: harness.model.now))
+    #expect(!store.canSubmit(at: harness.model.now))
+    // Both: on.
+    store.reason = Self.reason
+    #expect(store.canSubmit(at: harness.model.now))
+    #expect(store.openHint(at: harness.model.now) == nil)
+    #expect(store.variantID(at: harness.model.now) == "S6-Entry")
+    #expect(store.waitOverAnnouncement == "The wait is over. You can open it now.")
+    await store.submit()
+    #expect(await harness.screenTime.openedSessions.count == 1)
+    #expect(harness.model.commitReasonDrafts.isEmpty)
+  }
+
+  @Test("S6-TooShort also shows during the wait, once the field is left")
+  func tooShortDuringTheWait() async {
+    let harness = await Harness.protected()
+    let store = Self.started(harness)
+    store.reason = "bored"
+    #expect(!store.isTooShort)
+    store.reasonFieldLostFocus()
+    #expect(store.variantID(at: harness.model.now) == "S6-TooShort")
+    #expect(store.tooShortText == "A few more words: at least 15 characters (5 so far).")
+    #expect(!store.isWaitOver(at: harness.model.now))
+  }
+
+  @Test("Background and back within 10 min: the typed reason is still there")
+  func reasonSurvivesBackground() async {
+    let harness = await Harness.protected()
+    let store = Self.started(harness)
+    store.reason = "ranked match"
+    harness.clock.advance(by: 10)
+    store.sceneBecameInactive()
+    #expect(harness.model.snapshot.commitReasonDrafts?[.gaming]?.text == "ranked match")
+    harness.clock.advance(by: TimeInterval(RuleConstants.commitCooldownResumeWindowSeconds))
+    store.sceneBecameActive()
+    #expect(store.reason == "ranked match")
+    #expect(store.remainingSeconds(at: harness.model.now) == 20)
+  }
+
+  @Test("Leaving S6 (Back) or a relaunch within 10 min: a new S6 gets the text back")
+  func reasonSurvivesANewScreenAndARelaunch() async {
+    let harness = await Harness.protected()
+    let store = Self.started(harness)
+    store.reason = "ranked match"
+    store.sceneBecameInactive()
+    harness.clock.advance(by: 60)
+    let again = Self.started(harness)
+    #expect(again.reason == "ranked match")
+    again.sceneBecameInactive()
+    let relaunched = Harness(snapshot: harness.model.snapshot)
+    #expect(relaunched.model.commitReasonDrafts[.gaming]?.text == "ranked match")
+  }
+
+  @Test("Away for more than 10 min: the wait restarts and the typed reason is gone")
+  func reasonIsDroppedWithTheWait() async {
+    let harness = await Harness.protected()
+    let store = Self.started(harness)
+    store.reason = Self.reason
+    store.sceneBecameInactive()
+    harness.clock.advance(by: TimeInterval(RuleConstants.commitCooldownResumeWindowSeconds + 1))
+    #expect(harness.model.commitReasonDraft(for: .gaming) == nil)
+    store.sceneBecameActive()
+    #expect(store.reason.isEmpty)
+    #expect(harness.model.commitReasonDrafts.isEmpty)
+    #expect(harness.model.snapshot.commitReasonDrafts == nil)
+  }
+
+  @Test("The typed reason stays on the device: no outbound payload carries it")
+  func draftIsNeverSent() async throws {
+    let harness = await Harness.protected()
+    let store = Self.started(harness)
+    store.reason = "PRIVATE-DRAFT text here"
+    store.sceneBecameInactive()
+    await harness.model.refresh()
+    for request in harness.partner.sentWeakeningRequests {
+      #expect(!String(describing: request).contains("PRIVATE-DRAFT"))
+    }
+    #expect(!String(describing: harness.partner).contains("PRIVATE-DRAFT"))
+  }
+
   @Test("Submitting before the wait is over opens nothing")
   func submitBeforeTheWait() async {
     let harness = await Harness.protected()

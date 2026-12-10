@@ -29,7 +29,14 @@ struct ShieldPreviewContentTests {
     #expect(Set(contents.map(\.style.palette.markRing)).count == 1)
     #expect(contents.allSatisfy { $0.style.palette == contents[0].style.palette })
     #expect(Set(contents.map(\.title)).count == 3)
-    #expect(contents.allSatisfy { $0.primaryLabel == "Close" && $0.secondaryLabel == "Get help" })
+    #expect(contents.allSatisfy { $0.primaryLabel == "Close" })
+    // Issue 11: each level's second button says what happens; no "Get help" on a block screen.
+    #expect(
+      contents.map(\.secondaryLabel) == ["Open after 8 seconds", "Give a reason to open", "Ask partner to open"])
+    let solo = ShieldPreviewContent(level: .lockdown, variant: variant, paired: false)
+    #expect(solo.secondaryLabel == "Open Ungoon")
+    #expect(solo.subtitle == "Open Ungoon for help with the urge.")
+    #expect(!(contents + [solo]).contains { ($0.secondaryLabel + $0.subtitle).contains("Get help") })
   }
 
   @Test func textsMirrorTheExtensionCopy() {
@@ -39,11 +46,12 @@ struct ShieldPreviewContentTests {
     #expect(
       ShieldPreviewContent.title(level: .lockdown, module: "Gambling") == "Gambling is locked")
     #expect(!ShieldPreviewContent.title(level: .commit, module: "Gaming").contains("pause"))
+    #expect(ShieldPreviewContent.subtitle(level: .nudge) == "Opens for 10 min after an 8-second pause.")
     #expect(
-      ShieldPreviewContent.subtitle(level: .nudge)
-        == "Take a moment. Get help opens a pause in Ungoon.")
-    #expect(ShieldPreviewContent.subtitle(level: .commit) == "Get help starts the wait in Ungoon.")
-    #expect(ShieldPreviewContent.subtitle(level: .lockdown) == "Get help has tools for the urge.")
+      ShieldPreviewContent.subtitle(level: .commit)
+        == "Write a reason while you wait. Then it opens for 10 min.")
+    #expect(ShieldPreviewContent.subtitle(level: .lockdown) == "Only your partner can open it.")
+    #expect(ShieldPreviewContent.secondaryLabel(.openApp) == "Open Ungoon")
     for level in Self.levels {
       #expect(ShieldPreviewContent.title(level: level, module: "Custom 3").count <= 32)
       #expect(ShieldPreviewContent.subtitle(level: level).count <= 90)
@@ -68,8 +76,11 @@ struct ShieldPreviewContentTests {
       #expect(palette.button == .brand(.shieldButton, BrandRGB(hex: 0x2F6B5E)))
       #expect(palette.button.rgb == Hearth.sage)
       #expect(palette.buttonLabel == .brand(.shieldButtonLabel, BrandRGB(hex: 0xFFFFFF)))
-      // "Get help" is the same Sage as the button, so the two read as one pair (feedback #2).
-      #expect(palette.secondaryLabel.rgb == palette.button.rgb)
+      // The second button is white on the grey pill iOS draws (issue 11; measured #6A6B6A on the device).
+      #expect(palette.secondaryLabel.rgb == BrandRGB(hex: 0xFFFFFF))
+      #expect(ShieldPreviewContent.secondaryPill == BrandRGB(hex: 0x6A6B6A))
+      #expect(
+        ContrastMath.ratio(BrandRGB(hex: 0xFFFFFF), ShieldPreviewContent.secondaryPill) >= 4.5)
       #expect(palette.secondaryLabel.token == .shieldSecondaryLabel)
       // The icon: Oat mark on a Sage disk (feedback #1).
       #expect(palette.markDisk == Hearth.sage)
@@ -91,7 +102,8 @@ struct ShieldPreviewContentTests {
     let mist = Hearth.mist
     #expect(ContrastMath.ratio(palette.title.rgb!, mist) >= 4.5)
     #expect(ContrastMath.ratio(palette.subtitle.rgb!, mist) >= 4.5)
-    #expect(ContrastMath.ratio(palette.secondaryLabel.rgb!, mist) >= 4.5)
+    // The second button sits on the grey pill iOS draws, not on Mist (issue 11).
+    #expect(ContrastMath.ratio(palette.secondaryLabel.rgb!, ShieldPreviewContent.secondaryPill) >= 4.5)
     #expect(ContrastMath.ratio(palette.buttonLabel.rgb!, palette.button.rgb!) >= 4.5)
     #expect(ContrastMath.ratio(palette.markRing, palette.markDisk) >= 3)
     #expect(ContrastMath.ratio(palette.markDisk, mist) >= 3)

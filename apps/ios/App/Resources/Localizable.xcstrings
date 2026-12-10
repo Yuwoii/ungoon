@@ -3273,22 +3273,6 @@
         }
       }
     },
-    "At Nudge that means a short pause first.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "At Nudge that means a short pause first."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bei Nudge heisst das: zuerst eine kurze Pause."
-          }
-        }
-      }
-    },
     "Back": {
       "localizations": {
         "en": {
@@ -6369,6 +6353,22 @@
         }
       }
     },
+    "The button works when the wait is over.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The button works when the wait is over."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnen geht, sobald die Wartezeit vorbei ist."
+          }
+        }
+      }
+    },
     "The message didn't go out. Try again in a moment.": {
       "localizations": {
         "en": {
@@ -8300,22 +8300,6 @@
         }
       }
     },
-    "Nudge": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nudge"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nudge"
-          }
-        }
-      }
-    },
     "OK": {
       "localizations": {
         "en": {
@@ -10020,18 +10004,18 @@
         }
       }
     },
-    "Start the wait": {
+    "Start %@ wait": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start the wait"
+            "value": "Start %@ wait"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wartezeit starten"
+            "value": "%@ Wartezeit starten"
           }
         }
       }
@@ -10384,6 +10368,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Wartezeit ist vorbei. Schreib einen Satz, danach ist es %lld Min. offen."
+          }
+        }
+      }
+    },
+    "The wait is over. You can open it now.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The wait is over. You can open it now."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Wartezeit ist vorbei. Du kannst es jetzt öffnen."
           }
         }
       }
@@ -11044,18 +11044,18 @@
         }
       }
     },
-    "Wait %@, then write one sentence. Then it opens for %lld min.": {
+    "Wait %@ and write a reason. Then it opens for %lld min.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wait %@, then write one sentence. Then it opens for %lld min."
+            "value": "Wait %@ and write a reason. Then it opens for %lld min."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Warte %@ und schreib dann einen Satz. Danach ist es %lld Min. offen."
+            "value": "Warte %@ und schreib einen Grund. Danach ist es %lld Min. offen."
           }
         }
       }
@@ -11088,22 +11088,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stattdessen 24 Stunden warten"
-          }
-        }
-      }
-    },
-    "Wait first.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wait first."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zuerst warten."
           }
         }
       }
@@ -11444,18 +11428,18 @@
         }
       }
     },
-    "Write your reason": {
+    "Write your reason while you wait.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Write your reason"
+            "value": "Write your reason while you wait."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Grund schreiben"
+            "value": "Schreib deinen Grund, während du wartest."
           }
         }
       }
@@ -12244,22 +12228,6 @@
         }
       }
     },
-    "none (no third-party code)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "none (no third-party code)"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "keine (kein Code von Dritten)"
-          }
-        }
-      }
-    },
     "off": {
       "localizations": {
         "en": {
@@ -12416,13 +12384,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ changed a module from Commit to Nudge."
+            "value": "%@ changed a module from Commit to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat ein Modul von Commit auf Nudge gesenkt."
+            "value": "%@ hat ein Modul von Commit auf „Erst Pause“ gesenkt."
           }
         }
       }
@@ -12450,13 +12418,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ changed a module from Lockdown to Nudge."
+            "value": "%@ changed a module from Lockdown to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat ein Modul von Lockdown auf Nudge gesenkt."
+            "value": "%@ hat ein Modul von Lockdown auf „Erst Pause“ gesenkt."
           }
         }
       }
@@ -12654,13 +12622,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ changed Custom from Commit to Nudge."
+            "value": "%@ changed Custom from Commit to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat Eigenes von Commit auf Nudge gesenkt."
+            "value": "%@ hat Eigenes von Commit auf „Erst Pause“ gesenkt."
           }
         }
       }
@@ -12688,13 +12656,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ changed Custom from Lockdown to Nudge."
+            "value": "%@ changed Custom from Lockdown to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat Eigenes von Lockdown auf Nudge gesenkt."
+            "value": "%@ hat Eigenes von Lockdown auf „Erst Pause“ gesenkt."
           }
         }
       }
@@ -12909,13 +12877,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ changed a module from Commit to Nudge."
+            "value": "%@ changed a module from Commit to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat ein Modul von Commit auf Nudge gesenkt."
+            "value": "%@ hat ein Modul von Commit auf „Erst Pause“ gesenkt."
           }
         }
       }
@@ -12943,13 +12911,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ changed a module from Lockdown to Nudge."
+            "value": "%@ changed a module from Lockdown to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat ein Modul von Lockdown auf Nudge gesenkt."
+            "value": "%@ hat ein Modul von Lockdown auf „Erst Pause“ gesenkt."
           }
         }
       }
@@ -13147,13 +13115,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ changed Gambling from Commit to Nudge."
+            "value": "%@ changed Gambling from Commit to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat Glücksspiel von Commit auf Nudge gesenkt."
+            "value": "%@ hat Glücksspiel von Commit auf „Erst Pause“ gesenkt."
           }
         }
       }
@@ -13181,13 +13149,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ changed Gambling from Lockdown to Nudge."
+            "value": "%@ changed Gambling from Lockdown to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat Glücksspiel von Lockdown auf Nudge gesenkt."
+            "value": "%@ hat Glücksspiel von Lockdown auf „Erst Pause“ gesenkt."
           }
         }
       }
@@ -13385,13 +13353,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ changed Gaming from Commit to Nudge."
+            "value": "%@ changed Gaming from Commit to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat Gaming von Commit auf Nudge gesenkt."
+            "value": "%@ hat Gaming von Commit auf „Erst Pause“ gesenkt."
           }
         }
       }
@@ -13419,13 +13387,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ changed Gaming from Lockdown to Nudge."
+            "value": "%@ changed Gaming from Lockdown to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat Gaming von Lockdown auf Nudge gesenkt."
+            "value": "%@ hat Gaming von Lockdown auf „Erst Pause“ gesenkt."
           }
         }
       }
@@ -13623,13 +13591,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ changed Porn from Commit to Nudge."
+            "value": "%@ changed Porn from Commit to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat Pornos von Commit auf Nudge gesenkt."
+            "value": "%@ hat Pornos von Commit auf „Erst Pause“ gesenkt."
           }
         }
       }
@@ -13657,13 +13625,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ changed Porn from Lockdown to Nudge."
+            "value": "%@ changed Porn from Lockdown to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat Pornos von Lockdown auf Nudge gesenkt."
+            "value": "%@ hat Pornos von Lockdown auf „Erst Pause“ gesenkt."
           }
         }
       }
@@ -13861,13 +13829,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ changed Social from Commit to Nudge."
+            "value": "%@ changed Social from Commit to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat Social Media von Commit auf Nudge gesenkt."
+            "value": "%@ hat Social Media von Commit auf „Erst Pause“ gesenkt."
           }
         }
       }
@@ -13895,13 +13863,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ changed Social from Lockdown to Nudge."
+            "value": "%@ changed Social from Lockdown to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat Social Media von Lockdown auf Nudge gesenkt."
+            "value": "%@ hat Social Media von Lockdown auf „Erst Pause“ gesenkt."
           }
         }
       }
@@ -16564,13 +16532,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ asks to lower Custom from Commit to Nudge."
+            "value": "%@ asks to lower Custom from Commit to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bittet, Eigenes von Commit auf Nudge zu senken."
+            "value": "%@ bittet, Eigenes von Commit auf „Erst Pause“ zu senken."
           }
         }
       }
@@ -16598,13 +16566,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ asks to lower Custom from Lockdown to Nudge."
+            "value": "%@ asks to lower Custom from Lockdown to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bittet, Eigenes von Lockdown auf Nudge zu senken."
+            "value": "%@ bittet, Eigenes von Lockdown auf „Erst Pause“ zu senken."
           }
         }
       }
@@ -16819,13 +16787,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ asks to lower a module from Commit to Nudge."
+            "value": "%@ asks to lower a module from Commit to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bittet, ein Modul von Commit auf Nudge zu senken."
+            "value": "%@ bittet, ein Modul von Commit auf „Erst Pause“ zu senken."
           }
         }
       }
@@ -16853,13 +16821,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ asks to lower a module from Lockdown to Nudge."
+            "value": "%@ asks to lower a module from Lockdown to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bittet, ein Modul von Lockdown auf Nudge zu senken."
+            "value": "%@ bittet, ein Modul von Lockdown auf „Erst Pause“ zu senken."
           }
         }
       }
@@ -17057,13 +17025,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ asks to lower Gambling from Commit to Nudge."
+            "value": "%@ asks to lower Gambling from Commit to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bittet, Glücksspiel von Commit auf Nudge zu senken."
+            "value": "%@ bittet, Glücksspiel von Commit auf „Erst Pause“ zu senken."
           }
         }
       }
@@ -17091,13 +17059,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ asks to lower Gambling from Lockdown to Nudge."
+            "value": "%@ asks to lower Gambling from Lockdown to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bittet, Glücksspiel von Lockdown auf Nudge zu senken."
+            "value": "%@ bittet, Glücksspiel von Lockdown auf „Erst Pause“ zu senken."
           }
         }
       }
@@ -17295,13 +17263,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ asks to lower Gaming from Commit to Nudge."
+            "value": "%@ asks to lower Gaming from Commit to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bittet, Gaming von Commit auf Nudge zu senken."
+            "value": "%@ bittet, Gaming von Commit auf „Erst Pause“ zu senken."
           }
         }
       }
@@ -17329,13 +17297,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ asks to lower Gaming from Lockdown to Nudge."
+            "value": "%@ asks to lower Gaming from Lockdown to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bittet, Gaming von Lockdown auf Nudge zu senken."
+            "value": "%@ bittet, Gaming von Lockdown auf „Erst Pause“ zu senken."
           }
         }
       }
@@ -17533,13 +17501,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ asks to lower Porn from Commit to Nudge."
+            "value": "%@ asks to lower Porn from Commit to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bittet, Pornos von Commit auf Nudge zu senken."
+            "value": "%@ bittet, Pornos von Commit auf „Erst Pause“ zu senken."
           }
         }
       }
@@ -17567,13 +17535,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ asks to lower Porn from Lockdown to Nudge."
+            "value": "%@ asks to lower Porn from Lockdown to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bittet, Pornos von Lockdown auf Nudge zu senken."
+            "value": "%@ bittet, Pornos von Lockdown auf „Erst Pause“ zu senken."
           }
         }
       }
@@ -17771,13 +17739,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ asks to lower Social from Commit to Nudge."
+            "value": "%@ asks to lower Social from Commit to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bittet, Social Media von Commit auf Nudge zu senken."
+            "value": "%@ bittet, Social Media von Commit auf „Erst Pause“ zu senken."
           }
         }
       }
@@ -17805,13 +17773,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ asks to lower Social from Lockdown to Nudge."
+            "value": "%@ asks to lower Social from Lockdown to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bittet, Social Media von Lockdown auf Nudge zu senken."
+            "value": "%@ bittet, Social Media von Lockdown auf „Erst Pause“ zu senken."
           }
         }
       }
@@ -18009,13 +17977,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ started a 24 h change: a module from Commit to Nudge."
+            "value": "%@ started a 24 h change: a module from Commit to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat eine 24-h-Änderung gestartet: ein Modul von Commit auf Nudge."
+            "value": "%@ hat eine 24-h-Änderung gestartet: ein Modul von Commit auf „Erst Pause“."
           }
         }
       }
@@ -18043,13 +18011,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ started a 24 h change: a module from Lockdown to Nudge."
+            "value": "%@ started a 24 h change: a module from Lockdown to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat eine 24-h-Änderung gestartet: ein Modul von Lockdown auf Nudge."
+            "value": "%@ hat eine 24-h-Änderung gestartet: ein Modul von Lockdown auf „Erst Pause“."
           }
         }
       }
@@ -18247,13 +18215,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ started a 24 h change: Custom from Commit to Nudge."
+            "value": "%@ started a 24 h change: Custom from Commit to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat eine 24-h-Änderung gestartet: Eigenes von Commit auf Nudge."
+            "value": "%@ hat eine 24-h-Änderung gestartet: Eigenes von Commit auf „Erst Pause“."
           }
         }
       }
@@ -18281,13 +18249,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ started a 24 h change: Custom from Lockdown to Nudge."
+            "value": "%@ started a 24 h change: Custom from Lockdown to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat eine 24-h-Änderung gestartet: Eigenes von Lockdown auf Nudge."
+            "value": "%@ hat eine 24-h-Änderung gestartet: Eigenes von Lockdown auf „Erst Pause“."
           }
         }
       }
@@ -18502,13 +18470,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ started a 24 h change: a module from Commit to Nudge."
+            "value": "%@ started a 24 h change: a module from Commit to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat eine 24-h-Änderung gestartet: ein Modul von Commit auf Nudge."
+            "value": "%@ hat eine 24-h-Änderung gestartet: ein Modul von Commit auf „Erst Pause“."
           }
         }
       }
@@ -18536,13 +18504,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ started a 24 h change: a module from Lockdown to Nudge."
+            "value": "%@ started a 24 h change: a module from Lockdown to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat eine 24-h-Änderung gestartet: ein Modul von Lockdown auf Nudge."
+            "value": "%@ hat eine 24-h-Änderung gestartet: ein Modul von Lockdown auf „Erst Pause“."
           }
         }
       }
@@ -18740,13 +18708,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ started a 24 h change: Gambling from Commit to Nudge."
+            "value": "%@ started a 24 h change: Gambling from Commit to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat eine 24-h-Änderung gestartet: Glücksspiel von Commit auf Nudge."
+            "value": "%@ hat eine 24-h-Änderung gestartet: Glücksspiel von Commit auf „Erst Pause“."
           }
         }
       }
@@ -18774,13 +18742,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ started a 24 h change: Gambling from Lockdown to Nudge."
+            "value": "%@ started a 24 h change: Gambling from Lockdown to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat eine 24-h-Änderung gestartet: Glücksspiel von Lockdown auf Nudge."
+            "value": "%@ hat eine 24-h-Änderung gestartet: Glücksspiel von Lockdown auf „Erst Pause“."
           }
         }
       }
@@ -18978,13 +18946,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ started a 24 h change: Gaming from Commit to Nudge."
+            "value": "%@ started a 24 h change: Gaming from Commit to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat eine 24-h-Änderung gestartet: Gaming von Commit auf Nudge."
+            "value": "%@ hat eine 24-h-Änderung gestartet: Gaming von Commit auf „Erst Pause“."
           }
         }
       }
@@ -19012,13 +18980,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ started a 24 h change: Gaming from Lockdown to Nudge."
+            "value": "%@ started a 24 h change: Gaming from Lockdown to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat eine 24-h-Änderung gestartet: Gaming von Lockdown auf Nudge."
+            "value": "%@ hat eine 24-h-Änderung gestartet: Gaming von Lockdown auf „Erst Pause“."
           }
         }
       }
@@ -19216,13 +19184,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ started a 24 h change: Porn from Commit to Nudge."
+            "value": "%@ started a 24 h change: Porn from Commit to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat eine 24-h-Änderung gestartet: Pornos von Commit auf Nudge."
+            "value": "%@ hat eine 24-h-Änderung gestartet: Pornos von Commit auf „Erst Pause“."
           }
         }
       }
@@ -19250,13 +19218,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ started a 24 h change: Porn from Lockdown to Nudge."
+            "value": "%@ started a 24 h change: Porn from Lockdown to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat eine 24-h-Änderung gestartet: Pornos von Lockdown auf Nudge."
+            "value": "%@ hat eine 24-h-Änderung gestartet: Pornos von Lockdown auf „Erst Pause“."
           }
         }
       }
@@ -19454,13 +19422,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ started a 24 h change: Social from Commit to Nudge."
+            "value": "%@ started a 24 h change: Social from Commit to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat eine 24-h-Änderung gestartet: Social Media von Commit auf Nudge."
+            "value": "%@ hat eine 24-h-Änderung gestartet: Social Media von Commit auf „Erst Pause“."
           }
         }
       }
@@ -19488,13 +19456,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ started a 24 h change: Social from Lockdown to Nudge."
+            "value": "%@ started a 24 h change: Social from Lockdown to Pause first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ hat eine 24-h-Änderung gestartet: Social Media von Lockdown auf Nudge."
+            "value": "%@ hat eine 24-h-Änderung gestartet: Social Media von Lockdown auf „Erst Pause“."
           }
         }
       }
@@ -21073,22 +21041,6 @@
         }
       }
     },
-    "The list stays on this phone. %@ never learns which sites you visit.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The list stays on this phone. %@ never learns which sites you visit."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Liste bleibt auf diesem iPhone. %@ erfährt nie, welche Websites du besuchst."
-          }
-        }
-      }
-    },
     "In Settings, turn on “Allow Extension”, then “Allow in Private Browsing”. Then come back here.": {
       "localizations": {
         "en": {
@@ -21341,6 +21293,214 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Safari-Websiteliste von %@ wurde ausgeschaltet. Sie wirkt nur in Safari; ob sie für eine einzelne Website, für private Tabs oder für ein Profil ausgeschaltet wird, ist nicht sichtbar."
+          }
+        }
+      }
+    },
+    "Pause first": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause first"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erst Pause"
+          }
+        }
+      }
+    },
+    "At Pause first that means a short pause.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At Pause first that means a short pause."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei «Erst Pause» heisst das: eine kurze Pause."
+          }
+        }
+      }
+    },
+    "Opens after a short pause.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens after a short pause."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet nach einer kurzen Pause."
+          }
+        }
+      }
+    },
+    "Wait and write a reason to open.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wait and write a reason to open."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warten und einen Grund schreiben, um zu öffnen."
+          }
+        }
+      }
+    },
+    "Only your partner or a set date can open it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only your partner or a set date can open it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur dein Partner oder ein festes Datum kann es öffnen."
+          }
+        }
+      }
+    },
+    "The list is never sent to %@. %@ never learns which sites you visit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The list is never sent to %1$@. %2$@ never learns which sites you visit."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Liste wird nie an %1$@ gesendet. %2$@ erfährt nie, welche Websites du besuchst."
+          }
+        }
+      }
+    },
+    "%@ contains no third-party code.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ contains no third-party code."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ enthält keinen Code von Dritten."
+          }
+        }
+      }
+    },
+    "Adult sites: Sinfonietta and StevenBlack/hosts, MIT License.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adult sites: Sinfonietta and StevenBlack/hosts, MIT License."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pornoseiten: Sinfonietta und StevenBlack/hosts, MIT-Lizenz."
+          }
+        }
+      }
+    },
+    "Gambling sites: blocklists of ESBK and Gespa, Art. 86 BGS.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gambling sites: blocklists of ESBK and Gespa, Art. 86 BGS."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glücksspielseiten: Sperrlisten ESBK/Gespa, Art. 86 BGS."
+          }
+        }
+      }
+    },
+    "List of %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List of %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste vom %@."
+          }
+        }
+      }
+    },
+    "The licence texts could not be read.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The licence texts could not be read."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Lizenztexte konnten nicht gelesen werden."
+          }
+        }
+      }
+    },
+    "Bundled website lists": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bundled website lists"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mitgelieferte Website-Listen"
+          }
+        }
+      }
+    },
+    "Licence texts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licence texts"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lizenztexte"
           }
         }
       }

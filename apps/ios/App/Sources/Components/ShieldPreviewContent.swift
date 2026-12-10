@@ -11,24 +11,37 @@ import UngoonCore
   /// The texts mirror the extension's plain (no app-written state) S1–S3 copy for a sample module. They are verbatim
   /// English on purpose: the extension's catalog is not compiled into the app's Simulator build, and this is an
   /// owner-testing screen (like the other debug rows, not translated). The real texts live in
-  /// `ShieldConfigurationExtension.title(level:slot:)` / `subtitle(level:state:)`.
+  /// `ShieldConfigurationExtension.title(level:slot:)` and `ShieldCopy` (Extensions/Shared). Which secondary label
+  /// and subtitle a level gets is decided by the same `ShieldCopyRules` the extension calls (issue 11).
   nonisolated struct ShieldPreviewContent: Sendable, Equatable {
     let style: ShieldStyleSpec
     let title: String
     let subtitle: String
-    /// Primary button ("Close") and secondary button (`ShieldCopy.getHelp`).
+    /// Primary button ("Close") and the per-level secondary button (`ShieldCopy.secondaryButton`).
     let primaryLabel: String
     let secondaryLabel: String
 
     var level: Level { style.level }
     var variant: ShieldStyleVariant { style.variant }
 
-    init(level: Level, variant: ShieldStyleVariant, module: String = "Gaming") {
+    /// `paired` only matters on Lockdown: with a partner "Ask partner to open", without "Open {app}".
+    init(level: Level, variant: ShieldStyleVariant, module: String = "Gaming", paired: Bool = true) {
       style = ShieldStyle.resolve(level: level, variant: variant)
       title = Self.title(level: level, module: module)
-      subtitle = Self.subtitle(level: level)
+      subtitle = Self.subtitle(level: level, paired: paired)
       primaryLabel = "Close"
-      secondaryLabel = "Get help"
+      secondaryLabel = Self.secondaryLabel(
+        ShieldCopyRules.secondaryButton(level: level, paired: paired, state: .plain))
+    }
+
+    /// The secondary button (same English wording as `ShieldCopy.secondaryButton`).
+    static func secondaryLabel(_ copy: ShieldSecondaryButtonCopy) -> String {
+      switch copy {
+      case .openAfterPause(let seconds): "Open after \(seconds) seconds"
+      case .giveReason: "Give a reason to open"
+      case .askPartner: "Ask partner to open"
+      case .openApp: "Open \(BuildInfo.product)"
+      }
     }
 
     /// S1-Default / S2-Default / S3-Locked titles (same wording as the extension).
@@ -41,14 +54,19 @@ import UngoonCore
     }
 
     /// The plain default subtitles (same wording as the extension).
-    static func subtitle(level: Level) -> String {
-      let app = BuildInfo.product
-      return switch level {
-      case .nudge: "Take a moment. Get help opens a pause in \(app)."
-      case .commit: "Get help starts the wait in \(app)."
-      case .lockdown: "Get help has tools for the urge."
+    static func subtitle(level: Level, paired: Bool = true) -> String {
+      switch ShieldCopyRules.plainSubtitle(level: level, paired: paired) {
+      case .opensAfterPause(let seconds, let minutes):
+        "Opens for \(minutes) min after an \(seconds)-second pause."
+      case .reasonWhileWaiting(let minutes): "Write a reason while you wait. Then it opens for \(minutes) min."
+      case .partnerOnly: "Only your partner can open it."
+      case .openAppForHelp: "Open \(BuildInfo.product) for help with the urge."
       }
     }
+
+    /// The grey pill iOS draws behind the secondary button (measured on the device, issue 11 §1). Not a slot of
+    /// `ShieldConfiguration`: the preview draws it so the label is judged on what it really sits on.
+    static let secondaryPill: BrandRGB = BrandPalette.shieldSecondaryPillMeasured
 
     /// The short screen name used in the preview board (S1 Nudge, S2 Commit, S3 Lockdown).
     static func screenID(_ level: Level) -> String {

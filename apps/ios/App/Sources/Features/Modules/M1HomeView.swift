@@ -278,7 +278,10 @@ struct ModuleRow: View {
           // list were laid out differently. The name wraps instead of being cut ("Social Me…" at AX5).
           VStack(alignment: .leading, spacing: 4) {
             Text(row.name).font(.headline).fixedSize(horizontal: false, vertical: true)
-            if let level = row.badge.level { LevelBadge(level: level) }
+            if let level = row.badge.level {
+              LevelBadge(level: level)
+              LevelDescription(level: level)
+            }
           }
           if !isLarge { Spacer(minLength: 0) }
           VStack(alignment: isLarge ? .leading : .trailing, spacing: 4) {
@@ -305,7 +308,7 @@ struct ModuleRow: View {
     .accessibilityLabel(
       Text(
         """
-        \(row.name), \(ModuleText.levelName(row.level)), streak \(row.streakDays) days, \
+        \(row.name), \(ModuleText.levelSpoken(row.level)), streak \(row.streakDays) days, \
         \(ProtectionDot.text(row.status))
         """
       )
@@ -334,7 +337,10 @@ struct AddModuleSheet: View {
                 } label: {
                   ReflowRow {
                     Label {
-                      Text(ModuleText.kindName(slot.kind))
+                      VStack(alignment: .leading, spacing: 2) {
+                        Text(ModuleText.kindName(slot.kind))
+                        LevelDescription(level: slot.kind.defaultLevel)
+                      }
                     } icon: {
                       Image(systemName: ModuleText.symbol(slot.kind))
                     }

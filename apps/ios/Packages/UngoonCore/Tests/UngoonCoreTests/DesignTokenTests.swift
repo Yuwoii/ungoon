@@ -149,7 +149,7 @@ struct DesignTokenTests {
     let expected: [BrandDirection: [BrandToken: String]] = [
       .hearth: [
         .shieldSurface: "#E3EEE9", .shieldTitle: "#1E4A41", .shieldSubtitle: "#4A5A55", .shieldButton: "#2F6B5E",
-        .shieldButtonLabel: "#FFFFFF", .shieldSecondaryLabel: "#2F6B5E", .shieldMarkDisk: "#2F6B5E",
+        .shieldButtonLabel: "#FFFFFF", .shieldSecondaryLabel: "#FFFFFF", .shieldMarkDisk: "#2F6B5E",
         .shieldMarkRing: "#FBF6F0",
       ],
       .b: [
@@ -239,7 +239,7 @@ struct DesignTokenTests {
     let surface = BrandPalette.shieldValue(pair.background, direction: .hearth)
     #expect(Self.ratio(disk, surface) >= 3)
     #expect(Self.approx(Self.ratio(disk, surface), 5.2, tolerance: 0.05))
-    // §2.2 table: title 8.4, subtitle 6.1, Close 6.2, Get help 5.2, mark on disk 5.8.
+    // §2.2 table: title 8.4, subtitle 6.1, Close 6.2, mark on disk 5.8 (second button: see the pill test).
     func hearth(_ fg: BrandToken, _ bg: BrandToken) -> Double {
       Self.ratio(
         BrandPalette.shieldValue(fg, direction: .hearth), BrandPalette.shieldValue(bg, direction: .hearth))
@@ -247,8 +247,25 @@ struct DesignTokenTests {
     #expect(Self.approx(hearth(.shieldTitle, .shieldSurface), 8.4, tolerance: 0.05))
     #expect(Self.approx(hearth(.shieldSubtitle, .shieldSurface), 6.1, tolerance: 0.05))
     #expect(Self.approx(hearth(.shieldButtonLabel, .shieldButton), 6.2, tolerance: 0.05))
-    #expect(Self.approx(hearth(.shieldSecondaryLabel, .shieldSurface), 5.2, tolerance: 0.05))
     #expect(Self.approx(hearth(.shieldMarkRing, .shieldMarkDisk), 5.8, tolerance: 0.05))
+  }
+
+  /// Issue 11 §1: iOS draws the second shield button as a dark grey pill. The grey is **measured** from the device
+  /// screenshot `docs/log/assets/2026-12-08-safari-spike-ungoon-block-screen.png` (iOS 27.2.1; pill interior beside
+  /// the label, 1 250 samples: mode RGB 106/107/106 = #6A6B6A, lightest 106/108/107 = #6A6C6B).
+  @Test func hearthSecondaryLabelIsWhiteAndReadsOnTheMeasuredGreyPill() {
+    #expect(BrandPalette.shieldSecondaryPillMeasured.hexString == "#6A6B6A")
+    #expect(BrandPalette.shieldSecondaryPillMeasuredLightest.hexString == "#6A6C6B")
+    let label = BrandPalette.shieldValue(.shieldSecondaryLabel, direction: .hearth)
+    #expect(label.hexString == "#FFFFFF")
+    let onPill = Self.ratio(label, BrandPalette.shieldSecondaryPillMeasured)
+    #expect(onPill >= 4.5)
+    #expect(Self.approx(onPill, 5.4, tolerance: 0.05))
+    #expect(Self.ratio(label, BrandPalette.shieldSecondaryPillMeasuredLightest) >= 4.5)
+    // The old Sage label on the same pill: the bug the owner saw (nearly invisible).
+    #expect(Self.ratio(BrandRGB(hex: 0x2F6B5E), BrandPalette.shieldSecondaryPillMeasured) < 1.5)
+    // The secondary label is no longer declared against the surface (white on Mist would fail, and is never drawn).
+    #expect(!BrandPalette.shieldPairs.contains { $0.foreground == .shieldSecondaryLabel })
   }
 
   @Test func requirementMinimums() {
@@ -438,7 +455,7 @@ struct DesignTokenTests {
     #expect(palette.subtitle.rgb?.hexString == "#4A5A55")
     #expect(palette.button.rgb == Hearth.sage)
     #expect(palette.buttonLabel.rgb?.hexString == "#FFFFFF")
-    #expect(palette.secondaryLabel.rgb == Hearth.sage)
+    #expect(palette.secondaryLabel.rgb == BrandRGB(hex: 0xFFFFFF))
     #expect(palette.markDisk == Hearth.sage)
     #expect(palette.markRing == Hearth.oat)
     // No red anywhere on the Hearth block screen.
@@ -455,7 +472,10 @@ struct DesignTokenTests {
     #expect(palette.subtitle == .system(.secondaryLabel))
     #expect(palette.button == .system(.systemBlue))
     #expect(palette.buttonLabel == .system(.white))
-    #expect(palette.secondaryLabel == .system(.systemBlue))
+    // The second button sits on the grey pill iOS draws (issue 11): white, not system blue (1.5:1 on the pill).
+    #expect(palette.secondaryLabel == .system(.white))
+    #expect(Self.ratio(BrandRGB(hex: 0xFFFFFF), BrandPalette.shieldSecondaryPillMeasured) >= 4.5)
+    #expect(Self.ratio(BrandRGB(hex: 0xFFFFFF), BrandPalette.shieldSecondaryPillMeasuredLightest) >= 4.5)
     #expect(palette.markDisk == Hearth.sage)
     #expect(palette.markRing == Hearth.oat)
     #expect(Self.ratio(palette.markRing, palette.markDisk) >= 3)
@@ -479,9 +499,14 @@ struct DesignTokenTests {
       #expect(palette.markRing == BrandPalette.shieldValue(.shieldMarkRing, direction: direction))
       // Every text slot readable on what it sits on.
       let surface = try! #require(palette.surface?.rgb)
-      for paint in [palette.title, palette.subtitle, palette.secondaryLabel] {
+      for paint in [palette.title, palette.subtitle] {
         #expect(Self.ratio(try! #require(paint.rgb), surface) >= 4.5)
       }
+      // The second button: Hearth is white on the grey pill iOS draws (issue 11). B and C (debug comparison only)
+      // are left as they were, declared against their surface.
+      let secondary = try! #require(palette.secondaryLabel.rgb)
+      let behindSecondary = variant == .hearth ? BrandPalette.shieldSecondaryPillMeasured : surface
+      #expect(Self.ratio(secondary, behindSecondary) >= 4.5)
       #expect(Self.ratio(try! #require(palette.buttonLabel.rgb), try! #require(palette.button.rgb)) >= 4.5)
       #expect(Self.ratio(palette.markRing, palette.markDisk) >= 3)
     }

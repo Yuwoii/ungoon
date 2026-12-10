@@ -15,12 +15,40 @@ struct M9WebBlockingView: View {
   @State private var store: WebBlockingStore
   @FocusState private var isFieldFocused: Bool
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   init(store: WebBlockingStore) {
     _store = State(initialValue: store)
   }
 
+  /// The add row's scroll anchor.
+  private static let addRowID = "m9.addField"
+
   var body: some View {
+    ScrollViewReader { proxy in
+      list
+        // With the keyboard up, a new row pushed the still-focused field and "Add" under the keyboard and the list
+        // did not follow: the next site was typed blind. Also on focus, when the field starts below the keyboard.
+        .onChange(of: store.ownSites.count) { _, _ in
+          if isFieldFocused { showAddRow(proxy) }
+        }
+        .onChange(of: isFieldFocused) { _, focused in
+          if focused { showAddRow(proxy) }
+        }
+    }
+  }
+
+  /// After the list has laid out the new row (and the keyboard inset), so the target is the row's new place.
+  private func showAddRow(_ proxy: ScrollViewProxy) {
+    Task {
+      try? await Task.sleep(for: .milliseconds(350))
+      withAnimation(reduceMotion ? nil : .default) {
+        proxy.scrollTo(Self.addRowID, anchor: .center)
+      }
+    }
+  }
+
+  private var list: some View {
     List {
       Group {
         if store.variant == .noAccess {
@@ -263,6 +291,7 @@ struct M9WebBlockingView: View {
     }
     // A `TextField` is no separator anchor: without this the line under the row started at "Add".
     .fullWidthListSeparator()
+    .id(Self.addRowID)
   }
 
   // MARK: M9-NoAccess

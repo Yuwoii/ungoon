@@ -73,6 +73,8 @@ final class AppModel {
   @ObservationIgnored private var applyingUnlocks: Set<ModuleSlot> = []
   /// LV-5 / PR-4: Commit reasons typed in S6 (private on-device journal; never uploaded, PR-2).
   private(set) var commitReasons: [CommitReasonRecord] = []
+  /// Issue 11 §3: the reason being typed in S6, per module, kept as long as the wait (never sent, PR-2).
+  private(set) var commitReasonDrafts: [ModuleSlot: CommitReasonDraft] = [:]
   /// SO-3 / PR-4 (Round 1 Step 6): the why photos and videos, as references only (the bytes are in `env.media`).
   /// Private on-device journal: never sent, and nothing derived from them (count, size, "has media") leaves the
   /// device (PR-2).
@@ -125,7 +127,10 @@ final class AppModel {
   private var storedShieldCounts: StoredShieldCounts?
   private(set) var isChecking = false
   private(set) var account: Account?
-  private(set) var myPartner: MyPartnerState = .none
+  private(set) var myPartner: MyPartnerState = .none {
+    // Issue 11: every assignment is a known pairing state (fetched, paired, unpaired, signed out).
+    didSet { env.shieldSubtitles.writePaired(hasPartner) }
+  }
   private(set) var friends: [FriendSummary] = []
   private(set) var partnerSyncError: PartnerError?
   /// True when the last `refreshPartner()` reached a verdict (signed out, or the backend answered). While it is
@@ -296,6 +301,7 @@ final class AppModel {
     takeShieldHandoffsNow()
     startObservingTokenExpiries()
     await refresh()
+    writeShieldPaired()
   }
 
   /// Every foreground: time, day rollover, authorisation (TA-1/TA-7), matured weakenings (LV-11), self-check
@@ -724,14 +730,44 @@ extension AppModel {
   /// LV-10: the Commit weakening gate starts (or resumes) the module's real cooldown run.
   func startWeakeningCooldown(_ slot: ModuleSlot) { startCommitWait(slot) }
 
-  /// LV-4: X1-Shield-Commit "Start the wait" starts (or resumes) the cooldown for today's next Commit open (S6).
+  /// LV-4: X1-Shield-Commit "Start 30 sec wait" starts (or resumes) the cooldown for today's next Commit open (S6).
   /// The same run the weakening gate uses: one cooldown per module and step.
   func startCommitWait(_ slot: ModuleSlot) {
     guard let module = modules[slot], module.level == .commit else { return }
     var runtime = runtime(for: slot)
+    // Issue 11 §3: the typed reason lives exactly as long as the wait. Checked before the resume, which is what
+    // restarts a wait left for more than 10 min.
+    dropStaleCommitReasonDraft(slot, runtime: runtime)
     runtime.startCommitCooldown(module: module, now: now)
     runtimes[slot] = runtime
     persist()
+  }
+
+  /// Issue 11 §3: the reason typed so far in S6 for today's next open, if its wait is still the same one (back
+  /// within 10 min, same step, same day). nil otherwise.
+  func commitReasonDraft(for slot: ModuleSlot) -> String? {
+    guard let draft = commitReasonDrafts[slot],
+      runtime(for: slot).keepsCommitReasonDraft(forStep: draft.step, at: now)
+    else { return nil }
+    return draft.text
+  }
+
+  /// Issue 11 §3: S6 left the front (background, Back, Get help closed) with this text in the field. Kept in the
+  /// local snapshot only (PR-2): never a payload, a backend call or the App Group. Empty text removes the draft.
+  func saveCommitReasonDraft(_ text: String, for slot: ModuleSlot) {
+    let draft: CommitReasonDraft? =
+      text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+      ? nil : CommitReasonDraft(text: text, step: runtime(for: slot).usage.commitOpens)
+    guard commitReasonDrafts[slot] != draft else { return }
+    commitReasonDrafts[slot] = draft
+    persist()
+  }
+
+  private func dropStaleCommitReasonDraft(_ slot: ModuleSlot, runtime: ModuleRuntime) {
+    guard let draft = commitReasonDrafts[slot],
+      !runtime.keepsCommitReasonDraft(forStep: draft.step, at: now)
+    else { return }
+    commitReasonDrafts.removeValue(forKey: slot)
   }
 
   /// LV-10: passing the Commit weakening gate counts as an open (next cooldown step grows) without lifting the
@@ -1230,6 +1266,7 @@ extension AppModel {
     moduleWhy.removeValue(forKey: slot)
     // PR-4: the module's Commit reasons (private journal) go with it; nothing else shows or keeps them.
     commitReasons.removeAll { $0.slot == slot }
+    commitReasonDrafts.removeValue(forKey: slot)
     // MO-5 / SO-3: the module's why photos and videos go with it (references and files).
     removeWhyMediaItems { $0.scope == .module(slot) }
     pending.moduleEdited(slot)
@@ -1366,6 +1403,7 @@ extension AppModel {
     // A failure leaves orphan files only (no reference points to them); the next launch sweep removes them.
     try? env.media.removeAll()
     commitReasons = []
+    commitReasonDrafts = [:]
     urgeRecords = []
     urgeOutcomePendingSince = nil
     env.storage.removeSetAsideCopies()
@@ -1784,6 +1822,7 @@ extension AppModel {
     runtimes[slot] = current
     recordLift(route.target, slot: slot, until: current.sessionUntil ?? until)
     let isExtension = current.usage.commitExtensions > extensionsBefore
+    commitReasonDrafts.removeValue(forKey: slot)
     commitReasons.append(
       CommitReasonRecord(
         slot: slot, text: reason.trimmingCharacters(in: .whitespacesAndNewlines), at: openedAt,
@@ -1854,6 +1893,13 @@ extension AppModel {
   /// S6-Cooling: Ungoon is in front again. Back within 10 min the wait continues; after more than 10 min it restarts
   /// at the same step (LV-4). Starts the wait if none runs for today's step.
   func resumeCommitWait(_ slot: ModuleSlot) { startCommitWait(slot) }
+
+  /// Issue 11: `shield.paired` for the Lockdown block screen ("Ask partner to open" vs "Open {app}"). One boolean,
+  /// App Group only, never uploaded. While the pairing state is not known (offline launch, unreadable stored state)
+  /// the key is removed, so the block screen falls back to "Open {app}". Later changes go through `myPartner`.
+  func writeShieldPaired() {
+    env.shieldSubtitles.writePaired(isPartnerStateKnown ? hasPartner : nil)
+  }
 
   /// S1 / S3 subtitles: writes `shield.subtitleState.<slot>` for every slot ("No opens left today", "Locked until …",
   /// "Request sent at …" while the module's unlock request waits for an answer, S3-RequestPending). Slots without a
@@ -1985,6 +2031,7 @@ extension AppModel {
     unlockHistory = snapshot.unlockHistory
     unlockRequests = (snapshot.unlockRequests ?? [:]).filter { modules[$0.key] != nil }
     commitReasons = snapshot.commitReasons ?? []
+    commitReasonDrafts = snapshot.commitReasonDrafts ?? [:]
     whyMedia = snapshot.whyMedia ?? []
     shownPrePrompts = Set(snapshot.shownPrePrompts.compactMap(PrePromptTrigger.init(rawValue:)))
     settings = snapshot.settings
@@ -2033,6 +2080,7 @@ extension AppModel {
       revokedAt: revokedAt,
       weakeningRequests: weakeningRequests.isEmpty ? nil : weakeningRequests,
       commitReasons: commitReasons.isEmpty ? nil : commitReasons,
+      commitReasonDrafts: commitReasonDrafts.isEmpty ? nil : commitReasonDrafts,
       whyMedia: whyMedia.isEmpty ? nil : whyMedia,
       lastShieldCounts: storedShieldCounts,
       awaitingAccessSlots: awaitingAccess.isEmpty ? nil : awaitingAccess,

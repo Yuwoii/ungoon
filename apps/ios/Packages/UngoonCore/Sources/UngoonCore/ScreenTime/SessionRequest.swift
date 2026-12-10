@@ -130,4 +130,8 @@ public enum ShieldAppGroupKeys {
   /// `"off"`, removed = Hearth; missing, `"A"` or unknown read as Hearth). Written by the app only; the
   /// ShieldConfiguration extension only reads it. Removed with the other debug rows before the first App Store build.
   public static let debugShieldStyleVariant = "debug.shieldStyleVariant"
+
+  /// Whether a partner exists, as one boolean (`ShieldPairedFlag`; no name, no id). Written by the app only; the
+  /// ShieldConfiguration extension reads it for the Lockdown button text (issue 11). Missing = not paired.
+  public static let paired = "shield.paired"
 }

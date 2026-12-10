@@ -35,9 +35,11 @@ nonisolated struct SelfCheckResult: Sendable, Hashable {
   var before: SelfCheckReport
   var after: SelfCheckReport
 
-  /// Modules whose problem the re-apply fixed (M1-Repaired, T5-Repaired).
+  /// Modules whose protection the re-apply put back (M1-Repaired, T5-Repaired). A leftover shield that was cleared
+  /// (outside the schedule window, after a grant) is no repair: nothing "was missing and is back on".
   var repairedSlots: [ModuleSlot] {
-    let fixedBefore = before.discrepancies.filter(\.isRepairable).compactMap(DiscrepancySlot.of)
+    let fixedBefore = before.discrepancies.filter(\.restoresProtection)
+      .compactMap(DiscrepancySlot.of)
     let stillBroken = Set(after.discrepancies.compactMap(DiscrepancySlot.of))
     return Array(Set(fixedBefore).subtracting(stillBroken)).sorted()
   }

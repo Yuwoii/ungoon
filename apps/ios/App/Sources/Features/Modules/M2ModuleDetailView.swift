@@ -375,26 +375,33 @@ struct M2LevelRow: View {
   let module: Module
 
   var body: some View {
-    let levelName = ModuleText.levelName(store.levelRowBadge?.level ?? module.level)
+    let level = store.levelRowBadge?.level ?? module.level
+    let levelName = ModuleText.levelName(level)
     if let end = store.lockEnd {
-      ReflowRow {
-        Text("Level")
-      } trailing: {
-        Text(levelName).foregroundStyle(.secondaryText)
+      VStack(alignment: .leading, spacing: 2) {
+        ReflowRow {
+          Text("Level")
+        } trailing: {
+          Text(levelName).foregroundStyle(.secondaryText)
+        }
+        LevelDescription(level: level)
       }
       .frame(minHeight: 44)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(Text("Level"))
-      .accessibilityValue(Text(levelName))
+      .accessibilityValue(Text(verbatim: ModuleText.levelSpoken(level)))
       .accessibilityHint(
         Text(verbatim: ModuleBadgeContent.lockedUntilSpoken(end, store.app.calendar)))
     } else {
       Button(action: store.openLevel) {
-        DisclosureRow(title: String(localized: "Level")) { Text(levelName) }
+        VStack(alignment: .leading, spacing: 2) {
+          DisclosureRow(title: String(localized: "Level")) { Text(levelName) }
+          LevelDescription(level: level)
+        }
       }
       // One label and one value: the badge's own label ("Level Commit") made the row read "Level, Level Commit".
       .accessibilityLabel(Text("Level"))
-      .accessibilityValue(Text(levelName))
+      .accessibilityValue(Text(verbatim: ModuleText.levelSpoken(level)))
       .accessibilityHint(Text("Opens the level picker"))
     }
   }

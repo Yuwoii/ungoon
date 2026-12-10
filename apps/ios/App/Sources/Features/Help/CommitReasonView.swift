@@ -1,8 +1,9 @@
 import SwiftUI
 import UngoonCore
 
-/// S6 · Commit wait + reason (pushed inside X1). S6-Cooling → S6-Entry / S6-TooShort → S6-Done / S6-AllowanceUsed.
-/// The wait counts only while Ungoon is in front: scene changes go to the store's intents (LV-4).
+/// S6 · Commit wait + reason (pushed inside X1). S6-Cooling / S6-Cooling-Ready → S6-Entry / S6-TooShort → S6-Done /
+/// S6-AllowanceUsed. The reason field is editable while the wait runs (issue 11 §3); the open button works once
+/// both are done. The wait counts only while Ungoon is in front: scene changes go to the store's intents (LV-4).
 struct CommitReasonView: View {
   @State private var store: CommitReasonStore
   @Environment(\.scenePhase) private var scenePhase
@@ -56,7 +57,7 @@ struct CommitReasonView: View {
     }
     .task { store.appear() }
     // Back, closing Get help, or a newer hand-off replacing the cover: the wait stops counting (LV-4). It resumes
-    // when S6 is shown again ("Start the wait" on X1). AppModel also pauses every wait on background.
+    // when S6 is shown again ("Start 30 sec wait" on X1). AppModel also pauses every wait on background.
     .onDisappear { store.sceneBecameInactive() }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active {
@@ -72,7 +73,7 @@ struct CommitReasonView: View {
     return false
   }
 
-  // MARK: S6-Cooling / S6-Entry / S6-TooShort
+  // MARK: S6-Cooling / S6-Cooling-Ready / S6-Entry / S6-TooShort
 
   private var waitAndReason: some View {
     TimelineView(.periodic(from: .now, by: 1)) { _ in
@@ -80,11 +81,10 @@ struct CommitReasonView: View {
       let isWaitOver = store.isWaitOver(at: now)
       let minutesLeft = store.wholeMinutesLeft(at: now)
       VStack(alignment: .leading, spacing: 20) {
-        if isWaitOver {
-          entry(now: now)
-        } else {
-          cooling(now: now)
-        }
+        // The countdown sits above the field and goes away when the wait ends. The field keeps its place in the
+        // view tree, so it keeps focus and text when that happens.
+        if !isWaitOver { cooling(now: now) }
+        entry(now: now)
       }
       // VoiceOver (wireframes S6): the remaining whole minutes when they change, at most once a minute, then once
       // when the wait is over.
@@ -102,7 +102,8 @@ struct CommitReasonView: View {
 
   @ViewBuilder private func cooling(now: Date) -> some View {
     let left = store.remainingSeconds(at: now)
-    Text("Wait first.").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+    Text("Write your reason while you wait.").font(.title2.bold())
+      .accessibilityAddTraits(.isHeader)
     Text(verbatim: Fmt.clock(seconds: left))
       .font(.system(size: clockSize, weight: .light, design: .rounded).monospacedDigit())
       .lineLimit(1)
@@ -115,11 +116,12 @@ struct CommitReasonView: View {
       "The wait only counts while \(AppBrand.name) is open. Away for more than 10 min, it starts again."
     )
     .foregroundStyle(.secondaryText)
-    PrimaryButton(title: String(localized: "Write your reason"), isEnabled: false) {}
   }
 
   @ViewBuilder private func entry(now: Date) -> some View {
-    Text("Why open it now?").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+    // One screen title: during the wait it is the line above the countdown.
+    Text("Why open it now?").font(store.isWaitOver(at: now) ? .title2.bold() : .headline)
+      .accessibilityAddTraits(.isHeader)
     TextField(
       text: $store.reason, prompt: Text("One sentence, for you").fieldPrompt(), axis: .vertical
     ) {
@@ -174,6 +176,9 @@ struct CommitReasonView: View {
     }
     .accessibilityLabel(Text(store.openButtonAccessibilityLabel))
     .accessibilityInputLabels([Text(store.openButtonTitle)])
+    if let hint = store.openHint(at: now) {
+      Text(hint).font(.footnote).foregroundStyle(.secondaryText)
+    }
     if store.isAllowanceUsed {
       Text(
         "Today's minutes are used: this is a 5-minute extension, and today won't be a clean day."
@@ -199,6 +204,15 @@ struct CommitReasonView: View {
 #if DEBUG
   #Preview("S6-Cooling") {
     NavigationStack { CommitReasonView(store: PreviewData.commitReasonStore(.cooling)) }
+  }
+  #Preview("S6-Cooling-Typing") {
+    NavigationStack { CommitReasonView(store: PreviewData.commitReasonStore(.coolingTyping)) }
+  }
+  #Preview("S6-Cooling-Ready") {
+    NavigationStack { CommitReasonView(store: PreviewData.commitReasonStore(.coolingReady)) }
+  }
+  #Preview("S6-Cooling-TooShort") {
+    NavigationStack { CommitReasonView(store: PreviewData.commitReasonStore(.coolingTooShort)) }
   }
   #Preview("S6-Entry") {
     NavigationStack { CommitReasonView(store: PreviewData.commitReasonStore(.entry)) }

@@ -207,9 +207,13 @@ extension SafariListStore {
       : String(
         localized:
           "\(AppBrand.name) gives Safari a list of sites. Safari then refuses to open them.")
+    // Own sites are part of the list and are in the normal iPhone backup (brief D7): "never sent", never "stays on
+    // this phone".
     let second = String(
       localized:
-        "The list stays on this phone. \(AppBrand.name) never learns which sites you visit.")
+        """
+        The list is never sent to \(AppBrand.name). \(AppBrand.name) never learns which sites you visit.
+        """)
     return [first, second]
   }
 

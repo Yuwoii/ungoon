@@ -55,12 +55,15 @@ struct GetHelpStoreTests {
     let store = Self.store(harness, .gaming)
     #expect(store.variantID == "X1-Shield-Commit")
     #expect(harness.model.runtime(for: .gaming).cooldown == nil)
-    #expect(store.cardActionTitle == "Start the wait")
+    // Issue 11 §3: the button names the real wait.
+    #expect(
+      store.cardActionTitle
+        == "Start \(Fmt.duration(seconds: RuleConstants.commitCooldownBaseSeconds)) wait")
     // The title says plainly what the card does; the wait sentence is the detail (App Review note).
     #expect(store.cardTitle == "Open Gaming after a wait")
     #expect(store.cardDetail?.hasPrefix("Wait ") == true)
     #expect(
-      store.cardDetail?.hasSuffix(", then write one sentence. Then it opens for 10 min.") == true)
+      store.cardDetail?.hasSuffix(" and write a reason. Then it opens for 10 min.") == true)
     store.performCardAction()
     let run = harness.model.runtime(for: .gaming).cooldown
     #expect(run?.isRunning == true)

@@ -33,6 +33,16 @@ public struct DayUsage: Sendable, Codable, Hashable {
   }
 }
 
+/// Issue 11 §3: one reason the Commit open is not allowed yet (`ModuleRuntime.commitOpenBlockers`).
+public enum CommitOpenBlocker: Sendable, Hashable {
+  /// No wait runs for today's next open.
+  case waitNotStarted
+  /// The wait is not over (it counts only while the app is in front, LV-4).
+  case waitRunning(remainingSeconds: Int)
+  /// LV-5: under `minimum` characters after trimming.
+  case reasonTooShort(minimum: Int)
+}
+
 /// A module's mutable runtime state: today's usage, the running cooldown, open sessions and the partner grant.
 ///
 /// Every mutation takes `now` (use `TimeReference.trustedNow`, SC-6) and a `Calendar` in the current time zone.
@@ -203,6 +213,36 @@ public struct ModuleRuntime: Sendable, Codable, Hashable {
     }
     usage.commitOpens += 1
     cooldown = nil
+  }
+
+  /// Issue 11 §3 (S6): what still stands between the user and "Open for 10 min". The reason may be typed while the
+  /// wait runs, so both conditions are checked on their own; the open is allowed only when the list is empty.
+  /// Order: the wait first, then the reason.
+  public func commitOpenBlockers(reason: String, now: Date) -> [CommitOpenBlocker] {
+    var blockers: [CommitOpenBlocker] = []
+    if let run = cooldown, run.step == usage.commitOpens {
+      let remaining = run.remainingSeconds(at: now)
+      if remaining > 0 { blockers.append(.waitRunning(remainingSeconds: remaining)) }
+    } else {
+      blockers.append(.waitNotStarted)
+    }
+    if !Self.isValidReason(reason) {
+      blockers.append(.reasonTooShort(minimum: RuleConstants.commitReasonMinimumCharacters))
+    }
+    return blockers
+  }
+
+  /// Issue 11 §3: the open button is enabled only when the wait has ended **and** the reason is long enough.
+  public func canCompleteCommitOpen(reason: String, now: Date) -> Bool {
+    commitOpenBlockers(reason: reason, now: now).isEmpty
+  }
+
+  /// Issue 11 §3: a reason typed during the wait is kept exactly as long as the wait itself is: it belongs to the
+  /// cooldown run of `step`, and it is dropped when coming back at `now` would restart that run (away for more than
+  /// 10 min), when the step was used (an open, a passed weakening gate) or when the day rolled over.
+  public func keepsCommitReasonDraft(forStep step: Int, at now: Date) -> Bool {
+    guard step == usage.commitOpens, let run = cooldown, run.step == step else { return false }
+    return !run.restartsOnReturn(at: now)
   }
 
   /// LV-5: a reason counts when it has at least 15 characters after trimming whitespace.

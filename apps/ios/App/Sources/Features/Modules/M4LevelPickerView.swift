@@ -91,6 +91,7 @@ struct M4LevelPickerView: View {
             Text("(less strict)").font(.caption).foregroundStyle(.secondaryText)
           }
         }
+        LevelDescription(level: level)
         Text(ModuleText.levelSummary(level, module: store.current))
           .font(.subheadline)
           .multilineTextAlignment(.leading)
@@ -115,7 +116,7 @@ struct M4LevelPickerView: View {
     // so every level was read twice.
     .accessibilityLabel(
       Text(
-        "\(ModuleText.levelName(level)). \(ModuleText.levelSummary(level, module: store.current))")
+        "\(ModuleText.levelSpoken(level)) \(ModuleText.levelSummary(level, module: store.current))")
     )
     .accessibilityAddTraits(isSelected ? .isSelected : [])
   }
