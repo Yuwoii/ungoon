@@ -357,7 +357,7 @@ TestFlight (build 5): repeat 1, 3, 4, 5, 11 and the page order of 12; delete the
 
 > [!question] Open owner questions after build 5 (from the Mac log, 2026-12-09)
 > - ~~**Restore push wording**~~ **Decided 2026-12-10 (owner): no own wording.** The Safari list's "back on" keeps the generic `protection_restored` sentence. (Mac log Q6.)
-> - **Own App Group** for the rule file (least privilege; needs a new App Group registration), or keep the shared one? (Q7.)
+> - ~~**Own App Group**~~ **Decided 2026-12-10 (owner): keep the shared App Group** `group.ch.phish.ungoon` for the rule file. Least-privilege gain is small (on-device only, own code); a new group means a portal registration, entitlement change and a riskier build. Revisit only if App Review asks. (Q7.)
 > - **Small items** (Q8): the "Pick browsers" tip sits on the module screen, not in the add-module flow; M9 shows two "List v1" lines on Gambling; the Safari section is hidden while Screen Time access is missing; German switch names in the setup text are a guess; the extension has no German name; own sites with non-ASCII letters are refused; `example.com` as an own site makes "Test now" inconclusive; reload spacing is 2 s.
 
 1. **Other browsers.** The Safari list does not work in Chrome, Firefox, Edge or inside other apps. Should the Porn and Gambling modules **suggest blocking other browser apps** (you pick them in Apple's picker; Ungoon cannot pick them for you)?
