@@ -241,13 +241,13 @@ struct P6RequestDecisionView: View {
             Image(systemName: "arrow.right").accessibilityLabel(Text("to"))
             LevelBadge(level: to)
           }
+          // Issue 11 §4: what the level they are asking for means, under its name.
+          LevelDescription(level: to)
         } else {
           // No target level (every kind but `lower_level`): the kind of change only, never its target.
           Text(store.weakeningSentence(change: change)).font(.headline)
           LevelBadge(level: from)
         }
-        // Issue 11 §4: what the level they are asking for means, under its name.
-        LevelDescription(level: to)
         PrimaryButton(title: String(localized: "Approve"), isLoading: store.phase == .sending) {
           Task { await store.approve() }
         }
