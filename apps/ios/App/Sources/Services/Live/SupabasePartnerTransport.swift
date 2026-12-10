@@ -1,3 +1,4 @@
+#if UNGOON_LIVE_BACKEND  // device spec only: the Simulator build has no Supabase package
 import Foundation
 import Supabase
 
@@ -124,3 +125,4 @@ nonisolated final class SupabasePartnerTransport: PartnerTransport {
     }
   }
 }
+#endif
