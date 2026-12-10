@@ -1,4 +1,3 @@
-# Not active yet: the GitHub repo does not exist (owner creates it). Kept ready, adapted from Rootframe.
 name: ci
 on:
   push: { branches: [main] }
@@ -8,6 +7,7 @@ on:
       ios: { description: "Also build + test the iOS app on a macOS runner (billed per minute)", type: boolean, default: false }
 jobs:
   core-linux:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.ios) }}   # a Mac run skips the Linux jobs
     runs-on: ubuntu-24.04
     container: swift:6.4.2-noble
     steps:
@@ -25,6 +25,7 @@ jobs:
   # matrix) and the push-payload / log-sanitiser tests must fail CI, not only scripts/verify.sh on a dev box.
   # Local throwaway stack on the runner only: never login/link/push (backend/README.md "Phase 0 = local only").
   backend-linux:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.ios) }}   # a Mac run skips the Linux jobs
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -46,12 +47,61 @@ jobs:
         if: always()
         working-directory: backend
         run: supabase stop --no-backup || true
+  # Manual only (billed per Mac minute): gh workflow run ci.yml --ref <branch> -f ios=true
+  # Compiles the device spec unsigned, then runs the app tests in the Simulator. No secrets, nothing is sent to Apple.
   ios-macos:
     if: github.event_name == 'workflow_dispatch' && inputs.ios
-    runs-on: macos-latest
+    runs-on: xcode-27   # GitHub image label; its default Xcode 27.1 has no iPhone 17 Simulator, 27.2 does
     timeout-minutes: 30
+    permissions: { contents: read }
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    defaults:
+      run: { shell: bash, working-directory: apps/ios }   # shell: bash = -eo pipefail, so a piped failure still fails
     steps:
       - uses: actions/checkout@v4
-      - run: brew install xcodegen
-      - run: cd apps/ios && xcodegen generate
-      - run: xcodebuild -project apps/ios/Ungoon.xcodeproj -scheme Ungoon -destination 'platform=iOS Simulator,name=iPhone 17' test
+      - name: Tools
+        run: |
+          xcodebuild -version
+          command -v xcodegen >/dev/null || brew install --quiet xcodegen
+          mkdir -p "$RUNNER_TEMP/logs"
+      - name: Device compile (project.screentime.yml, TestFlight config, unsigned)
+        run: |
+          xcodegen generate --quiet --spec project.screentime.yml
+          xcodebuild -project Ungoon.xcodeproj -scheme "Ungoon TestFlight" -configuration TestFlight \
+            -destination generic/platform=iOS -derivedDataPath "$RUNNER_TEMP/dd-device" \
+            -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO build \
+            > "$RUNNER_TEMP/logs/device.log" 2>&1
+      - name: Built app has the backend settings and all extensions
+        run: |
+          app="$RUNNER_TEMP/dd-device/Build/Products/TestFlight-iphoneos/Ungoon.app"
+          for key in UngoonSupabaseURL UngoonSupabaseAnonKey CFBundleVersion; do
+            /usr/libexec/PlistBuddy -c "Print :$key" "$app/Info.plist" >/dev/null || { echo "missing $key"; exit 1; }
+          done
+          for ext in ShieldConfiguration ShieldAction DeviceActivityMonitor SafariBlocker; do
+            [ -d "$app/PlugIns/$ext.appex" ] || { echo "missing $ext.appex"; exit 1; }
+          done
+          echo "build number $(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Info.plist"), 4 extensions"
+      - name: Simulator tests (project.yml)
+        run: |
+          rm -rf Ungoon.xcodeproj && xcodegen generate --quiet
+          xcodebuild -project Ungoon.xcodeproj -scheme Ungoon -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -derivedDataPath "$RUNNER_TEMP/dd-sim" -resultBundlePath "$RUNNER_TEMP/logs/tests.xcresult" \
+            -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO test > "$RUNNER_TEMP/logs/sim.log" 2>&1
+      - name: Summary
+        if: always()
+        run: |
+          for f in "$RUNNER_TEMP"/logs/*.log; do
+            [ -f "$f" ] || continue
+            echo "== $(basename "$f")"
+            grep -E '(error|warning: unre|fatal error):|✘|Test run with|Executed [0-9]+ tests|\*\* ' "$f" | sort -u | head -150 || true
+            tail -5 "$f"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-logs
+          path: ${{ runner.temp }}/logs/*.log
+          retention-days: 7
+          if-no-files-found: ignore
