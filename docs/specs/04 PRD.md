@@ -2,7 +2,7 @@
 type: prd
 status: draft
 created: 2026-12-03
-updated: 2026-12-09
+updated: 2026-12-10
 project: Ungoon
 app_name_token: "{{APP}}"
 working_name: Ungoon
@@ -668,6 +668,9 @@ Every story names the component that **owns the rule** (where the logic lives an
 - **Given** "Delete account" is confirmed, **then** besides the server deletion above, the private on-device journal is **erased from this phone** (text, media files, Commit reasons, urge answers), together with the set-aside recovery copies; modules, levels, shields and streaks stay (W-Q5). Decision 2, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**. T2-DeleteConfirm says so.
 - **Given** Settings → Privacy (T7), **then** a separate destructive row **"Erase notes and photos on this phone"** with a confirmation (`T7-EraseNotes`) erases the same set at any time, signed in or not, and touches nothing on the server (decision 2, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**). Afterwards "Your why" is empty and has no photos.
 - **Given** deletion of a Lockdown user, **then** it is **not** blocked (a user can always leave), but the partner is told before the data is removed. *Proposed — owner to confirm.*
+
+> [!info] Status (build 6, 2026-12-10)
+> **Export and delete are live on the hosted backend** (caller-only RPCs `export_my_data` and `delete_my_account`, deployed 2026-12-10; T2 rows wired in the live app, Mac build pending). Delete ends open pairings through the PA-5 path (the partner gets the M1-UnpairedCard notice; the "{name} left" **push** is delivered only when the app unpairs through `pairing` first, see `api/openapi.yaml`) and then deletes the `auth.users` row by cascade, at once rather than within 24 h. The export excludes the APNs token, the invite-code hash and auth secrets. Not yet proven on the hosted project: the `auth.users` delete (two-phone test step 11). **Not built: Apple token revocation** (SIWA key + `revoke-apple` function) — **App Store blocker** (guideline 5.1.1(v)); TestFlight does not need it.
 
 #### PR-5 Push payloads carry no identity — v1 · backend
 *As a user, I want lock-screen notifications to be discreet, so that people near my partner's phone learn nothing.*

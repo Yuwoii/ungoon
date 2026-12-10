@@ -2,7 +2,7 @@
 type: product-brief
 status: decided
 created: 2026-12-03
-updated: 2026-12-09
+updated: 2026-12-10
 project: Ungoon
 working_name: Ungoon
 tags: [ungoon, product, brief, source-of-truth]
@@ -155,6 +155,13 @@ The look fixes the owner's TestFlight feedback #1 (block-screen icon barely visi
 > - **Partner told when a module comes back with Safari off:** if a module that wants the Safari list is turned on (again) while Safari's switch is off, the partner is told, as for a switch-off. A fault stays the user's only (unchanged).
 > - Detail: [[09 Step 7 Safari blocker]] §13; repo `docs/decisions/ADR-0003-safari-blocker-adapter-seam.md`.
 
+> [!success] Owner decisions 2026-12-10 (build 6, real partner connection)
+> - **Safari rule file keeps the shared App Group** `group.ch.phish.ungoon` (Q7); revisit only if App Review asks. **No own "back on" push wording** for the Safari list: the generic `protection_restored` sentence stays (Q6). Detail: [[09 Step 7 Safari blocker]] §13.
+> - **Build-4 screenshots dropped** (not taken).
+> - **Backend deploys approved:** migrations `20261205000100` … `20261210000200` and all 7 Edge Functions went to the hosted project on 2026-12-10.
+> - **Build 6 signs in with Apple only** (native, no secret key; email sign-in hidden in the live build). Apple token revocation on "Delete account" is an App Store blocker, not a TestFlight one ([[04 PRD]] PR-4).
+> - **The owner bought `loggout.de`, `.com`, `.store` and `.info`.** The app name is **not decided** ({{APP}} stays a token; §4).
+
 **Later:** Squads (v1.1), Spielsperre flow (v1.1), Android (v2), an AI coach on Claude Haiku that can never see browsing data (v2), pricing/StoreKit (pre-launch), and a possible "overall state only" partner privacy option (D6).
 
 ## 3. Known platform risks
@@ -165,7 +172,7 @@ The look fixes the owner's TestFlight feedback #1 (block-screen icon barely visi
 5. **Licence of the ESBK/Gespa lists** is inferred from URG Art. 5, not granted. Attribute the source and list dates, and confirm by email before shipping them (PF-29).
 
 ## 4. Open questions
-- Final name, and a collision check before buying any domain.
+- Final name, and a collision check. The owner bought `loggout.de/.com/.store/.info` on 2026-12-10; whether "Loggout" is the app name is **not decided**.
 - Pricing (D10), before store launch.
 - ~~Visual direction (D11; owner question 5.1).~~ **Resolved 2026-12-06:** "Hearth" (D11).
 
@@ -175,6 +182,7 @@ Resolved on 2026-12-03: the heartbeat threshold (36 h default, D6) and whether t
 
 ## Changelog
 
+- **2026-12-10 (Improvement Round 1, Step 2D, build 6):** real partner connection built on the NUC and its backend deployed (Mac build, TestFlight and two-phone test pending; [[07 Improvement Round 1#Step 2D — Conditional: real partner connection]]). Owner decisions callout under F4/§2: shared App Group kept (Q7), no own restore push wording (Q6), build-4 screenshots dropped, backend deploys approved, Sign in with Apple only for build 6, `loggout.*` domains bought with the name still open (§4).
 - **2026-12-09 (Step 7, build 5):** F4 and D9(b) name the Safari content blocker (about 46,000 sites, Safari only; URL filter deferred). Owner decisions callout under F4 (porn list as sorted, Safari list all day, partner told when a module comes back with Safari off). Block-screen wording callout (issue 11) added the same day.
 - **2026-12-06 (Improvement Round 1, Step 5):** **D11 closed: ✅ the owner picked "Hearth"** (direction A on the picture board; replaces the plan's name "Harbour"). Levels become three dots filling up; the mark is an open ring with a dot; Ember only for "Get help". **Decided 2026-12-06 (orchestrator, from the Hearth board — owner may overturn)**: light Mist block screen with a Sage "Close", one mark for every level, a dark app set, the urge guide always dark, the app icon Sage on Oat. D7: copy for picks, own sites and Custom names says "never sent to {{APP}}" (backup accepted, option c). Source: [[07 Improvement Round 1#Step 5 — New look]].
 

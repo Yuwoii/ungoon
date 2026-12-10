@@ -1,7 +1,7 @@
 ---
 type: log
 created: 2026-12-03
-updated: 2026-12-09
+updated: 2026-12-10
 project: Ungoon
 tags: [ungoon, log]
 ---
@@ -190,3 +190,19 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
   1. Mac: issue 11, build number 5, archive build 5 (`docs/MAC-HANDOFF-BUILD5.md`).
   2. Owner: upload build 5, run the device checklist (handoff), paste any "HEARTBEAT-BG" lines.
   3. NUC: backend deploy before build 6 (migrations, then functions), when the owner says yes; `push.auth_revoked` / `push.protection_restored` into the String Catalog.
+
+## 2026-12-10 — NUC — build 6: real partner connection (Step 2D) built, backend deployed
+- Finished:
+  - **Build 6 written on the NUC** (commit `3d77b73`, build 5 merged in `77aa859`; branches `round1` and `nuc/build6`): live partner service over a `PartnerTransport` seam, Sign in with Apple (native, no secret), push token registration + tap routing, S8 / S9 unlock screens, live X1 ask cards, M1 request banner, M7 ask, delete-account copy, privacy manifest data types; 431 push loc-keys + 79 UI strings (en + de). Gates: UngoonCore 542, app (Linux) 785, pgTAP 618, Deno 57, `verify.sh` exit 0; privacy review PASS, app-review findings fixed.
+  - **Hosted backend deployed** (owner-approved): migrations `20261205000100` … `20261210000200`, all 7 functions; Apple provider on (Client ID `ch.phish.ungoon`, no secret). New beyond "no new endpoints", each tied to a wireframe: delete / export (T2, PR-4), device-token RPCs + `claim_device` (O7-Partner, ON-7), invite `lookup` (P4-Confirm), `withdraw_request` (S9-Waiting, M2-RequestSent), `sos_count_30d` (P5).
+  - Owner decisions: shared App Group kept (Q7); no own restore push wording (Q6); build-4 screenshots dropped; backend deploys approved; Sign in with Apple only for build 6; `loggout.de/.com/.store/.info` bought, app name not decided.
+  - Vault: 07 Step 2D row + status, 03 Tech §8.1 / §8.2 / §8.3 / §9, 04 PRD PR-4 status, 00 brief decisions callout + changelog.
+- Open questions for the owner:
+  1. App Store privacy label: declare **Health / Sensitive info** for the module kinds?
+  2. Should the M1 banner for a **denied** request be dismissable?
+  3. German wording, check on the phone: "Nie, welche App es ist.", "bleibt auf Lockdown", "„Erst Pause“" in push texts.
+  4. Is "Loggout" the app name?
+- Next 3 tasks:
+  1. Mac: compile the never-compiled files, build and archive build 6 (`docs/MAC-HANDOFF-BUILD6.md`); NUC checks the `profiles` row after the first sign-in.
+  2. Owner + friend: two-phone test (`docs/PLAN-BUILD6-NUC.md` §4); results into UR-1 / FL-07.
+  3. App Store blockers: Sign in with Apple token revocation on delete (SIWA key + `revoke-apple` function) and the privacy label.

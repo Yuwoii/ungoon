@@ -2,7 +2,7 @@
 type: tech-architecture
 status: draft
 created: 2026-12-03
-updated: 2026-12-09
+updated: 2026-12-10
 project: Ungoon
 app_name_token: "{{APP}}"
 working_name: Ungoon
@@ -678,10 +678,11 @@ The pending change sits in the snapshot with `applyAt = trustedNow + 24 h`; `wea
 
 ### 8.1 Auth
 
-- **Sign in with Apple** (native `ASAuthorizationAppleIDProvider` → Supabase `signInWithIdToken` with a hashed nonce). Needs the Apple account (services ID, key) → Phase 1; Phase 0 uses email.
-- **Email**: magic link needs a universal link on a domain {{APP}} does not own yet, so Phase 0 uses the **6-digit email OTP** variant against the local stack's mail catcher. *Proposed.*
+- **Sign in with Apple** (native `ASAuthorizationAppleIDProvider` → Supabase `signInWithIdToken` with a hashed nonce: a fresh 32-byte nonce per attempt, SHA-256 hex to Apple, raw value to Supabase). **Build 6 (2026-12-10): native only.** The hosted Apple provider lists Client ID `ch.phish.ungoon` and has **no** secret key and no Services ID, so there is no 6-monthly key rotation (Supabase auth-apple docs, accessed 2026-12-10). Display name comes from P2; Apple's `fullName` is only a prefill. Cancelling the Apple sheet returns silently.
+- **Email: off in the live build** (build 6, ✅ Decided 2026-12-10, owner: Sign in with Apple only). Supabase's built-in mailer is rate-limited and for testing only, and a magic link needs a domain {{APP}} does not own yet. The local stack still uses the 6-digit email OTP for tests. Revisit together with Android (no native Sign in with Apple).
 - Account only when pairing (ON-4, ON-5). Access token 1 h, rotating refresh token, stored in the Keychain with an app-only access group; extensions never see it.
-- Account deletion (PR-4) runs through an RPC that deletes the `auth.users` row (cascade) and, once Phase 1 exists, revokes the Sign in with Apple token.
+- The app talks to Supabase only with the public anon (publishable) key from Info.plist (`UngoonSupabaseURL`, `UngoonSupabaseAnonKey`); RLS is the protection. A `sb_secret_…` / service-role key is refused at launch. The live service sits behind the `PartnerTransport` seam and is switched on only by the `UNGOON_LIVE_BACKEND` flag in the device spec; the Simulator build stays on `FakePartnerService`.
+- Account deletion (PR-4) is the caller-only RPC `delete_my_account` (build 6, deployed 2026-12-10): it ends open pairings through the PA-5 path (partner gets the M1-UnpairedCard notice), then deletes the `auth.users` row (cascade). **Not yet:** revoking the Sign in with Apple token (needs the SIWA key + a `revoke-apple` function) — an **App Store blocker** (guideline 5.1.1(v)), not needed for TestFlight. Not yet proven on the hosted project: the `auth.users` delete (two-phone test step 11).
 
 ### 8.2 RLS model
 
@@ -700,16 +701,18 @@ Helpers (security definer, `search_path = ''`): `ungoon_private.is_active_partne
 | `heartbeats` | own | — (last check-in via `partner_overview()`) | `heartbeat` only |
 | `tamper_events` | own | — (via `partner_tamper_events()`) | `tamper-report`, heartbeat, watchdog, threshold trigger |
 | `sos_pings` | own | — (`partner_overview().last_sos_at` + push) | `sos` only |
-| `device_tokens` | read, insert, update, delete | — | direct |
+| `device_tokens` | read own rows only | — | **RPCs only** since build 6 (2026-12-10): `register_device_token`, `unregister_device_token`, `claim_device`; direct writes revoked |
 | `squads`, `squad_members` | read if member | — | none yet |
 
 Ending a pairing removes access at once because every partner check requires `status = 'active'` (PA-5 RLS test). Either side may end it at any time and at every level (✅ Decided 2026-12-04, no LV-11 gate); the other side gets the tamper-style `partner_unpaired` push (thread `partner`, category `TAMPER_ALERT`, name only). `anon` has no grants on any table. Partners therefore have no Realtime feed of tamper events; they get a push and refetch.
 
 ### 8.3 Push token handling
 
-- Registered after the just-in-time permission (ON-7); one row per app install (`device_id`); `apns_env` = sandbox for debug builds.
+- Registered after the just-in-time permission (ON-7) and only when signed in; one row per app install (`device_id` = a stable install UUID); token as lowercase hex; `apns_env` = sandbox for debug builds, production otherwise (TestFlight uses production APNs).
+- **Written only through RPCs** (build 6, 2026-12-10): `register_device_token` (also removes rows of *other* accounts with the same install or token: one install / one token belongs to one account), `unregister_device_token` (sign-out, unpair to none) and `claim_device` (after every sign-in, so a previous account on this phone stops getting pushes here even if it signed out offline). `authenticated` has no direct write privilege on the table any more; SELECT of own rows stays.
 - Never returned to other users; the shared push sender reads tokens with the service role.
-- `410 Unregistered` / `400 BadDeviceToken` → the token row is deleted; sign-out deletes the device's row.
+- `410 Unregistered` / `400 BadDeviceToken` → the token row is deleted (service role); sign-out deletes the device's row via `unregister_device_token`.
+- Push taps route by `type` / `request_id`: partner's unlock request → P6, `unlock_approved` / `denied` → S9, tamper kinds → P7. No Approve / Deny buttons on the notification itself yet.
 - APNs auth key (`.p8`), key ID and team ID live only in Supabase secrets (NFR-10). They are created by the owner in Phase 1 (`docs/APPLE-ACCOUNT-DAY.md` step 7); until then the push sender has a **log driver** that records the would-be payload in the local database for tests.
 - APNs topic = the app bundle ID `ch.phish.ungoon` (final, brief D1).
 - Lock-screen wording uses `loc-key` + `loc-args` so text is localised on the device; payload fields: `type`, `request_id` or `event_id`, `display_name`, `module_kind` (omitted when `discreet_notifications`). Nothing else (PR-5).
@@ -740,7 +743,7 @@ Built (local Supabase stack, Phase 0). Edge Functions validate the body, call on
 
 | Endpoint | Caller | Purpose | DB function |
 |---|---|---|---|
-| `POST /functions/v1/pairing` (`action`: `create_invite` / `accept` / `end`) | app | PA-1 invite (8-char code, 24 h), PA-2 accept (rate-limited, verified accounts only), PA-3 mutual, PA-5 unpair, PA-6 limits | `create_invite`, `accept_invite`, `end_partnership` |
+| `POST /functions/v1/pairing` (`action`: `create_invite` / `lookup` / `accept` / `end`) | app | PA-1 invite (8-char code, 24 h), PA-2 lookup (build 6, P4-Confirm names the inviter; same failure budget as accept, writes nothing else) and accept (rate-limited, verified accounts only), PA-3 mutual, PA-5 unpair, PA-6 limits | `create_invite`, `lookup_invite`, `accept_invite`, `end_partnership` |
 | `POST /functions/v1/unlock-request` | requester app | UR-1 unlock request or LV-11 "Ask partner" weakening request; UR-4 limits (1 pending per module, ≥ 10 min apart, ≤ 6 per rolling 24 h) | `create_unlock_request`, `create_weakening_request` |
 | `POST /functions/v1/unlock-respond` | partner app | UR-2 approve / deny / approve for N min | `respond_unlock_request` |
 | `POST /functions/v1/heartbeat` | app | TA-2 check-in (one row per device); ends silence / revocation episodes; returns server time (SC-6) | `record_heartbeat` |
@@ -749,17 +752,19 @@ Built (local Supabase stack, Phase 0). Edge Functions validate the body, call on
 | `POST /functions/v1/tamper-watchdog` | `pg_cron` via `pg_net`, every 15 min (cron secret) | TA-3 silence alerts, UR-4 expiry, outbox retries, 90-day retention | `watchdog_scan`, `claim_notifications`, `finish_notifications` (service role only) |
 | `POST /rest/v1/rpc/list_partner_notices`, `/rpc/dismiss_partner_notice` | app (whoever did not unpair) | PA-5 M1-UnpairedCard: undismissed notices newest first (`id`, `kind`, `counterpart_name`, `occurred_at`); "Got it" (own rows only, idempotent, else `UG_NOT_FOUND`) | `list_partner_notices`, `dismiss_partner_notice` |
 | `GET/POST/PATCH /rest/v1/profiles` | app | own profile: display name, discreet notifications, partner view; `heartbeat_threshold_hours` is **read-only, always 36** (no column grant since 2026-12-05) | RLS + column grants |
-| `GET/POST/DELETE /rest/v1/device_tokens` | app | own APNs tokens | RLS |
+| `GET /rest/v1/device_tokens`; `POST /rest/v1/rpc/register_device_token`, `/rpc/unregister_device_token`, `/rpc/claim_device` | app | own APNs tokens (ON-7, O7-Partner); writes only via the RPCs (build 6) | RLS + definer functions |
+| `POST /rest/v1/rpc/withdraw_request` | requester app | UR-2 / UR-4 S9-Waiting "Withdraw", LV-11 M2-RequestSent "Withdraw request" (build 6): cancels the caller's own pending request | `withdraw_request` |
+| `POST /rest/v1/rpc/export_my_data`, `/rpc/delete_my_account` | app | PR-4 T2 "Export my data" / "Delete account" (build 6): caller only; export excludes the APNs token, invite hash and auth secrets | definer functions |
 | `GET /rest/v1/partnerships`, `/unlock_requests`, `/tamper_events` | both apps | read own / counterpart rows (RLS; no direct writes) | RLS |
 | `GET/POST/PATCH /rest/v1/module_states`, `/streak_counts` | app | upserts of own module states and closed-day streaks (PA-4, ST-3) | RLS |
-| `POST /rest/v1/rpc/partner_overview`, `partner_modules`, `partner_tamper_events`, `unlock_request_counts` | partner app | PA-4 / ST-4 / UR-6 views: last check-in, authorisation state, per-module or overall states, recent alerts, 7/30-day counts | definer functions |
+| `POST /rest/v1/rpc/partner_overview`, `partner_modules`, `partner_tamper_events`, `unlock_request_counts` | partner app | PA-4 / ST-4 / UR-6 views: last check-in, authorisation state, per-module or overall states, recent alerts, 7/30-day counts; `partner_overview.sos_count_30d` (build 6, P5 "hard moments" count, SO-4) | definer functions |
 | Realtime `postgres_changes` on `unlock_requests`, `tamper_events` | both apps in foreground | live updates (RLS applies) | — |
 
 > [!todo] Planned (not in `api/openapi.yaml` yet)
-> - `delete_account` / `export_my_data` (PR-4).
+> - ~~`delete_account` / `export_my_data` (PR-4)~~ — built and deployed 2026-12-10 as `delete_my_account` / `export_my_data` (see table). Still planned: `revoke-apple` (Sign in with Apple token revocation on delete, App Store blocker).
 > - `mark_applied` for UR-3 apply tracking (§6.3 Planned).
 > - Squads endpoints (v1.1).
-> - Real APNs sending: `_shared/apns.ts` is written; Phase 0 uses a log driver until the Apple account and a `.p8` key exist.
+> - ~~Real APNs sending~~ **Live:** `_shared/apns.ts` sends for real on the hosted project (function secrets `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_TOPIC`, `APNS_PRIVATE_KEY` set; checked 2026-12-10). Without them it logs `push.skipped` / `apns_not_configured` (local stack).
 
 ---
 
