@@ -6,9 +6,10 @@ on:
     inputs:
       ios: { description: "Also build + test the iOS app on a macOS runner (billed per minute)", type: boolean, default: false }
       sign_check: { description: "Sign the TestFlight build on a macOS runner and check it; never uploads", type: boolean, default: false }
+      upload: { description: "OWNER ONLY: sign, check and UPLOAD to TestFlight", type: boolean, default: false }
 jobs:
   core-linux:
-    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.ios || inputs.sign_check)) }}   # a Mac run skips the Linux jobs
+    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.ios || inputs.sign_check || inputs.upload)) }}   # a Mac run skips the Linux jobs
     runs-on: ubuntu-24.04
     container: swift:6.4.2-noble
     steps:
@@ -26,7 +27,7 @@ jobs:
   # matrix) and the push-payload / log-sanitiser tests must fail CI, not only scripts/verify.sh on a dev box.
   # Local throwaway stack on the runner only: never login/link/push (backend/README.md "Phase 0 = local only").
   backend-linux:
-    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.ios || inputs.sign_check)) }}   # a Mac run skips the Linux jobs
+    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.ios || inputs.sign_check || inputs.upload)) }}   # a Mac run skips the Linux jobs
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -107,9 +108,10 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
   # Build 6 step 5, manual only: gh workflow run ci.yml --ref <branch> -f sign_check=true
-  # Archives unsigned, then signs an export with the App Store Connect key and checks the entitlements. Never uploads.
+  # Archives unsigned, then signs an export with the App Store Connect key and checks the entitlements.
+  # Uploads to TestFlight only with the `upload` box ticked, which is the owner's step (hand-off step 6); agents never set it.
   ios-sign-check:
-    if: github.event_name == 'workflow_dispatch' && inputs.sign_check
+    if: github.event_name == 'workflow_dispatch' && (inputs.sign_check || inputs.upload)
     runs-on: xcode-27
     timeout-minutes: 30
     permissions: { contents: read }
@@ -134,10 +136,11 @@ jobs:
             -archivePath "$RUNNER_TEMP/Ungoon.xcarchive" CODE_SIGNING_ALLOWED=NO archive \
             > "$RUNNER_TEMP/archive.log" 2>&1 \
             || { grep -E 'error:' "$RUNNER_TEMP/archive.log" | sort -u | head -50; tail -5 "$RUNNER_TEMP/archive.log"; exit 1; }
-      - name: Signed export without upload, entitlement check
+      - name: Signed export, entitlement check (upload only if ticked)
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          UNGOON_UPLOAD: ${{ inputs.upload }}
         run: ../../scripts/ci-sign-check.sh "$RUNNER_TEMP/Ungoon.xcarchive"

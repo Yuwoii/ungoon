@@ -1,7 +1,7 @@
 ---
 type: log
 created: 2026-12-03
-updated: 2026-12-10
+updated: 2026-12-11
 project: Ungoon
 tags: [ungoon, log]
 ---
@@ -211,3 +211,8 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
 - Finished: manual `ios-macos` job on `nuc/build6` (Xcode 27.2, replaces the broken MacBook). Device build compiles with all four extensions; Simulator 825 of 825 tests; `verify.sh` green. Three small fixes: P6 level line, Supabase file only in the device build, German quotes in 40 push texts. About 17 of 100 Mac minutes. Nothing sent to Apple. Details: repo `docs/log/2026-12-10-github-build6.md`.
 - Open for the owner: create the App Store Connect key and store it as GitHub secrets.
 - Next 3 tasks: (1) owner: upload key; (2) agent: signed export check without upload; (3) owner: upload, then the two-phone test.
+
+## 2026-12-11 — NUC — build 6 signing check passed on GitHub's Macs (step 5)
+- Finished: the owner added the App Store Connect key to GitHub; signed export without upload passed first time (app + 4 extensions, entitlements exact, push = production). Details: repo `docs/log/2026-12-10-github-build6.md`. Nothing sent to TestFlight yet.
+- Open questions for the owner: none; the upload (step 6) is theirs.
+- Next 3 tasks: owner uploads build 6; sign-in test on a phone; two-phone checklist (`docs/PLAN-BUILD6-NUC.md` §4).

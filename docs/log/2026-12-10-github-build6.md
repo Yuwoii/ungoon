@@ -28,6 +28,14 @@ About 17 of the 100 Mac minutes used (each run rounded up).
 ## Other gates (NUC, on fcaa7db)
 `verify.sh` exit 0 (UngoonCore 560, pgTAP 618, Deno 57, OpenAPI valid); Linux app type-check + AppTests 785.
 
+## Signing check (step 5, 2026-12-11)
+Owner added the App Store Connect key secrets (`ASC_*`); the agent added `APPLE_TEAM_ID`, which was missing.
+Run 48840582965, 5 min 38 s, **passed first time**: unsigned archive, ad-hoc signed with the entitlements
+(`scripts/ci-sign-check.sh`), cloud-signed export. App + 4 extensions: Apple Distribution signature, App Store profiles,
+exact entitlements (push = production), build 6. Nothing uploaded. Start: `gh workflow run ci.yml --ref nuc/build6 -f sign_check=true`.
+About 23 of 100 Mac minutes used.
+
+Step 6: the `upload` box (owner only) reruns this and then uploads. The upload part is untested.
+
 ## Next
-1. Steps 4–5: the owner creates the App Store Connect key; signed export check without upload. Awaiting owner.
-2. Steps 6–7: owner uploads, two-phone test.
+Steps 6–7: owner uploads, two-phone test.

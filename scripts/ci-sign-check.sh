@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Build 6 step 5 (docs/NUC-HANDOFF-BUILD6-GITHUB.md): signed export of an unsigned archive, WITHOUT upload.
+# Build 6 step 5 (docs/NUC-HANDOFF-BUILD6-GITHUB.md): signed export of an unsigned archive.
+# Uploads only when UNGOON_UPLOAD=true (the owner's step 6) and only after every check has passed.
 # Runs on the GitHub Mac only, from apps/ios, after `xcodegen generate --spec project.screentime.yml`
 # (which writes Entitlements/*.entitlements). Needs ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, APPLE_TEAM_ID.
-# Never prints the key; never uploads (destination: export).
+# Never prints the key.
 set -euo pipefail
 archive=$1
 for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID; do
@@ -95,4 +96,15 @@ for name, (path, bid, ents) in want.items():
     bad += bool(errs)
 sys.exit(1 if bad else 0)
 PY
-echo "Signed export OK. Nothing was uploaded."
+if [ "${UNGOON_UPLOAD:-false}" != true ]; then echo "Signed export OK. Nothing was uploaded."; exit 0; fi
+
+# 4. Owner's upload: same archive and options, destination upload (the command used for builds 3-5).
+/usr/libexec/PlistBuddy -c 'Set :destination upload' "$work/options.plist"
+if ! xcodebuild -exportArchive -archivePath "$archive" -exportPath "$work/up" \
+    -exportOptionsPlist "$work/options.plist" -allowProvisioningUpdates \
+    -authenticationKeyPath "$work/key.p8" -authenticationKeyID "$key_id" \
+    -authenticationKeyIssuerID "$issuer" > "$work/upload.log" 2>&1; then
+  grep -iE 'error|fail|upload' "$work/upload.log" | sort -u | head -40 || true
+  echo "::error::upload failed"; exit 1
+fi
+echo "Uploaded to App Store Connect."
