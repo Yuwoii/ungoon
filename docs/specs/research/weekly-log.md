@@ -216,3 +216,8 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
 - Finished: the owner added the App Store Connect key to GitHub; signed export without upload passed first time (app + 4 extensions, entitlements exact, push = production). Details: repo `docs/log/2026-12-10-github-build6.md`. Nothing sent to TestFlight yet.
 - Open questions for the owner: none; the upload (step 6) is theirs.
 - Next 3 tasks: owner uploads build 6; sign-in test on a phone; two-phone checklist (`docs/PLAN-BUILD6-NUC.md` §4).
+
+## 2026-12-11 (later) — NUC — build 7 uploaded (Sign in with Apple fix)
+- Finished: build 6 uploaded by the owner; its "Continue with Apple" button did nothing (no tap area). Fixed, proven with Simulator taps, tests 825/825, signing check ok; the owner uploaded **build 7**. Log `docs/log/2026-12-10-github-build6.md`.
+- Open questions for the owner: does sign-in work on build 7?
+- Next 3 tasks: confirm the `profiles` row on hosted; two-phone checklist; merge `nuc/build6` after a green test. Hand-off `docs/NUC-HANDOFF-BUILD7-PHONE-TEST.md`.

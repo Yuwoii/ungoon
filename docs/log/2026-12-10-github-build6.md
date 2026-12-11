@@ -44,7 +44,7 @@ Step 6: the `upload` box (owner only) reruns this and then uploads. The upload p
   Throwaway probe (branch `nuc/p2-probe`, run 48850864873, 2 min 51 s, deleted afterwards): real taps in the
   Simulator, old button 0 of 3, fixed button 3 of 3. Fix in `P2P3P4Views.swift`; build number 7 in both specs;
   `ci-sign-check.sh` now reads the build number from the spec.
-- About 40 of 100 Mac minutes used.
+- About 58 of 100 Mac minutes used after the build 7 checks and upload (run 48855720425, owner).
 
 ## Next
 Steps 6–7: owner uploads, two-phone test.
