@@ -62,9 +62,11 @@ fi
 # 3. Check the IPA: Apple Distribution signature and the exact entitlements per bundle.
 ipas=("$work"/out/*.ipa); [ -f "${ipas[0]}" ] || { echo "::error::no IPA"; exit 1; }
 unzip -q "${ipas[0]}" -d "$work/ipa"
-python3 -I - "$work/ipa/Payload/Ungoon.app" "$team" <<'PY'
+build=$(sed -nE 's/^ *CURRENT_PROJECT_VERSION: "([0-9]+)".*/\1/p' project.screentime.yml)
+[ -n "$build" ] || { echo "::error::no build number in project.screentime.yml"; exit 1; }
+python3 -I - "$work/ipa/Payload/Ungoon.app" "$team" "$build" <<'PY'
 import plistlib, subprocess, sys
-app, team = sys.argv[1:]
+app, team, build = sys.argv[1:]
 GROUP = ["group.ch.phish.ungoon"]
 FC, AG = "com.apple.developer.family-controls", "com.apple.security.application-groups"
 SIWA, APS = "com.apple.developer.applesignin", "aps-environment"
@@ -82,7 +84,7 @@ for name, (path, bid, ents) in want.items():
         errs.append("not signed by Apple Distribution")
     with open(f"{path}/Info.plist", "rb") as f: info = plistlib.load(f)
     if info["CFBundleIdentifier"] != bid: errs.append("wrong bundle ID")
-    if info["CFBundleVersion"] != "6": errs.append("wrong build number")
+    if info["CFBundleVersion"] != build: errs.append("wrong build number")
     got = plistlib.loads(run("codesign", "-d", "--entitlements", "-", "--xml", path).stdout or plistlib.dumps({}))
     prof = plistlib.loads(run("security", "cms", "-D", "-i", f"{path}/embedded.mobileprovision").stdout or plistlib.dumps({}))
     for key in (FC, AG, SIWA, APS):

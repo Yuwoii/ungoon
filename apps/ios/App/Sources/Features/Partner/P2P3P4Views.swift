@@ -48,14 +48,21 @@ struct P2SignInView: View {
   /// Apple's own button (HIG: system artwork, white in dark mode). It is drawn only: the tap goes to
   /// `store.continueWithApple()`, which runs the request through the service (`AppleSignInCoordinator` live) with
   /// its nonce, so the button's own request handlers stay empty.
+  /// Build 7: the label is a clear, hit-testable shape with Apple's artwork as a non-interactive overlay. Build 6 used
+  /// the artwork itself as the label with hit testing off, so the label had no hit area and taps did nothing
+  /// (VoiceOver still worked). Checked with real taps in the Simulator: old 0 of 3, this 3 of 3.
   private var appleButton: some View {
     Button {
       Task { await store.continueWithApple() }
     } label: {
-      SignInWithAppleButton(.continue, onRequest: { _ in }, onCompletion: { _ in })
-        .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+      Color.clear
         .frame(maxWidth: .infinity, minHeight: 50, maxHeight: 50)
-        .allowsHitTesting(false)
+        .contentShape(Rectangle())
+        .overlay {
+          SignInWithAppleButton(.continue, onRequest: { _ in }, onCompletion: { _ in })
+            .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+            .allowsHitTesting(false)
+        }
     }
     .buttonStyle(.plain)
     .disabled(store.phase == .working)

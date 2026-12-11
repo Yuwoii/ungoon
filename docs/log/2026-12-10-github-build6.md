@@ -37,5 +37,14 @@ About 23 of 100 Mac minutes used.
 
 Step 6: the `upload` box (owner only) reruns this and then uploads. The upload part is untested.
 
+## Upload and build 7 (2026-12-11)
+- Owner uploaded build 6 (run 48845563807, 10 min 27 s, all checks ok).
+- Phone: tapping "Continue with Apple" did nothing. Cause: P2's Apple button used Apple's artwork as the label
+  with hit testing off, so the button had no hit area. Server side was fine (Apple provider on, sign-ups allowed).
+  Throwaway probe (branch `nuc/p2-probe`, run 48850864873, 2 min 51 s, deleted afterwards): real taps in the
+  Simulator, old button 0 of 3, fixed button 3 of 3. Fix in `P2P3P4Views.swift`; build number 7 in both specs;
+  `ci-sign-check.sh` now reads the build number from the spec.
+- About 40 of 100 Mac minutes used.
+
 ## Next
 Steps 6–7: owner uploads, two-phone test.
