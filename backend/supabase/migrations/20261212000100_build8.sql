@@ -96,6 +96,8 @@ begin
          (e ->> 'level')::public.protection_level,
          case when jsonb_typeof(e -> 'lock_until') = 'string' then (e ->> 'lock_until')::timestamptz end
     from jsonb_array_elements(p_modules) e
+  -- Privacy (D7): every publish stamps ALL rows with the same updated_at on purpose. Do not switch to per-row
+  -- change timestamps: those would let the server reconstruct when each module was edited.
   on conflict (user_id, module_kind, module_slot) do update
      set enabled = excluded.enabled, level = excluded.level, lock_until = excluded.lock_until,
          updated_at = now();
