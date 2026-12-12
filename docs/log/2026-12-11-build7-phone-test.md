@@ -47,3 +47,10 @@ Investigation running (3 read-only subagents).
 - **Safari toggle greyed:** iOS locks extension toggles while a web-content filter is active; spec 09 wrong (vault fix). Step 9 alternate test noted.
 - **Unpair warning / reinstall alert:** as specced (PA-5, TA-1). Wireframe sentence on P8-Lockdown missing (minor).
 - **Shield second button blank on SE:** label fixed white (issue 11) but iOS draws the pill light on that device → make it appearance-dependent.
+
+## Build 8 (2026-12-12)
+- Commits 4caf1f1 + follow-up on nuc/build6; build number 8 in both specs.
+- Linux: app typecheck 803 tests, UngoonCore 575, pgTAP 709, deno 60, verify.sh done. Privacy review PASS (minor notes only).
+- GitHub Mac: ios-macos green (run 49026299438, ~6 min), ios-sign-check green (run 49026915488, ~5 min). Budget ≈ 70/100.
+- Owner-approved deploy: migration 20261212000100_build8.sql pushed; all 7 edge functions redeployed; 5 new RPCs present, pairing answers 401 unauthenticated.
+- Next: owner uploads build 8 (Run workflow → nuc/build6 → upload only), re-run checklist steps 4–11 + PA-7 partner-back + P9 Requests; check shield button on SE (light mode).
