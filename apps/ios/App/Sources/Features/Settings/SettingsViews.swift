@@ -271,9 +271,7 @@ struct T2AccountView: View {
               Text(
                 "No account. Nothing is sent to \(AppBrand.name). You only need one to pair with a partner."
               )
-              PrimaryButton(title: String(localized: "Sign in to pair")) {
-                store.isSignInPresented = true
-              }
+              PrimaryButton(title: String(localized: "Sign in to pair"), action: store.signInToPair)
             }
           }
         }
@@ -284,8 +282,14 @@ struct T2AccountView: View {
     .labeledContentStyle(.readable)
     .navigationTitle(Text("Account"))
     .navigationBarTitleDisplayMode(.inline)
-    .sheet(isPresented: $store.isSignInPresented) {
-      P2SignInView(store: SignInStore(app: store.app)) { store.isSignInPresented = false }
+    // ON-5 (build 8): "Sign in to pair" continues to P3 after the name, as from the Partner tab.
+    .sheet(item: $store.sheet, onDismiss: store.sheetDismissed) { sheet in
+      switch sheet {
+      case .signIn:
+        P2SignInView(store: SignInStore(app: store.app), onDone: store.signInFinished)
+      case .invite:
+        P3InviteView(store: InviteStore(app: store.app))
+      }
     }
     .sheet(isPresented: $store.isNameEditPresented) {
       P2SignInView(store: SignInStore(app: store.app, phase: .displayName)) {

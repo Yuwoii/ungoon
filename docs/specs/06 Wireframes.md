@@ -2,7 +2,7 @@
 type: design-spec
 status: draft
 created: 2026-12-03
-updated: 2026-12-06
+updated: 2026-12-12
 project: Ungoon
 app_name_token: "{{APP}}"
 working_name: Ungoon
@@ -15,7 +15,7 @@ tags: [ungoon, design, wireframes, ios, v1]
 > [!important] Scope and authority
 > - Low-fidelity **ASCII wireframes**, iPhone portrait, one box (40 columns) per screen **state**. They follow [[00 Product Brief]] (which wins over everything), [[04 PRD]] (story IDs ON-1 … NFR-14) and [[05 User Flows]].
 > - **Screen and state IDs are not defined here.** They come from [[05 User Flows#1. Canonical screen inventory]], and this note draws exactly those IDs. A new screen goes into that inventory first.
-> - Numbers come from the PRD and keep its status: most are **Proposed — owner to confirm**. That covers the 8 s pause, the cooldown of 30 s doubling to a 15 min cap, the open cap of 10, the 30 min allowance, the 5 min extension, and the unlock limits (5/15/30/60 min, 6 a day, 10 min apart, 30 min expiry).
+> - Numbers come from the PRD and keep its status: most are **Proposed — owner to confirm**. That covers the 8 s pause, the cooldown of 30 s doubling to a 15 min cap, the open cap of 10, the 30 min allowance, the 5 min extension, and the unlock limits (5/15/30/60 min, 6 a day, 30 min expiry). The 10 min gap applies only between **unlock** requests (✅ Decided 2026-12-12, owner; UR-4).
 > - Layout and copy choices this note adds are marked **⚙ Wireframe proposal** and gathered in [[#12. Open questions]].
 > - All copy uses the product token `{{APP}}` (brief D1). Copy here is English; every string also ships in German from the friends beta on (NFR-9, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**).
 
@@ -49,6 +49,9 @@ tags: [ungoon, design, wireframes, ios, v1]
 
 > [!important] Improvement Round 1, Step 5 prep (2026-12-05): new look, preparation only
 > Redrawn from [[07 Improvement Round 1#Step 5 — New look]] and [[research/round1/visual]]. ~~**Open (owner question 5.1):** the direction~~ → closed 2026-12-06: **Hearth** (callout above); the ring-arc glyphs below were replaced by the level dots. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: decision 2 = **yes**: level badges become the **ring-mark family** in one brand ramp and Lockdown is never red; red is kept for faults · decision 3 = **no mascot anywhere**. Changed: §2 level badges, lock-period notation `▦`, the red rule; §2.1 LevelBadge, GetHelpButton, EmptyState; new **§2.2 Visual system** (token names for the three candidate sets, contrast pairs, candidate block screens, interim ramp, the debug switch); §6 shared shield rules and the icon in every S box; M2-Locked, M6-Active, M7-LockActive (calendar line, not a second lock); M2 "Level" rows show the word only (one glyph per module page); T1 Debug row; §10; §11; W-Q9.
+
+> [!important] Build 7 two-phone test (2026-12-12): owner decisions and build 8 fixes
+> Drawn from [[04 PRD]] / [[05 User Flows]] callouts of the same date (evidence: repo `docs/log/2026-12-11-build7-phone-test.md`). **✅ Decided 2026-12-12 (owner):** new screen **P9 · Requests** (`P9-List`, `P9-PartnerBack`, `P9-Empty`, `P9-Offline`) with a Partner-tab badge (UR-7) · partner-back request: `P1-AskedBack` and the "Ask {name} to be my partner too" button (PA-7) · `M9-SafariSetup` plus the "Open Safari extension settings" button (WB-7) · S8-LimitReached: 10 min only between unlock requests (UR-4). **Build 8 fixes:** new `P3-Error` · the block screen's second button label must be readable in light **and** dark appearance (§6 shared rules) · the app shows the P8-Lockdown text as drawn.
 
 **Related:** [[00 Product Brief]] · [[02 Competitor Analysis]] · [[03 Tech Architecture]] · [[04 PRD]] · [[05 User Flows]] · [[07 Improvement Round 1]]
 
@@ -111,6 +114,9 @@ flowchart TD
   P5 --> P6["P6 Request decision"]
   P5 --> P7["P7 Alerts"]
   P1 --> P8["P8 Unpair"]
+  P1 -->|"Requests (badge)"| P9["P9 Requests"]
+  P9 -->|"unlock / weakening item"| P6
+  P9 -->|"my unlock request"| S9
 
   T1 --> T2["T2 Account"]
   T1 --> T4["T4 Notifications"]
@@ -136,6 +142,7 @@ flowchart TD
 | Push "wants to change Gambling …" (partner) | P6-Weakening | LV-11 |
 | Push tamper / "Hard moment" (partner) | P7 item | TA-6, SO-4 |
 | Push "approved / denied" (user) | S9 | UR-2, UR-3 |
+| Push "asks you to be their partner too" | P9-PartnerBack | PA-7 (added 2026-12-12) |
 | Invite universal link | P4-Confirm (P2 first if signed out) | PA-2 |
 | Magic-link universal link | P2-DisplayName (new) or back to the pairing step | ON-5 |
 | Launch with authorisation not `.approved` after being approved | T6-Revoked | TA-7 |
@@ -1725,6 +1732,25 @@ Added 2026-12-05 (Step 4). Removing a site is a weakening, so it goes through M7
 ```
 "Turn back on" opens T6 only when access was approved before and is now revoked. If access was **never** approved, the same box says "Blocking sites needs Screen Time access" and the button "Allow…" opens the FL-01b gate (`O2-PreAlert`) (2026-12-05, Step 4).
 
+#### M9-SafariSetup
+Added 2026-12-12 (WB-7, ✅ owner). A sheet. It opens **right after** a module that wants the Safari list is turned on while the list is "Not set up" or "Switched off in Settings", and from the Safari list section of M9. Build 5's setup sheet ([[09 Step 7 Safari blocker]] §6.4) with the new button name.
+```text
+┌── M9-SafariSetup ────────────────────┐
+│ Not now   Safari website list        │
+├──────────────────────────────────────┤
+│   Block ~47,000 sites in Safari.     │
+│   Turn on "Allow Extension" and      │
+│   "Allow in Private Browsing" for    │
+│   {{APP}}.                           │
+│ [[ Open Safari extension        ]]   │
+│ [[ settings                     ]]   │
+│   Works in Safari only.              │
+└──────────────────────────────────────┘
+```
+- The Safari list section of M9 always shows the same **"Open Safari extension settings"** button (every state, also "On"). The API behind it is still being researched; the box shows behaviour only.
+- Rate-limited by iOS → the button reads "Try again in a few seconds" (⚙). Back from Settings → the state is re-read and "Test now" runs once (FL-10 step 10).
+- "Not now" saves nothing extra; the module stays on and the row says "Not set up".
+
 ### M10 · Streak history
 - **Purpose:** a 90-day calendar per module, and on-device unlock counts and reasons.
 - **Stories:** ST-1, ST-2, ST-5, ST-6, UR-6.
@@ -1801,7 +1827,7 @@ A tamper break shows as ✕ with "Protection was off" (ST-5).
 ```
 - **Shared rules for all shields:**
   - The icon is the {{APP}} **mark** (open ring with a dot, Oat on a Sage disk), the **same for every level**: full colour, drawn in code (`BrandMarkRenderer`, `.alwaysOriginal`, no asset, no dark variant), so it stays visible whatever the system appearance. In the boxes it is `[ Hearth mark ]`. **Lockdown is never red** (Step 5, **Decided 2026-12-06 (orchestrator, from the Hearth board — owner may overturn)**; was the ring mark with the level glyph in the prep).
-  - **Styling (Hearth, Step 5, 2026-12-06):** `shield.surface` Mist, the same for every level and module, with a light blur style; title and subtitle in fixed deep-sage colours; "Close" = `shield.button` Sage with white `shield.buttonLabel` (6.2:1); "Get help" = `shield.secondaryLabel` Sage (5.2:1 on Mist) (§2.2). The TestFlight Debug row "Block-screen style" (T1) defaults to Hearth and can switch to B, C or Plain for comparison.
+  - **Styling (Hearth, Step 5, 2026-12-06):** `shield.surface` Mist, the same for every level and module, with a light blur style; title and subtitle in fixed deep-sage colours; "Close" = `shield.button` Sage with white `shield.buttonLabel` (6.2:1); "Get help" = `shield.secondaryLabel` Sage (5.2:1 on Mist) (§2.2). **Second button label (build 8 fix, 2026-12-12):** the fixed white label (owner decision 2026-12-09, issue 11) was blank on an iPhone SE in light mode, where iOS drew the pill light; the label colour now follows the appearance so it reads ≥ 4.5:1 on the pill iOS draws in light and dark (NFR-8). The TestFlight Debug row "Block-screen style" (T1) defaults to Hearth and can switch to B, C or Plain for comparison.
   - Texts stay owned by Steps 1 and 3; Step 5 changes only icon and colours.
   - The **title always starts with the module kind or Custom label**, not the app name. The app name is still visible behind the blur, and the Shield ext receives the token, but {{APP}} does not repeat it (⚙).
   - VoiceOver: the buttons are system buttons with our labels, so the labels must make sense on their own ("Close", "Get help").
@@ -2112,7 +2138,8 @@ Redirect only (2026-12-05). `S7-Paired` → `X1-Shield-Lockdown-Paired`, `S7-Sol
 │ Close    Ask Sam to unlock           │
 ├──────────────────────────────────────┤
 │ ▲ You can ask again at 14:12.  ▲     │
-│ ▲ (10 min between requests)    ▲     │
+│ ▲ (10 min between unlock       ▲     │
+│ ▲  requests)                   ▲     │
 │   or: "That's 6 in 24 hours. You     │
 │   can ask again at 08:40 tomorrow."  │
 ├──────────────────────────────────────┤
@@ -2397,6 +2424,26 @@ Every network-backed screen uses the loading, offline and error patterns from §
 ```
 This banner is persistent and cannot be dismissed while the user is someone's partner (ON-7).
 
+#### P1-AskedBack
+Added 2026-12-12 (PA-7, ✅ owner). Seen by the **partner** (here Sam, partner for Alex, with no partner of his own) after tapping "Ask Alex to be my partner too". Before that, the same place shows the button **[ Ask Alex to be my partner too ]** under the "MY PARTNER" heading (also on P5). The button is hidden while Sam has a partner. Every P1 state shows the **Requests** row with its count when something is open (UR-7); the Partner tab badge counts only items to answer.
+```text
+┌── P1-AskedBack ──────────────────────┐
+│ Partner                              │
+├──────────────────────────────────────┤
+│ Requests (1)                   ›     │
+├──────────────────────────────────────┤
+│ MY PARTNER                           │
+│   You asked Alex to be your          │
+│   partner too · 14:02                │
+│   Waiting for Alex. Ends in 7 days.  │
+│   [ Cancel request ]                 │
+├──────────────────────────────────────┤
+│ I'M PARTNER FOR                      │
+│   Alex · 2 modules · ✓ ok      ›     │
+└──────────────────────────────────────┘
+```
+Declined → "Alex said no for now. You can ask again later." Expired → "No answer from Alex. You can ask again." Accepted → P1-Mutual.
+
 ### P2 · Sign in at pairing
 - **Purpose:** create an account only when pairing starts.
 - **Stories:** ON-5, PR-2, PR-4.
@@ -2492,7 +2539,7 @@ This banner is persistent and cannot be dismissed while the user is someone's pa
   - "(copy)" reads "Copy code".
   - The code is read character by character ("K, 7, P, 2…").
 - **Loading:** P3-Creating.
-- **Error:** P3-Offline and P3-Expired.
+- **Error:** P3-Offline, P3-Error (added 2026-12-12) and P3-Expired.
 
 #### P3-Creating
 ```text
@@ -2544,6 +2591,19 @@ The link domain is a placeholder. No domain has been bought (brief §4).
 │ [[          Try again           ]]   │
 └──────────────────────────────────────┘
 ```
+Only when there is no connection (build 8 fix 2026-12-12: build 7 showed it for every failure).
+
+#### P3-Error
+```text
+┌── P3-Error ──────────────────────────┐
+│ Cancel   Invite a partner            │
+├──────────────────────────────────────┤
+│ ✕ Couldn't make an invite.      ✕    │
+│ ✕ Try again in a moment.        ✕    │
+│ [[          Try again           ]]   │
+└──────────────────────────────────────┘
+```
+Added 2026-12-12: any failure other than "no connection" (server error, not signed in). Reached also from T2 "Sign in to pair", which now continues to P3 after the name (ON-5, build 8 fix).
 
 ### P4 · Accept invite
 - **Purpose:** enter a code or open a link, then confirm.
@@ -2919,7 +2979,7 @@ Either side, no module at Lockdown without a lock period.
 │ [[       Unpair (red)           ]]   │
 └──────────────────────────────────────┘
 ```
-Information only, never a gate (LV-12). When a pending 24 h change can no longer apply without a partner, a second info line says so: "Unpairing cancels the pending change to Porn." Open requests to Sam are cleared.
+Information only, never a gate (LV-12). Build 7 (phone test 2026-12-12) left out part of this text; build 8 shows it as drawn. When a pending 24 h change can no longer apply without a partner, a second info line says so: "Unpairing cancels the pending change to Porn." Open requests to Sam are cleared.
 
 #### P8-Error
 ```text
@@ -2944,6 +3004,74 @@ Offline or server error: nothing changed, the pairing is still active.
 │ [[       Invite a partner       ]]   │
 └──────────────────────────────────────┘
 ```
+
+### P9 · Requests
+- **Purpose:** one list of everything waiting: requests I must answer and my own open requests. Added 2026-12-12 (UR-7, PA-7, ✅ owner).
+- **Stories:** UR-7, PA-7, UR-2, UR-4, LV-11, PR-1.
+- **Reached from:** the "Requests" row on P1 (every state, when something is open) and pushes about requests; the Partner tab shows a **badge** with the number of items to answer (my own waiting requests do not count).
+- **Components:** two sections, "TO ANSWER" and "MINE"; rows with name, module kind, minutes or level change and expiry; tap → P6-Unlock / P6-Weakening (partner) or S9 / M7-Sent (mine); partner-back rows have Accept / Decline inline.
+- **VoiceOver:** each row reads in full, e.g. "Alex asks to unlock Gaming for 15 minutes, expires 14:32, button".
+- **Loading:** ⟳ while it refreshes; a push refreshes it at once.
+- **Offline:** P9-Offline.
+
+#### P9-List
+```text
+┌── P9-List ───────────────────────────┐
+│ ‹ Partner   Requests                 │
+├──────────────────────────────────────┤
+│ TO ANSWER                            │
+│   Alex · Gaming · 15 min       ›     │
+│   expires 14:32                      │
+│   Kim · Gambling ●●● → ●●○     ›     │
+│   change request                     │
+├──────────────────────────────────────┤
+│ MINE                                 │
+│   Social · 15 min · waiting    ›     │
+│   for Sam · expires 14:40            │
+└──────────────────────────────────────┘
+```
+Never an app, site, Custom label or typed reason; only what P6 already shows (PR-1).
+
+#### P9-PartnerBack
+```text
+┌── P9-PartnerBack ────────────────────┐
+│ ‹ Partner   Requests                 │
+├──────────────────────────────────────┤
+│ TO ANSWER                            │
+│   Sam asks you to be his             │
+│   partner too.                       │
+│   You'd get his unlock requests      │
+│   and alerts. Nothing changes for    │
+│   your own modules.                  │
+│ [[           Accept             ]]   │
+│ [           Decline             ]    │
+└──────────────────────────────────────┘
+```
+Accept → P1-Mutual on both phones. Refused at Accept if Sam already has a partner or the user is already partner for 5 (`P4-AlreadyPaired` / `P4-PartnerCap` wording). Gone when it expires (7 days), Sam cancels, or the two unpair.
+
+#### P9-Empty
+```text
+┌── P9-Empty ──────────────────────────┐
+│ ‹ Partner   Requests                 │
+├──────────────────────────────────────┤
+│   Nothing waiting.                   │
+│   Requests from Sam and your own     │
+│   show up here.                      │
+└──────────────────────────────────────┘
+```
+
+#### P9-Offline
+```text
+┌── P9-Offline ────────────────────────┐
+│ ‹ Partner   Requests                 │
+│ ✕ You're offline. This list may ✕    │
+│ ✕ be out of date.               ✕    │
+├──────────────────────────────────────┤
+│ TO ANSWER                            │
+│   Alex · Gaming · 15 min       ›     │
+└──────────────────────────────────────┘
+```
+Answering needs a connection (P6 error pattern).
 
 ---
 
@@ -3862,13 +3990,13 @@ These are wireframe-level questions. They come on top of flows Q1–Q12 in [[05 
 
 O1-Page1 · O1-Page2 · ~~O1-Page3~~ (retired) · O2-PreAlert · O2-Requesting · O2-Error · O2-Fake · O3-Denied · O3-Resume · ~~O4-*~~ (retired) · O5-Empty · O5-Filled · O6-Applying · O6-Protected · O6-Partial · O7-Pairing · O7-Partner · O7-Allowance · ~~O7-ShieldHandoff~~ (dropped)
 
-M1-Start · M1-Supporter · M1-NeedsAccess · ~~M1-Empty~~ (retired) · M1-Protected · M1-InvitePending · M1-Repaired · M1-NotProtected · M1-NeedsRepick · M1-NoAccess · M1-UnpairedCard · M2-Empty · M2-Loaded · M2-Error · M2-Locked · M2-PendingChange · M2-RequestSent · M2-Off · M3-Picking · M3-NearCap · M3-OverCap · M3-Saved · M4-Default · M4-NeedsLockPeriod · M4-Weakening · M5-Always · M5-Windows · M5-Allowance · M5-OpenCap · M5-Invalid · M6-Choose · M6-Active · M6-Ended · M7-Nudge · M7-Commit · M7-LockdownChoice · M7-LockActive · M7-Sent · M7-Denied · M7-Expired · M8-Waiting · M8-Applied · M8-Cancelled · M8-Replaced · M9-Default · M9-ListCapped · M9-InvalidDomain · M9-OwnSitesFull · M9-NoAccess · M10-Empty · M10-Loaded
+M1-Start · M1-Supporter · M1-NeedsAccess · ~~M1-Empty~~ (retired) · M1-Protected · M1-InvitePending · M1-Repaired · M1-NotProtected · M1-NeedsRepick · M1-NoAccess · M1-UnpairedCard · M2-Empty · M2-Loaded · M2-Error · M2-Locked · M2-PendingChange · M2-RequestSent · M2-Off · M3-Picking · M3-NearCap · M3-OverCap · M3-Saved · M4-Default · M4-NeedsLockPeriod · M4-Weakening · M5-Always · M5-Windows · M5-Allowance · M5-OpenCap · M5-Invalid · M6-Choose · M6-Active · M6-Ended · M7-Nudge · M7-Commit · M7-LockdownChoice · M7-LockActive · M7-Sent · M7-Denied · M7-Expired · M8-Waiting · M8-Applied · M8-Cancelled · M8-Replaced · M9-Default · M9-ListCapped · M9-InvalidDomain · M9-OwnSitesFull · M9-NoAccess · M9-SafariSetup · M10-Empty · M10-Loaded
 
 S1-Default · S1-CapReached · S2-Default · S2-AllowanceUsed · S3-Locked · S3-LockedUntil · S3-RequestPending · S4-Filter · S4-Domain · S6-Cooling · S6-Entry · S6-TooShort · S6-Done · S6-AllowanceUsed · S8-Compose · S8-Sending · S8-LimitReached · S8-Offline · S8-Error · S9-Waiting · S9-Approved · S9-Active · S9-Ended · S9-Denied · S9-NoAnswer · S9-ApprovalStale · S10-Breathing · S10-Ready · S10-Done
 
 Not drawn (2026-12-05): S1-Waiting, S1-Ready, S2-Cooling, S2-Ready (parked, Step 1b) · S3-NoNotifications, S5-*, S6-Expired (dropped) · S7-* (→ X1-Shield-*)
 
-P1-NoPartner · P1-InvitePending · P1-Paired · P1-Mutual · P1-NotificationsOff · P2-Choose · P2-EmailSent · P2-LinkExpired · P2-DisplayName · P2-Error · P3-Creating · P3-Ready · P3-Expired · P3-Offline · P4-Entry · P4-Confirm · P4-Error · P4-RateLimited · P4-Self · P4-AlreadyPaired · P4-PartnerCap · P5-Loaded · P5-Stale · P5-OverallOnly · P5-Empty · P6-Unlock · P6-Weakening · P6-Answered · P6-Expired · P7-Revoked · P7-Silent · P7-BackOnline · P7-Restored · P7-Weakened · P7-WeakeningStarted · P7-SOS · P7-Unpaired (→ M1-UnpairedCard) · P7-Empty · P8-Immediate · P8-Lockdown · P8-Error · P8-Done
+P1-NoPartner · P1-InvitePending · P1-Paired · P1-Mutual · P1-NotificationsOff · P1-AskedBack · P2-Choose · P2-EmailSent · P2-LinkExpired · P2-DisplayName · P2-Error · P3-Creating · P3-Ready · P3-Expired · P3-Offline · P3-Error · P4-Entry · P4-Confirm · P4-Error · P4-RateLimited · P4-Self · P4-AlreadyPaired · P4-PartnerCap · P5-Loaded · P5-Stale · P5-OverallOnly · P5-Empty · P6-Unlock · P6-Weakening · P6-Answered · P6-Expired · P7-Revoked · P7-Silent · P7-BackOnline · P7-Restored · P7-Weakened · P7-WeakeningStarted · P7-SOS · P7-Unpaired (→ M1-UnpairedCard) · P7-Empty · P8-Immediate · P8-Lockdown · P8-Error · P8-Done · P9-List · P9-PartnerBack · P9-Empty · P9-Offline
 
 X1-Shield-Nudge · X1-Shield-CapReached · X1-Shield-Commit · X1-Shield-Lockdown-Paired · X1-Shield-Lockdown-Solo · X1-Shield-LockActive · X1-Shield-Open · X1-Shield-OpenToo · X1-Shield-Generic · X1-Home-Paired · X1-Home-Solo · ~~X1-Paired · X1-Solo · X1-Gambling~~ (retired 2026-12-05) · X2-Running · X2-Resumed · X2-Done · X3-Ask · X3-Saved · X4-Empty · X4-View · X4-Edit · X4-Media · X4-Importing · X4-ImportFailed · X4-Viewer · X5-Sent · X5-Queued · X5-Throttled · ~~X6-Default~~ (retired 2026-12-05, → X1 block 3)
 

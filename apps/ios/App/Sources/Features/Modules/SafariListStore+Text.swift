@@ -83,6 +83,13 @@ extension SafariListStore {
     }
   }
 
+  /// WB-7 (build 8): M9's Safari section always has "Open Safari extension settings", in every state (also "On"),
+  /// through the same paced path as the setup (`openSettings()`). Not repeated when it already is the row's button
+  /// ("Switched off in Settings"). Too soon after the last call, the `.wait` line says to try again in a few seconds.
+  var extensionSettingsTitle: String? {
+    action == .openSettings ? nil : String(localized: "Open Safari extension settings")
+  }
+
   /// "Set up" and the repair are the next step; "Try again" and "Test now" are offers.
   var isActionPrimary: Bool { action == .setUp || action == .openSettings }
 

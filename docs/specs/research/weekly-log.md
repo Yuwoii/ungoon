@@ -1,7 +1,7 @@
 ---
 type: log
 created: 2026-12-03
-updated: 2026-12-11
+updated: 2026-12-12
 project: Ungoon
 tags: [ungoon, log]
 ---
@@ -221,3 +221,10 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
 - Finished: build 6 uploaded by the owner; its "Continue with Apple" button did nothing (no tap area). Fixed, proven with Simulator taps, tests 825/825, signing check ok; the owner uploaded **build 7**. Log `docs/log/2026-12-10-github-build6.md`.
 - Open questions for the owner: does sign-in work on build 7?
 - Next 3 tasks: confirm the `profiles` row on hosted; two-phone checklist; merge `nuc/build6` after a green test. Hand-off `docs/NUC-HANDOFF-BUILD7-PHONE-TEST.md`.
+
+## 2026-12-12 — NUC — build 7 two-phone test: results, owner decisions, build 8 in progress
+- Finished: two-phone test of build 7 (~19:28–19:48 UTC; log repo `docs/log/2026-12-11-build7-phone-test.md`). **Pass:** Sign in with Apple, pairing by code + paired push, unlock approve, unpair warning + alert, reinstall alert. **Fail / not run:** partner page empty (the app never uploaded module states), "weakened" pushed when apps were added, waiting screen updated 10–15 s after the push, a second unlock request within 10 min refused (as specced), Safari extension switch greyed out (step 9 not possible), Settings › Account sign-in never reached the invite, P3 always said "offline", block-screen second button blank in light mode on an SE.
+- Owner decisions recorded (✅ 2026-12-12) in the brief, [[04 PRD]], [[05 User Flows]], [[06 Wireframes]], [[09 Step 7 Safari blocker]], [[research/platform-facts]] PF-42, [[03 Tech Architecture]]: UR-4 10-min gap only between unlock requests (6 per rolling 24 h kept); spec 09 corrected (iOS greys out the switch while a web filter is on; alternate step 9 test); new **WB-7** Safari setup prompt + "Open Safari extension settings"; new **UR-7** Requests list (screen **P9**, tab badge); new **PA-7** partner-back request (7-day expiry, `P1-AskedBack`); build 8 fixes noted (module-state upload, no "weakened" for additions, S9 refresh on push, button contrast, T2 → P3, `P3-Error`, P8-Lockdown text).
+- Build 8 in progress (backend + iOS agents in parallel).
+- Open questions for the owner: which API opens the Safari extension settings best (research running); does the greyed switch also lock the per-site and per-profile switches (check on the phone).
+- Next 3 tasks: 1. build 8 (module-state upload RPC, partner-back + Requests list, UR-4 gap change, the fixes) with tests; 2. rerun the two-phone checklist with the alternate step 9; 3. merge `nuc/build6` after a green run.

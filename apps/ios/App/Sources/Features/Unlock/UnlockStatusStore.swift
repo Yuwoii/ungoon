@@ -207,8 +207,10 @@ final class UnlockStatusStore {
     }
   }
 
-  /// How often S9-Waiting asks the backend while it is on screen.
-  static let pollSeconds: TimeInterval = 20
+  /// How often S9-Waiting asks the backend while it is on screen. A backstop since build 8: the result push re-reads
+  /// at once while Ungoon is in front (`AppModel.handleForegroundPush`). One small GET per 5 s, only while S9-Waiting
+  /// is on screen (at most 30 min).
+  static let pollSeconds: TimeInterval = 5
 
   // MARK: Intents
 
@@ -318,7 +320,7 @@ final class UnlockStatusStore {
   }
 
   /// Waits for the next time-driven change, then makes every reader of `phase` draw again; while waiting it also
-  /// re-reads the backend. Checks the trusted clock at least every 20 s. Run from S9's `.task`.
+  /// re-reads the backend. Checks the trusted clock at least every `pollSeconds`. Run from S9's `.task`.
   func followClock(
     sleep: (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
   ) async {

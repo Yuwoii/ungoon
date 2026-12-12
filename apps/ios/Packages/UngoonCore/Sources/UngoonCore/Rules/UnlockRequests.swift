@@ -13,20 +13,44 @@ public enum UnlockRequestStatus: String, Sendable, Codable, Hashable, CaseIterab
   case pending, approved, denied, expired, cancelled
 }
 
-/// One unlock request as remembered on device (mirror of the backend row; UR-4, UR-6).
+/// The two kinds of partner request (backend enum `request_kind`): an unlock (access, UR-1) or a weakening at
+/// Lockdown (LV-11). UR-4's 10-min gap applies to unlock requests only; the daily cap counts both (build 8).
+public enum PartnerRequestKind: String, Sendable, Codable, Hashable, CaseIterable {
+  case unlock
+  case weakening
+}
+
+/// One partner request as remembered on device (mirror of the backend row; UR-4, UR-6).
 public struct UnlockRequestRecord: Sendable, Codable, Hashable {
   public var slot: ModuleSlot
+  /// The unlock duration (5 / 15 / 30 / 60); not meaningful for a weakening request.
   public var requestedMinutes: Int
   public var sentAt: Date
   public var status: UnlockRequestStatus
+  /// Build 8: `.unlock` for every record stored before the field existed.
+  public var kind: PartnerRequestKind
 
   public init(
-    slot: ModuleSlot, requestedMinutes: Int, sentAt: Date, status: UnlockRequestStatus = .pending
+    slot: ModuleSlot, requestedMinutes: Int, sentAt: Date, status: UnlockRequestStatus = .pending,
+    kind: PartnerRequestKind = .unlock
   ) {
     self.slot = slot
     self.requestedMinutes = requestedMinutes
     self.sentAt = sentAt
     self.status = status
+    self.kind = kind
+  }
+
+  enum CodingKeys: String, CodingKey { case slot, requestedMinutes, sentAt, status, kind }
+
+  /// Decodes state persisted before build 8 (no `kind`) as an unlock request.
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    slot = try c.decode(ModuleSlot.self, forKey: .slot)
+    requestedMinutes = try c.decode(Int.self, forKey: .requestedMinutes)
+    sentAt = try c.decode(Date.self, forKey: .sentAt)
+    status = try c.decode(UnlockRequestStatus.self, forKey: .status)
+    kind = try c.decodeIfPresent(PartnerRequestKind.self, forKey: .kind) ?? .unlock
   }
 
   /// UR-4: a pending request turns `.expired` 30 min after it was sent.
@@ -42,10 +66,12 @@ public struct UnlockRequestRecord: Sendable, Codable, Hashable {
 /// UR-1, UR-4: client-side mirror of the request limits (the backend is authoritative).
 ///
 /// - Needs a partner (UR-1); duration must be one of 5 / 15 / 30 / 60 min.
-/// - At most 6 requests in any rolling 24 h across all modules (same window as the backend's
-///   `create_unlock_request`, so client and server agree; PRD UR-4, **Proposed**); at least 10 min since the previous
-///   request. `calendar` is no longer used by this check and is kept for call-site stability.
-/// - At most one pending request per module: sending a new one cancels the older one (`replacing`).
+/// - At most 6 requests (unlock AND weakening) in any rolling 24 h across all modules (same window as the backend's
+///   `create_unlock_request`, so client and server agree; PRD UR-4, **Proposed**).
+/// - An **unlock** request needs at least 10 min since the previous **unlock** request (any module). Weakening
+///   requests neither wait for the gap nor start it (owner decision 2026-12-12, build 8). `calendar` is no longer
+///   used by this check and is kept for call-site stability.
+/// - At most one pending request per module and kind: sending a new one cancels the older one (`replacing`).
 public enum UnlockRequestPolicy {
   public static func validate(
     slot: ModuleSlot,
@@ -53,7 +79,8 @@ public enum UnlockRequestPolicy {
     hasPartner: Bool,
     history: [UnlockRequestRecord],
     now: Date,
-    calendar: Calendar
+    calendar: Calendar,
+    kind: PartnerRequestKind = .unlock
   ) throws(RuleError) {
     guard hasPartner else { throw .noPartner }
     guard RuleConstants.unlockDurationsMinutes.contains(minutes) else {
@@ -64,10 +91,20 @@ public enum UnlockRequestPolicy {
     guard sentInWindow.count < RuleConstants.unlockRequestsPerDay else {
       throw .unlockRequestDailyLimitReached
     }
-    if let last = history.map(\.sentAt).filter({ $0 <= now }).max() {
-      let retryAt = last.addingTimeInterval(RuleConstants.unlockRequestMinimumGapSeconds)
+    if let retryAt = gapRetryAt(history: history, now: now, kind: kind) {
       guard now >= retryAt else { throw .unlockRequestTooSoon(retryAt: retryAt) }
     }
+  }
+
+  /// UR-4 gap (build 8): for an unlock request, 10 min after the latest earlier unlock request; nil for a weakening
+  /// request or when there is no earlier unlock request.
+  static func gapRetryAt(history: [UnlockRequestRecord], now: Date, kind: PartnerRequestKind)
+    -> Date?
+  {
+    guard kind == .unlock,
+      let last = history.filter({ $0.kind == .unlock && $0.sentAt <= now }).map(\.sentAt).max()
+    else { return nil }
+    return last.addingTimeInterval(RuleConstants.unlockRequestMinimumGapSeconds)
   }
 
   /// UR-4: the history after sending a new request for `slot` (older pending ones for that slot → cancelled).
@@ -76,20 +113,22 @@ public enum UnlockRequestPolicy {
   ) -> [UnlockRequestRecord] {
     history.map { record in
       var copy = record
-      if copy.slot == new.slot, copy.effectiveStatus(at: now) == .pending {
+      if copy.slot == new.slot, copy.kind == new.kind, copy.effectiveStatus(at: now) == .pending {
         copy.status = .cancelled
       }
       return copy
     } + [new]
   }
 
-  /// UR-6: per-slot counts of requests, approvals and denials in the last `days` days (7 or 30).
+  /// UR-6: per-slot counts of unlock requests, approvals and denials in the last `days` days (7 or 30). Weakening
+  /// requests are not counted.
   public static func counts(
     _ history: [UnlockRequestRecord], lastDays days: Int, now: Date
   ) -> [ModuleSlot: UnlockCounts] {
     let since = now.addingTimeInterval(-TimeInterval(days) * 86_400)
     var result: [ModuleSlot: UnlockCounts] = [:]
-    for record in history where record.sentAt > since && record.sentAt <= now {
+    for record in history
+    where record.kind == .unlock && record.sentAt > since && record.sentAt <= now {
       var entry = result[record.slot] ?? UnlockCounts()
       entry.requests += 1
       switch record.effectiveStatus(at: now) {

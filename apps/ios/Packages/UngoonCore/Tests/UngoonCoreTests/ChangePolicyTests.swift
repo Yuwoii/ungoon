@@ -89,6 +89,30 @@ struct ChangePolicyTests {
     #expect(ModuleEditClassifier.classify(from: before, to: fewer, targetsRemoved: 0).isWeakening)
   }
 
+  /// Build 8 (phone test 2026-12-11): the app passes the picker's removed count through `AppModel.commit`. Pinned
+  /// here so that hand-off cannot change the rule: unknown → fail safe, exactly `remove_targets`; a known 0 with
+  /// targets added → a strengthening, no gate.
+  @Test func build8_changedSelectionWithUnknownRemovedCountIsRemoveTargets() {
+    let before = TS.module(.porn)
+    var after = before
+    after.targets = TS.targets(apps: 5, tag: 2)
+    let result = ModuleEditClassifier.classify(from: before, to: after, targetsRemoved: nil)
+    #expect(result.weakenings == [.removeTargets])
+    #expect(result.isWeakening)
+    // The default argument is the same fail-safe nil.
+    #expect(ModuleEditClassifier.classify(from: before, to: after) == result)
+  }
+
+  @Test func build8_zeroRemovedWithTargetsAddedIsNotAWeakening() {
+    let before = TS.module(.porn)
+    var after = before
+    after.targets = TS.targets(apps: 5, categories: 2, web: 1, tag: 2)
+    let result = ModuleEditClassifier.classify(from: before, to: after, targetsRemoved: 0)
+    #expect(result.weakenings.isEmpty)
+    #expect(!result.isWeakening)
+    #expect(result.strengthens)
+  }
+
   @Test func renamingCustomLabelIsNeutral() {
     var before = TS.module(.custom1)
     before.customLabel = "Reddit"

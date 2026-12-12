@@ -196,8 +196,19 @@ final class WeakeningGateStore {
       checkedAt = nil
       errorText = nil
     } catch {
-      errorText = PartnerErrorText.message(error, calendar: app.calendar)
+      errorText = Self.askErrorText(error, app: app)
     }
+  }
+
+  /// UR-4 (build 8): a weakening request is refused only by the 6-in-24-h cap, never by the 10-min gap between
+  /// unlock requests, so its limit line names the daily cap and the next allowed time.
+  static func askErrorText(_ error: PartnerError, app: AppModel) -> String {
+    guard case .rateLimited(let retryAt) = error else {
+      return PartnerErrorText.message(error, calendar: app.calendar)
+    }
+    let at = UnlockRequestStore.retryText(retryAt, now: app.now, calendar: app.calendar)
+    return String(
+      localized: "That's \(RuleConstants.unlockRequestsPerDay) in 24 hours. You can ask again at \(at).")
   }
 
   /// Re-reads the backend (never trusts a push alone, G10).

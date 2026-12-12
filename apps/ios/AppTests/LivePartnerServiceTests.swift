@@ -505,7 +505,7 @@ struct LivePartnerServiceTests {
       .replacingOccurrences(of: #""request_kind": "unlock""#, with: #""request_kind": "weakening""#)
       .replacingOccurrences(of: #""requested_minutes": 15"#, with: #""requested_minutes": null"#)
       .replacingOccurrences(of: #""reason_code": "talking""#, with: #""reason_code": null"#)
-    let cases: [(String, String, PartnerRequestKind)] = [
+    let cases: [(String, String, PartnerRequestDetail)] = [
       (
         #""weaken_change": "remove_targets""#, #""level_to": null"#,
         .weakening(change: .removeTargets, from: .lockdown, to: nil)

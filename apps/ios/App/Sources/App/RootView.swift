@@ -73,8 +73,10 @@ struct MainTabView: View {
         NavigationStack(path: $model.homePath) { M1HomeView(store: screens.home) }
       }
       Tab("Partner", systemImage: "person.2", value: AppTab.partner) {
-        NavigationStack { P1PartnerHubView(store: screens.partnerHub) }
+        NavigationStack(path: $model.partnerPath) { P1PartnerHubView(store: screens.partnerHub) }
       }
+      // UR-7: open items I must answer (incoming unlock, weakening and partner-back requests); 0 shows none.
+      .badge(model.requestsToAnswerCount)
       Tab("Settings", systemImage: "gearshape", value: AppTab.settings) {
         NavigationStack { T1SettingsView(store: screens.settings) }
       }

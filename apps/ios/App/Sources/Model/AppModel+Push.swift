@@ -96,6 +96,10 @@ extension AppModel {
       }
     case .partnerTab:
       selectedTab = .partner
+    case .requests:
+      selectedTab = .partner
+      partnerPath = [.requests]
+      await refreshRequests()
     case .home:
       showHome()
     }

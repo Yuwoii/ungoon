@@ -22,6 +22,10 @@ enum PartnerErrorText {
       String(localized: "This was already answered, withdrawn or expired.")
     case .notSignedIn:
       String(localized: "Sign in to pair first.")
+    case .alreadyMutual:
+      String(localized: "You already look out for each other.")
+    case .ownPartnerExists:
+      String(localized: "You already have a partner. Unpair first to ask someone else.")
     case .server, .notFound, .cancelled:
       String(localized: "That didn't work. Try again in a moment.")
     }

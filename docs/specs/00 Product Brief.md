@@ -2,7 +2,7 @@
 type: product-brief
 status: decided
 created: 2026-12-03
-updated: 2026-12-10
+updated: 2026-12-12
 project: Ungoon
 working_name: Ungoon
 tags: [ungoon, product, brief, source-of-truth]
@@ -75,6 +75,7 @@ Changing a module to a *weaker* level is itself subject to that module's current
   - Receives **unlock requests** (push notification → approve or deny, with an optional timer such as "15 min").
   - Receives **tamper alerts**: Screen Time authorisation revoked, app deleted (the device stops checking in for longer than the **heartbeat threshold**), or a module weakened.
   - **Heartbeat threshold — ✅ Decided 2026-12-05 (owner; replaces the 2026-12-03 choice of 24 / 36 / 48 / 72 h):** **fixed at 36 h** (a daily check-in plus 12 h grace), **not user-changeable**; the server rejects changes. The partner sees it as information ("You're alerted if there's no check-in for 36 h"), not as a setting. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: no silence alert before the user has turned on any blocking, and the phone reminds the user about 6 h before the alert.
+  - **Partner-back request — ✅ Decided 2026-12-12 (owner):** once A is protected by B, B can ask "Ask {A} to be my partner too" with no second code; A accepts or declines, and on Accept the pairing is mutual (each direction keeps its own rules, alerts and unpairing). Detail: [[04 PRD]] PA-7.
   - **Partner-only path — ✅ Decided 2026-12-05 (owner):** someone who only supports a friend enters a code, signs in and confirms, and is never asked for Screen Time access.
   - Receives **"hard moment"** messages ("{name} is having a hard moment."; was "SOS" pings, renamed 2026-12-05).
   - **Sees each module's level — ✅ Decided 2026-12-03:** the partner sees the state **per module** (module kind, on/off, level, lock end, streaks), for example "Porn: Lockdown". This is the v1 behaviour, not a setting. An "overall state only" privacy option may come later; it is not part of v1.
@@ -162,6 +163,15 @@ The look fixes the owner's TestFlight feedback #1 (block-screen icon barely visi
 > - **Build 6 signs in with Apple only** (native, no secret key; email sign-in hidden in the live build). Apple token revocation on "Delete account" is an App Store blocker, not a TestFlight one ([[04 PRD]] PR-4).
 > - **The owner bought `loggout.de`, `.com`, `.store` and `.info`.** The app name is **not decided** ({{APP}} stays a token; §4).
 
+> [!success] Owner decisions 2026-12-12 (build 7 two-phone test)
+> Evidence: repo `docs/log/2026-12-11-build7-phone-test.md`. Detail in [[04 PRD]], [[05 User Flows]], [[06 Wireframes]], [[09 Step 7 Safari blocker]].
+> - **Request limits (UR-4):** at most **6 requests in any rolling 24 h** across all modules (unchanged). The **10 min gap applies only to unlock (access) requests**, across all modules; weakening requests (changes within a module) have no 10-min gap.
+> - **Safari switch is greyed out by iOS while a Screen Time web filter is on** (any enabled module with a web filter, e.g. Gambling at any level), seen on the phone 2026-12-12. The Safari list is therefore harder to switch off than [[09 Step 7 Safari blocker]] assumed; the partner alert stays for the case when no filter is on.
+> - **Safari extension setup right away (WB-7):** turning on a module that needs the Safari list opens the extension setup at once; the Safari list section gets an "Open Safari extension settings" button.
+> - **Requests list (UR-7, screen P9):** "Requests" in the Partner tab with a tab badge: incoming unlock, weakening and partner-back requests to answer, and my own open requests with their status.
+> - **Partner-back request (PA-7):** the partner can ask "Ask {A} to be my partner too"; Accept makes the pairing mutual (D6).
+> - **Build 8 fixes** (code was wrong, specs mostly right): module states upload on change and right after pairing (the partner page was empty); adding apps no longer alerts as "weakened"; the waiting screen refreshes on the result push; the block screen's second button label is readable in light mode; Settings › Account sign-in continues to "Invite a partner"; P3 shows a real error instead of always "offline"; the P8-Lockdown text as drawn.
+
 **Later:** Squads (v1.1), Spielsperre flow (v1.1), Android (v2), an AI coach on Claude Haiku that can never see browsing data (v2), pricing/StoreKit (pre-launch), and a possible "overall state only" partner privacy option (D6).
 
 ## 3. Known platform risks
@@ -182,6 +192,7 @@ Resolved on 2026-12-03: the heartbeat threshold (36 h default, D6) and whether t
 
 ## Changelog
 
+- **2026-12-12 (build 7 two-phone test):** owner decisions callout under §2: UR-4 10-min gap for unlock requests only (6 per rolling 24 h unchanged), Safari switch greyed out while a web filter is on (spec 09 corrected), Safari setup prompt when a module is turned on (WB-7), Requests list (UR-7, P9), partner-back request (PA-7, D6), build 8 fixes. **✅ Decided 2026-12-12 (owner)**.
 - **2026-12-10 (Improvement Round 1, Step 2D, build 6):** real partner connection built on the NUC and its backend deployed (Mac build, TestFlight and two-phone test pending; [[07 Improvement Round 1#Step 2D — Conditional: real partner connection]]). Owner decisions callout under F4/§2: shared App Group kept (Q7), no own restore push wording (Q6), build-4 screenshots dropped, backend deploys approved, Sign in with Apple only for build 6, `loggout.*` domains bought with the name still open (§4).
 - **2026-12-09 (Step 7, build 5):** F4 and D9(b) name the Safari content blocker (about 46,000 sites, Safari only; URL filter deferred). Owner decisions callout under F4 (porn list as sorted, Safari list all day, partner told when a module comes back with Safari off). Block-screen wording callout (issue 11) added the same day.
 - **2026-12-06 (Improvement Round 1, Step 5):** **D11 closed: ✅ the owner picked "Hearth"** (direction A on the picture board; replaces the plan's name "Harbour"). Levels become three dots filling up; the mark is an open ring with a dot; Ember only for "Get help". **Decided 2026-12-06 (orchestrator, from the Hearth board — owner may overturn)**: light Mist block screen with a Sage "Close", one mark for every level, a dark app set, the urge guide always dark, the app icon Sage on Oat. D7: copy for picks, own sites and Custom names says "never sent to {{APP}}" (backup accepted, option c). Source: [[07 Improvement Round 1#Step 5 — New look]].

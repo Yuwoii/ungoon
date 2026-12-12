@@ -3,8 +3,9 @@ import Foundation
 // PR-1 / PR-2 / D7: the ONLY shapes that may leave the device for the backend.
 //
 // These types ARE the wire format: their JSON keys and enum values match `api/openapi.yaml` exactly (request bodies
-// `Heartbeat`, `UnlockRequestCreate`, `TamperReport`, `StreakCountUpsert`), and `PayloadContractTests` decodes the
-// spec's own examples into them and checks their keys against the spec, so the two cannot drift apart.
+// `Heartbeat`, `UnlockRequestCreate`, `TamperReport`, `StreakCountUpsert`, `ModuleStateUpsert`), and
+// `PayloadContractTests` decodes the spec's own examples into them and checks their keys against the spec, so the two
+// cannot drift apart.
 // Rules for every type in this file:
 // - typed, allowlisted fields only: enums, counts, levels, states, timestamps, opaque per-install / account UUIDs;
 //   no free-form dictionaries;
@@ -373,6 +374,72 @@ public struct StreakCountPayload: Sendable, Codable, Hashable {
   }
 }
 
+/// Build 8 (PA-4, ST-4): one element of `publish_module_states(p_modules jsonb)` (schema `ModuleStateUpsert` without
+/// `user_id`; the RPC uses `auth.uid()`): module kind + slot, enabled, level, and the end of an ACTIVE Lockdown lock
+/// period (LV-8) or null. Never the targets, the schedule, the web filter or the Custom label.
+public struct ModuleStatePayload: Sendable, Codable, Hashable {
+  public let module: WireModule
+  public let enabled: Bool
+  public let level: Level
+  /// End of the lock period while it restricts the module (`Module.hasActiveLockPeriod(at:)`), else nil (sent as
+  /// JSON null, never left out).
+  public let lockUntil: Date?
+
+  enum CodingKeys: String, CodingKey {
+    case moduleKind = "module_kind"
+    case moduleSlot = "module_slot"
+    case enabled
+    case level
+    case lockUntil = "lock_until"
+  }
+
+  /// `now` = trusted time: an ended lock period, or one stored on a module no longer at Lockdown, sends null.
+  public init(_ module: Module, now: Date) {
+    self.module = WireModule(module.id)
+    self.enabled = module.isEnabled
+    self.level = module.level
+    self.lockUntil = module.hasActiveLockPeriod(at: now) ? module.lockPeriod?.end : nil
+  }
+
+  /// The full `p_modules` list: one element per slot, in `ModuleSlot` order (a duplicate slot keeps its first entry).
+  public static func list(from modules: [Module], now: Date) -> [ModuleStatePayload] {
+    var bySlot: [ModuleSlot: Module] = [:]
+    for module in modules where bySlot[module.id] == nil { bySlot[module.id] = module }
+    return ModuleSlot.allCases.compactMap { slot in
+      bySlot[slot].map { ModuleStatePayload($0, now: now) }
+    }
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    guard
+      let slot = WireModule.slot(
+        kind: try c.decode(ModuleKind.self, forKey: .moduleKind),
+        number: try c.decodeIfPresent(Int.self, forKey: .moduleSlot) ?? 0)
+    else {
+      throw DecodingError.dataCorruptedError(
+        forKey: .moduleSlot, in: c, debugDescription: "invalid module slot")
+    }
+    module = WireModule(slot)
+    enabled = try c.decode(Bool.self, forKey: .enabled)
+    level = try c.decode(Level.self, forKey: .level)
+    lockUntil = try c.decodeIfPresent(Date.self, forKey: .lockUntil)
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: CodingKeys.self)
+    try c.encode(module.kind, forKey: .moduleKind)
+    try c.encode(module.number, forKey: .moduleSlot)
+    try c.encode(enabled, forKey: .enabled)
+    try c.encode(level, forKey: .level)
+    if let lockUntil {
+      try c.encode(lockUntil, forKey: .lockUntil)
+    } else {
+      try c.encodeNil(forKey: .lockUntil)
+    }
+  }
+}
+
 extension WeakeningReason {
   /// The API's `weaken_change` code (snake_case) — the KIND of a weakening, never its target (LV-10, TA-4).
   public var wireCode: String {
@@ -676,6 +743,8 @@ public enum OutboundPayloadKeys {
     "weaken_change",
     // StreakCountUpsert
     "user_id", "current_streak", "best_streak", "as_of_date",
+    // ModuleStateUpsert / publish_module_states elements (build 8; user_id above)
+    "enabled", "lock_until",
     // TamperReport
     "kind", "detected_at", "level_from", "level_to", "effective_at", "mismatch_count",
   ]

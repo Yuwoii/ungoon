@@ -223,8 +223,9 @@ public enum BrandPalette {
     let hex: UInt32 =
       switch (direction, token) {
       // Hearth (§2.2 "Hearth block screen"): light Mist surface, Sage "Close" with white label, Oat mark on a Sage
-      // disk. The secondary label is white (issue 11, 2026-12-09): iOS draws the second button as a dark grey pill
-      // (`shieldSecondaryPillMeasured`), not as a text link on the surface.
+      // disk. `shieldSecondaryLabel` white (issue 11, 2026-12-09) is the dark-appearance value only: since build 8
+      // the Hearth palette draws "Get help" with `ShieldStyle.secondaryButtonLabel` (system label, appearance-
+      // dependent) because iOS draws the pill light in light mode on some devices (iPhone SE, 2026-12-11).
       case (.hearth, .shieldSurface): 0xE3EEE9
       case (.hearth, .shieldTitle): 0x1E4A41
       case (.hearth, .shieldSubtitle): 0x4A5A55
@@ -284,7 +285,9 @@ public enum BrandPalette {
   /// `docs/log/assets/2026-12-08-safari-spike-ungoon-block-screen.png` (iOS 27.2.1, Hearth block screen, phone in
   /// light mode; pill interior left and right of the label: mode RGB 106/107/106, range 104…106 / 105…108 / 104…107).
   /// The Hearth secondary label (white) must reach 4.5:1 on it (issue 11). UNVERIFIED for dark mode and the other
-  /// styles: the pill may be a material that shifts with what is behind it.
+  /// styles: the pill may be a material that shifts with what is behind it. Build 7 (2026-12-11): an iPhone SE in
+  /// light mode drew the pill LIGHT, so since build 8 the label follows the appearance
+  /// (`ShieldStyle.secondaryButtonLabel`).
   public static let shieldSecondaryPillMeasured = BrandRGB(hex: 0x6A6B6A)
   /// The lightest pixel sampled inside the pill (worst case for a white label).
   public static let shieldSecondaryPillMeasuredLightest = BrandRGB(hex: 0x6A6C6B)

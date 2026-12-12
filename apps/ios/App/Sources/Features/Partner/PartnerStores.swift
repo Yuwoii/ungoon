@@ -73,7 +73,85 @@ final class PartnerHubStore {
     isLoading = true
     await app.refreshPartner()
     await app.refreshNotifications()
+    await app.refreshRequests()
     isLoading = false
+  }
+
+  // MARK: Requests (UR-7) and partner-back (PA-7, build 8)
+
+  /// P1's "Requests" row (top of the tab) whenever a request can exist; P9 opens from it.
+  var showsRequestsRow: Bool { app.showsRequestsEntry }
+
+  /// "Requests (2)" when something is open, else "Requests".
+  var requestsRowTitle: String {
+    let count = app.openRequestsCount
+    return count > 0 ? String(localized: "Requests (\(count))") : String(localized: "Requests")
+  }
+
+  /// P1-AskedBack: the friends I may ask "be my partner too" (I have no partner, we are not mutual).
+  var partnerBackFriends: [FriendSummary] {
+    app.friends.filter { app.offersPartnerBack(to: $0) }
+  }
+
+  func askBackTitle(_ friend: FriendSummary) -> String {
+    String(localized: "Ask \(friend.displayName) to be my partner too")
+  }
+
+  /// P1-AskedBack: "You asked Alex to be your partner too · 14:02".
+  var askedBackLine: String? {
+    app.outgoingPartnerBack.map { request in
+      String(
+        localized:
+          "You asked \(request.displayName) to be your partner too · \(Fmt.time(request.createdAt, app.calendar))"
+      )
+    }
+  }
+
+  /// "Waiting for Alex. Ends 19 Dec, 14:02."
+  var askedBackDetail: String? {
+    app.outgoingPartnerBack.map { request in
+      String(
+        localized:
+          "Waiting for \(request.displayName). Ends \(Fmt.dayTime(request.expiresAt, app.calendar)).")
+    }
+  }
+
+  /// After the request ended without an answer of yes (no reason is ever given).
+  var askedBackEndedText: String? {
+    switch app.partnerBackEnded {
+    case .declined(let name)?: String(localized: "\(name) said no for now. You can ask again later.")
+    case .expired(let name)?: String(localized: "No answer from \(name). You can ask again.")
+    case nil: nil
+    }
+  }
+
+  /// A failed ask or cancel (already mutual, a partner of my own, offline, …).
+  private(set) var askBackError: String?
+  private(set) var isAskingBack = false
+
+  func askBack(_ friend: FriendSummary) async {
+    guard !isAskingBack else { return }
+    isAskingBack = true
+    defer { isAskingBack = false }
+    do {
+      try await app.askPartnerBack(friend)
+      askBackError = nil
+    } catch {
+      askBackError = PartnerErrorText.message(error, calendar: app.calendar)
+      if error == .alreadyMutual || error == .ownPartnerExists { await app.refreshPartner() }
+    }
+  }
+
+  func cancelAskBack() async {
+    guard !isAskingBack else { return }
+    isAskingBack = true
+    defer { isAskingBack = false }
+    do {
+      try await app.cancelPartnerBack()
+      askBackError = nil
+    } catch {
+      askBackError = PartnerErrorText.message(error, calendar: app.calendar)
+    }
   }
 
   func invite() { sheet = app.isSignedIn ? .invite : .signInThenInvite }
@@ -249,7 +327,17 @@ final class InviteStore {
     case .creating: "P3-Creating"
     case .ready: "P3-Ready"
     case .expired: "P3-Expired"
-    case .offline, .error: "P3-Offline"
+    case .offline: "P3-Offline"
+    case .error: "P3-Error"
+    }
+  }
+
+  /// P3-Offline only without a connection; P3-Error for every other failure (build 8: build 7 said "offline" for all).
+  var errorTitle: String? {
+    switch phase {
+    case .offline: String(localized: "You're offline. Invites need a connection.")
+    case .error: String(localized: "Couldn't make an invite. Try again in a moment.")
+    default: nil
     }
   }
 
@@ -405,6 +493,9 @@ final class AcceptInviteStore {
     do {
       let friend = try await app.env.partner.acceptInvite(code: code)
       app.addFriend(friend)
+      // PA-3 / PA-4 (build 8): accepting the code of the person who supports me makes it mutual, so I have a
+      // partner now too: re-read it, which publishes my module states at once.
+      if friend.isMutual { await app.refreshPartner() }
       // P4 is a sheet: O7-Partner follows when it closes (PartnerHubStore.sheetDismissed /
       // HomeStore.supporterFlowDismissed), or right away when it has closed already.
       app.queuePrePrompt(prePrompt)
@@ -495,6 +586,34 @@ final class FriendOverviewStore {
   }
 
   var messageText: String { String(localized: "Hey, how are you doing?") }
+
+  // MARK: Partner-back (PA-7, build 8)
+
+  /// P5 "Ask {name} to be my partner too": not mutual, no partner of my own, nothing of mine open.
+  var offersPartnerBack: Bool { app.offersPartnerBack(to: friend) }
+
+  var askBackTitle: String { String(localized: "Ask \(friend.displayName) to be my partner too") }
+
+  /// P1-AskedBack's line, also on P5 while my request to this friend is open.
+  var askedBackDetail: String? {
+    guard let request = app.outgoingPartnerBack, request.displayName == friend.displayName else {
+      return nil
+    }
+    return String(
+      localized:
+        "Waiting for \(request.displayName). Ends \(Fmt.dayTime(request.expiresAt, app.calendar)).")
+  }
+
+  private(set) var askBackError: String?
+
+  func askBack() async {
+    do {
+      try await app.askPartnerBack(friend)
+      askBackError = nil
+    } catch {
+      askBackError = PartnerErrorText.message(error, calendar: app.calendar)
+    }
+  }
 }
 
 /// P6 Request decision (UR-2, UR-4, LV-11): the partner approves or denies.
@@ -795,6 +914,18 @@ final class UnpairStore {
     guard let first = names.first else { return nil }
     if names.count == 1 { return String(localized: "\(first) stays at Lockdown.") }
     return String(localized: "\(names.formatted(.list(type: .and))) stay at Lockdown.")
+  }
+
+  /// P8-Lockdown's explanation under the Lockdown notice (06 Wireframes, drawn text; shown in full since build 8).
+  var lockdownExplanation: String? {
+    guard lockdownNotice != nil else { return nil }
+    return String(
+      localized:
+        """
+        Without a partner nobody can approve an unlock, and the next change needs a lock period or a \
+        lower level.
+        """
+    )
   }
 
   /// LV-11 / LV-12: a pending 24 h change that keeps a module at Lockdown without a lock period cannot apply

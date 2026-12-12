@@ -139,6 +139,115 @@ struct UnlockRequestLifecycleTests {
         == .tooSoon(retryAt: TS.now + TS.minutes(8)))
   }
 
+  // MARK: UR-4 gap only between unlock requests (build 8, owner decision 2026-12-12)
+
+  func record(_ kind: PartnerRequestKind, minutesAgo: Double, slot: ModuleSlot = .gaming)
+    -> UnlockRequestRecord
+  {
+    UnlockRequestRecord(
+      slot: slot, requestedMinutes: 15, sentAt: TS.now - TS.minutes(minutesAgo), kind: kind)
+  }
+
+  @Test func UR4_unlockAfterUnlockWithinTenMinutesIsLimited() {
+    // Across modules too.
+    let history = [record(.unlock, minutesAgo: 4, slot: .porn)]
+    #expect(
+      UnlockRequestPolicy.limit(history: history, now: TS.now, kind: .unlock)
+        == .tooSoon(retryAt: TS.now + TS.minutes(6)))
+    #expect(throws: RuleError.unlockRequestTooSoon(retryAt: TS.now + TS.minutes(6))) {
+      try UnlockRequestPolicy.validate(
+        slot: .gaming, minutes: 15, hasPartner: true, history: history, now: TS.now,
+        calendar: TS.cal, kind: .unlock)
+    }
+  }
+
+  @Test func UR4_weakeningAfterUnlockIsNotGapLimited() throws {
+    let history = [record(.unlock, minutesAgo: 1)]
+    #expect(UnlockRequestPolicy.limit(history: history, now: TS.now, kind: .weakening) == nil)
+    try UnlockRequestPolicy.validate(
+      slot: .gaming, minutes: 15, hasPartner: true, history: history, now: TS.now,
+      calendar: TS.cal, kind: .weakening)
+  }
+
+  @Test func UR4_unlockAfterWeakeningIsNotGapLimited() throws {
+    let history = [record(.weakening, minutesAgo: 1)]
+    #expect(UnlockRequestPolicy.limit(history: history, now: TS.now, kind: .unlock) == nil)
+    try UnlockRequestPolicy.validate(
+      slot: .gaming, minutes: 15, hasPartner: true, history: history, now: TS.now,
+      calendar: TS.cal, kind: .unlock)
+    // The gap counts the last UNLOCK request, not a later weakening one.
+    let mixed = [record(.unlock, minutesAgo: 8), record(.weakening, minutesAgo: 1)]
+    #expect(
+      UnlockRequestPolicy.limit(history: mixed, now: TS.now, kind: .unlock)
+        == .tooSoon(retryAt: TS.now + TS.minutes(2)))
+    // Weakening after weakening: no gap either.
+    #expect(UnlockRequestPolicy.limit(history: mixed, now: TS.now, kind: .weakening) == nil)
+  }
+
+  @Test func UR4_dailyCapCountsBothKindsForBothKinds() {
+    let six = [
+      record(.unlock, minutesAgo: 1200), record(.weakening, minutesAgo: 600),
+      record(.unlock, minutesAgo: 300), record(.weakening, minutesAgo: 180),
+      record(.unlock, minutesAgo: 120), record(.weakening, minutesAgo: 60),
+    ]
+    for kind in PartnerRequestKind.allCases {
+      #expect(
+        UnlockRequestPolicy.limit(history: six, now: TS.now, kind: kind)
+          == .dailyLimit(retryAt: TS.now + TS.hours(4)), "\(kind)")
+      #expect(throws: RuleError.unlockRequestDailyLimitReached) {
+        try UnlockRequestPolicy.validate(
+          slot: .gaming, minutes: 15, hasPartner: true, history: six, now: TS.now,
+          calendar: TS.cal, kind: kind)
+      }
+    }
+    let five = Array(six.prefix(5))
+    #expect(UnlockRequestPolicy.limit(history: five, now: TS.now, kind: .weakening) == nil)
+  }
+
+  @Test func UR4_serverRetryForAWeakeningIsTheDailyLimit() {
+    // No gap applies to a weakening request, so a `rate_limited` answer can only be the daily cap.
+    #expect(
+      UnlockRequestPolicy.limit(
+        history: [], now: TS.now, serverRetryAt: TS.now + TS.minutes(7), kind: .weakening)
+        == .dailyLimit(retryAt: TS.now + TS.minutes(7)))
+  }
+
+  @Test func recordKindDefaultsToUnlockAndOldStateDecodes() throws {
+    #expect(UnlockRequestRecord(slot: .porn, requestedMinutes: 5, sentAt: TS.now).kind == .unlock)
+    // State persisted before build 8 has no `kind`.
+    let old = try JSONEncoder().encode(
+      OldRecord(slot: .porn, requestedMinutes: 5, sentAt: TS.now, status: .denied))
+    let decoded = try JSONDecoder().decode(UnlockRequestRecord.self, from: old)
+    #expect(
+      decoded
+        == UnlockRequestRecord(slot: .porn, requestedMinutes: 5, sentAt: TS.now, status: .denied))
+    let weakening = record(.weakening, minutesAgo: 3)
+    let again = try JSONDecoder().decode(
+      UnlockRequestRecord.self, from: try JSONEncoder().encode(weakening))
+    #expect(again == weakening)
+  }
+
+  struct OldRecord: Codable {
+    var slot: ModuleSlot
+    var requestedMinutes: Int
+    var sentAt: Date
+    var status: UnlockRequestStatus
+  }
+
+  @Test func newUnlockRequestDoesNotCancelAPendingWeakeningRequest() {
+    let history = [record(.weakening, minutesAgo: 20), record(.unlock, minutesAgo: 15)]
+    let new = record(.unlock, minutesAgo: 0)
+    let result = UnlockRequestPolicy.replacing(history, with: new, now: TS.now)
+    #expect(result.map(\.status) == [.pending, .cancelled, .pending])
+  }
+
+  @Test func unlockCountsIgnoreWeakeningRequests() {
+    let history = [record(.weakening, minutesAgo: 20), record(.unlock, minutesAgo: 15)]
+    #expect(
+      UnlockRequestPolicy.counts(history, lastDays: 7, now: TS.now)[.gaming]
+        == UnlockCounts(requests: 1))
+  }
+
   @Test func serverRetryAtIsMappedToALimit() {
     #expect(
       UnlockRequestPolicy.limit(history: [], now: TS.now, serverRetryAt: TS.now + TS.minutes(7))

@@ -182,16 +182,20 @@ Enforcement:
 | `20261205000100_fixed_heartbeat_threshold.sql` | TA-3 fixed 36 h: every profile set to 36, CHECK `= 36`, `threshold_prev_*` cleared (dormant); `authenticated` re-granted insert (`id`, `display_name`, `discreet_notifications`, `partner_view`) / update (`display_name`, `discreet_notifications`, `partner_view`) only; trigger `profiles_threshold_guard` + function dropped; `effective_threshold_hours()` = 36 (same signature); `watchdog_scan()` skips users whose newest heartbeat reports 0 enabled modules (decision 3a). **Local only until a deploy is approved** |
 | `20261209000100_web_blocker_enums.sql` | Build 5: `tamper_kind` += `web_blocker_off`, `notification_type` += `web_blocker_off`, new enum `web_blocker_state` (`not_set_up`, `on`, `off`, `fault`). Enum values only, in a file of its own: a value added with `ALTER TYPE … ADD VALUE` cannot be used in the transaction that added it. **Not run, not deployed** |
 | `20261209000200_web_blocker_state.sql` | Build 5: column `heartbeats.web_blocker_state` (nullable, no default); `web_blocker_off` is a resolvable episode (CHECK `tamper_events_resolution`, partial unique index `tamper_events_one_open_episode` recreated for three kinds); `record_heartbeat` dropped and recreated with a 10th argument `p_web_blocker_state` (default null; `off` opens the episode + partner alert, `on` resolves it + `protection_restored`, `not_set_up` resolves it silently, `fault` / null do nothing; `on` / `not_set_up` only while no other device of the user is `off`); `report_tamper_event` and `watchdog_scan` replaced with the new index predicate; retention keeps an open `web_blocker_off` episode past 90 days. **Not run, not deployed** |
+| `20261212000100_build8.sql` | Build 8: `notification_type` += `partner_back_requested` (only used inside plpgsql bodies, so it stays in this file); `publish_module_states(p_modules jsonb)` (replace-the-set, D7 key allowlist); `create_request` gap rule = 10 min between **unlock** requests only (weakening never gap-limited), 6 / 24 h unchanged; partner-back (PA-3): `partnerships_pending_shape` allows a pending row with `partner_id` and no code, index `partnerships_partner_pending`, `request_partner_back`, `respond_partner_back`, `cancel_partner_back`, `pending_partner_back`; `end_partnership` also ends open partner-back rows between the pair. **Local only until a deploy is approved** |
 
 Tables: `profiles`, `device_tokens`, `partnerships`, `invite_attempts` (server-internal), `squads` +
 `squad_members` (v1.1 stub), `unlock_requests` (unlock + LV-11 weakening requests), `heartbeats`, `module_states`,
 `streak_counts`, `tamper_events`, `sos_pings`, `notification_outbox` (server-internal), `partner_notices` (PA-5 Home
 card for the person who did not unpair).
 `partnerships.requester_id` = the protected user who invited; `partner_id` = the accountability partner.
-Mutual pairing (PA-3) = two rows in opposite directions, both `mutual = true`.
+Mutual pairing (PA-3) = two rows in opposite directions, both `mutual = true`. A `pending` row WITH `partner_id` and
+no code is a partner-back request (build 8): the active partner asks the protected user to be their partner too
+(7-day expiry, one open invite **or** request per user).
 
 **Write model.** Clients write directly (PostgREST, column-scoped grants) only to `profiles`, `module_states`
-and `streak_counts`, own rows. `device_tokens` is read-only for clients since build 6: writes go through
+and `streak_counts`, own rows. `module_states` is published with `rpc/publish_module_states` since build 8 (a PostgREST
+upsert cannot work: the key columns have no UPDATE grant). `device_tokens` is read-only for clients since build 6: writes go through
 `register_device_token`, `unregister_device_token` and `claim_device` (one account per install and per token). Everything else goes through SECURITY DEFINER functions (called by
 the Edge Functions with the user's JWT), so rate limits and state machines cannot be bypassed.
 
@@ -283,6 +287,8 @@ module owner enabled discreet notifications **or** the overall partner view, or 
 `push.unlock_requested.<kind>` (name, minutes; category `UNLOCK_REQUEST`), `push.unlock_approved.<kind>` (name,
 minutes), `push.unlock_denied.<kind>` (name), `push.unlock_expired.<kind>`, `push.weakening_requested.<kind>.<change>`
 (category `WEAKENING_REQUEST`), `push.weakening_approved|denied|expired.<kind>`, `push.partner_paired` (name),
+`push.partner_back_requested` (name; build 8, PA-3: "{name} asks you to be their partner too."; thread `partner`, no
+category, `request_id` = the partner-back request),
 `push.partner_unpaired` (name; tamper-style like `push.auth_revoked`: thread `partner`, category `TAMPER_ALERT`, no
 module, change or event id; English copy "{name} unpaired from you. You no longer see their modules or alerts.",
 the same sentence as the app's P7-Unpaired row), `push.auth_revoked` (name), `push.web_blocker_off` (name; build 5,

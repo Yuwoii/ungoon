@@ -68,6 +68,8 @@ struct M2ModuleDetailView: View {
     }
     // Step 7: the Safari list's setup sheet (just in time) and the read after the return from Settings.
     .safariListFlow(store.safari)
+    // WB-7: after the add-module flow, the setup is offered here at once.
+    .task { await store.takeSafariSetupOffer() }
     // M9 · Web blocking: one store per visit, made by `openWebBlocking()`; "Back" clears it.
     .navigationDestination(isPresented: isWebBlockingShown) {
       if let webBlocking = store.webBlocking {

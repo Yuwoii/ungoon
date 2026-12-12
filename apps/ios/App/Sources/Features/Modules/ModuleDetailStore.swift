@@ -327,7 +327,9 @@ final class ModuleDetailStore {
     var proposed = current
     proposed.targets = ShieldTargetSet(opaque: selection.opaque, counts: selection.counts)
     sheet = nil
-    await route(proposed, gate: app.gate(for: proposed, targetsRemoved: selection.removed))
+    await route(
+      proposed, gate: app.gate(for: proposed, targetsRemoved: selection.removed),
+      targetsRemoved: selection.removed)
   }
 
   func turnOff() async {
@@ -348,6 +350,26 @@ final class ModuleDetailStore {
       return
     }
     await route(proposed, gate: gate)
+    await offerSafariSetupIfNeeded()
+  }
+
+  /// WB-7 (build 8): right after a module that wants the Safari list is turned on (and saved), the setup sheet
+  /// (`M9-SafariSetup`) opens while the list is "Not set up" or "Switched off in Settings". It runs after saving, so
+  /// it never blocks it; M2 is never part of onboarding. "Not now" closes it and the next turn-on offers it again.
+  func offerSafariSetupIfNeeded() async {
+    guard showsSafariList, module?.isEnabled == true, !safari.isSetupPresented else { return }
+    // The list's wanted state follows the module first (the sync was started by `commit`).
+    await app.safariBlocker.waitUntilIdle()
+    await safari.load()
+    guard safari.status == .notSetUp || safari.status == .switchedOff else { return }
+    safari.startSetup()
+  }
+
+  /// WB-7: the add-module flow saved this module and handed over to M2 (`AppModel.safariSetupOfferSlot`).
+  func takeSafariSetupOffer() async {
+    guard app.safariSetupOfferSlot == slot else { return }
+    app.safariSetupOfferSlot = nil
+    await offerSafariSetupIfNeeded()
   }
 
   /// MO-5: deleting an enabled module is gated like turning it off; from Off it is immediate. Inside a lock
@@ -385,12 +407,14 @@ final class ModuleDetailStore {
 
   func openHelp() { app.openHelp(.module(slot)) }
 
-  private func route(_ proposed: Module, gate: ChangeGate) async {
+  /// `targetsRemoved`: the picker's count of removed targets (M3), so an add-only edit is never reported as a
+  /// weakening; nil for every other edit.
+  private func route(_ proposed: Module, gate: ChangeGate, targetsRemoved: Int? = nil) async {
     guard let current = module else { return }
     switch gate {
     case .applyNow:
       let countsBefore = current.targets.counts
-      await app.commit(proposed)
+      await app.commit(proposed, targetsRemoved: targetsRemoved)
       if proposed.targets.counts != countsBefore { savedCounts = proposed.targets.counts }
       infoText = nil
     case .rejected(.lockPeriodActive), .nudgePause, .commitCooldown, .partnerApprovalOrDelay,

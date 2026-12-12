@@ -60,3 +60,18 @@ nonisolated enum TransportError: Error, Sendable, Equatable {
   /// Anything else (bad response, sign-in refused by the server).
   case failed
 }
+
+extension TransportError {
+  /// P3-Offline vs P3-Error (build 8): only a missing connection is "offline". Build 7 mapped every `URLError` to
+  /// offline, so P3 said "You're offline" for any failure. Anything else (TLS, a bad URL, a cancelled task, a bad
+  /// server response) is `.failed`.
+  static func from(urlErrorCode code: URLError.Code) -> TransportError {
+    switch code {
+    case .notConnectedToInternet, .networkConnectionLost, .timedOut, .cannotFindHost,
+      .cannotConnectToHost, .dnsLookupFailed, .dataNotAllowed, .internationalRoamingOff:
+      .offline
+    default:
+      .failed
+    }
+  }
+}

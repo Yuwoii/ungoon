@@ -69,8 +69,8 @@ nonisolated final class SupabasePartnerTransport: PartnerTransport {
       let session = try await client.auth.signInWithIdToken(
         credentials: OpenIDConnectCredentials(provider: .apple, idToken: idToken, nonce: nonce))
       return TransportSession(userID: session.user.id)
-    } catch is URLError {
-      throw .offline
+    } catch let error as URLError {
+      throw TransportError.from(urlErrorCode: error.code)
     } catch {
       throw .failed
     }
@@ -85,8 +85,8 @@ nonisolated final class SupabasePartnerTransport: PartnerTransport {
   private func accessToken() async throws(TransportError) -> String {
     do {
       return try await client.auth.session.accessToken
-    } catch is URLError {
-      throw .offline
+    } catch let error as URLError {
+      throw TransportError.from(urlErrorCode: error.code)
     } catch {
       throw .notSignedIn
     }
@@ -118,8 +118,8 @@ nonisolated final class SupabasePartnerTransport: PartnerTransport {
       let (data, response) = try await http.data(for: request)
       guard let answer = response as? HTTPURLResponse else { throw TransportError.failed }
       return (answer.statusCode, data)
-    } catch is URLError {
-      throw .offline
+    } catch let error as URLError {
+      throw TransportError.from(urlErrorCode: error.code)
     } catch {
       throw .failed
     }

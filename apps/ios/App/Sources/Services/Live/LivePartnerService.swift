@@ -67,6 +67,9 @@ final class LivePartnerService: PartnerService {
   private var inviterNames: [String: String] = [:]
   /// S8 / S9: the newest unlock request this launch sent (`unlock-request` returns it).
   private(set) var lastUnlockRequestID: UUID?
+  /// PA-7: the asker's name per incoming partner-back request (from `pending_partner_back`), for the
+  /// `already_has_partner` message at Accept. Memory only.
+  private var partnerBackNames: [UUID: String] = [:]
 
   init(
     transport: any PartnerTransport, apple: any AppleIDTokenProviding,
@@ -223,6 +226,8 @@ final class LivePartnerService: PartnerService {
           item("status", "in.(pending,active)"),
           item("order", "created_at.desc"),
         ]))
+    // Build 8 (PA-7): a pending row WITH `partner_id` is my partner-back request to someone I support, never my
+    // own code invite (code invites have `partner_id` null).
     if let active = rows.first(where: { $0.status == "active" }), let partner = active.partnerId {
       let names = try await profiles([partner])
       return .paired(
@@ -230,7 +235,7 @@ final class LivePartnerService: PartnerService {
           displayName: names[partner] ?? "", since: active.acceptedAt ?? active.createdAt,
           isMutual: active.mutual))
     }
-    if rows.contains(where: { $0.status == "pending" }), let invite = lastInvite,
+    if rows.contains(where: { $0.status == "pending" && $0.partnerId == nil }), let invite = lastInvite,
       invite.expiresAt > clock()
     {
       return .invitePending(invite)
@@ -328,6 +333,69 @@ final class LivePartnerService: PartnerService {
   func dismissPartnerNotice(_ id: UUID) async throws(PartnerError) {
     _ = try await requireUser()
     _ = try await rpc("dismiss_partner_notice", LiveWire.NoticeParams(pId: LiveWire.id(id)))
+  }
+
+  // MARK: Partner-back (PA-7) and the Requests list (UR-7)
+
+  func pendingPartnerBack() async throws(PartnerError) -> [PartnerBackRequest] {
+    _ = try await requireUser()
+    let rows: [LiveWire.PartnerBackRow] = try await decode(
+      rpc("pending_partner_back", LiveWire.Empty()))
+    for row in rows where row.direction == .incoming { partnerBackNames[row.requestId] = row.displayName }
+    return rows.map {
+      PartnerBackRequest(
+        id: $0.requestId, direction: $0.direction, displayName: $0.displayName,
+        createdAt: $0.createdAt, expiresAt: $0.expiresAt)
+    }
+  }
+
+  func requestPartnerBack(friend: UUID) async throws(PartnerError) -> PartnerBackRequest {
+    _ = try await requireUser()
+    guard let row = try await overviewRows().first(where: { $0.userId == friend }) else {
+      throw .notFound
+    }
+    let created: LiveWire.PartnerBackCreated = try await decode(
+      invoke("pairing", LiveWire.Pairing.requestBack(row.partnershipId), context: .requestBack))
+    return PartnerBackRequest(
+      id: created.requestId, direction: .outgoing, displayName: row.displayName,
+      createdAt: clock(), expiresAt: created.expiresAt)
+  }
+
+  func respondPartnerBack(_ id: UUID, accept: Bool) async throws(PartnerError) {
+    _ = try await requireUser()
+    _ = try await invoke(
+      "pairing", LiveWire.Pairing.respondBack(id, accept: accept), context: .respondBack,
+      inviterName: partnerBackNames[id] ?? "")
+    partnerBackNames[id] = nil
+  }
+
+  func cancelPartnerBack(_ id: UUID) async throws(PartnerError) {
+    _ = try await requireUser()
+    _ = try await invoke("pairing", LiveWire.Pairing.cancelBack(id), context: .respondBack)
+  }
+
+  func incomingRequests() async throws(PartnerError) -> [PartnerRequest] {
+    _ = try await requireUser()
+    let friends = try await overviewRows()
+    guard !friends.isEmpty else { return [] }
+    let names = Dictionary(
+      friends.map { ($0.userId, $0.displayName) }, uniquingKeysWith: { first, _ in first })
+    let list = friends.map { LiveWire.id($0.userId) }.joined(separator: ",")
+    let rows: [LiveWire.UnlockRequestRow] = try await decode(
+      rest(
+        .get, "unlock_requests",
+        [
+          item("select", "*"),
+          item("requester_id", "in.(\(list))"),
+          item("status", "eq.pending"),
+          item("order", "created_at.desc"),
+        ]))
+    let now = clock()
+    return rows.compactMap { row in
+      guard row.expiresAt > now, let requester = row.requesterId, let name = names[requester]
+      else { return nil }
+      return request(row, from: name)
+    }
   }
 
   // MARK: Partner side (P5, P6, P7)
@@ -480,6 +548,12 @@ final class LivePartnerService: PartnerService {
     _ = try await invoke("tamper-report", event, context: .general)
   }
 
+  /// PA-4 (build 8): `rpc/publish_module_states {p_modules}` → 204; replaces the whole set.
+  func publishModuleStates(_ states: [ModuleStatePayload]) async throws(PartnerError) {
+    _ = try await requireUser()
+    _ = try await rpc("publish_module_states", LiveWire.ModuleStatesParams(pModules: states))
+  }
+
   // MARK: Mapping
 
   private var account: Account? {
@@ -523,7 +597,7 @@ final class LivePartnerService: PartnerService {
 
   private func request(_ row: LiveWire.UnlockRequestRow, from name: String) -> PartnerRequest? {
     guard let slot = LiveWire.slot(kind: row.moduleKind, number: row.moduleSlot) else { return nil }
-    let kind: PartnerRequestKind =
+    let kind: PartnerRequestDetail =
       row.requestKind == "weakening"
       ? .weakening(
         change: row.weakenChange.flatMap(WeakeningReason.init(wireCode:)), from: row.level,
@@ -615,6 +689,7 @@ final class LivePartnerService: PartnerService {
     inviterNames = [:]
     signInNameSuggestion = nil
     lastUnlockRequestID = nil
+    partnerBackNames = [:]
   }
 
   private func requireUser() async throws(PartnerError) -> UUID {

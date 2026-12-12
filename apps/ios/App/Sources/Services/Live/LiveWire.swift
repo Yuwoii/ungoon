@@ -19,6 +19,9 @@ nonisolated enum LiveWire {
     // `register_device_token` / `unregister_device_token` (§8.3): the APNs address of this install, never a
     // Screen Time token.
     "p_device_id", "p_apns_token", "p_apns_env",
+    // Build 8: `publish_module_states` (`p_modules`, elements are `ModuleStatePayload`) and `pairing`
+    // `respond_back` (`accept`).
+    "p_modules", "accept",
   ]
 
   // MARK: Coding
@@ -64,10 +67,13 @@ nonisolated enum LiveWire {
 
   /// `POST /functions/v1/pairing` (`PairingCreateInvite` / `PairingAccept` / `PairingLookupRequest` /
   /// `PairingEnd`).
+  /// Build 8 (PA-7): `PairingRequestBack` / `PairingRespondBack` / `PairingCancelBack` too.
   struct Pairing: Encodable {
     var action: String
     var code: String?
     var partnershipId: String?
+    var requestId: String?
+    var accept: Bool?
 
     static let createInvite = Pairing(action: "create_invite")
     static func accept(_ code: String) -> Pairing { Pairing(action: "accept", code: code) }
@@ -75,6 +81,20 @@ nonisolated enum LiveWire {
     static func end(_ id: UUID) -> Pairing {
       Pairing(action: "end", partnershipId: LiveWire.id(id))
     }
+    static func requestBack(_ partnership: UUID) -> Pairing {
+      Pairing(action: "request_back", partnershipId: LiveWire.id(partnership))
+    }
+    static func respondBack(_ request: UUID, accept: Bool) -> Pairing {
+      Pairing(action: "respond_back", requestId: LiveWire.id(request), accept: accept)
+    }
+    static func cancelBack(_ request: UUID) -> Pairing {
+      Pairing(action: "cancel_back", requestId: LiveWire.id(request))
+    }
+  }
+
+  /// `publish_module_states` parameter `p_modules` (PA-4, build 8): the whole set, typed payloads only.
+  struct ModuleStatesParams: Encodable {
+    var pModules: [ModuleStatePayload]
   }
 
   /// `POST /functions/v1/unlock-respond` (`UnlockRespond`).
@@ -258,6 +278,8 @@ nonisolated enum LiveWire {
 
   struct UnlockRequestRow: Decodable {
     var id: UUID
+    /// Who asked (P9 "To answer" maps it to the friend's name); optional because not every select includes it.
+    var requesterId: UUID?
     var requestKind: String
     var moduleKind: ModuleKind
     var moduleSlot: Int
@@ -271,6 +293,22 @@ nonisolated enum LiveWire {
     var createdAt: Date
     var expiresAt: Date
     var respondedAt: Date?
+  }
+
+  /// `pending_partner_back` → `PartnerBackRequest` (PA-7).
+  struct PartnerBackRow: Decodable {
+    var requestId: UUID
+    var direction: PartnerBackRequest.Direction
+    var displayName: String
+    var createdAt: Date
+    var expiresAt: Date
+  }
+
+  /// `pairing` `request_back` → `PartnerBackRequested`.
+  struct PartnerBackCreated: Decodable {
+    var requestId: UUID
+    var created: Bool
+    var expiresAt: Date
   }
 
   struct UnlockCreated: Decodable {

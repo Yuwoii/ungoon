@@ -79,8 +79,17 @@ final class PushAppDelegate: NSObject, UIApplicationDelegate, UNUserNotification
     _ center: UNUserNotificationCenter, willPresent notification: UNNotification,
     withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
   ) {
-    let isUngoonPush = PushPayload(userInfo: notification.request.content.userInfo) != nil
-    completionHandler(isUngoonPush ? [.banner, .list, .sound] : [])
+    let payload = PushPayload(userInfo: notification.request.content.userInfo)
+    // UR-3 / UR-7 (build 8): the screen showing that state re-reads it from the backend at once.
+    if let payload {
+      Task { @MainActor in self.deliverForeground(payload) }
+    }
+    completionHandler(payload != nil ? [.banner, .list, .sound] : [])
+  }
+
+  private func deliverForeground(_ payload: PushPayload) {
+    guard let model else { return }
+    Task { await model.handleForegroundPush(payload) }
   }
 
   private func deliverTap(_ payload: PushPayload) {

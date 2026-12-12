@@ -122,7 +122,7 @@ final class UnlockRequestStore {
   var limitDetail: String? {
     guard case .limitReached(.tooSoon) = phase else { return nil }
     let gap = Int(RuleConstants.unlockRequestMinimumGapSeconds / 60)
-    return String(localized: "(\(gap) min between requests)")
+    return String(localized: "(\(gap) min between unlock requests)")
   }
 
   /// "14:12", or "08:40 tomorrow" when the time is on the next day, or a date further out.

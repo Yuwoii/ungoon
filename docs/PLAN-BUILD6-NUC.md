@@ -261,7 +261,7 @@ Fix rounds before the Mac prompt.
 12. `docs/log/2026-12-1x-mac-build6.md`, pushed.
 
 ## 4. Two-phone checklist (owner and friend, build 6 TestFlight)
-1. **Phone A (owner):** Settings › Partner › Add a partner → Sign in with Apple → name → invite code shown.
+1. **Phone A (owner):** Partner tab › "Invite a partner" (or Settings › Account › "Sign in to pair", which continues to the invite from build 8) → Sign in with Apple → name → invite code shown.
 2. **Phone B (friend):** fresh install → "Supporting a friend? Enter a code" → paste → Sign in with Apple →
    confirm.
    - B never sees a Screen Time question.

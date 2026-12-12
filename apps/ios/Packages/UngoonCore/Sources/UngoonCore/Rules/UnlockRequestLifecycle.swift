@@ -160,7 +160,7 @@ public enum UnlockRequestPhase: Sendable, Hashable {
 
 /// S8-LimitReached (UR-4): why no request can be sent now, and when the next one can.
 public enum UnlockRequestLimit: Sendable, Hashable {
-  /// Less than 10 min since the previous request.
+  /// Unlock requests only: less than 10 min since the previous unlock request (build 8).
   case tooSoon(retryAt: Date)
   /// 6 requests in the rolling 24 h; `retryAt` = when the oldest of them leaves the window.
   case dailyLimit(retryAt: Date)
@@ -173,10 +173,13 @@ public enum UnlockRequestLimit: Sendable, Hashable {
 }
 
 extension UnlockRequestPolicy {
-  /// UR-4 client mirror: the limit that stops a request at `now`, or nil when one may be sent. Same rules and window
-  /// as `validate` (the backend stays authoritative). When both apply, the later `retryAt` wins (the daily limit on a
-  /// tie), because only that time really allows the next request.
-  public static func limit(history: [UnlockRequestRecord], now: Date) -> UnlockRequestLimit? {
+  /// UR-4 client mirror: the limit that stops a request of `kind` at `now`, or nil when one may be sent. Same rules
+  /// and window as `validate` (the backend stays authoritative): the daily cap counts every request; the 10-min gap
+  /// applies only to an unlock request and only after an earlier unlock request (build 8). When both apply, the later
+  /// `retryAt` wins (the daily limit on a tie), because only that time really allows the next request.
+  public static func limit(
+    history: [UnlockRequestRecord], now: Date, kind: PartnerRequestKind = .unlock
+  ) -> UnlockRequestLimit? {
     var found: UnlockRequestLimit?
     let windowStart = now.addingTimeInterval(-RuleConstants.unlockRequestWindowSeconds)
     let inWindow = history.map(\.sentAt).filter { $0 > windowStart && $0 <= now }.sorted()
@@ -185,8 +188,7 @@ extension UnlockRequestPolicy {
       let freeing = inWindow[inWindow.count - RuleConstants.unlockRequestsPerDay]
       found = .dailyLimit(retryAt: freeing.addingTimeInterval(RuleConstants.unlockRequestWindowSeconds))
     }
-    if let last = history.map(\.sentAt).filter({ $0 <= now }).max() {
-      let retryAt = last.addingTimeInterval(RuleConstants.unlockRequestMinimumGapSeconds)
+    if let retryAt = gapRetryAt(history: history, now: now, kind: kind) {
       let laterThanFound = found.map { retryAt > $0.retryAt } ?? true
       if now < retryAt && laterThanFound {
         found = .tooSoon(retryAt: retryAt)
@@ -196,13 +198,16 @@ extension UnlockRequestPolicy {
   }
 
   /// UR-4: the backend refused with `rate_limited` and `retryAt` (authoritative). It does not say which limit, so: the
-  /// daily limit when the phone's own history says so, or when the wait is longer than the 10-min gap could cause.
+  /// daily limit when the phone's own history says so, when the wait is longer than the 10-min gap could cause, or
+  /// for a weakening request (no gap applies to it).
   public static func limit(
-    history: [UnlockRequestRecord], now: Date, serverRetryAt: Date
+    history: [UnlockRequestRecord], now: Date, serverRetryAt: Date,
+    kind: PartnerRequestKind = .unlock
   ) -> UnlockRequestLimit {
-    if case .dailyLimit(let local) = limit(history: history, now: now) {
+    if case .dailyLimit(let local) = limit(history: history, now: now, kind: kind) {
       return .dailyLimit(retryAt: max(local, serverRetryAt))
     }
+    guard kind == .unlock else { return .dailyLimit(retryAt: serverRetryAt) }
     return serverRetryAt.timeIntervalSince(now) > RuleConstants.unlockRequestMinimumGapSeconds
       ? .dailyLimit(retryAt: serverRetryAt) : .tooSoon(retryAt: serverRetryAt)
   }

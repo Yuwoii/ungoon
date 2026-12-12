@@ -27,6 +27,11 @@ struct SafariListSection: View {
       if let title = store.actionTitle {
         actionButton(title)
       }
+      if let title = store.extensionSettingsTitle {
+        SecondaryButton(title: title, isEnabled: !store.isBusy) {
+          Task { await store.openSettings() }
+        }
+      }
     } header: {
       Text("Safari").foregroundStyle(.secondaryText)
     } footer: {

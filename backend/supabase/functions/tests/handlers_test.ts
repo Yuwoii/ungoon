@@ -322,6 +322,59 @@ Deno.test("pairing: end drains the unpair push only when the pairing was active 
   assertEquals(g.push.sent.length, 0);
 });
 
+Deno.test("pairing: partner-back request drains the push to the protected user only when created (PA-3, build 8)", async () => {
+  const calls: Array<[string, Record<string, unknown>]> = [];
+  const f = fakeDeps({
+    userRpc: (fn, args) => {
+      calls.push([fn, args]);
+      return { data: { ok: true, request_id: "0000000b-0000-4000-8000-00000000000b", created: true,
+        expires_at: "2026-12-19T10:00:00Z", caller_id: BOB }, error: null };
+    },
+    outbox: [row("partner_back_requested", { id: 3, recipient_id: ALICE, subject_id: BOB, module_owner_id: BOB,
+      request_id: "0000000b-0000-4000-8000-00000000000b" })],
+  });
+  const r = await pairing(post({ action: "request_back", partnership_id: "0000000f-0000-4000-8000-00000000000f" }), f.deps);
+  assertEquals([r.status, await r.json()], [201, { request_id: "0000000b-0000-4000-8000-00000000000b", created: true,
+    expires_at: "2026-12-19T10:00:00Z" }]);
+  assertEquals(calls, [["request_partner_back", { p_partnership_id: "0000000f-0000-4000-8000-00000000000f" }]]);
+  assertEquals(f.push.sent[0].target.token, "a".repeat(64), "sent to alice's device");
+  assertEquals(locKey(f.push.sent[0].payload), "push.partner_back_requested");
+  assertEquals(finish(f.calls), { p_sent: [3], p_retry: [] });
+  const g = fakeDeps({ userRpc: () => ({ data: { ok: true, request_id: "x", created: false, expires_at: "t", caller_id: BOB }, error: null }) });
+  const rr = await pairing(post({ action: "request_back", partnership_id: "0000000f-0000-4000-8000-00000000000f" }), g.deps);
+  assertEquals([rr.status, g.calls.some((c) => c.fn === "claim_notifications")], [200, false]);
+  for (const [msg, status, code] of [["UG_ALREADY_MUTUAL", 409, "already_mutual"], ["UG_PARTNER_LIMIT", 409, "partner_limit"],
+    ["UG_ALREADY_HAS_PARTNER", 409, "already_has_partner"], ["UG_NOT_FOUND", 404, "not_found"]] as const) {
+    const h = fakeDeps({ userRpc: () => ({ data: null, error: { message: msg } }) });
+    const e = await pairing(post({ action: "request_back", partnership_id: "0000000f-0000-4000-8000-00000000000f" }), h.deps);
+    assertEquals([e.status, (await e.json()).error], [status, code]);
+  }
+});
+Deno.test("pairing: partner-back respond / cancel (PA-3, build 8)", async () => {
+  const calls: Array<[string, Record<string, unknown>]> = [];
+  const f = fakeDeps({
+    userRpc: (fn, args) => {
+      calls.push([fn, args]);
+      return { data: { ok: true, accepted: true, request_id: "r", mutual: true, caller_id: ALICE }, error: null };
+    },
+    outbox: [row("partner_paired", { id: 4, recipient_id: BOB, subject_id: ALICE, module_owner_id: ALICE })],
+  });
+  const r = await pairing(post({ action: "respond_back", request_id: "0000000b-0000-4000-8000-00000000000b", accept: true }), f.deps);
+  assertEquals([r.status, await r.json()], [200, { request_id: "r", accepted: true, mutual: true }]);
+  assertEquals(calls[0], ["respond_partner_back", { p_request_id: "0000000b-0000-4000-8000-00000000000b", p_accept: true }]);
+  assertEquals(locKey(f.push.sent[0].payload), "push.partner_paired");
+  assertEquals(f.push.sent[0].target.token, "b".repeat(64), "sent to bob's device");
+  const d = fakeDeps({ userRpc: () => ({ data: { ok: true, accepted: false, request_id: "r", mutual: false, caller_id: ALICE }, error: null }) });
+  await pairing(post({ action: "respond_back", request_id: "0000000b-0000-4000-8000-00000000000b", accept: false }), d.deps);
+  assertEquals([d.push.sent.length, d.calls.some((c) => c.fn === "claim_notifications")], [0, false], "decline: no push");
+  assertEquals((await pairing(post({ action: "respond_back", request_id: "0000000b-0000-4000-8000-00000000000b" }), f.deps)).status, 400);
+  assertEquals((await pairing(post({ action: "respond_back", request_id: "0000000b-0000-4000-8000-00000000000b", accept: "yes" }), f.deps)).status, 400);
+  const c = fakeDeps({ userRpc: () => ({ data: { ok: true, request_id: "r", partner_push_withdrawn: true }, error: null }) });
+  const rc = await pairing(post({ action: "cancel_back", request_id: "0000000b-0000-4000-8000-00000000000b" }), c.deps);
+  assertEquals([rc.status, await rc.json()], [200, { request_id: "r", partner_push_withdrawn: true }]);
+  assertEquals((await pairing(post({ action: "cancel_back", request_id: "0000000b-0000-4000-8000-00000000000b", x: 1 }), c.deps)).status, 400);
+});
+
 // ---------- logs ----------
 Deno.test("logs never contain names, ids, tokens or vice categories (03 §6.4)", async () => {
   const f = fakeDeps({ userRpc: () => ({ data: { ...REQ_ROW, module_kind: "gambling" }, error: null }),

@@ -27,6 +27,10 @@ nonisolated enum PartnerError: Error, Sendable, Equatable {
   case notFound
   /// The user closed the system sheet (Sign in with Apple). Silent: the screen goes back, no error is shown.
   case cancelled
+  /// PA-7 `already_mutual`: the person I support is already my partner too.
+  case alreadyMutual
+  /// PA-7 / PA-6 `already_has_partner` when I ask for a partner-back: I already have a partner of my own.
+  case ownPartnerExists
   case server
 }
 
@@ -98,7 +102,7 @@ nonisolated enum FriendSharing: Sendable, Hashable {
 }
 
 /// P6: what the partner is asked.
-nonisolated enum PartnerRequestKind: Sendable, Hashable {
+nonisolated enum PartnerRequestDetail: Sendable, Hashable {
   case unlock(minutes: Int, reason: UnlockPresetReason?)
   /// LV-11 "Ask partner": the KIND of the change (`weaken_change`, never its target) and the module's current
   /// level. `to` only for `lower_level` with a `level_to`; every other kind has no target level and is shown by its
@@ -110,7 +114,7 @@ nonisolated struct PartnerRequest: Sendable, Hashable, Identifiable {
   var id: UUID
   var requesterName: String
   var slot: ModuleSlot
-  var kind: PartnerRequestKind
+  var kind: PartnerRequestDetail
   var sentAt: Date
   var expiresAt: Date
 }
@@ -261,6 +265,25 @@ nonisolated struct PartnerNotice: Sendable, Codable, Hashable, Identifiable {
         ? $0.id.uuidString < $1.id.uuidString : $0.occurredAt > $1.occurredAt
     }
   }
+}
+
+/// PA-7 · P9-PartnerBack / P1-AskedBack (`rpc/pending_partner_back`): an open "be my partner too" request between
+/// me and someone I support (outgoing) or someone who supports me (incoming). The other person's display name and
+/// times only; never a module, level or app (PR-1).
+nonisolated struct PartnerBackRequest: Sendable, Hashable, Identifiable {
+  nonisolated enum Direction: String, Sendable, Hashable, Decodable {
+    /// Someone who supports me asks me to support them too (I answer: Accept / Decline).
+    case incoming
+    /// I asked the person I support to be my partner too (I can cancel).
+    case outgoing
+  }
+
+  var id: UUID
+  var direction: Direction
+  /// incoming: who asked; outgoing: who was asked.
+  var displayName: String
+  var createdAt: Date
+  var expiresAt: Date
 }
 
 /// M7: lifecycle of the user's own "Ask partner" weakening request.

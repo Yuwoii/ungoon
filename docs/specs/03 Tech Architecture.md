@@ -2,7 +2,7 @@
 type: tech-architecture
 status: draft
 created: 2026-12-03
-updated: 2026-12-10
+updated: 2026-12-12
 project: Ungoon
 app_name_token: "{{APP}}"
 working_name: Ungoon
@@ -375,7 +375,7 @@ public enum RulesEngine {
 | Weakening | `classify` → `.weakening(kinds)`, `weakeningPath` | Nudge: pause; Commit: cooldown (counts as an open) + reason; Lockdown: partner approval or 24 h delay; active lock period: `.blocked(until:)` | LV-10, LV-11 |
 | Solo Lockdown | `validate(module:partnered:)` | Lockdown without a partner requires a lock period | LV-12 |
 | Schedules | `expectedShieldPlan` | ≤ 4 windows per module, midnight-crossing windows valid; default "Always" | SC-1, SC-2 |
-| Unlock limits (mirror) | `unlockAllowed` | 1 pending per module, 6 per day, ≥ 10 min apart; backend is authoritative | UR-4 |
+| Unlock limits (mirror) | `unlockAllowed` | 1 pending per module, 6 per rolling 24 h (unlock + weakening), ≥ 10 min since the last **unlock** request across modules (weakening requests: no gap; ✅ owner 2026-12-12); backend is authoritative | UR-4 |
 | Streaks | `closeDay` | clean / assisted / broken / frozen per ST-2; stricter level's rule wins on a mixed day; revocation breaks all | ST-1, ST-2, ST-5 |
 | Token cap | `validateTargets` | ≤ 50 apps, ≤ 50 categories, ≤ 50 web-domain tokens summed across modules; warn at 40 | MO-3, ⚑ PF-07 |
 | Unknown token | `decide` with `moduleID == nil` | generic shield at the strictest enabled level, offer "Re-pick apps" | MO-7, ⚑ PF-09 |
@@ -722,7 +722,7 @@ Ending a pairing removes access at once because every partner check requires `st
 
 | Action | Limit (Proposed) | Where |
 |---|---|---|
-| Unlock and weakening requests | 1 pending per module, 6 per rolling 24 h, ≥ 10 min apart, 30 min expiry | `create_request` + partial unique index |
+| Unlock and weakening requests | 1 pending per module, 6 per rolling 24 h, ≥ 10 min apart **between unlock requests only** (✅ owner 2026-12-12; weakening requests have no gap), 30 min expiry | `create_request` + partial unique index |
 | Invite accept | verified accounts only (confirmed email / Apple, not anonymous); 10 failures per account per hour → 1 h lock, serialised with an advisory lock; global brake: 300 failures per hour across all accounts; one generic error for expired/used/unknown | `accept_invite` + `invite_attempts` |
 | Invite create | a new invite revokes older ones; 24 h, single use | `create_invite` |
 | "Hard moment" message (internally SOS ping) | 1 per 10 min | `send_sos` |
@@ -744,7 +744,7 @@ Built (local Supabase stack, Phase 0). Edge Functions validate the body, call on
 | Endpoint | Caller | Purpose | DB function |
 |---|---|---|---|
 | `POST /functions/v1/pairing` (`action`: `create_invite` / `lookup` / `accept` / `end`) | app | PA-1 invite (8-char code, 24 h), PA-2 lookup (build 6, P4-Confirm names the inviter; same failure budget as accept, writes nothing else) and accept (rate-limited, verified accounts only), PA-3 mutual, PA-5 unpair, PA-6 limits | `create_invite`, `lookup_invite`, `accept_invite`, `end_partnership` |
-| `POST /functions/v1/unlock-request` | requester app | UR-1 unlock request or LV-11 "Ask partner" weakening request; UR-4 limits (1 pending per module, ≥ 10 min apart, ≤ 6 per rolling 24 h) | `create_unlock_request`, `create_weakening_request` |
+| `POST /functions/v1/unlock-request` | requester app | UR-1 unlock request or LV-11 "Ask partner" weakening request; UR-4 limits (1 pending per module, ≥ 10 min since the last unlock request (unlock only, 2026-12-12), ≤ 6 per rolling 24 h) | `create_unlock_request`, `create_weakening_request` |
 | `POST /functions/v1/unlock-respond` | partner app | UR-2 approve / deny / approve for N min | `respond_unlock_request` |
 | `POST /functions/v1/heartbeat` | app | TA-2 check-in (one row per device); ends silence / revocation episodes; returns server time (SC-6) | `record_heartbeat` |
 | `POST /functions/v1/tamper-report` | app | TA-1 revocation, TA-4 / LV-11 weakening events, TA-5 self-check mismatch count | `report_tamper_event` |

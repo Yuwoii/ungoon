@@ -116,14 +116,41 @@ final class AccountStore {
     case error(String)
   }
 
+  /// "Sign in to pair" (ON-5, build 8): P2, then P3 · Invite in the same sheet, as from the Partner tab. Build 7
+  /// closed the sheet after the name and never made an invite.
+  enum Sheet: String, Identifiable {
+    case signIn, invite
+    var id: String { rawValue }
+  }
+
   let app: AppModel
   var phase: Phase
-  var isSignInPresented = false
+  /// While a sheet is up (and until it has finished closing), O7 pre-prompts triggered inside it wait in `AppModel`.
+  var sheet: Sheet? {
+    didSet { if sheet != nil { app.holdPrePrompts() } }
+  }
   var isNameEditPresented = false
 
   init(app: AppModel, phase: Phase = .idle) {
     self.app = app
     self.phase = phase
+  }
+
+  /// T2-SignedOut "Sign in to pair".
+  func signInToPair() { sheet = .signIn }
+
+  /// P2 finished: with an account (and its name) and no partner yet, the sheet continues to P3 (ON-5); otherwise it
+  /// just closes.
+  func signInFinished() {
+    let named = app.isSignedIn && app.account?.displayName.isEmpty == false
+    sheet = named && !app.hasPartner ? .invite : nil
+  }
+
+  /// The sheet has finished closing: an O7 pre-prompt queued by P3 is offered now (ON-7). Also runs when P2 is
+  /// swapped for P3, where `sheet` is already set: then nothing happens.
+  func sheetDismissed() {
+    guard sheet == nil else { return }
+    app.presentQueuedPrePrompt()
   }
 
   var variantID: String {
@@ -321,7 +348,7 @@ final class ProtectionStatusStore {
     guard let slot = repickItem?.slot, var module = app.modules[slot] else { return }
     module.targets = ShieldTargetSet(opaque: selection.opaque, counts: selection.counts)
     if case .applyNow = app.gate(for: module, targetsRemoved: selection.removed) {
-      await app.commit(module)
+      await app.commit(module, targetsRemoved: selection.removed)
     }
     repickItem = nil
   }

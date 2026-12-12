@@ -48,6 +48,9 @@ nonisolated struct PushPayload: Sendable, Equatable {
     // PA-2: my invite was accepted → P1.
     case "partner_paired":
       return .partnerTab
+    // PA-7 (build 8): someone who supports me asks me to support them too → P9 (Accept / Decline there).
+    case "partner_back_requested":
+      return .requests
     // PA-5: the other person ended the pairing. Home shows M1-UnpairedCard; the friend is no longer in my list,
     // so P7 could not be opened for them.
     case "partner_unpaired":
@@ -69,5 +72,7 @@ nonisolated enum PushDestination: Sendable, Hashable {
   /// P7 · Alerts of the friend (the payload names no friend: one friend → their P7, several → P1).
   case alerts
   case partnerTab
+  /// P9 · Requests (PA-7, UR-7).
+  case requests
   case home
 }

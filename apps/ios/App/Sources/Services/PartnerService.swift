@@ -53,6 +53,20 @@ protocol PartnerService: AnyObject {
   /// including one the server already deleted (30 days after it was created).
   func dismissPartnerNotice(_ id: UUID) async throws(PartnerError)
 
+  // Partner-back (PA-7, build 8) and the Requests list (UR-7, P9)
+  /// `rpc/pending_partner_back`: my open partner-back requests, incoming and outgoing, newest first.
+  func pendingPartnerBack() async throws(PartnerError) -> [PartnerBackRequest]
+  /// P1 / P5 "Ask {name} to be my partner too" (`pairing` `request_back`) for the friend with this user id (the
+  /// person I support). An open request is returned as it is (idempotent).
+  func requestPartnerBack(friend: UUID) async throws(PartnerError) -> PartnerBackRequest
+  /// P9-PartnerBack Accept / Decline (`pairing` `respond_back`). Accept makes the pairing mutual.
+  func respondPartnerBack(_ id: UUID, accept: Bool) async throws(PartnerError)
+  /// P1-AskedBack "Cancel request" (`pairing` `cancel_back`).
+  func cancelPartnerBack(_ id: UUID) async throws(PartnerError)
+  /// P9 "To answer": every pending unlock and weakening request from the people I support, newest first (the same
+  /// rows P5 / P6 read, `unlock_requests` under partner RLS).
+  func incomingRequests() async throws(PartnerError) -> [PartnerRequest]
+
   // Partner side (P5, P6, P7)
   func overview(friend: UUID) async throws(PartnerError) -> FriendOverview
   func answer(request: UUID, with answer: RequestAnswer) async throws(PartnerError)
@@ -71,6 +85,9 @@ protocol PartnerService: AnyObject {
   func sendSOSPing() async throws(PartnerError)
   func sendHeartbeat(_ payload: HeartbeatPayload) async throws(PartnerError)
   func reportTamper(_ event: TamperEventPayload) async throws(PartnerError)
+  /// PA-4 / ST-4 (build 8): replaces my whole module set on the server (`rpc/publish_module_states`, `p_modules`;
+  /// `[]` deletes all), so the partner's P5 shows kind, on/off, level and lock end. Typed payloads only (D7).
+  func publishModuleStates(_ states: [ModuleStatePayload]) async throws(PartnerError)
 
   // S8 / S9 (UR-1 … UR-5; build 6 WP-D)
   /// S8 Send: `createUnlockRequest` (POST /functions/v1/unlock-request, body `UnlockRequestCreate` =

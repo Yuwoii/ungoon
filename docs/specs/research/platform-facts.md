@@ -2,7 +2,7 @@
 type: research
 status: fact-check
 created: 2026-12-03
-updated: 2026-12-09
+updated: 2026-12-12
 project: Ungoon
 app_name_token: "{{APP}}"
 working_name: Ungoon
@@ -292,6 +292,7 @@ tags: [ungoon, research, platform, ios, screen-time, android, play-policy, spiel
 ### PF-42 Safari's per-site, Private Browsing and profile switches: exist, cannot be locked, not observable (added 2026-12-09, Step 7)
 - **Verified (docs, accessed 2026-12-07):** Safari lets the user turn content blockers off for one website, for Private Browsing ("Allow in Private Browsing") and per Safari profile; ManagedSettings' `SafariSettings` covers only cookies and AutoFill, so none of these can be locked.
 - **Verified on the device (Mac spike 2026-12-07/08, iOS 27.2.1, device tests 6–8):** each of the three opens a listed site while `isEnabled` stays "on". Only the main "Allow Extension" switch is seen (test 5: off and on read correctly on the first read).
+- **Observed on the device 2026-12-12 (build 7 phone test, owner's iPhone, iOS 26 as reported):** while a Screen Time web-content filter is active (any enabled module with a web filter, e.g. Gambling), **iOS greys out the Safari extension switches** in Settings; the extension could not be switched off. This is iOS behaviour, not a ManagedSettings control {{APP}} sets; no Apple documentation found (**UNVERIFIED** as a rule); per-site and per-profile switches not checked. The 2026-12-08 spike (iOS 27.2.1) saw the switches dimmed but could still switch off via the extension's own Settings page. Spec corrected ✅ 2026-12-12 (owner): [[09 Step 7 Safari blocker]] correction callout.
 - **Design impact:** the partner is alerted only for the main switch; the app and partner copy say the Safari list is a Safari-only layer with gaps; the most important sites stay in the Screen Time list too (first 10 own sites, the 40 gambling sites, Apple's adult filter), which still blocked after "Turn Off Content Blockers" (test 12).
 - Sources: [SafariSettings](https://developer.apple.com/documentation/managedsettings/safarisettings), [Get extensions on iPhone](https://support.apple.com/guide/iphone/get-extensions-iphab0432bf6/ios), [Browse the web privately](https://support.apple.com/guide/iphone/browse-the-web-privately-iphb01fc3c85/ios), [WebKit: Private Browsing 2.0](https://webkit.org/blog/15697/private-browsing-2-0/) (accessed 2026-12-07); [[09 Step 7 Safari blocker]] §3, §11
 

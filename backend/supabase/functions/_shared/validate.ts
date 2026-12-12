@@ -265,10 +265,14 @@ export type PairingInput =
   | { action: "create_invite" }
   | { action: "accept"; code: string }
   | { action: "lookup"; code: string }
-  | { action: "end"; partnership_id: string };
+  | { action: "end"; partnership_id: string }
+  | { action: "request_back"; partnership_id: string }
+  | { action: "respond_back"; request_id: string; accept: boolean }
+  | { action: "cancel_back"; request_id: string };
 /** PA-1 / PA-2 (accept, lookup for P4-Confirm) / PA-5. */
 export function parsePairing(body: Record<string, unknown>): PairingInput {
-  const action = oneOf(body, "action", ["create_invite", "accept", "lookup", "end"] as const);
+  const action = oneOf(body, "action",
+    ["create_invite", "accept", "lookup", "end", "request_back", "respond_back", "cancel_back"] as const);
   if (action === "create_invite") {
     onlyKeys(body, ["action"]);
     return { action };
@@ -278,6 +282,15 @@ export function parsePairing(body: Record<string, unknown>): PairingInput {
     const c = body.code;
     if (typeof c !== "string" || !INVITE_CODE.test(c)) bad("code");
     return { action, code: c };
+  }
+  if (action === "respond_back") { // PA-3 partner-back (build 8)
+    onlyKeys(body, ["action", "request_id", "accept"]);
+    if (typeof body.accept !== "boolean") bad("accept");
+    return { action, request_id: uuid(body, "request_id"), accept: body.accept as boolean };
+  }
+  if (action === "cancel_back") {
+    onlyKeys(body, ["action", "request_id"]);
+    return { action, request_id: uuid(body, "request_id") };
   }
   onlyKeys(body, ["action", "partnership_id"]);
   return { action, partnership_id: uuid(body, "partnership_id") };

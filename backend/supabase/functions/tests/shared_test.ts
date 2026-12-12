@@ -186,6 +186,7 @@ const ALL: Message[] = [
   { type: "unlock_denied", requestId: "r1", moduleKind: "social" },
   { type: "unlock_expired", requestId: "r1", moduleKind: "custom" },
   { type: "partner_paired" },
+  { type: "partner_back_requested", requestId: "r1" },
   { type: "partner_unpaired" },
   { type: "auth_revoked", eventId: "e1" },
   { type: "web_blocker_off", eventId: "e1" },
@@ -290,6 +291,10 @@ Deno.test("note 09 §7.2: web_blocker_off is tamper-style like auth_revoked — 
     for (const k of MODULE_KINDS) assert(!text.includes(k), `web_blocker_off leaks ${k}`);
   }
   assertEquals(outboxMessage({ ...ROW, type: "web_blocker_off" }), { type: "web_blocker_off", eventId: "e" });
+  // PA-3 partner-back (build 8): name + request id only
+  assertEquals(outboxMessage({ ...ROW, type: "partner_back_requested", request_id: "p1" }),
+    { type: "partner_back_requested", requestId: "p1" });
+  assertEquals(outboxMessage({ ...ROW, type: "partner_back_requested", request_id: null }), null);
   assertEquals(outboxMessage({ ...ROW, type: "web_blocker_off", event_id: null }), null);
   // Even a malformed row with a module kind cannot put it into the push.
   const withKind = outboxMessage({ ...ROW, type: "web_blocker_off", module_kind: "porn" });
@@ -319,4 +324,15 @@ Deno.test("PA-5: partner_unpaired is tamper-style like auth_revoked (name + time
   assertEquals(unpaired.aps["interruption-level"], revoked.aps["interruption-level"]);
   assertEquals(unpaired.aps.alert, { "loc-key": "push.partner_unpaired", "loc-args": ["Alice"] });
   assertEquals(unpaired.ungoon, { type: "partner_unpaired" });
+});
+
+Deno.test("PA-3 partner-back push: name only, request id deep link, partner thread, no category", () => {
+  const p = buildPayload({ type: "partner_back_requested", requestId: "r1" }, { displayName: "Bob", discreet: true }) as {
+    aps: { alert: Record<string, unknown>; "thread-id": string; category?: string }; // privacy-ok: APNs action category
+    ungoon: Record<string, string>;
+  };
+  assertEquals(p.aps.alert, { "loc-key": "push.partner_back_requested", "loc-args": ["Bob"] });
+  assertEquals(p.aps["thread-id"], "partner");
+  assertEquals(p.aps.category, undefined); // privacy-ok: APNs action category
+  assertEquals(p.ungoon, { type: "partner_back_requested", request_id: "r1" });
 });

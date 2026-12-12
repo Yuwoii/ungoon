@@ -227,8 +227,7 @@ struct P3InviteView: View {
       Text("This invite expired.")
       PrimaryButton(title: String(localized: "Make a new invite")) { Task { await store.create() } }
     case .offline, .error:
-      StatusBanner(
-        kind: .error, title: String(localized: "You're offline. Invites need a connection."))
+      StatusBanner(kind: .error, title: store.errorTitle ?? "")
       PrimaryButton(title: String(localized: "Try again")) { Task { await store.create() } }
     }
   }
@@ -383,6 +382,10 @@ struct P4AcceptInviteView: View {
   #Preview("P3-Ready") {
     P3InviteView(
       store: InviteStore(app: PreviewData.model(.soloSocial), phase: .ready(PreviewData.invite)))
+  }
+
+  #Preview("P3-Error") {
+    P3InviteView(store: InviteStore(app: PreviewData.model(.soloSocial), phase: .error))
   }
 
   #Preview("P3-Expired") {

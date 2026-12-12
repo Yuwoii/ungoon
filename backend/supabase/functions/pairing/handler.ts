@@ -1,5 +1,5 @@
 // POST /functions/v1/pairing — PA-1 create invite, PA-2 lookup (P4-Confirm, no side effects but the failure
-// budget), PA-2/PA-3/PA-6 accept, PA-5 end. State machine in SQL (public.create_invite / lookup_invite /
+// budget), PA-2/PA-3/PA-6 accept, PA-5 end, PA-3 partner-back request / respond / cancel (build 8). State machine in SQL (public.create_invite / lookup_invite /
 // accept_invite / end_partnership), which also queue the pushes; this wrapper validates
 // input and drains the queue at once.
 import type { Deps } from "../_shared/deps.ts";
@@ -58,6 +58,37 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       await drainOutbox(deps, data.partner_id!); // partner_paired → inviter, queued by accept_invite
       deps.log.info("pairing.accepted", { mutual: !!data.mutual });
       return json(200, { partnership_id: data.partnership_id, mutual: !!data.mutual });
+    }
+
+    if (input.action === "request_back") {
+      // PA-3 (build 8): the active partner asks the protected user to be their partner too (no code). The SQL
+      // queues partner_back_requested to the other side; drain it now. 200 for an existing open request.
+      const { data, error } = await deps.userRpc<{
+        ok: boolean; request_id: string; created: boolean; expires_at: string; caller_id: string;
+      }>(auth, "request_partner_back", { p_partnership_id: input.partnership_id });
+      if (error || !data) throw fromDbError(error ?? { message: "" });
+      if (data.created) await drainOutbox(deps, data.caller_id);
+      deps.log.info("pairing.back_requested", { created: data.created });
+      return json(data.created ? 201 : 200,
+        { request_id: data.request_id, created: data.created, expires_at: data.expires_at });
+    }
+
+    if (input.action === "respond_back") {
+      const { data, error } = await deps.userRpc<{
+        ok: boolean; accepted: boolean; request_id: string; mutual: boolean; caller_id: string;
+      }>(auth, "respond_partner_back", { p_request_id: input.request_id, p_accept: input.accept });
+      if (error || !data) throw fromDbError(error ?? { message: "" });
+      if (data.accepted) await drainOutbox(deps, data.caller_id); // partner_paired → the requester
+      deps.log.info("pairing.back_answered", { accepted: data.accepted });
+      return json(200, { request_id: data.request_id, accepted: data.accepted, mutual: data.mutual });
+    }
+
+    if (input.action === "cancel_back") {
+      const { data, error } = await deps.userRpc<{ ok: boolean; request_id: string; partner_push_withdrawn: boolean }>(
+        auth, "cancel_partner_back", { p_request_id: input.request_id });
+      if (error || !data) throw fromDbError(error ?? { message: "" });
+      deps.log.info("pairing.back_cancelled");
+      return json(200, { request_id: data.request_id, partner_push_withdrawn: data.partner_push_withdrawn });
     }
 
     const { data, error } = await deps.userRpc<{

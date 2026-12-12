@@ -268,6 +268,49 @@ struct DesignTokenTests {
     #expect(!BrandPalette.shieldPairs.contains { $0.foreground == .shieldSecondaryLabel })
   }
 
+  // MARK: Build 8: the second shield button's label per appearance
+
+  /// ASSUMPTION (not measured on every device): the pill iOS draws behind the second shield button follows the
+  /// appearance. Light: about #FFFFFF (iPhone SE, build 7 phone test 2026-12-11) or #F2F2F7 (systemGroupedBackground
+  /// light). Dark: about #3A3A3C (systemGray4 / tertiarySystemFill dark). The 2026-12-08 screenshot measured #6A6B6A in
+  /// light mode on another device (`shieldSecondaryPillMeasured`); white passes there, the light-mode label does not
+  /// (no single colour can pass on both #FFFFFF and #6A6B6A), so the device check decides if that grey still occurs.
+  static let assumedLightPills = [BrandRGB(hex: 0xFFFFFF), BrandRGB(hex: 0xF2F2F7)]
+  static let assumedDarkPills = [BrandRGB(hex: 0x3A3A3C)]
+
+  /// What `UIColor.label` resolves to (Apple's documented values: black in light, white in dark; the high-contrast
+  /// variants are the same). Test reference only: core never holds system colour values.
+  static func systemLabel(isDark: Bool) -> BrandRGB {
+    isDark ? BrandRGB(hex: 0xFFFFFF) : BrandRGB(hex: 0x000000)
+  }
+
+  static func resolve(_ paint: ShieldPaint, isDark: Bool) -> BrandRGB? {
+    switch paint {
+    case .brand(_, let rgb): rgb
+    case .system(.label): systemLabel(isDark: isDark)
+    case .system(.white): BrandRGB(hex: 0xFFFFFF)
+    case .system(.secondaryLabel), .system(.systemBlue): nil
+    }
+  }
+
+  @Test func secondaryLabelReadsOnThePillInEachAppearance() throws {
+    for variant in [ShieldStyleVariant.hearth, .plain] {
+      let paint = ShieldStyle.palette(variant).secondaryLabel
+      for (isDark, pills) in [(false, Self.assumedLightPills), (true, Self.assumedDarkPills)] {
+        let label = try #require(Self.resolve(paint, isDark: isDark))
+        for pill in pills {
+          #expect(Self.ratio(label, pill) >= 4.5, "\(variant) dark=\(isDark) on \(pill.hexString)")
+        }
+      }
+    }
+    // The bug: the old fixed white on the light pill.
+    #expect(Self.ratio(BrandRGB(hex: 0xFFFFFF), Self.assumedLightPills[1]) < 1.2)
+    // The label must differ between the appearances (one fixed colour cannot read on both pills).
+    let paint = ShieldStyle.secondaryButtonLabel
+    #expect(Self.resolve(paint, isDark: false) != Self.resolve(paint, isDark: true))
+    #expect(paint.rgb == nil, "must be a dynamic (named system) colour, not a fixed value")
+  }
+
   @Test func requirementMinimums() {
     #expect(BrandContrastRequirement.text.minimumRatio == 4.5)
     #expect(BrandContrastRequirement.largeOrBoldText.minimumRatio == 3)
@@ -455,12 +498,17 @@ struct DesignTokenTests {
     #expect(palette.subtitle.rgb?.hexString == "#4A5A55")
     #expect(palette.button.rgb == Hearth.sage)
     #expect(palette.buttonLabel.rgb?.hexString == "#FFFFFF")
-    #expect(palette.secondaryLabel.rgb == BrandRGB(hex: 0xFFFFFF))
+    // Build 8: appearance-dependent system label, not the fixed white token (blank on a light pill).
+    #expect(palette.secondaryLabel == .system(.label))
+    #expect(palette.secondaryLabel == ShieldStyle.secondaryButtonLabel)
     #expect(palette.markDisk == Hearth.sage)
     #expect(palette.markRing == Hearth.oat)
     // No red anywhere on the Hearth block screen.
-    for paint in [palette.surface, palette.title, palette.subtitle, palette.button, palette.buttonLabel, palette.secondaryLabel] {
+    for paint in [palette.surface, palette.title, palette.subtitle, palette.button, palette.buttonLabel] {
       #expect(!ContrastMath.isInRedBand(try! #require(paint?.rgb)))
+    }
+    for appearance in [false, true] {
+      #expect(!ContrastMath.isInRedBand(Self.systemLabel(isDark: appearance)))
     }
   }
 
@@ -472,10 +520,9 @@ struct DesignTokenTests {
     #expect(palette.subtitle == .system(.secondaryLabel))
     #expect(palette.button == .system(.systemBlue))
     #expect(palette.buttonLabel == .system(.white))
-    // The second button sits on the grey pill iOS draws (issue 11): white, not system blue (1.5:1 on the pill).
-    #expect(palette.secondaryLabel == .system(.white))
-    #expect(Self.ratio(BrandRGB(hex: 0xFFFFFF), BrandPalette.shieldSecondaryPillMeasured) >= 4.5)
-    #expect(Self.ratio(BrandRGB(hex: 0xFFFFFF), BrandPalette.shieldSecondaryPillMeasuredLightest) >= 4.5)
+    // The second button sits on the pill iOS draws: appearance-dependent system label, as Hearth (build 8; not system
+    // blue, 1.5:1 on the grey pill, issue 11; not fixed white, blank on the light pill, build 7).
+    #expect(palette.secondaryLabel == ShieldStyle.secondaryButtonLabel)
     #expect(palette.markDisk == Hearth.sage)
     #expect(palette.markRing == Hearth.oat)
     #expect(Self.ratio(palette.markRing, palette.markDisk) >= 3)
@@ -489,8 +536,7 @@ struct DesignTokenTests {
       let slots: [(ShieldPaint?, BrandToken)] = [
         (palette.surface, .shieldSurface), (palette.title, .shieldTitle), (palette.subtitle, .shieldSubtitle),
         (palette.button, .shieldButton), (palette.buttonLabel, .shieldButtonLabel),
-        (palette.secondaryLabel, .shieldSecondaryLabel),
-      ]
+      ] + (variant == .hearth ? [] : [(palette.secondaryLabel, .shieldSecondaryLabel)])
       for (paint, token) in slots {
         #expect(paint?.token == token)
         #expect(paint?.rgb == BrandPalette.shieldValue(token, direction: direction))
@@ -502,11 +548,12 @@ struct DesignTokenTests {
       for paint in [palette.title, palette.subtitle] {
         #expect(Self.ratio(try! #require(paint.rgb), surface) >= 4.5)
       }
-      // The second button: Hearth is white on the grey pill iOS draws (issue 11). B and C (debug comparison only)
-      // are left as they were, declared against their surface.
-      let secondary = try! #require(palette.secondaryLabel.rgb)
-      let behindSecondary = variant == .hearth ? BrandPalette.shieldSecondaryPillMeasured : surface
-      #expect(Self.ratio(secondary, behindSecondary) >= 4.5)
+      // The second button: Hearth follows the appearance on the pill iOS draws (build 8,
+      // `secondaryLabelReadsOnThePillInEachAppearance`). B and C (debug comparison only) are left as they were,
+      // declared against their surface.
+      if variant != .hearth {
+        #expect(Self.ratio(try! #require(palette.secondaryLabel.rgb), surface) >= 4.5)
+      }
       #expect(Self.ratio(try! #require(palette.buttonLabel.rgb), try! #require(palette.button.rgb)) >= 4.5)
       #expect(Self.ratio(palette.markRing, palette.markDisk) >= 3)
     }

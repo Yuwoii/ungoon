@@ -76,12 +76,10 @@ struct ShieldPreviewContentTests {
       #expect(palette.button == .brand(.shieldButton, BrandRGB(hex: 0x2F6B5E)))
       #expect(palette.button.rgb == Hearth.sage)
       #expect(palette.buttonLabel == .brand(.shieldButtonLabel, BrandRGB(hex: 0xFFFFFF)))
-      // The second button is white on the grey pill iOS draws (issue 11; measured #6A6B6A on the device).
-      #expect(palette.secondaryLabel.rgb == BrandRGB(hex: 0xFFFFFF))
-      #expect(ShieldPreviewContent.secondaryPill == BrandRGB(hex: 0x6A6B6A))
-      #expect(
-        ContrastMath.ratio(BrandRGB(hex: 0xFFFFFF), ShieldPreviewContent.secondaryPill) >= 4.5)
-      #expect(palette.secondaryLabel.token == .shieldSecondaryLabel)
+      // Build 8: the second button's pill follows the appearance (light in light mode), so its label is the
+      // named system `label` colour, not a fixed white (phone test 2026-12-11).
+      #expect(palette.secondaryLabel == ShieldStyle.secondaryButtonLabel)
+      #expect(palette.secondaryLabel.rgb == nil)
       // The icon: Oat mark on a Sage disk (feedback #1).
       #expect(palette.markDisk == Hearth.sage)
       #expect(palette.markRing == Hearth.oat)
@@ -91,9 +89,10 @@ struct ShieldPreviewContentTests {
   @Test("Every Hearth slot is a fixed brand colour (no system colour, nothing dynamic)")
   func hearthIsFixed() {
     let palette = ShieldPreviewContent(level: .commit, variant: .hearth).style.palette
-    let slots = [palette.surface, palette.title, palette.subtitle, palette.button, palette.buttonLabel,
-                 palette.secondaryLabel]
+    let slots = [palette.surface, palette.title, palette.subtitle, palette.button, palette.buttonLabel]
     #expect(slots.allSatisfy { $0?.rgb != nil })
+    // Build 8: the one deliberate exception, the "Get help" label follows the pill iOS draws (named system colour).
+    #expect(palette.secondaryLabel == ShieldStyle.secondaryButtonLabel)
   }
 
   @Test("Hearth text on the block screen meets 4.5:1; the mark reads on its disk and the disk on Mist")
@@ -102,8 +101,9 @@ struct ShieldPreviewContentTests {
     let mist = Hearth.mist
     #expect(ContrastMath.ratio(palette.title.rgb!, mist) >= 4.5)
     #expect(ContrastMath.ratio(palette.subtitle.rgb!, mist) >= 4.5)
-    // The second button sits on the grey pill iOS draws, not on Mist (issue 11).
-    #expect(ContrastMath.ratio(palette.secondaryLabel.rgb!, ShieldPreviewContent.secondaryPill) >= 4.5)
+    // The second button sits on the pill iOS draws, which follows the appearance: its label is the system
+    // `label` colour (build 8), checked on the phone, not here.
+    #expect(palette.secondaryLabel == .system(.label))
     #expect(ContrastMath.ratio(palette.buttonLabel.rgb!, palette.button.rgb!) >= 4.5)
     #expect(ContrastMath.ratio(palette.markRing, palette.markDisk) >= 3)
     #expect(ContrastMath.ratio(palette.markDisk, mist) >= 3)

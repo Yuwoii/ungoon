@@ -1,8 +1,12 @@
 // UIKit adapter for the brand tokens on the block screen (06 Wireframes §6 shared shield rules, §2.2; AR-13; Round 1
 // Step 5, Hearth 2026-12-06). Compiled into the app AND the three extensions, ONLY by project.screentime.yml (flag
 // UNGOON_FAMILY_CONTROLS), like every file in Extensions/Shared. UIKit only: no SwiftUI, no assets, no SF Symbols.
-// Every colour here is FIXED (non-dynamic): the shield is built once and may keep its appearance (forum 720771,
-// UNVERIFIED on iOS 27), so nothing may depend on light / dark (PF-33).
+// Brand colours here are FIXED (non-dynamic): the shield is built once and may keep its appearance (forum 720771,
+// UNVERIFIED on iOS 27), so no brand value depends on light / dark (PF-33). The one exception is deliberate: since
+// build 8 the second button's label is the named system colour `.label`
+// (`ShieldStyle.secondaryButtonLabel`), because iOS draws that button's pill itself and it follows the appearance
+// (light on an iPhone SE in light mode, dark grey in dark mode; phone test 2026-12-11). Plain also keeps Step 1's
+// named system colours. A named system colour archives by name, so it resolves in the shield's own process.
 // Compiled on the Mac 2026-12-05 (Xcode 27.2, device spec, Debug + TestFlight): no warnings; the Hearth mark and
 // blur (2026-12-06) were written on the NUC and are NOT compiled yet. Runtime UNVERIFIED
 // until the device check (PF-33): which thread the shield extension calls this on, and the rendered icon.

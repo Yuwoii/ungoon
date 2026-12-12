@@ -376,7 +376,7 @@ final class HomeStore {
     guard let slot = repickItem?.slot, var module = app.modules[slot] else { return }
     module.targets = ShieldTargetSet(opaque: selection.opaque, counts: selection.counts)
     if case .applyNow = app.gate(for: module, targetsRemoved: selection.removed) {
-      await app.commit(module)
+      await app.commit(module, targetsRemoved: selection.removed)
     }
     repickItem = nil
   }

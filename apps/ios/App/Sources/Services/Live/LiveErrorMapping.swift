@@ -17,6 +17,10 @@ nonisolated enum LiveErrorMapping {
     case request
     /// `sos` (X5).
     case sos
+    /// `pairing` `request_back` (PA-7): `already_has_partner` means I have a partner of my own.
+    case requestBack
+    /// `pairing` `respond_back` (PA-7): `already_has_partner` means the asker got a partner meanwhile.
+    case respondBack
   }
 
   /// When a 429 carries no `retry_at` (only `pairing` `lookup` sends one, and it is null for the global brake), the
@@ -41,7 +45,7 @@ nonisolated enum LiveErrorMapping {
     case 404:
       switch context {
       case .accept: return .invalidCode
-      case .answer: return .requestClosed
+      case .answer, .respondBack: return .requestClosed
       default: return .notFound
       }
     case 409:
@@ -51,6 +55,13 @@ nonisolated enum LiveErrorMapping {
       case "partner_limit": return .partnerCap
       case "not_pending": return .requestClosed
       case "profile_required": return .notSignedIn
+      case "already_mutual": return .alreadyMutual
+      case "already_has_partner":
+        switch context {
+        case .requestBack: return .ownPartnerExists
+        case .respondBack: return .alreadyPaired(name: inviterName)
+        default: return .server
+        }
       default: return .server
       }
     case 410:

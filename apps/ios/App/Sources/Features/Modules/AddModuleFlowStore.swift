@@ -182,8 +182,16 @@ final class AddModuleFlowStore {
     await apply.run()
   }
 
-  /// O6 "Go to Home".
-  func finish() { close() }
+  /// O6 "Go to Home". WB-7 (build 8): a Porn or Gambling module added next to existing ones opens on M2 with the
+  /// Safari setup offered there. Never for the first module (FL-01, the onboarding's first protection).
+  func finish() {
+    if let slot = draft?.id, app.onboardingComplete, app.modules[slot]?.isEnabled == true,
+      slot.kind == .porn || slot.kind == .gambling, app.modules.count > 1
+    {
+      app.offerSafariSetup(on: slot)
+    }
+    close()
+  }
 
   // MARK: Helpers
 

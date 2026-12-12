@@ -61,6 +61,14 @@ final class FakePartnerService: PartnerService {
   private var outgoing: [UUID: OutgoingRequestStatus] = [:] { didSet { saveSession() } }
   /// PA-5: `partner_notices` rows for this user. Only the "other person unpaired" paths below add one.
   var noticeRows: [FakePartnerNoticeRow] = [] { didSet { saveSession() } }
+  /// PA-4 (build 8): every `publishModuleStates` list, oldest first (the server's set is the last one).
+  private(set) var publishedModuleStates: [[ModuleStatePayload]] = []
+  /// PA-7 (build 8): the open partner-back requests the fake backend holds (`FakePartnerService+Build8.swift`).
+  var partnerBackRows: [PartnerBackRequest] = []
+  /// PA-7: every Accept / Decline, in order.
+  private(set) var partnerBackAnswers: [(id: UUID, accept: Bool)] = []
+  /// P9 "To answer" beyond the overviews' open requests (scripted by tests and previews).
+  var extraIncomingRequests: [PartnerRequest] = []
 
   nonisolated struct WeakeningRequestRecord: Sendable, Hashable {
     var slot: ModuleSlot
@@ -97,7 +105,7 @@ final class FakePartnerService: PartnerService {
         notices: noticeRows.isEmpty ? nil : noticeRows))
   }
 
-  private func gate() throws(PartnerError) {
+  func gate() throws(PartnerError) {
     if let error = nextError {
       nextError = nil
       throw error
@@ -105,7 +113,7 @@ final class FakePartnerService: PartnerService {
     if isOffline { throw .offline }
   }
 
-  private func requireAccount() throws(PartnerError) {
+  func requireAccount() throws(PartnerError) {
     guard account != nil else { throw .notSignedIn }
   }
 
@@ -286,6 +294,8 @@ final class FakePartnerService: PartnerService {
       }
     }
     for (id, status) in outgoing where status == .pending { outgoing[id] = .withdrawn }
+    // PA-7: unpairing ends an open partner-back request between the two.
+    partnerBackRows.removeAll { $0.displayName == link.displayName }
     alertsToFormerPartner.append(
       PartnerAlert(
         id: UUID(), friendName: account?.displayName ?? "", kind: .unpaired, at: clock()))
@@ -366,6 +376,17 @@ final class FakePartnerService: PartnerService {
   func reportTamper(_ event: TamperEventPayload) async throws(PartnerError) {
     try gate()
     sentTamperEvents.append(event)
+  }
+
+  func publishModuleStates(_ states: [ModuleStatePayload]) async throws(PartnerError) {
+    try gate()
+    try requireAccount()
+    publishedModuleStates.append(states)
+  }
+
+  /// PA-7: the request's answer is recorded (the rest of Accept lives in `FakePartnerService+Build8.swift`).
+  func recordPartnerBackAnswer(_ id: UUID, accept: Bool) {
+    partnerBackAnswers.append((id, accept))
   }
 
   // MARK: Simulator scripting (T1 debug section)

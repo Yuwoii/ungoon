@@ -2,7 +2,7 @@
 type: plan
 status: draft
 created: 2026-12-07
-updated: 2026-12-09
+updated: 2026-12-12
 project: Ungoon
 aliases: ["Step 7 Safari blocker", "Safari content blocker plan"]
 tags: [ungoon, roadmap]
@@ -13,6 +13,9 @@ tags: [ungoon, roadmap]
 > Plan only, 2026-12-07. The owner chose a **Safari content blocker** for Step 7 on 2026-12-07. The Apple URL filter plan in [[08 Step 7 URL filter]] is **deferred to a later update** and is not argued again here. This note reuses its list sources, list pipeline (§5), the "careful" porn list choice (§13 answer 2) and the partner-alert answers (§13 "Owner answers 2026-12-07").
 > Research and sources: [[research/round1/safari-blocker]]. Earlier context: [[research/round1/web-blocking]], [[research/platform-facts]] (PF-07, PF-13..16), [[07 Improvement Round 1]] Step 4, repo `apps/ios/project.screentime.yml`, `apps/ios/App/Sources/ScreenTime/*`, `backend/supabase/migrations/20261203000100_core_schema.sql`.
 > Facts are marked **verified** (source in the research note) or **UNVERIFIED**. Nothing is bought.
+
+> [!warning] Correction 2026-12-12 (build 7 two-phone test): the switch is greyed out while a Screen Time web filter is on
+> This note said the Safari extension switch "can be switched off, and Ungoon cannot lock the switch". On the owner's iPhone in the build 7 test (2026-12-12, iOS 26 as reported; repo `docs/log/2026-12-11-build7-phone-test.md`), **iOS greys out the Safari extension switches while a Screen Time web-content filter is active**, i.e. whenever any enabled module has a web filter (e.g. Gambling at any level, or Porn's adult filter). Checklist step 9 ("switch the extension off") could not be done. This is **iOS behaviour, not something {{APP}} sets**, and it is stronger than assumed. **✅ Decided 2026-12-12 (owner):** correct the spec (§1, §3, §6.4, §7.2, §11, §14); keep the switch-off alert for the case when no web filter is on; add the setup prompt and the "Open Safari extension settings" button ([[04 PRD]] WB-7). Still **UNVERIFIED**: whether the per-site "Turn Off Content Blockers" and per-profile switches are greyed out too, and whether this holds on every iOS version (the 2026-12-08 spike on iOS 27.2.1 saw the "Manage Extensions" switches dimmed but could still switch off through the extension's own Settings page, §9.1).
 
 > [!important] Build status 2026-12-09
 > Slices 1–4 are **built** (Mac, branch `mac/2026-12-09-build5`, plus the NUC fix round `ca6dd96`; now on `build5-merge`): §9. Nothing of build 5 has run on an iPhone yet, and the backend part is local only. Owner decisions of 2026-12-09: §13.
@@ -39,8 +42,8 @@ tags: [ungoon, roadmap]
 
 **What it does NOT do (honest list):**
 - It works in **Safari** and in web pages that apps open "in Safari style" (the sheet with a Done button). It does **not** work in **Chrome, Firefox, Edge** or other browsers, and **not** inside apps that show web pages their own way (Instagram, TikTok, Discord, many messengers). Screen Time can still block those browser apps as apps (§2, owner question 1).
-- **It can be switched off**, and Ungoon cannot lock the switch:
-  - the main switch in **Settings › Apps › Safari › Extensions**. Ungoon **sees** this one and tells the partner (your rule: switched off on purpose → partner told at once);
+- **It can be switched off** when no Screen Time web filter is on (corrected 2026-12-12; Ungoon does not lock the switch itself):
+  - the main switch in **Settings › Apps › Safari › Extensions**. **While any enabled module has a Screen Time web filter (e.g. Gambling at any level), iOS greys this switch out** and it cannot be turned off (build 7 phone test 2026-12-12). With no web filter on, it can be switched off; Ungoon **sees** this and tells the partner (your rule: switched off on purpose → partner told at once);
   - a switch **per website** inside Safari ("Turn Off Content Blockers" / "Use Content Blockers" for that site), a switch for **Private Browsing**, and a switch **per Safari profile**. Ungoon **cannot see** these (confirmed on the iPhone 2026-12-08, §3). This is the biggest honest limit: the Safari blocker is a strong speed bump, not a lock.
 - A blocked site shows Safari's plain "can't open the page" message, not an Ungoon screen.
 - The list cannot be updated without an app update in v1.
@@ -78,8 +81,8 @@ tags: [ungoon, roadmap]
    - the extension switched **off for one Safari profile** → the site opens in that profile only;
    - Safari's **per-site "Turn Off Content Blockers"** (page menu; also Website Settings › "Use Content Blockers") → the site opens. The owner saw no "Reload Without Content Blockers" item on iOS 27.2.1.
 
-   ManagedSettings cannot lock these switches (its `SafariSettings` only covers cookies and AutoFill, verified). So these bypasses are **silent**. Copy says so plainly (owner decision 2026-12-08, §7.2). A site that is also in the ManagedSettings list is still caught by Ungoon's own block screen after the per-site switch (test 12); the big list alone is not.
-2. **Main switch is visible, but only when Ungoon runs.** `SFContentBlockerManager.getStateOfContentBlocker` gives `isEnabled` (verified; on the iPhone it read every switch-off and switch-on correctly on its first read after the app came back, test 5). The partner hears at the next foreground or background run of Ungoon, or after at most 36 h (existing TA-3 heartbeat). The call works from the background with the phone locked (test 9); inside a **system-launched** `BGTask` it is **still unknown**.
+   ManagedSettings cannot lock these switches (its `SafariSettings` only covers cookies and AutoFill, verified). So these bypasses are **silent**. **Correction 2026-12-12:** iOS itself greys out the Safari extension switches in Settings while a Screen Time web-content filter is active (any enabled module with a web filter), seen on the phone in the build 7 test; {{APP}} does not set this and copy must not promise it. Whether the per-site and per-profile switches are locked too is **UNVERIFIED**. Copy says so plainly (owner decision 2026-12-08, §7.2). A site that is also in the ManagedSettings list is still caught by Ungoon's own block screen after the per-site switch (test 12); the big list alone is not.
+2. **Main switch is visible, but only when Ungoon runs** (and it can only be switched off while no Screen Time web filter is on, see 1). `SFContentBlockerManager.getStateOfContentBlocker` gives `isEnabled` (verified; on the iPhone it read every switch-off and switch-on correctly on its first read after the app came back, test 5). The partner hears at the next foreground or background run of Ungoon, or after at most 36 h (existing TA-3 heartbeat). The call works from the background with the phone locked (test 9); inside a **system-launched** `BGTask` it is **still unknown**.
 3. **Big lists can fail to load.** Developers report reload failures ("Couldn't communicate with a helper application", Cocoa error 4097) at about 45k `url-filter` rules on iOS 18 (FB16477099, Apple asked for a bug report; no fix stated) and an extension crash with a 20 MB rule file on iOS 17. The hard cap is **150,000 rules per extension** (WebKit source, verified). On iOS 27.2.1 both rule shapes loaded 100k domains 20/20 with no 4097 error (Mac spike 2026-12-07/08); iOS 26.x is untested.
 4. **Other browsers and in-app web views are not covered** (verified, test 4): Chrome, Firefox and in-app browsers (Instagram, Discord) open a site that is only on the Safari list. **Iframes are not caught** by shape A: a listed site embedded in another page still loads (§5.3).
 5. **No custom block page.** A content blocker can only block, hide, strip cookies or upgrade to https. Safari shows its own error: "Safari can't open the page. The error was: 'The URL was blocked by a content blocker.'" (as read out by the owner, test 3; screenshot still to come). (A Safari *web* extension could redirect to an Ungoon page, but needs website-access permission, is off in Private Browsing by default and shows a scary prompt: parked.)
@@ -190,6 +193,7 @@ App target, `App/Sources/SafariBlocker/SafariContentBlockerAdapter.swift` (compi
 ### 6.4 UI (M9 + module flow)
 - One status row in M9, "Safari list (~47,000 sites)": Off · Not set up · On · Switched off in Settings · Not working.
 - **Setup sheet** (just in time, from M9 or the Porn/Gambling module, never during onboarding): two lines + one button "Open Safari settings" (`openExtensionsSettings`), then "turn on Allow Extension, and Private Browsing". Return path re-reads the state.
+  - **Changed 2026-12-12 (✅ owner, [[04 PRD]] WB-7, build 8):** the sheet (`M9-SafariSetup`) opens **right after** a module that wants the list is turned on while the list is "Not set up" or "Switched off" (in build 7 the user had to open the module to find it). The Safari list section always has a button **"Open Safari extension settings"**. Which API gets closest to the extension's switches is being researched; the spec states the behaviour only.
 - M9 explains the limits in one short block: "Works in Safari. Not in Chrome or other browsers, and not inside other apps. Safari lets you switch it off for one site, for private tabs or for one profile; {{APP}} can't see that." Plus the list version and date (like WB-3). (Wording follows owner decision 1, 2026-12-08, §7.2.)
 - M9 own-sites: own sites go into the Safari list too (no 10 limit there); the first 10 also stay in Screen Time (hard layer). Proposed cap for the Safari part: 500 own sites (keeps the UI sane). **Default decision, owner may overturn.**
 - Turning a category **off** goes through the existing weakening gate (`web_filter_off` weaken change, LV-10/11, WB-5); removing an own site through `remove_custom_domain`. After the gate, rebuild + reload.
@@ -222,6 +226,7 @@ App target, `App/Sources/SafariBlocker/SafariContentBlockerAdapter.swift` (compi
 | Module that wants the list turned on (again) while the switch is off (setup was done before) | "Switched off in Settings" + repair button | **Told**, as for a switch-off (✅ Decided 2026-12-09, owner, §13) |
 | List no longer wanted while a "switched off" episode is open | — | Episode **closed quietly**: the heartbeat says `not_set_up`, no push (decided 2026-12-09, orchestrator; the change itself reached the partner through the weakening gate) |
 | Back on after "switched off" | "On" | Quiet "restored" (reuse `protection_restored`) |
+| Any Screen Time web filter active (correction 2026-12-12) | — | iOS greys out the switch, so "switched off" cannot start while a web filter is on; the rows above apply when no web filter is active, or when the extension was already off before a module with a web filter came on (then the "module turned on while the switch is off" row fires) |
 | Never set up | "Not set up" | Not told (it was never on) |
 
 > [!success] ✅ Decided 2026-12-08 (owner decision 1, after the spike)
@@ -284,6 +289,7 @@ Total for v1 (slices 0–5): **M** overall, about **1–2 weeks** of agent work 
 - **The extension must not depend on the app having created the App Group `blocker/` folder** (spike bug: its marker file was only written if the folder existed).
 - **Reusable code:** the spike's extension and rule builder are on branch `mac/2026-12-07-safari-spike` (GitHub, never merged into `round1`); slice 3 can reuse them.
 - Side note: Safari's "Manage Extensions" switches showed dimmed while Ungoon's gambling module was on (screenshot 2026-12-08). The Settings page reached through "Open setup" still let the owner switch the extension off. Not tested in every state.
+  - **Follow-up 2026-12-12 (build 7 phone test):** with a web-filter module on, the extension switch was greyed out and step 9 could not be done. Treated as iOS behaviour (✅ owner 2026-12-12, see the correction callout at the top); the 2026-12-08 path through "Open setup" is not confirmed again.
 
 ---
 
@@ -327,6 +333,8 @@ Spike (planned as a development build; ran on TestFlight builds 3.1/3.2):
    → **Pass.** Blocked with a VPN app, with iCloud Private Relay, and with an AdGuard DNS profile.
 12. Coexistence with the ManagedSettings `.auto` filter + 50 domains (both block; which error page wins).
    → **Pass, they back each other up** (`bet365.com`, in both lists). In Safari the content-blocker page showed first; after "Turn Off Content Blockers", Ungoon's block screen. Chrome: Ungoon's block screen. A later screenshot showed Safari's "Website Not Allowed" page instead, so which page wins is **not settled**; the site was blocked every time. Recheck in the TestFlight repeat.
+
+**Alternate test for two-phone checklist step 9** (repo `docs/PLAN-BUILD6-NUC.md` §4; added 2026-12-12, because the switch is greyed out while a web filter is on): (a) turn off every module with a web filter, so the switch can move; (b) switch the {{APP}} Safari extension **off** in Settings; (c) turn **Gambling on** (any level) → the partner gets "{name}'s Safari website list was switched off." (the "module turned on while the switch is off" rule, §7.2); (d) turn Gambling off again at **Pause first (Nudge) or Commit** (so the weakening gate is short), switch the extension **on**, open {{APP}} → the partner gets "protection restored".
 
 TestFlight (build 5): repeat 1, 3, 4, 5, 11 and the page order of 12; delete the app → partner gets the 36 h alert (existing). Still wanted from the spike (the two screenshots were dropped by the owner 2026-12-10): any "BG" / "HEARTBEAT-BG" log lines (would settle test 9), and one run on iOS 26.x if a device is available. If not done yet when spike build 3.2 is replaced: in the spike screen tap "Remove rules (canary only)" and "Clear log".
 
@@ -385,6 +393,7 @@ TestFlight (build 5): repeat 1, 3, 4, 5, 11 and the page order of 12; delete the
 | Blocked page wording | **Verified as read out by the owner** (Mac spike 2026-12-07/08, iOS 27.2.1, test 3): "Safari can't open the page. The error was: 'The URL was blocked by a content blocker.'" Screenshot still to come |
 | Settings path Settings › Apps › Safari › Extensions; per-profile toggles | **verified** (Apple iPhone User Guide). Device (Mac spike 2026-12-07/08, iOS 27.2.1, test 1): the deep link lands on the extension's own page ("Allow Extension", then "Allow in Private Browsing"); per-profile switches exist (owner). Manual path **still unknown** (not written down) |
 | No ManagedSettings control over Safari extensions | **verified** (`SafariSettings` = cookies + AutoFill only) |
+| Safari extension switches greyed out while a Screen Time web-content filter is active | **Observed on the device** (build 7 phone test 2026-12-12, owner's iPhone, iOS 26 as reported): with Gambling on, the extension switch could not be moved. No Apple documentation found (**UNVERIFIED** as a documented rule); per-site and per-profile switches not checked; differs from the 2026-12-08 spike note (§9.1) |
 | App Review: no account-type restriction for content blockers | **verified** as far as the guidelines go (4.4.2 has none; 5.4 organisation rule is for VPN apps); no reviewer statement |
 | Canary "Test now" detection | **Verified with a visible Safari sheet** (10/10, tells on from off); **Wrong for a hidden view** (every load times out) (Mac spike 2026-12-07/08, iOS 27.2.1, test 10) |
 
@@ -397,7 +406,7 @@ Only **iOS 27.2.1** was tested on the device. The app's minimum is **26.5**, so 
 > [!info] Applied 2026-12-09 by spec-keeper: PF-41 and PF-42 in [[research/platform-facts]], PF-07 / PF-16 notes, [[04 PRD]] WB-4 / WB-6, [[05 User Flows]] FL-10, [[03 Tech Architecture]] §6.1 / §6.4 / R-14. The list below is kept as written.
 
 - **New PF-41:** Safari content blocker: ≤ 150,000 rules per extension; app builds rules in the App Group and calls `reloadContentBlocker`; `isEnabled` via `getStateOfContentBlocker`; `openExtensionsSettings` iOS 26.2+; applies to Safari + `SFSafariViewController` only; runs in WebKit before networking, so VPN/DoH/Private Relay cannot bypass it — **verified**; reload of ~47k (and 100k) **verified on iOS 27.2.1** (Mac spike 2026-12-07/08); calls inside a system-launched `BGTask` **still unknown**.
-- **New PF-42:** Safari per-site / Private Browsing / profile switches for content blockers exist and cannot be locked by ManagedSettings — **verified**; they are **not observable**: `isEnabled` stays on (verified, Mac spike 2026-12-07/08, iOS 27.2.1, device tests 6–8).
+- **New PF-42:** Safari per-site / Private Browsing / profile switches for content blockers exist and cannot be locked by ManagedSettings — **verified**; they are **not observable**: `isEnabled` stays on (verified, Mac spike 2026-12-07/08, iOS 27.2.1, device tests 6–8). *(Note 2026-12-12: iOS itself greys out the extension switches while a Screen Time web filter is active; PF-42 updated.)*
 - **PF-07:** add "the Safari content blocker has no 50-entry limit (150k rules per extension)".
 - **PF-16:** add "deferred 2026-12-07 in favour of the Safari content blocker ([[09 Step 7 Safari blocker]])".
 

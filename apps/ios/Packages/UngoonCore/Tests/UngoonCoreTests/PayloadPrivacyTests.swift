@@ -74,7 +74,15 @@ struct PayloadPrivacyTests {
       ("tamper-revoked", TamperEventPayload.authRevoked(at: TS.now)),
       ("tamper-selfcheck", try TamperEventPayload.selfcheckMismatch(count: 2, at: TS.now)),
     ]
-    return try payloads + webBlockerSamples(modules: modules)
+    return try payloads + webBlockerSamples(modules: modules) + moduleStateSamples(modules: modules)
+  }
+
+  /// Build 8 (PA-4, ST-4): one `publish_module_states` element per module. A Lockdown module with an active lock
+  /// period (`lock_until` set) and the Custom module with a label and own sites (`lock_until` null).
+  static func moduleStateSamples(modules: [Module]) -> [(String, any Encodable)] {
+    let locked = TS.module(.porn, level: .lockdown, lock: TS.lock(days: 7))
+    let states = ModuleStatePayload.list(from: [locked] + modules, now: TS.now)
+    return states.enumerated().map { ("module-state-\($0.offset)", $0.element) }
   }
 
   /// Note 09 §8 (build 5): the heartbeat with the Safari blocker's state and the `web_blocker_off` tamper report.
@@ -311,9 +319,63 @@ struct PayloadPrivacyTests {
       unlock
         == #"{"level":"commit","module_kind":"gaming","module_slot":0,"reason_code":"talking","requested_minutes":30}"#
     )
+    let (_, locked) = try Self.json(
+      ModuleStatePayload(
+        TS.module(.custom3, level: .lockdown, lock: TS.lock(days: 7)), now: TS.now))
+    #expect(
+      locked
+        == #"{"enabled":true,"level":"lockdown","lock_until":"2026-12-10T09:00:00Z","module_kind":"custom","module_slot":3}"#
+    )
+    var off = TS.module(.gaming)
+    off.isEnabled = false
+    let (_, unlocked) = try Self.json(ModuleStatePayload(off, now: TS.now))
+    #expect(
+      unlocked
+        == #"{"enabled":false,"level":"commit","lock_until":null,"module_kind":"gaming","module_slot":0}"#
+    )
     let (_, tamper) = try Self.json(
       TamperEventPayload.authRevoked(at: TS.date(2026, 12, 3, 9, tz: "UTC")))
     #expect(tamper == #"{"detected_at":"2026-12-03T09:00:00Z","kind":"auth_revoked"}"#)
+  }
+
+  /// Build 8 (PA-4, ST-4): `publish_module_states(p_modules jsonb)` elements carry exactly these five keys.
+  static let moduleStateKeys: Set<String> = [
+    "module_kind", "module_slot", "enabled", "level", "lock_until",
+  ]
+
+  @Test func moduleStateHasExactlyFiveKeys() throws {
+    let samples = Self.moduleStateSamples(modules: [TS.module(.social), TS.module(.custom1)])
+    #expect(samples.count == 3)
+    for (name, payload) in samples {
+      let dict = try #require(try Self.json(payload).0 as? [String: Any])
+      #expect(Set(dict.keys) == Self.moduleStateKeys, "\(name)")
+    }
+  }
+
+  /// `lock_until` is the end of an ACTIVE lock period only (LV-8): an ended period, or a stored period on a module
+  /// that is no longer at Lockdown, sends null.
+  @Test func moduleStateLockUntilOnlyWhileLocked() {
+    let lock = TS.lock(days: 7)
+    let locked = TS.module(.porn, level: .lockdown, lock: lock)
+    #expect(ModuleStatePayload(locked, now: TS.now).lockUntil == lock.end)
+    #expect(ModuleStatePayload(locked, now: lock.end).lockUntil == nil)
+    var lowered = locked
+    lowered.level = .commit
+    #expect(ModuleStatePayload(lowered, now: TS.now).lockUntil == nil)
+    #expect(ModuleStatePayload(TS.module(.social), now: TS.now).lockUntil == nil)
+  }
+
+  @Test func moduleStateListKeepsSlotOrderAndOneEntryPerSlot() {
+    // A duplicate slot (corrupt state) sends its first entry only: the RPC upserts one row per slot.
+    let list = ModuleStatePayload.list(
+      from: [
+        TS.module(.custom2), TS.module(.porn), TS.module(.social),
+        TS.module(.porn, level: .nudge),
+      ],
+      now: TS.now)
+    #expect(list.map(\.module) == [WireModule(.social), WireModule(.porn), WireModule(.custom2)])
+    #expect(list.map(\.level) == [.nudge, .lockdown, .nudge])
+    #expect(list.allSatisfy { $0.enabled })
   }
 
   @Test func wireModuleSplitsSlots() {
@@ -414,6 +476,7 @@ struct PayloadPrivacyTests {
         case is StreakCountPayload: try decoder.decode(StreakCountPayload.self, from: data)
         case is WeakeningRequestPayload:
           try decoder.decode(WeakeningRequestPayload.self, from: data)
+        case is ModuleStatePayload: try decoder.decode(ModuleStatePayload.self, from: data)
         default: try decoder.decode(TamperEventPayload.self, from: data)
         }
       #expect(try OutboundPayloadKeys.encoder().encode(again) == data, "\(name)")
@@ -539,12 +602,34 @@ struct PayloadContractTests {
       "heartbeat-web-blocker": "Heartbeat", "tamper-web-blocker-off": "TamperReport",
     ]
     for (name, payload) in try PayloadPrivacyTests.samplePayloads() {
+      // Checked in `moduleStatesFitTheUpsertSchema`: the RPC element has no user_id.
+      if name.hasPrefix("module-state-") { continue }
       try Self.checkKeys(payload, against: try Self.schema(try #require(names[name])), name)
     }
   }
 
+  /// Build 8: a `publish_module_states` element is `ModuleStateUpsert` without `user_id` (the RPC takes the caller's
+  /// `auth.uid()`), so its keys are a subset of that schema and exactly the five the RPC reads.
+  @Test func moduleStatesFitTheUpsertSchema() throws {
+    let schema = try Self.schema("ModuleStateUpsert")
+    #expect(schema.properties == PayloadPrivacyTests.moduleStateKeys.union(["user_id"]))
+    let samples = try PayloadPrivacyTests.samplePayloads().filter {
+      $0.0.hasPrefix("module-state-")
+    }
+    #expect(!samples.isEmpty)
+    for (name, payload) in samples {
+      let data = try OutboundPayloadKeys.encoder().encode(payload)
+      let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+      let keys = Set(object.keys)
+      #expect(keys == PayloadPrivacyTests.moduleStateKeys, "\(name)")
+      #expect(keys.isSubset(of: OutboundPayloadKeys.allowlist), "\(name)")
+    }
+  }
+
   @Test func allowlistIsExactlyTheRequestProperties() throws {
-    let all = try ["Heartbeat", "UnlockRequestCreate", "TamperReport", "StreakCountUpsert"].reduce(
+    let all = try [
+      "Heartbeat", "UnlockRequestCreate", "TamperReport", "StreakCountUpsert", "ModuleStateUpsert",
+    ].reduce(
       into: Set<String>()
     ) { $0.formUnion(try Self.schema($1).properties) }
     #expect(all == OutboundPayloadKeys.allowlist)

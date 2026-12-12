@@ -83,7 +83,7 @@ struct UnlockRequestTests {
     let store = composer(harness, .gaming)
     #expect(store.variantID == "S8-LimitReached")
     #expect(store.phase == .limitReached(.tooSoon(retryAt: sentAt + 10 * 60)))
-    #expect(store.limitDetail == "(10 min between requests)")
+    #expect(store.limitDetail == "(10 min between unlock requests)")
     #expect(store.offersGetHelp)
     #expect(!store.canSend)
     await store.send()

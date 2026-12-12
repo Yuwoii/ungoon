@@ -26,8 +26,17 @@ struct P1PartnerHubView: View {
         if let error = store.errorText {
           Section { StatusBanner(kind: .error, title: error) }
         }
+        // UR-7: "Requests (n)" at the top of every state while a request can exist.
+        if store.showsRequestsRow {
+          Section {
+            NavigationLink(value: PartnerRoute.requests) {
+              Text(store.requestsRowTitle).frame(minHeight: 44, alignment: .leading)
+            }
+          }
+        }
         Section {
           myPartner
+          askedBack
         } header: {
           Text("My partner").foregroundStyle(.secondaryText)
         }
@@ -68,6 +77,11 @@ struct P1PartnerHubView: View {
     }
     .refreshable { await store.refresh() }
     .task { await store.refresh() }
+    .navigationDestination(for: PartnerRoute.self) { route in
+      switch route {
+      case .requests: P9RequestsView(store: RequestsStore(app: store.app))
+      }
+    }
     .sheet(item: $store.sheet, onDismiss: store.sheetDismissed) { sheet in
       switch sheet {
       case .signInThenInvite, .signInThenCode:
@@ -141,6 +155,36 @@ struct P1PartnerHubView: View {
     }
   }
 
+  /// PA-7 (P1-AskedBack): "Ask {name} to be my partner too" while I support someone and have no partner of my own;
+  /// after asking, the waiting line with "Cancel request"; after a decline or expiry, one plain line.
+  @ViewBuilder private var askedBack: some View {
+    if let line = store.askedBackLine {
+      VStack(alignment: .leading, spacing: 8) {
+        Text(line).font(.headline)
+        if let detail = store.askedBackDetail {
+          Text(detail).foregroundStyle(.secondaryText)
+        }
+        SecondaryButton(title: String(localized: "Cancel request"), isEnabled: !store.isAskingBack) {
+          Task { await store.cancelAskBack() }
+        }
+      }
+      .fixedSize(horizontal: false, vertical: true)
+      .padding(.vertical, 4)
+    } else {
+      if let ended = store.askedBackEndedText {
+        Text(ended).foregroundStyle(.secondaryText)
+      }
+      ForEach(store.partnerBackFriends) { friend in
+        SecondaryButton(title: store.askBackTitle(friend), isEnabled: !store.isAskingBack) {
+          Task { await store.askBack(friend) }
+        }
+      }
+    }
+    if let error = store.askBackError {
+      StatusBanner(kind: .error, title: error)
+    }
+  }
+
   private func openSettings() {
     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
   }
@@ -203,6 +247,19 @@ struct FriendRow: View {
 
   #Preview("P1-Mutual") {
     NavigationStack { P1PartnerHubView(store: PartnerHubStore(app: PreviewData.model(.mutual))) }
+  }
+
+  #Preview("P1-AskedBack") {
+    NavigationStack {
+      P1PartnerHubView(store: PartnerHubStore(app: PreviewData.askedBackModel()))
+    }
+  }
+
+  #Preview("P1-AskedBack · declined") {
+    NavigationStack {
+      P1PartnerHubView(
+        store: PartnerHubStore(app: PreviewData.askedBackModel(ended: .declined(name: "Jo"))))
+    }
   }
 
   #Preview("P1-NotificationsOff") {

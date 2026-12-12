@@ -83,6 +83,19 @@ struct P5FriendOverviewView: View {
         }
       }
     }
+    // PA-7: "Ask {name} to be my partner too" (also on P1), or the waiting line once asked.
+    if store.offersPartnerBack || store.askedBackDetail != nil || store.askBackError != nil {
+      Section {
+        if let waiting = store.askedBackDetail {
+          Text(waiting).foregroundStyle(.secondaryText)
+        } else if store.offersPartnerBack {
+          SecondaryButton(title: store.askBackTitle) { Task { await store.askBack() } }
+        }
+        if let error = store.askBackError {
+          StatusBanner(kind: .error, title: error)
+        }
+      }
+    }
     if let request = overview.openRequest {
       Section {
         Button {
@@ -413,21 +426,14 @@ struct P8UnpairView: View {
     }
   }
 
-  /// LV-12: what unpairing leaves as it is. Information, not a gate.
+  /// LV-12: what unpairing leaves as it is. Information, not a gate. As drawn in P8-Lockdown (build 8): the
+  /// Lockdown notice with its full explanation first, then the pending-change line.
   @ViewBuilder private var lockdownNotice: some View {
+    if let notice = store.lockdownNotice {
+      StatusBanner(kind: .info, title: notice, message: store.lockdownExplanation)
+    }
     if let pending = store.pendingNotice {
       StatusBanner(kind: .info, title: pending)
-    }
-    if let notice = store.lockdownNotice {
-      StatusBanner(
-        kind: .info, title: notice,
-        message: String(
-          localized:
-            """
-            Without a partner nobody can approve an unlock, and the next change needs a lock period or a \
-            lower level.
-            """
-        ))
     }
   }
 }
