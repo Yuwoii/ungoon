@@ -244,3 +244,4 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
 - **Not deployed yet.** It needs the owner's Sign in with Apple key. Until the function secrets are set, `revoke-apple` answers 503 and deletion still works (without revoking).
 - Open questions for the owner: none new; pricing (D10), app name and the Sensitive-info privacy label stay open.
 - Next 3 tasks: 1. owner: create the SIWA key, put the `.p8` in `/mnt/data/ungoon/secrets`, set `APPLE_SIWA_KEY_ID`, `APPLE_SIWA_PRIVATE_KEY`, `APPLE_TEAM_ID`, `APPLE_CLIENT_ID` on the hosted project (`docs/APPLE-ACCOUNT-DAY.md` step 8.2), then approve the `revoke-apple` deploy. 2. RT-18 on a phone with the next TestFlight build. 3. App Store clean-up of the store build (TestFlight Debug section, privacy label, deprecated sign-in init).
+- 2026-12-13 Correction: no new Apple key or secrets needed; revoke-apple reuses the APNs key/secrets; only check: is SIWA ticked on key 2M6C6FQQCG.

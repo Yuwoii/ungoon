@@ -59,6 +59,21 @@ Deno.test("appleConfigFromEnv: all four variables, 10-char ids, \\n in the PEM",
   assertEquals(appleConfigFromEnv((k) => ({ ...env, APPLE_CLIENT_ID: " " })[k]), null, "blank client id");
 });
 
+Deno.test("appleConfigFromEnv: falls back to the existing APNs secrets; APPLE_* wins when set", () => {
+  const apns: Record<string, string> = {
+    APNS_KEY_ID: "APNSKEY123", APNS_TEAM_ID: "TEAM123456", APNS_TOPIC: "ch.phish.ungoon",
+    APNS_PRIVATE_KEY: "-----BEGIN PRIVATE KEY-----\\nBBBB\\n-----END PRIVATE KEY-----",
+  };
+  const c = appleConfigFromEnv((k) => apns[k]);
+  assertEquals(c, {
+    keyId: "APNSKEY123", teamId: "TEAM123456", clientId: "ch.phish.ungoon",
+    privateKeyPem: "-----BEGIN PRIVATE KEY-----\nBBBB\n-----END PRIVATE KEY-----",
+  });
+  const both: Record<string, string> = { ...apns, APPLE_SIWA_KEY_ID: "SIWAKEY123", APPLE_SIWA_PRIVATE_KEY: "PEM2", APPLE_CLIENT_ID: " " };
+  const d = appleConfigFromEnv((k) => both[k]);
+  assertEquals([d?.keyId, d?.privateKeyPem, d?.clientId], ["SIWAKEY123", "PEM2", "ch.phish.ungoon"]);
+});
+
 Deno.test("client secret: ES256 header + exact claims, 64-byte signature that verifies with the public key", async () => {
   const { pem, publicKey } = await testKey();
   const key = await crypto.subtle.importKey("pkcs8", pemToPkcs8(pem), { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);

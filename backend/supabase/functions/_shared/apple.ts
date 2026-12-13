@@ -1,12 +1,14 @@
 // Sign in with Apple token revocation (App Store guideline 5.1.1(v), PR-4 "Delete account").
 //
-// Configuration comes ONLY from environment variables — never commit a key:
+// Configuration comes ONLY from environment variables — never commit a key. By default it reuses the APNs secrets
+// already set on the hosted project (APNS_KEY_ID, APNS_TEAM_ID, APNS_TOPIC = bundle id, APNS_PRIVATE_KEY), so no new
+// secret is needed. Optional overrides, only for a separate Sign in with Apple key:
 //   APPLE_SIWA_KEY_ID       10-char key id of the Sign in with Apple .p8 key
 //   APPLE_TEAM_ID           10-char Apple Developer team id
 //   APPLE_CLIENT_ID         the app's bundle id `ch.phish.ungoon` (native flow; NOT a Services ID)
 //   APPLE_SIWA_PRIVATE_KEY  contents of the .p8 file (PKCS#8 PEM, ES256; "\n" escapes allowed, like APNS_PRIVATE_KEY)
-// Until the owner creates the key and sets these as function secrets (docs/APPLE-ACCOUNT-DAY.md step 8.2),
-// appleFromEnv() returns null and `revoke-apple` answers 503 `not_configured`; account deletion still goes ahead.
+// If neither set is complete, appleConfigFromEnv() returns null and `revoke-apple` answers 503 `not_configured`;
+// account deletion still goes ahead (docs/APPLE-ACCOUNT-DAY.md step 8.2).
 //
 // The client secret is an ES256 JWT minted per request and valid for 5 minutes, so there is nothing to renew.
 // Nothing Apple-related is stored. Tokens, codes, client secrets and Apple's `error_description` are never returned
@@ -22,11 +24,17 @@ export interface AppleConfig {
 
 const TEN_CHAR_ID = /^[A-Z0-9]{10}$/;
 
+/** The APPLE_* names win when set; otherwise the existing APNs secrets are reused (one Apple key can carry both
+ *  APNs and Sign in with Apple; APNS_TOPIC is the bundle ID, which is the native client_id). So no new secret is
+ *  needed when key APNS_KEY_ID has "Sign in with Apple" ticked. If it has not, Apple answers invalid_client and
+ *  the handler logs exchange_rejected; deletion still goes ahead. */
 export function appleConfigFromEnv(get: (k: string) => string | undefined = (k) => Deno.env.get(k)): AppleConfig | null {
-  const keyId = get("APPLE_SIWA_KEY_ID")?.trim();
-  const teamId = get("APPLE_TEAM_ID")?.trim();
-  const clientId = get("APPLE_CLIENT_ID")?.trim();
-  const privateKeyPem = get("APPLE_SIWA_PRIVATE_KEY")?.replace(/\\n/g, "\n").trim();
+  const pick = (a: string, b: string) => get(a)?.trim() || get(b)?.trim() || undefined;
+  const keyId = pick("APPLE_SIWA_KEY_ID", "APNS_KEY_ID");
+  const teamId = pick("APPLE_TEAM_ID", "APNS_TEAM_ID");
+  const clientId = pick("APPLE_CLIENT_ID", "APNS_TOPIC");
+  const privateKeyPem = (get("APPLE_SIWA_PRIVATE_KEY")?.trim() ? get("APPLE_SIWA_PRIVATE_KEY") : get("APNS_PRIVATE_KEY"))
+    ?.replace(/\\n/g, "\n").trim();
   if (!keyId || !teamId || !clientId || !privateKeyPem) return null;
   if (!TEN_CHAR_ID.test(keyId) || !TEN_CHAR_ID.test(teamId)) return null;
   return { keyId, teamId, clientId, privateKeyPem };

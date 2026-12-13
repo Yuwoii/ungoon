@@ -309,11 +309,14 @@ user id. A failure never blocks deletion: the app deletes the account anyway and
 Apple by hand. There is no rate limit: every call needs a fresh code from the user's own phone, so a caller can only
 revoke their own authorization (junk codes cost one Apple call each and get `invalid_grant`).
 
-Secrets (names only; owner sets them, docs/APPLE-ACCOUNT-DAY.md step 8.2): `APPLE_SIWA_KEY_ID` (10 chars),
-`APPLE_TEAM_ID` (10 chars), `APPLE_CLIENT_ID` = `ch.phish.ungoon` (the bundle ID, not a Services ID) and
-`APPLE_SIWA_PRIVATE_KEY` (.p8 PEM on one line with `\n`, like `APNS_PRIVATE_KEY`; the file stays in
-`/mnt/data/ungoon/secrets/`). Until they are set, the function answers `503 not_configured` and deletion still
-works. A key that will not load (wrong file, wrong curve) also answers `503` and logs `code: key_invalid`.
+Secrets: **no new secret is needed.** The function reuses the APNs secrets already set on the hosted project
+(`APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_PRIVATE_KEY`, and `APNS_TOPIC` = `ch.phish.ungoon` as the client ID), because
+one Apple key can carry both APNs and Sign in with Apple (key `2M6C6FQQCG`). The only check: is **Sign in with Apple**
+ticked on that key (developer.apple.com → Keys)? If not, Apple answers `invalid_client`, the function logs
+`exchange_rejected` and deletion still goes ahead. Optional overrides, only for a separate key with Sign in with
+Apple ticked: `APPLE_SIWA_KEY_ID`, `APPLE_SIWA_PRIVATE_KEY` (the NUC sets them with the owner's OK), plus
+`APPLE_TEAM_ID` / `APPLE_CLIENT_ID`. If no complete set exists, the function answers `503 not_configured` and deletion
+still works (docs/APPLE-ACCOUNT-DAY.md step 8.2). A key that will not load (wrong file, wrong curve) also answers `503` and logs `code: key_invalid`.
 
 **Push catalogue** (the app's String Catalog must define these keys; `<kind>` is a module kind, `discreet` when the
 module owner enabled discreet notifications **or** the overall partner view, or `any` when no module applies;
@@ -382,8 +385,9 @@ header.
 - PR-4 account deletion/export: built in build 6 (`delete_my_account`, `export_my_data`, migration `20261210000100`,
   deployed 2026-12-10). Not yet proven on the hosted project: `delete_my_account` removing the `auth.users` row.
   Apple token revocation on account delete (App Store guideline 5.1.1(v)): `revoke-apple` built 2026-12-13, not
-  deployed yet. It needs the owner's SIWA key and the four `APPLE_*` function secrets (docs/APPLE-ACCOUNT-DAY.md
-  step 8.2); until then it answers 503 and deletion still works.
+  deployed yet. It needs no new key or secret: it reuses the APNs key and secrets. Left: check that Sign in with
+  Apple is ticked on key `2M6C6FQQCG`, the deploy (NUC, when the owner says deploy) and RT-18
+  (docs/APPLE-ACCOUNT-DAY.md step 8.2).
 - PA-5 (owner decision 2026-12-04): unpairing is always allowed and immediate for either side at every level, with
   no LV-11 gate; `end_partnership` ends at once, cancels pending requests and queues the tamper-style
   `partner_unpaired` push plus one `partner_notices` row for the other person (M1-UnpairedCard on Home).

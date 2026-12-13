@@ -462,8 +462,9 @@
     "deno_version": 2,
     // Ungoon push sender (functions/_shared/apns.ts) reads APNS_KEY_ID, APNS_TEAM_ID, APNS_TOPIC, APNS_ENV and
     // APNS_PRIVATE_KEY. Phase 0: none are set, so pushes are logged as skipped (never commit a key).
-    // revoke-apple (functions/_shared/apple.ts) reads APPLE_SIWA_KEY_ID, APPLE_TEAM_ID, APPLE_CLIENT_ID and
-    // APPLE_SIWA_PRIVATE_KEY. Until they are set it answers 503 not_configured (account deletion still works).
+    // revoke-apple (functions/_shared/apple.ts) reuses the APNS_* secrets (key ID, team ID, private key; APNS_TOPIC is
+    // the client_id), so it needs no new secret. APPLE_SIWA_KEY_ID, APPLE_SIWA_PRIVATE_KEY, APPLE_TEAM_ID and
+    // APPLE_CLIENT_ID are optional overrides, only for a separate Sign in with Apple key.
 
     // "secrets": {
     //   "secret_key": "env(SECRET_VALUE)"

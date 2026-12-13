@@ -5,8 +5,9 @@
 > (App Group and the 5 App IDs registered; Family Controls (Distribution) enabled), step 7 (APNs key, set as Supabase
 > function secrets) and step 10 (device builds; TestFlight builds 2–8). Still open for the App Store: Apple token
 > revocation on account delete (App Store guideline 5.1.1(v)). The code is **built (2026-12-13) but not deployed**:
-> the Edge Function `revoke-apple` and the Apple sheet in "Delete account". It needs the owner's Sign in with Apple
-> key (step 8.2); until its function secrets are set it answers 503 and deletion still works, just without revoking.
+> the Edge Function `revoke-apple` and the Apple sheet in "Delete account". It needs **no new key or secret**: it
+> reuses the APNs key `2M6C6FQQCG` and its secrets (step 8.2). Left: check that Sign in with Apple is ticked on that
+> key, the deploy (NUC, when the owner says deploy) and RT-18.
 > Also open: the App Store parts of step 12 (privacy label, privacy policy URL, listing).
 > **Who:** the owner (the **Account Holder**). Several steps can only be done by the Account Holder (PF-02).
 > **Written:** 2026-12-03 (Phase 0), updated the same day for Phase 1. Portal menu names and URLs are as of that date; Apple renames menus often, so
@@ -36,7 +37,7 @@ each App ID (step 6) and refresh the profiles.
 | 5 | Enable **Family Controls (Development)** on each App ID | Identifiers | instant (paid team, no request, PF-01) |
 | 6 | ~~Request distribution per ID~~ ✅ entitlement granted account-wide 2026-12-03; **Family Controls (Distribution)** enabled on the 5 App IDs ✅ | Identifiers | instant (PF-02, PF-03) |
 | 7 | Create **APNs auth key** (.p8) ✅ done (set as Supabase function secrets) | Keys | instant |
-| 8 | **Sign in with Apple**: App ID capability, key, (optional) Services ID | Identifiers + Keys | instant |
+| 8 | **Sign in with Apple**: App ID capability ✅, Supabase provider ✅ (2026-12-10); revocation reuses the APNs key (step 8.2: only the SIWA checkbox on that key); no Services ID (native only) | Identifiers + Keys | instant |
 | 9 | ~~Drop the provisional wording in the repo; flip `PHASE`~~ ✅ done 2026-12-03 | repo | — |
 | 10 | Build with `project.screentime.yml`, first device run ✅ done (TestFlight builds 2–8; since ~2026-12-10 on GitHub Actions macOS runners) | Mac + iPhone | same day |
 | 11 | Real-shield test plan (§11) | iPhone | 1–3 days |
@@ -176,35 +177,33 @@ Native flow (Tech Architecture §8.1): `ASAuthorizationAppleIDProvider` → Supa
 nonce. Supabase guide: <https://supabase.com/docs/guides/auth/social-login/auth-apple>.
 
 1. **App ID capability:** done in step 4 (Sign In with Apple, primary App ID on the app's ID).
-2. **Key** (needed to revoke Apple tokens on account deletion, PR-4, guideline 5.1.1(v)). The code that uses it is
-   **built (2026-12-13): the Edge Function `revoke-apple`**, not deployed yet. Until the four secrets below are set on
-   the hosted project, the function answers `503 not_configured` and "Delete account" still deletes the account (it
-   just cannot remove the Apple sign-in; T2-Deleted then tells the user how to do it in iPhone Settings). What the
-   owner does:
-   1. Keys → **+** → name `Ungoon SIWA` → tick **Sign in with Apple** → Configure → primary App ID `ch.phish.ungoon` →
-      Register → **Download** (possible once only). Note the **Key ID** (10 characters).
-   2. Store it like the APNs key (step 7): original in the password manager; the NUC copy at
-      `/mnt/data/ungoon/secrets/AuthKey_<KEYID>.p8` (file mode `600`). Never the repo, a chat or a log.
-   3. Put four lines in the out-of-repo env file `/mnt/data/ungoon/secrets/functions.env`. If the file does not
-      exist yet, create it with mode 600 (`install -m 600 /dev/null /mnt/data/ungoon/secrets/functions.env`); if it
-      does, add the lines to it. Note: `supabase secrets set --env-file` (next step) sets **every** line in the
-      file, so any APNs lines in it are set again too (harmless). The four lines: `APPLE_SIWA_KEY_ID` = the Key
-      ID, `APPLE_SIWA_PRIVATE_KEY` = the PEM contents of the `.p8` on **one line** with `\n` for each line break (as for `APNS_PRIVATE_KEY`), `APPLE_TEAM_ID=MSFJ67US5P`,
-      `APPLE_CLIENT_ID=ch.phish.ungoon` (the app's bundle ID, **not** a Services ID).
-   4. Set them as function secrets on the hosted project `ungoon`:
-      `supabase secrets set --env-file /mnt/data/ungoon/secrets/functions.env` (owner only; agents never run
-      `secrets set`).
-   5. Then ask for the deploy of `revoke-apple` (owner-approved, like every deploy). Check it with RT-18 (step 11).
-   The function makes a new client secret (valid 5 minutes) from this key on every call, so this key needs **no**
-   6-monthly renewal. It stores nothing from Apple and never logs a code or token. Rotation: create a new key, update
-   the two `APPLE_SIWA_*` secrets, then revoke the old key in the Keys page.
+2. **Key** (needed to revoke Apple tokens on account deletion, PR-4, guideline 5.1.1(v)). **No new key and no new
+   secret are needed.** Native Sign in with Apple is fully done: App ID capability (owner, 2026-12-10), entitlement
+   (step 8.5), hosted Supabase Apple provider with `client_id` `ch.phish.ungoon` (owner, 2026-12-10); it works on
+   TestFlight build 7. The code is **built (2026-12-13): the Edge Function `revoke-apple`**, not deployed yet.
+   - **One Apple key on file:** `2M6C6FQQCG` (made 2026-12-04 as the APNs key, step 7). Its secrets are already set
+     on the hosted project: `APNS_KEY_ID`, `APNS_PRIVATE_KEY`, `APNS_TEAM_ID`, `APNS_TOPIC` (= `ch.phish.ungoon`).
+   - **`revoke-apple` reuses them by default** (`backend/supabase/functions/_shared/apple.ts`, `appleConfigFromEnv`):
+     key ID, team ID, bundle ID (client ID) and private key all come from the `APNS_*` secrets.
+     `APPLE_SIWA_KEY_ID`, `APPLE_SIWA_PRIVATE_KEY`, `APPLE_TEAM_ID` and `APPLE_CLIENT_ID` are only optional overrides.
+   What is left:
+   1. **Owner, one checkbox:** developer.apple.com → Keys → `2M6C6FQQCG` → is **Sign in with Apple** ticked? If yes,
+      nothing else to do. If not, Apple answers `invalid_client`; the function logs `exchange_rejected` (a fixed code)
+      and "Delete account" still deletes the account (it just cannot remove the Apple sign-in; T2-Deleted then tells
+      the user how to do it in iPhone Settings). The fix then is a key with Sign in with Apple ticked: its Key ID and
+      private key go in as the `APPLE_SIWA_KEY_ID` / `APPLE_SIWA_PRIVATE_KEY` overrides. The NUC sets them (with the
+      owner's OK), because the NUC has the Supabase access token. The owner never runs `supabase secrets set`.
+   2. **Deploy:** the NUC deploys `revoke-apple` when the owner says deploy (repo hard rule).
+   3. **Check on the phone:** RT-18 (step 11).
+   The function makes a new client secret (valid 5 minutes) from the key on every call, so there is **no** 6-monthly
+   renewal. It stores nothing from Apple and never logs a code or token.
 3. **Services ID** (needed only for the web/OAuth flow: the hosted Supabase callback, and Android later, brief D3):
    <https://developer.apple.com/account/resources/identifiers/list/serviceId> → **+** → Services IDs →
    identifier `ch.phish.ungoon.signin` (suggestion; not part of the 5 Family Controls IDs) → enable Sign in with Apple →
    Configure → primary App ID `ch.phish.ungoon`, domain + return URL = `https://<project-ref>.supabase.co/auth/v1/callback`.
    That URL exists only once a hosted project exists (owner approval, D8), so this sub-step can wait; the native
    iOS flow does not need it.
-4. **Supabase config** (later, when the backend task is picked up, not today): `backend/supabase/config.jsonc`
+4. **Supabase config** (✅ done 2026-12-10 on the hosted project: Apple provider on, `client_id` `ch.phish.ungoon`, no secret needed for the native flow; the notes below are the reference): `backend/supabase/config.jsonc`
    → `auth.external.apple`: `enabled: true`, `client_id` = the app bundle ID `ch.phish.ungoon` (plus the Services ID if the
    web flow is used), `secret` stays `env(SUPABASE_AUTH_EXTERNAL_APPLE_SECRET)`. The secret is a JWT signed with the
    SIWA key; it expires after at most 6 months, so put a renewal reminder in the calendar (general Apple process,
@@ -347,7 +346,7 @@ enabled, profiles refreshed) (PF-02).
 | Item | Blocked until | Who / where | Fact |
 |---|---|---|---|
 | ~~TestFlight internal with Screen Time~~ | ✅ works since build 2 (step 6 done) | — | PF-02, PF-03 |
-| App Store submission | Apple token revocation on account delete (function `revoke-apple` built 2026-12-13; left: the owner's step 8.2 key + function secrets, then the deploy and RT-18), TestFlight Debug section removed from the store build, privacy label, privacy policy URL, listing + screenshots, pricing (D10) | owner + NUC | brief D4, NFR-12, guideline 5.1.1(v) |
+| App Store submission | Apple token revocation on account delete (function `revoke-apple` built 2026-12-13; no new key or secret: it reuses the APNs key; left: the step 8.2 Sign in with Apple checkbox on key `2M6C6FQQCG`, then the deploy and RT-18), TestFlight Debug section removed from the store build, privacy label, privacy policy URL, listing + screenshots, pricing (D10) | owner + NUC | brief D4, NFR-12, guideline 5.1.1(v) |
 | External TestFlight testers | Beta App Review (+ privacy policy URL) | later | general Apple process |
 
 **Not blocked** (works on day 1 with development signing): device runs on registered iPhones, all of §11, push in
