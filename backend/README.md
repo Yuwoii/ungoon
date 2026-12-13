@@ -265,11 +265,12 @@ idempotent; anything else → `UG_NOT_FOUND`). Partners therefore get no Realtim
 | `heartbeat` | TA-2, TA-3, TA-7, TA-1, plan 09 §8 | upsert; "back online" / "protection back on" / revocation pushes; optional `web_blocker_state` (passed to the RPC only when the app sent it): `off` → `web_blocker_off` push, `on` → "protection back on" |
 | `tamper-report` | TA-1, TA-4, TA-5, LV-11, plan 09 §8 | store device-detected events (every `weaken_change`, weakening started/cancelled, `web_blocker_off` with the time only); push partner (not self-check) |
 | `sos` | SO-4 | one-tap ping, opt-in module kind, 1 per 10 min; pushes the partner |
+| `revoke-apple` | PR-4, App Store 5.1.1(v) | "Delete account" for Apple users: swaps the app's fresh one-time Apple code for a token at Apple, checks it is the caller's own Apple ID, revokes it; stores and logs nothing personal; never blocks deletion (**built, not deployed**) |
 | `tamper-watchdog` | TA-3, UR-4 | cron-only; silence episodes, request expiry, retention, outbox drain/retries |
 
 Each function = `index.ts` (wires real deps) + `handler.ts` (logic, tested with fakes). Shared modules in
 `_shared/`: `validate.ts` (strict allowlisted input), `errors.ts` (`UG_*` → HTTP), `push.ts` (catalogue + fan-out),
-`apns.ts` (APNs HTTP/2 ES256 provider token), `outbox.ts` (lease-based outbox drain), `log.ts` (privacy-safe
+`apns.ts` (APNs HTTP/2 ES256 provider token), `apple.ts` (Sign in with Apple token exchange + revoke, ES256 client secret), `outbox.ts` (lease-based outbox drain), `log.ts` (privacy-safe
 logs), `deps.ts` / `supabase.ts` (seam).
 
 **Limits (all Proposed — owner to confirm, from the PRD):** invite 24 h single use; 10 failed codes/h → 1 h lock
@@ -288,6 +289,31 @@ failed codes/h across all accounts, and only verified accounts (confirmed email 
 key and team accepted). The .p8 lives only at `/mnt/data/ungoon/secrets/` (NUC, 600) and in the owner's password
 manager. Locally they stay unset, so every push is logged as `push.skipped` and dropped. Never commit a key; in production set them as function secrets
 (owner). Each device token carries its own `apns_env` (sandbox/production). 410/BadDeviceToken → token deleted.
+
+### Sign in with Apple revocation (`revoke-apple`)
+App Store guideline 5.1.1(v): deleting an account must also revoke the Sign in with Apple authorization. In T2
+"Delete account" the app shows the Apple sheet once more and sends its one-time `authorization_code` here; the
+order is Apple sheet, `revoke-apple`, `pairing` `end`, `rpc/delete_my_account`, sign out. The function:
+
+1. reads the caller with their own JWT (`auth.getUser`, anon key; **no service-role client**) and finds their one
+   Apple identity (none or more than one: `409 not_apple_user`);
+2. makes a client secret (ES256 JWT, valid 5 minutes, made fresh on every call, so nothing to renew every 6 months);
+3. swaps the code at `appleid.apple.com/auth/token` (never retried: the code works once);
+4. checks the ID token's `sub` is the caller's Apple ID and `aud` / `iss` are this app and Apple (else `403`, nothing
+   revoked);
+5. revokes the refresh token at `/auth/revoke` (one retry on network trouble or Apple 5xx).
+
+Nothing is stored. Logs carry only fixed codes (`revoke_apple.done` with `kind`, `revoke_apple.failed` with `code`,
+Apple's error word and the HTTP status), never the code, a token, the client secret, the Apple account id or the
+user id. A failure never blocks deletion: the app deletes the account anyway and shows how to remove Sign in with
+Apple by hand. There is no rate limit: every call needs a fresh code from the user's own phone, so a caller can only
+revoke their own authorization (junk codes cost one Apple call each and get `invalid_grant`).
+
+Secrets (names only; owner sets them, docs/APPLE-ACCOUNT-DAY.md step 8.2): `APPLE_SIWA_KEY_ID` (10 chars),
+`APPLE_TEAM_ID` (10 chars), `APPLE_CLIENT_ID` = `ch.phish.ungoon` (the bundle ID, not a Services ID) and
+`APPLE_SIWA_PRIVATE_KEY` (.p8 PEM on one line with `\n`, like `APNS_PRIVATE_KEY`; the file stays in
+`/mnt/data/ungoon/secrets/`). Until they are set, the function answers `503 not_configured` and deletion still
+works. A key that will not load (wrong file, wrong curve) also answers `503` and logs `code: key_invalid`.
 
 **Push catalogue** (the app's String Catalog must define these keys; `<kind>` is a module kind, `discreet` when the
 module owner enabled discreet notifications **or** the overall partner view, or `any` when no module applies;
@@ -355,7 +381,9 @@ header.
 ## Open items
 - PR-4 account deletion/export: built in build 6 (`delete_my_account`, `export_my_data`, migration `20261210000100`,
   deployed 2026-12-10). Not yet proven on the hosted project: `delete_my_account` removing the `auth.users` row.
-  Not built: Apple token revocation on account delete (App Store guideline 5.1.1(v)).
+  Apple token revocation on account delete (App Store guideline 5.1.1(v)): `revoke-apple` built 2026-12-13, not
+  deployed yet. It needs the owner's SIWA key and the four `APPLE_*` function secrets (docs/APPLE-ACCOUNT-DAY.md
+  step 8.2); until then it answers 503 and deletion still works.
 - PA-5 (owner decision 2026-12-04): unpairing is always allowed and immediate for either side at every level, with
   no LV-11 gate; `end_partnership` ends at once, cancels pending requests and queues the tamper-style
   `partner_unpaired` push plus one `partner_notices` row for the other person (M1-UnpairedCard on Home).

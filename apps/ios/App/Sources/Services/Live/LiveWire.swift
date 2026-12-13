@@ -7,11 +7,13 @@ import UngoonCore
 ///
 /// PRIVACY (brief D7): request bodies are the UngoonCore payloads (`OutboundPayloadKeys.allowlist`) or the control
 /// bodies below, whose keys are listed in `controlKeys`; `OutboundPayloadPrivacyTests` checks every live request
-/// body against both lists. No body carries an app, site, domain, token or free text other than the display name
-/// and the invite code.
+/// body against both lists. No body carries an app, site, domain, token or free text other than the display name,
+/// the invite code, and Apple's one-time authorization code for `revoke-apple` (opaque, from Apple, never typed by
+/// the user and never stored).
 nonisolated enum LiveWire {
   /// Keys of the control bodies (pairing, answers, profile, RPC parameters). Display name and invite code are the
-  /// only free text (PR-2).
+  /// only free text (PR-2); the one other opaque value is Apple's one-time authorization code for `revoke-apple`
+  /// (`authorization_code`, from Apple, never typed by the user and never stored).
   static let controlKeys: Set<String> = [
     "action", "code", "partnership_id", "request_id", "decision", "granted_minutes", "p_user",
     "p_limit", "p_id", "p_request_id",
@@ -22,6 +24,8 @@ nonisolated enum LiveWire {
     // Build 8: `publish_module_states` (`p_modules`, elements are `ModuleStatePayload`) and `pairing`
     // `respond_back` (`accept`).
     "p_modules", "accept",
+    // `revoke-apple` (guideline 5.1.1(v)): Apple's one-time code from the Delete account sheet, never stored.
+    "authorization_code",
   ]
 
   // MARK: Coding
@@ -147,6 +151,16 @@ nonisolated enum LiveWire {
 
   /// `{}`: RPCs without parameters and the hard-moment message (`SosCreate`, `module_kind` left out).
   struct Empty: Encodable {}
+
+  /// `revoke-apple` body: `{"authorization_code": …}` (single use, 5 minutes).
+  struct RevokeApple: Encodable {
+    var authorizationCode: String
+  }
+
+  /// `revoke-apple` 200 answer: `{"revoked": true}`.
+  struct RevokeAppleResult: Decodable {
+    var revoked: Bool
+  }
 
   // MARK: Rows (responses)
 

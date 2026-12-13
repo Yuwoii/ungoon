@@ -10,6 +10,9 @@ import UIKit
 ///
 /// Scope is `fullName` only (a prefill for P2; the display name is what the user types there). No email is asked:
 /// Ungoon never needs it.
+///
+/// Runs from P2 (sign-in) and from T2 "Delete account" (a fresh one-time `authorizationCode` for `revoke-apple`,
+/// guideline 5.1.1(v)). The code is never logged, stored or kept in a property: it lives only in the returned value.
 final class AppleSignInCoordinator: NSObject, AppleIDTokenProviding {
   private var pending: CheckedContinuation<Result<AppleIDCredential, TransportError>, Never>?
   private var rawNonce = ""
@@ -68,7 +71,10 @@ extension AppleSignInCoordinator: ASAuthorizationControllerDelegate {
     finish(
       .success(
         AppleIDCredential(
-          idToken: idToken, rawNonce: rawNonce, givenName: credential.fullName?.givenName)))
+          idToken: idToken, rawNonce: rawNonce, givenName: credential.fullName?.givenName,
+          authorizationCode: credential.authorizationCode.flatMap {
+            String(data: $0, encoding: .utf8)
+          })))
   }
 
   func authorizationController(
@@ -80,15 +86,15 @@ extension AppleSignInCoordinator: ASAuthorizationControllerDelegate {
 }
 
 extension AppleSignInCoordinator: ASAuthorizationControllerPresentationContextProviding {
-  /// The key window of the foreground-active scene (P2 is on screen while this runs). Never a new, detached window:
-  /// the sheet must sit over the app.
+  /// The key window of the foreground-active scene (P2, or T2-DeleteConfirm over Settings, is on screen while this
+  /// runs). Never a new, detached window: the sheet must sit over the app.
   func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
     let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
     let active = scenes.filter { $0.activationState == .foregroundActive }
     if let key = active.compactMap(\.keyWindow).first { return key }
     if let key = scenes.compactMap(\.keyWindow).first { return key }
     if let window = (active + scenes).lazy.flatMap(\.windows).first { return window }
-    // Unreachable while P2 is visible (a request only starts from its button).
+    // Unreachable while P2 or T2 is visible (a request only starts from one of their buttons).
     return ASPresentationAnchor()
   }
 }

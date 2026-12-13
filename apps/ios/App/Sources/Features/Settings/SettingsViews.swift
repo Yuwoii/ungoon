@@ -250,6 +250,7 @@ struct T2AccountView: View {
               kind: .success, title: String(localized: "Your account is being deleted."),
               message: String(
                 localized: "You're signed out. \(AppBrand.name) keeps working on this phone."))
+            appleRevokeHint
             PrimaryButton(title: String(localized: "OK"), action: store.acknowledge)
           }
         case .eraseFailed:
@@ -258,6 +259,7 @@ struct T2AccountView: View {
               kind: .error, title: String(localized: "Your account is being deleted."),
               message: String(
                 localized: "Your notes and photos on this phone couldn't be erased. Try again."))
+            appleRevokeHint
             PrimaryButton(title: String(localized: "Try again"), action: store.retryErase)
           }
         default:
@@ -341,6 +343,15 @@ struct T2AccountView: View {
     }
   }
 
+  /// Guideline 5.1.1(v): the Apple sign-in could not be removed, so say how to do it by hand. No button.
+  @ViewBuilder private var appleRevokeHint: some View {
+    if store.appleRevokeHint {
+      Text(AccountStore.appleRevokeHintMessage)
+        .font(.subheadline)
+        .foregroundStyle(.secondaryText)
+    }
+  }
+
   private var isDeleteConfirming: Binding<Bool> {
     Binding(
       get: { store.phase == .deleteConfirm || store.phase == .deleting },
@@ -359,6 +370,19 @@ struct T2AccountView: View {
             Task { await store.delete() }
           }
           .tint(Color.emergencyFill)
+          if store.appleSheetClosed {
+            // PR-4: the Apple sheet was closed (or iOS could not show it, e.g. no Apple Account on this phone), so
+            // there is a second way that skips it; T2-Deleted then says how to remove the Apple sign-in by hand.
+            Text(AccountStore.appleSheetClosedMessage)
+              .font(.subheadline)
+              .foregroundStyle(.secondaryText)
+            SecondaryButton(
+              title: String(localized: "Delete without Apple confirmation"),
+              isEnabled: store.phase != .deleting, role: .destructive
+            ) {
+              Task { await store.deleteWithoutApple() }
+            }
+          }
         }
         .padding()
       }
@@ -777,6 +801,20 @@ struct T7PrivacyView: View {
   #Preview("T2-Deleted") {
     NavigationStack {
       T2AccountView(store: AccountStore(app: PreviewData.model(.soloSocial), phase: .deleted))
+    }
+  }
+  #Preview("T2-DeleteConfirm-AppleSheetClosed") {
+    NavigationStack {
+      T2AccountView(
+        store: AccountStore(
+          app: PreviewData.model(.protected), phase: .deleteConfirm, appleSheetClosed: true))
+    }
+  }
+  #Preview("T2-Deleted-AppleHint") {
+    NavigationStack {
+      T2AccountView(
+        store: AccountStore(
+          app: PreviewData.model(.soloSocial), phase: .deleted, appleRevokeHint: true))
     }
   }
   #Preview("T2-EraseFailed") {

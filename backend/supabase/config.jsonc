@@ -462,6 +462,8 @@
     "deno_version": 2,
     // Ungoon push sender (functions/_shared/apns.ts) reads APNS_KEY_ID, APNS_TEAM_ID, APNS_TOPIC, APNS_ENV and
     // APNS_PRIVATE_KEY. Phase 0: none are set, so pushes are logged as skipped (never commit a key).
+    // revoke-apple (functions/_shared/apple.ts) reads APPLE_SIWA_KEY_ID, APPLE_TEAM_ID, APPLE_CLIENT_ID and
+    // APPLE_SIWA_PRIVATE_KEY. Until they are set it answers 503 not_configured (account deletion still works).
 
     // "secrets": {
     //   "secret_key": "env(SECRET_VALUE)"
@@ -484,6 +486,7 @@
     "tamper-report": { "verify_jwt": true },
     "sos": { "verify_jwt": true },
     "pairing": { "verify_jwt": true },
+    "revoke-apple": { "verify_jwt": true },
     "tamper-watchdog": { "verify_jwt": false }
   },
 

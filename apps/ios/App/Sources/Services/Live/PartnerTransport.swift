@@ -44,9 +44,14 @@ nonisolated struct QueryParam: Sendable, Hashable {
   var value: String
 }
 
-/// The signed-in Supabase user, as far as the service needs it: the account id only (never the JWT).
+/// The signed-in Supabase user, as far as the service needs it: the account id and whether it signed in with Apple
+/// (never the JWT, never the Apple user id).
 nonisolated struct TransportSession: Sendable, Hashable {
   var userID: UUID
+  /// The account has an `apple` identity (`user.identities`), read from the session on the device. Live builds are
+  /// Sign in with Apple only, so this is true there; local email test accounts have false and skip the Apple sheet
+  /// and `revoke-apple` at "Delete account".
+  var isAppleUser: Bool = false
 }
 
 /// The transport got no HTTP answer.

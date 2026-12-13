@@ -101,8 +101,8 @@ struct OutboundPayloadPrivacyTests {
 
   /// Build 6 (WP-B): every request the live service can send, against the contract's allowlists. A body key is an
   /// UngoonCore payload key (`OutboundPayloadKeys.allowlist`) or a control key (`LiveWire.controlKeys`); query
-  /// parameters are PostgREST select / filter / order only; the only free text is the display name and the invite
-  /// code; nothing names an app, site, domain, token or journal entry.
+  /// parameters are PostgREST select / filter / order only; the only free text is the display name, the invite
+  /// code and Apple's one-time code for `revoke-apple`; nothing names an app, site, domain, token or journal entry.
   @Test(
     "Live service (build 6): every request body and query is allowlisted and carries no identity")
   func liveRequestsStayInsideTheContract() async throws {
@@ -128,6 +128,7 @@ struct OutboundPayloadPrivacyTests {
     transport.answer("rpc:dismiss_partner_notice", "{}")
     transport.answer("rpc:export_my_data", "{}")
     transport.answer("rpc:delete_my_account", 204, "")
+    transport.answer("invoke:revoke-apple", #"{"revoked":true}"#)
     transport.answer("rpc:register_device_token", 204, "")
     transport.answer("rpc:unregister_device_token", 204, "")
     transport.answer("rpc:claim_device", 204, "")
@@ -187,14 +188,21 @@ struct OutboundPayloadPrivacyTests {
     let bodies = transport.calls.compactMap(\.json)
     #expect(bodies.count >= 20)
     #expect(transport.calls("rpc:claim_device").first?.json?.keys.sorted() == ["p_device_id"])
+    // Guideline 5.1.1(v): `revoke-apple` carries Apple's one-time code and nothing else.
+    #expect(transport.calls("invoke:revoke-apple").count == 1)
+    #expect(
+      transport.calls("invoke:revoke-apple").first?.json?.keys.sorted() == ["authorization_code"])
     for body in bodies {
       // Every key at every depth (nested objects such as `module`, and arrays of objects).
       for key in Self.allKeys(body) {
         #expect(allowedKeys.contains(key), "live body key \(key) is not in the contract allowlists")
       }
-      // The only free text: the display name and the invite code.
+      // The only free text: the display name, the invite code and Apple's one-time code (exactly the fake's).
       for (key, value) in body where key == "display_name" || key == "code" {
         #expect(["Sam", "K7P2XQ9M"].contains(value as? String), "unexpected free text in \(key)")
+      }
+      if let code = body["authorization_code"] {
+        #expect(code as? String == "apple-auth-code", "unexpected text in authorization_code")
       }
     }
     for call in transport.calls {

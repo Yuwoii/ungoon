@@ -1,7 +1,8 @@
 // Real dependencies for deployed / `supabase start` Edge Functions. Not imported by unit tests.
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
 import { pushFromEnv } from "./apns.ts";
-import type { Deps, RpcResult, Store } from "./deps.ts";
+import { appleFromEnv } from "./apple.ts";
+import type { Deps, RevokeDeps, RpcResult, Store } from "./deps.ts";
 import { consoleLogger } from "./log.ts";
 
 function env(...names: string[]): string {
@@ -65,5 +66,32 @@ export function realDeps(fn: string): Deps {
     store: storeFor(serviceClient()),
     push: pushFromEnv(log),
     log,
+  };
+}
+
+/** revoke-apple: least privilege, no service-role client. The caller is read with a user-scoped anon client:
+ *  GoTrue `GET /auth/v1/user` returns the caller's own `identities` and also rejects a JWT whose session was
+ *  revoked (which the gateway's signature check alone does not). */
+export function realRevokeDeps(fn: string): RevokeDeps {
+  return {
+    async caller(authorization: string) {
+      const jwt = authorization.replace(/^Bearer\s+/i, "");
+      const client = createClient(url(), anonKey(), { // privacy-ok: Supabase project URL (infrastructure)
+        global: { headers: { Authorization: authorization } },
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      // An auth error (bad / revoked session) is null -> 401; a thrown network error ends as 500 `internal`.
+      const { data, error } = await client.auth.getUser(jwt);
+      if (error || !data?.user) return null;
+      const apple = (data.user.identities ?? []).filter((i) => i.provider === "apple");
+      // Exactly one Apple identity, else fail closed (never revoke when the binding is ambiguous).
+      if (apple.length !== 1) return { appleSub: null };
+      const sub = apple[0].identity_data?.sub;
+      // supabase-js `UserIdentity.id` = GoTrue provider_id, which for Apple is the `sub`.
+      const appleSub = typeof sub === "string" && sub ? sub : apple[0].id;
+      return { appleSub: appleSub || null };
+    },
+    apple: appleFromEnv(),
+    log: consoleLogger(fn),
   };
 }

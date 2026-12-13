@@ -27,9 +27,9 @@ final class FakePartnerTransport: PartnerTransport {
   }
 
   var currentSession: TransportSession?
-  /// What `signInWithApple` returns (and stores as the session).
+  /// What `signInWithApple` returns (and stores as the session). An Apple account, like the live build.
   var signInResult: Result<TransportSession, TransportError> = .success(
-    TransportSession(userID: LiveFixture.me))
+    TransportSession(userID: LiveFixture.me, isAppleUser: true))
   /// The next call fails with this transport error, once.
   var failNext: TransportError?
   private var responses: [String: [(Int, Data)]] = [:]
@@ -39,8 +39,11 @@ final class FakePartnerTransport: PartnerTransport {
   private(set) var signIns: [(idToken: String, nonce: String)] = []
   private(set) var signOuts = 0
 
-  init(signedIn: Bool = true) {
-    currentSession = signedIn ? TransportSession(userID: LiveFixture.me) : nil
+  /// `appleUser`: the session has an `apple` identity (true models the live build, which is Sign in with Apple
+  /// only; false models a local email test account).
+  init(signedIn: Bool = true, appleUser: Bool = true) {
+    currentSession =
+      signedIn ? TransportSession(userID: LiveFixture.me, isAppleUser: appleUser) : nil
   }
 
   /// Scripts a route. `body` is raw JSON text.
@@ -109,7 +112,9 @@ final class FakePartnerTransport: PartnerTransport {
 /// Sign in with Apple stand-in.
 final class FakeAppleSignIn: AppleIDTokenProviding {
   var result: Result<AppleIDCredential, TransportError> = .success(
-    AppleIDCredential(idToken: "header.payload.signature", rawNonce: "raw-nonce", givenName: "Sam"))
+    AppleIDCredential(
+      idToken: "header.payload.signature", rawNonce: "raw-nonce", givenName: "Sam",
+      authorizationCode: "apple-auth-code"))
   private(set) var requests = 0
 
   func requestCredential() async throws(TransportError) -> AppleIDCredential {
