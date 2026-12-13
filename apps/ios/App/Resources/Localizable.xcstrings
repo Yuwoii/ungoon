@@ -22093,7 +22093,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du bestätigst noch einmal mit „Mit Apple anmelden“, damit wir auch deine Anmeldung mit Apple entfernen können."
+            "value": "Du bestätigst noch einmal mit «Mit Apple anmelden», damit wir auch deine Anmeldung mit Apple entfernen können."
           }
         }
       }
@@ -22109,7 +22109,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wir konnten deine Anmeldung mit Apple nicht entfernen. Öffne dazu selbst die iPhone-Einstellungen, tippe auf deinen Namen, dann auf „Anmelden & Sicherheit“ und „Mit Apple anmelden“ und beende die Nutzung für %@."
+            "value": "Wir konnten deine Anmeldung mit Apple nicht entfernen. Öffne dazu selbst die iPhone-Einstellungen, tippe auf deinen Namen, dann auf «Anmelden & Sicherheit» und «Mit Apple anmelden» und beende die Nutzung für %@."
           }
         }
       }
