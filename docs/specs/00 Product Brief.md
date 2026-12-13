@@ -18,7 +18,7 @@ tags: [ungoon, product, brief, source-of-truth]
 > Brainstorm session with Claude on 2026-12-03, plus a market and platform research pass on the same day (summarised in [[02 Competitor Analysis]]). The platform claims were fact-checked the same day in [[research/platform-facts]] (PF-01 … PF-31); the owner approved all 13 proposed edits from its §9 on 2026-12-03 and they are applied below (see the changelog at the bottom).
 
 > [!abstract] Planning pack (navigation only, no decision changes)
-> All follow this brief: [[03 Tech Architecture]] · [[04 PRD]] · [[05 User Flows]] · [[06 Wireframes]] · [[07 Improvement Round 1]] · [[09 Step 7 Safari blocker]] · [[research/platform-facts]] (fact check PF-01 … PF-42). Repo: `~/ungoon`.
+> All follow this brief: [[03 Tech Architecture]] · [[04 PRD]] · [[05 User Flows]] · [[06 Wireframes]] · [[07 Improvement Round 1]] · [[09 Step 7 Safari blocker]] · [[10 Round 2 to release]] (roadmap to the first App Store release) · [[11 Squads]] (Squads v1.0 design) · [[research/platform-facts]] (fact check PF-01 … PF-42). Repo: `~/ungoon`.
 
 ---
 
@@ -37,6 +37,9 @@ The bundle ID prefix **`ch.phish.ungoon` is final** (✅ 2026-12-03). Users neve
 | DeviceActivityMonitor extension | `ch.phish.ungoon.DeviceActivityMonitor` |
 | DeviceActivityReport extension | `ch.phish.ungoon.DeviceActivityReport` |
 | App Group (shared by all five) | `group.ch.phish.ungoon` |
+
+> [!note] App IDs since this table (status note 2026-12-13, no decision change)
+> The table is out of date: since Step 7 (build 5) there is a fifth extension, the Safari content blocker `ch.phish.ungoon.SafariBlocker` (App Group only, no Family Controls; repo `apps/ios/project.screentime.yml`), so "at most 4 extensions" now means "at most 4 **Screen Time** extensions". A later App ID `ch.phish.ungoon.URLFilter` is planned for Apple's URL filter (lane U5 in [[10 Round 2 to release]], ships 1.1).
 
 ### D2. Audience and stage — ✅ Decided 2026-12-03
 - **Now:** the owner and friends (closed beta, no money).
@@ -81,10 +84,12 @@ Changing a module to a *weaker* level is itself subject to that module's current
   - **Sees each module's level — ✅ Decided 2026-12-03:** the partner sees the state **per module** (module kind, on/off, level, lock end, streaks), for example "Porn: Lockdown". This is the v1 behaviour, not a setting. An "overall state only" privacy option may come later; it is not part of v1.
   - **Never** sees which app or site, never browsing history, never screenshots, never Custom module names.
 - **Squad (3–8 friends):** shared streaks, a weekly check-in, group challenges and a light "who's struggling" signal (only if the person opts in).
+  - **v1.0 scope — ✅ Decided 2026-12-13 (owner):** Squads ship in v1.0, before the first App Store release, free, with no separate age gate. Design: [[11 Squads]] (one squad per user, everyone's own kind-free overall streak, a weekly squad streak, a "**Weekly** check-in", an opt-in "rough week" signal, cheers, leave / remove / block / report). A squad has **no partner powers**: it never approves unlocks or weakening and never gets tamper alerts; the partner stays 1:1.
+  - **Group challenges:** in the first update, not v1.0 (**Proposed — owner to confirm**; the one Squads question, asked when step R2-11 is next, [[11 Squads]] §14).
 - **Without a partner:** the app is still fully usable. Lockdown then uses lock periods only.
 
 ### D7. Privacy position — ✅ Decided 2026-12-03
-- All blocking and usage data stays **on the device**. The backend stores only accounts, pairings, squads, unlock requests, check-in heartbeats, module levels and states, and streak counts.
+- All blocking and usage data stays **on the device**. The backend stores only accounts, pairings, squads, unlock requests, check-in heartbeats, module levels and states, and streak counts. For squads (v1.0, 2026-12-13) that means: squad memberships, Weekly check-ins (the mood only if the person opted in to share it), and kind-free overall streak counts for squad members; never a module kind in any squad data ([[11 Squads]] §5–§6).
 - No ad SDKs and no third-party analytics in v1.
 - The **private on-device journal** (why notes and their photos and videos, Commit reasons, urge answers) never reaches {{APP}}'s backend. Why photos and videos stay **only on this phone** and are left out of the iPhone / iCloud backup; "Delete account" also erases the journal on the phone, and Settings has a separate erase. App copy promises only "{{APP}} never uploads your notes, photos or videos". Screen Time picks, own sites, Custom names and why **text** are in the normal iPhone / iCloud backup (Apple's, not {{APP}}'s), so copy says they are **"never sent to {{APP}}"**, never that they "stay on this phone" (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**, Mac build-2 question 1, option c; applied 2026-12-06). (✅ Decided 2026-12-05 by the owner: why media stays on the device; backup and erase details **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**, [[07 Improvement Round 1#Step 6 — Photos and videos in your why]].)
 - This is the main difference from Covenant Eyes and Ever Accountable, which take screenshots, and should be a headline of the marketing.
@@ -110,11 +115,11 @@ Inside the Gambling module:
   - Note: the official lists cover only **unlicensed foreign** sites, so they miss licensed Swiss ones (PF-28).
 - **(c) Help:** SOS Spielsucht **0800 040 080** (24 h, free, anonymous; German, French, and Liechtenstein), with links to sos-spielsucht.ch and sos-jeu.ch (PF-30). Since 2026-12-05 it is shown in Get help for **every** module (first in the Gambling context), next to Die Dargebotene Hand 143, Pro Juventute 147, SafeZone.ch and the emergency line "144 or 112" (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**; [[04 PRD]] SO-5).
 
-### D10. Pricing — Proposed (decide before store launch)
+### D10. Pricing — ✅ Decided 2026-12-13 for v1.0: free (later Pro: Proposed)
 Friends beta: free. Store: honest pricing as the counter-position to QUITTR's hard paywall, which users call "predatory".
-- A **generous free tier**: all modules at Nudge, plus 1 partner.
-- **Pro** around CHF 3–4 a month or CHF 25–30 a year: Lockdown periods, squads, AI coach.
-- A free option for under-18s (as Fortify offers).
+- **v1.0 — ✅ Decided 2026-12-13 (owner):** the whole app is **free**, Squads included. No StoreKit and no Pro gate in v1.0 ([[10 Round 2 to release]] R2-0; step R2-10 is not built).
+- **Later Pro (Proposed — owner to confirm, after v1.0):** around CHF 3–4 a month or CHF 25–30 a year, with a generous free tier (all modules at Nudge, plus 1 partner). Candidates as first proposed: Lockdown periods, AI coach. A Pro may gate only **creating** squad extras (for example a second squad), never **joining** a squad.
+- A free option for under-18s (as Fortify offers): moot while v1.0 is free. **Age:** Squads have no separate age gate (✅ owner 2026-12-13); the app's minimum age comes from Apple's age-rating questionnaire in step R2-9.
 
 ### D11. Visual identity — ✅ Decided 2026-12-06: "Hearth"
 The look fixes the owner's TestFlight feedback #1 (block-screen icon barely visible), #2 (hard-to-read "Close"), #9 (red lock next to a grey lock) and #11 ("bland, like iOS Clock"). Detail: [[07 Improvement Round 1#Step 5 — New look]], [[06 Wireframes]] §2.2.
@@ -137,8 +142,9 @@ The look fixes the owner's TestFlight feedback #1 (block-screen icon barely visi
 | F2 | Modules + FamilyActivityPicker per module | Tokens are opaque and capped at **50 per type** (apps, categories, web domains; documented). Assume the cap is shared across stores until tested; warn the user near the limit (PF-07). Tokens are **perishable**: they can expire (iOS 26.5+), are hit by a known rotation bug, and are voided when authorisation is revoked → the app needs a "re-pick apps" flow (PF-09) |
 | F3 | Levels Nudge / Commit / Lockdown | Shield extension + ShieldAction. The shield can show only an icon, a title, a subtitle, 2 buttons and ≤ 3 submenu items (since iOS 26.4; PF-12). Every block screen shows **"Close"** and **"Get help"**; "Get help" opens {{APP}} directly via `.openParentalControlsApp` (PF-10; minimum iOS **26.5**, no notification path). The **Nudge pause, the Commit wait and typed reason, and partner/unlock requests happen in the app**; "Get help" is also the way to open a Nudge or Commit target on purpose. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** ([[07 Improvement Round 1]] Step 1) |
 | F4 | Web blocking for Porn + Gambling | Strings work only in `webContent.blockedByFilter = .auto(≤ 50 domains, except: ≤ 50)`; `shield.webDomains` needs picker tokens (≤ 50) (PF-13). Adult filter ("catches most adult sites, not all") + the curated list of 40 gambling domains, Swiss legal sites first (D9b) + up to 10 own sites, on the "Web blocking" screen (M9). A blocked site shows Safari's own page, without "Get help". **Large list (Step 7, build 5):** about 46,000 porn and gambling sites (lists v1: gambling 4,817, porn 41,346) in **Safari only**, through an on-device Safari content blocker ([[09 Step 7 Safari blocker]], PF-41, PF-42); not in other browsers or inside other apps, so the 40 + 10 stay in Screen Time. Apple's URL filter is deferred to a later update (PF-16); no local VPN (owner decided 2026-12-13, PF-32). 40 + 10 and the order: **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** |
-| F5 | Schedules and allowances | DeviceActivity monitor extension. Callbacks can be dropped or arrive late (Apple-acknowledged FB13884981): reconcile on every foreground and never alert the partner on one missed event. The monitor extension has a memory limit of about 6 MB (field reports), so it stays minimal (PF-17, PF-18) |
+| F5 | Schedules and allowances | **After the first App Store release (✅ owner 2026-12-13):** not in v1.0. v1.0 runs every module "Always" with the fixed Nudge and Commit defaults, and its copy promises no schedules ([[10 Round 2 to release]] R2-4). When built: DeviceActivity monitor extension. Callbacks can be dropped or arrive late (Apple-acknowledged FB13884981): reconcile on every foreground and never alert the partner on one missed event. The monitor extension has a memory limit of about 6 MB (field reports), so it stays minimal (PF-17, PF-18) |
 | F6 | Partner pairing (invite link/code) | Supabase |
+| F6b | Squads (3–8 friends; D6) | **v1.0 — ✅ Decided 2026-12-13 (owner)**, free, no separate age gate. Counts and states only (D7); invite codes like F6; group challenges in the first update. Design [[11 Squads]], stories [[04 PRD]] SQ-1 … SQ-16 |
 | F7 | Unlock requests | Push → approve → app removes the shield for a set time |
 | F8 | Tamper alerts | Detect authorisation revocation on launch and foreground via `requestAuthorization(for: .individual)` + a status read (the change publisher is unreliable; detection inside the monitor is unverified). The **server heartbeat is the primary tamper signal**: an Edge Function cron alerts the partner when a device is silent past the threshold (D6, **fixed 36 h**, not user-changeable) (PF-05, PF-06) |
 | F9 | Get help / urge mode (was "SOS"; renamed 2026-12-05) | One "Get help" screen from every entry: 10-minute urge guide with a yes/no outcome (on device only), the user's own "why" note with optional photos and short videos (on this phone only; Step 6, 2026-12-05), one-tap message to the partner, Swiss helplines for every module |
@@ -173,7 +179,15 @@ The look fixes the owner's TestFlight feedback #1 (block-screen icon barely visi
 > - **Partner-back request (PA-7):** the partner can ask "Ask {A} to be my partner too"; Accept makes the pairing mutual (D6).
 > - **Build 8 fixes** (code was wrong, specs mostly right): module states upload on change and right after pairing (the partner page was empty); adding apps no longer alerts as "weakened"; the waiting screen refreshes on the result push; the block screen's second button label is readable in light mode; Settings › Account sign-in continues to "Invite a partner"; P3 shows a real error instead of always "offline"; the P8-Lockdown text as drawn.
 
-**Later:** Squads (v1.1), Spielsperre flow (v1.1), Android (v2), an AI coach on Claude Haiku that can never see browsing data (v2), pricing/StoreKit (pre-launch), and a possible "overall state only" partner privacy option (D6).
+> [!success] Owner decisions 2026-12-13 (Round 2)
+> Plan: [[10 Round 2 to release]] (R2-0). Design: [[11 Squads]].
+> - **Squads move into v1.0**, before the first App Store release (F6b, D6). This replaces "Squads (v1.1)".
+> - **v1.0 is free**, Squads included; no Pro gate (D10).
+> - **F5 schedules and allowances come after release** (F5).
+> - **No separate Squad age gate.** Squads follow the app's own minimum age, which is set with Apple's age-rating questionnaire in step R2-9 (that is an R2-9 task, not an owner question).
+> - **Apple's URL filter ships as 1.1** (lane U in [[10 Round 2 to release]]), never on the v1.0 path.
+
+**Later:** Spielsperre flow (v1.1), Apple URL filter (1.1, [[08 Step 7 URL filter]], Apple lane started in parallel, see [[10 Round 2 to release]] lane U), F5 schedules and allowances (after release), Android (v2), an AI coach on Claude Haiku that can never see browsing data (v2), a later Pro / StoreKit (after v1.0, D10), and a possible "overall state only" partner privacy option (D6).
 
 ## 3. Known platform risks
 1. ~~**Distribution-entitlement approval time.**~~ **Resolved 2026-12-03:** approved within minutes, account-wide (PF-02, PF-03). The capability is now enabled on all 5 App IDs and the App Group is registered.
@@ -184,7 +198,7 @@ The look fixes the owner's TestFlight feedback #1 (block-screen icon barely visi
 
 ## 4. Open questions
 - Final name, and a collision check. The owner bought `loggout.de/.com/.store/.info` on 2026-12-10; whether "Loggout" is the app name is **not decided**.
-- Pricing (D10), before store launch.
+- ~~Pricing (D10), before store launch.~~ **Resolved for v1.0 2026-12-13:** free, Squads included (D10). A later Pro stays Proposed.
 - App Store privacy label: declare **Health / Sensitive info** for the module kinds? (asked 2026-12-10; decide before the App Store submission.)
 - ~~Visual direction (D11; owner question 5.1).~~ **Resolved 2026-12-06:** "Hearth" (D11).
 
@@ -193,6 +207,8 @@ Resolved on 2026-12-03: the heartbeat threshold (36 h default, D6) and whether t
 ---
 
 ## Changelog
+
+- **2026-12-13 (night, Round 2 spec pass K0):** owner decisions of 2026-12-13 recorded: Squads in v1.0 (new F6b row, D6 sub-bullets, D7 shared-data list), v1.0 free (D10 decided for v1.0), F5 after release, no separate Squad age gate (D10 age line), URL filter as 1.1 (lane U). "Later" line rewritten (Spielsperre stays v1.1). D1 note on the SafariBlocker and future URLFilter App IDs (status only). New owner-decision callout under §2. **✅ Decided 2026-12-13 (owner)**; group challenges in the first update stay **Proposed — owner to confirm**.
 
 - **2026-12-13 (docs cleanup):** status lines brought up to date (D4 IDs registered, D8 hosted project live, Step 7 on TestFlight, risk 1, PF range, open questions); no decision changed.
 - **2026-12-12 (build 7 two-phone test):** owner decisions callout under §2: UR-4 10-min gap for unlock requests only (6 per rolling 24 h unchanged), Safari switch greyed out while a web filter is on (spec 09 corrected), Safari setup prompt when a module is turned on (WB-7), Requests list (UR-7, P9), partner-back request (PA-7, D6), build 8 fixes. **✅ Decided 2026-12-12 (owner)**.

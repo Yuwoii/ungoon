@@ -53,7 +53,10 @@ tags: [ungoon, design, wireframes, ios, v1]
 > [!important] Build 7 two-phone test (2026-12-12): owner decisions and build 8 fixes
 > Drawn from [[04 PRD]] / [[05 User Flows]] callouts of the same date (evidence: repo `docs/log/2026-12-11-build7-phone-test.md`). **✅ Decided 2026-12-12 (owner):** new screen **P9 · Requests** (`P9-List`, `P9-PartnerBack`, `P9-Empty`, `P9-Offline`) with a Partner-tab badge (UR-7) · partner-back request: `P1-AskedBack` and the "Ask {name} to be my partner too" button (PA-7) · `M9-SafariSetup` plus the "Open Safari extension settings" button (WB-7) · S8-LimitReached: 10 min only between unlock requests (UR-4). **Build 8 fixes:** new `P3-Error` · the block screen's second button label must be readable in light **and** dark appearance (§6 shared rules) · the app shows the P8-Lockdown text as drawn.
 
-**Related:** [[00 Product Brief]] · [[02 Competitor Analysis]] · [[03 Tech Architecture]] · [[04 PRD]] · [[05 User Flows]] · [[07 Improvement Round 1]]
+> [!important] Round 2 (2026-12-13): Squads in v1.0, schedules after release
+> Drawn from [[05 User Flows]] (block K, FL-11), [[04 PRD]] F6b and [[11 Squads]]. **✅ Decided 2026-12-13 (owner):** Squads in v1.0, free, no separate age gate (no age-confirm screen); F5 schedules and allowances after release. Changed: new **§7a K · Squads** (K1–K6), P1 Squad section, `P4-Squad` and `P4-InSquad`, T1 "Squad" row (was "coming soon"), M5 marked "after release", navigation map and entry points, W-Q7, §13 index.
+
+**Related:** [[00 Product Brief]] · [[02 Competitor Analysis]] · [[03 Tech Architecture]] · [[04 PRD]] · [[05 User Flows]] · [[07 Improvement Round 1]] · [[11 Squads]]
 
 ---
 
@@ -115,6 +118,13 @@ flowchart TD
   P5 --> P7["P7 Alerts"]
   P1 --> P8["P8 Unpair"]
   P1 -->|"Requests (badge)"| P9["P9 Requests"]
+  P1 -->|"Squad section"| K1["K1 Squad home"]
+  T1 -->|"Squad row"| K1
+  K1 --> K2["K2 Start a squad"]
+  K1 --> K3["K3 Squad invite"] --> SYSH
+  K1 --> K4["K4 Weekly check-in"]
+  K1 --> K5["K5 Member sheet"]
+  K1 --> K6["K6 Squad settings"]
   P9 -->|"unlock / weakening item"| P6
   P9 -->|"my unlock request"| S9
 
@@ -128,7 +138,7 @@ flowchart TD
 **App structure** (⚙ Wireframe proposal): a three-tab bar: **Home** (M1), **Partner** (P1) and **Settings** (T1).
 - Get help is **not** a tab. It is a pill button at the top of Home, one VoiceOver swipe from the top (NFR-8, SO-1), and a link on M2, M7 and T1 (Step 3, 2026-12-05). Every entry opens the same X1.
 - X1 is presented as a full-screen cover, so it is reachable from anywhere, including the shield hand-off. There is **one** root cover (`helpPresentation`), keyed by hand-off id; S10 and S6 are pushed inside it.
-- Module screens (M2–M10) are pushed on the Home stack.
+- Module screens (M2–M10) are pushed on the Home stack. Squad screens K1, K3 and K6 are pushed on the Partner stack; K2, K4 and K5 are sheets (added 2026-12-13).
 - Sheets (half or full height): M3, M4, M6, M7, S8, P8, X5, the O7 pre-prompt, `O2-PreAlert`, `O3-Denied`, O6 and T2-DeleteConfirm.
 - Full-screen covers: O1 (intro, first launch only), T6 (takeover), X1–X3 (Get help; S6 and S10 inside X1).
 
@@ -143,6 +153,9 @@ flowchart TD
 | Push tamper / "Hard moment" (partner) | P7 item | TA-6, SO-4 |
 | Push "approved / denied" (user) | S9 | UR-2, UR-3 |
 | Push "asks you to be their partner too" | P9-PartnerBack | PA-7 (added 2026-12-12) |
+| Squad pushes (joined, rough week, cheer, week complete) | K1 | SQ-3, SQ-7, SQ-8, SQ-9 (added 2026-12-13) |
+| Squad push "removed" | K1-Removed | SQ-11 (added 2026-12-13) |
+| Squad invite universal link | P4-Squad (P2 first if signed out) | SQ-3 (added 2026-12-13) |
 | Invite universal link | P4-Confirm (P2 first if signed out) | PA-2 |
 | Magic-link universal link | P2-DisplayName (new) or back to the pairing step | ON-5 |
 | Launch with authorisation not `.approved` after being approved | T6-Revoked | TA-7 |
@@ -1297,6 +1310,10 @@ Three choices (2026-12-05, Step 2): "Add a partner first" opens P1 and saves not
 "Continue" opens M7 at the **current** level's gate (LV-10).
 
 ### M5 · Schedule and limits
+
+> [!warning] After release (✅ owner 2026-12-13)
+> M5 is **not in v1.0**: F5 moves to after the first App Store release ([[04 PRD]] F5, [[10 Round 2 to release]] R2-4). The boxes below are kept for that later build. In v1.0, M2's schedule and allowance rows promise nothing (every module is "Always"; Nudge and Commit keep their fixed defaults).
+
 - **Purpose:**
   - when the module is active (Always, or up to 4 windows);
   - the Commit allowance;
@@ -2330,8 +2347,9 @@ All P screens show only **display names, module kinds, levels, states, counts an
 Every network-backed screen uses the loading, offline and error patterns from §2.1.
 
 ### P1 · Partner hub
-- **Purpose:** two sections, "My partner" and "I'm partner for" (up to 5).
-- **Stories:** PA-1, PA-2, PA-3, PA-4, PA-6, ON-7.
+- **Purpose:** two sections, "My partner" and "I'm partner for" (up to 5), plus a **Squad** section (added 2026-12-13, ✅ owner: Squads in v1.0).
+- **Stories:** PA-1, PA-2, PA-3, PA-4, PA-6, ON-7, SQ-1, SQ-3.
+- **Squad section** (below the two partner sections, in every P1 state): in a squad, one row "Alex's squad · 4 people ›" (→ K1); in no squad, "Start a squad" (→ K2) and "Join with a code" (→ P4). Squad members never appear in the partner sections (SQ-14). The boxes below omit this section for space.
 - **Components:**
   - section cards;
   - rows that open P5;
@@ -2613,11 +2631,13 @@ Added 2026-12-12: any failure other than "no connection" (server error, not sign
 - **VoiceOver:** the code field reads "Invite code, 8 characters".
 - **Loading:** the button shows ⟳.
 - **Error:**
-  - P4-Error (one generic message for every bad-code case);
+  - P4-Error (one generic message for every bad-code case, partner or squad);
   - P4-RateLimited;
   - P4-Self;
   - P4-AlreadyPaired;
-  - P4-PartnerCap.
+  - P4-PartnerCap;
+  - P4-InSquad (squad code while I am already in a squad; added 2026-12-13).
+- **Squad codes** (added 2026-12-13, SQ-3): the same field takes squad codes; the lookup says which kind it is and a squad code shows P4-Squad instead of P4-Confirm.
 
 #### P4-Entry
 ```text
@@ -2692,6 +2712,35 @@ The same text covers an expired, used or unknown code, so codes cannot be enumer
 │ ✕ people, the most for now.     ✕    │
 └──────────────────────────────────────┘
 ```
+
+#### P4-Squad
+```text
+┌── P4-Squad ──────────────────────────┐
+│ Cancel   Join a squad?               │
+├──────────────────────────────────────┤
+│   Alex invites you to their squad.   │
+│   YOUR SQUAD WILL SEE                │
+│   · your name                        │
+│   · your Weekly check-in             │
+│   · one streak number, if shared     │
+│   NEVER apps, sites or which vice    │
+│   Everyone in the squad will know    │
+│   you use {{APP}}.                   │
+│ [[         Join               ]]     │
+│ [          No                 ]      │
+└──────────────────────────────────────┘
+```
+Added 2026-12-13 (SQ-3). Names only the inviter: no member count, no squad name. Expired, used, full, barred or blocked → P4-Error.
+
+#### P4-InSquad
+```text
+┌── P4-InSquad ────────────────────────┐
+│ ✕ You're already in a squad.    ✕    │
+│ ✕ Leave it first to join        ✕    │
+│ ✕ another.                      ✕    │
+└──────────────────────────────────────┘
+```
+Added 2026-12-13 (SQ-3): one squad per user.
 
 ### P5 · Friend overview
 - **Purpose:** what a partner may see about their friend, and nothing more.
@@ -3073,6 +3122,386 @@ Accept → P1-Mutual on both phones. Refused at Accept if Sam already has a part
 └──────────────────────────────────────┘
 ```
 Answering needs a connection (P6 error pattern).
+
+---
+
+## 7a. K · Squads (added 2026-12-13)
+
+> [!success] ✅ Decided 2026-12-13 (owner): Squads in v1.0, free, no separate age gate
+> Drawn from [[05 User Flows]] block K and FL-11, [[04 PRD]] F6b (SQ-1 … SQ-16) and [[11 Squads]]. There is **no** age-confirm screen (the design pass's K2-AgeConfirm is dropped). Group challenges are not drawn (not in v1.0).
+
+All K screens show only **display names, roles, Weekly check-in states, a mood if shared, kind-free streak numbers and week counts** (SQ-5, PR-1). Never a module kind, level, app, site or time of day. Every network-backed screen uses the loading, offline and error patterns from §2.1.
+
+### K1 · Squad home
+- **Purpose:** the squad at a glance and this week's Weekly check-in.
+- **Stories:** SQ-1, SQ-4, SQ-5, SQ-6, SQ-7, SQ-8, SQ-13.
+- **Reached from:** P1's Squad section, T1's "Squad" row, every squad push (one squad per user, so no id).
+- **Components:**
+  - a header ("{owner}'s squad", member count, "Squad streak: {n} weeks");
+  - a "Do your Weekly check-in" card (→ K4) until I answered this week;
+  - member rows (name, role, ✓ / not yet, mood if revealed, streak number or "—", the encouragement line);
+  - Invite (→ K3) and a gear (→ K6).
+- **VoiceOver:** a member row reads in full, e.g. "Jo, member, checked in this week, good week, streak 12 days"; a hidden mood reads "answer hidden until you check in".
+- **Loading:** rows show ⟳. **Offline:** K1-Offline.
+- **Never shown:** module kinds, levels, protection state, unlocks, alerts, times of day (SQ-5).
+
+#### K1-None
+```text
+┌── K1-None ───────────────────────────┐
+│ Squad                                │
+├──────────────────────────────────────┤
+│   A few friends, one small weekly    │
+│   ritual. They see your check-in and │
+│   one streak number. Never apps,     │
+│   sites or which vice.               │
+│ [[      Start a squad          ]]    │
+│ [    Join with a code         ]      │
+└──────────────────────────────────────┘
+```
+"Start a squad" → K2-Explain; "Join with a code" → P4-Entry.
+
+#### K1-Forming
+```text
+┌── K1-Forming ────────────────────────┐
+│ ‹ Partner   Alex's squad             │
+├──────────────────────────────────────┤
+│   2 of at least 3 people             │
+│   Alex (owner)                       │
+│   Sam                                │
+├──────────────────────────────────────┤
+│   Your squad starts at 3.            │
+│ [[     Invite 1 more           ]]    │
+└──────────────────────────────────────┘
+```
+No stats while Forming (SQ-4). Any member may invite (SQ-2).
+
+#### K1-Active
+```text
+┌── K1-Active ─────────────────────────┐
+│ ‹ Partner   Alex's squad      ⚙      │
+│   4 people · Squad streak: 3 weeks   │
+├──────────────────────────────────────┤
+│   Do your Weekly check-in    ›       │
+├──────────────────────────────────────┤
+│   Alex (owner) · you    ✓ · 12 d     │
+│   Jo         ✓ Good       · 30 d     │
+│   Kim        not yet      · —        │
+│   Sam        ✓ hidden     · 5 d      │
+│     could use some encouragement     │
+│     this week                        │
+├──────────────────────────────────────┤
+│ [     Invite                  ]      │
+└──────────────────────────────────────┘
+```
+Moods show only after I answered this week ("hidden" until then). "—" = no streak shared, or older than 7 days. "d" = days (overall streak, no module kind). The encouragement line shows only for an opted-in Rough answer (SQ-8).
+
+#### K1-WeekComplete
+```text
+┌── K1-WeekComplete ───────────────────┐
+│ ‹ Partner   Alex's squad      ⚙      │
+├──────────────────────────────────────┤
+│   Everyone checked in.               │
+│   4 weeks in a row.                  │
+│ [[          Nice            ]]       │
+└──────────────────────────────────────┘
+```
+Shown once after a completed week (SQ-7). With Reduce Motion on, no animation.
+
+#### K1-Removed
+```text
+┌── K1-Removed ────────────────────────┐
+│ Squad                                │
+├──────────────────────────────────────┤
+│   You're no longer in this squad.    │
+│ [[         Got it             ]]     │
+└──────────────────────────────────────┘
+```
+Neutral wording; no reason, no name (SQ-11). "Got it" → K1-None.
+
+#### K1-Offline
+```text
+┌── K1-Offline ────────────────────────┐
+│ ‹ Partner   Alex's squad      ⚙      │
+│ ✕ You're offline. This may be   ✕    │
+│ ✕ out of date.                  ✕    │
+├──────────────────────────────────────┤
+│   Jo         ✓ Good       · 30 d     │
+└──────────────────────────────────────┘
+```
+Cached view; check-in and cheers are queued or wait for a connection.
+
+#### K1-Error
+```text
+┌── K1-Error ──────────────────────────┐
+│ ‹ Partner   Squad                    │
+├──────────────────────────────────────┤
+│ ✕ Couldn't load your squad.     ✕    │
+│ [[        Try again           ]]     │
+└──────────────────────────────────────┘
+```
+
+### K2 · Start a squad
+- **Purpose:** say plainly what a squad shares, then create it.
+- **Stories:** SQ-1, SQ-5, ON-5.
+- **Components:** the shared-data list (same source as T7), two honest lines, a primary button.
+- **VoiceOver:** the list reads as a list ("What your squad sees, 4 items").
+
+#### K2-Explain
+```text
+┌── K2-Explain ────────────────────────┐
+│ Cancel   Start a squad               │
+├──────────────────────────────────────┤
+│   YOUR SQUAD SEES                    │
+│   · your name                        │
+│   · your Weekly check-in             │
+│   · your answer, if you share it     │
+│   · one streak number, if shared     │
+│   NEVER apps, sites or which vice    │
+├──────────────────────────────────────┤
+│   Everyone in your squad will know   │
+│   you use {{APP}}.                   │
+│   Your streak can show that a        │
+│   relapse happened, never which      │
+│   vice.                              │
+│ [[      Start a squad          ]]    │
+└──────────────────────────────────────┘
+```
+No age question (✅ owner 2026-12-13). No squad name field.
+
+#### K2-NeedsAccount
+```text
+┌── K2-NeedsAccount ───────────────────┐
+│ Cancel   Start a squad               │
+├──────────────────────────────────────┤
+│   A squad needs an account, so       │
+│   your friends can find you.         │
+│ [[     Sign in to continue     ]]    │
+└──────────────────────────────────────┘
+```
+→ P2, then back to K2-Explain (ON-5).
+
+#### K2-Creating
+```text
+┌── K2-Creating ───────────────────────┐
+│ Cancel   Start a squad               │
+├──────────────────────────────────────┤
+│   ⟳ Starting your squad…             │
+└──────────────────────────────────────┘
+```
+Success → K1-Forming; failure → K1-Error.
+
+### K3 · Squad invite
+- **Purpose:** a clone of P3 for a squad.
+- **Stories:** SQ-2.
+- **Components:** the code, the link, the expiry, "Share", "New code".
+
+#### K3-Ready
+```text
+┌── K3-Ready ──────────────────────────┐
+│ ‹ Squad   Invite to the squad        │
+├──────────────────────────────────────┤
+│   K7P2-XQ9M                          │
+│   Works once · expires tomorrow      │
+│   14:02                              │
+│ [[          Share             ]]     │
+└──────────────────────────────────────┘
+```
+The share text holds only the code, the link and my display name. The invite link host is the P3 placeholder until the name and domain are decided (W-Q7, [[10 Round 2 to release]] R2-6).
+
+#### K3-Expired
+```text
+┌── K3-Expired ────────────────────────┐
+│ ‹ Squad   Invite to the squad        │
+├──────────────────────────────────────┤
+│   This code has expired.             │
+│ [[        New code            ]]     │
+└──────────────────────────────────────┘
+```
+
+#### K3-Full
+```text
+┌── K3-Full ───────────────────────────┐
+│ ‹ Squad   Invite to the squad        │
+├──────────────────────────────────────┤
+│   Your squad is full: 8 people,      │
+│   counting open invites.             │
+└──────────────────────────────────────┘
+```
+Open codes count toward 8 until they expire or are used (SQ-2).
+
+#### K3-Offline
+```text
+┌── K3-Offline ────────────────────────┐
+│ ‹ Squad   Invite to the squad        │
+│ ✕ You're offline.               ✕    │
+└──────────────────────────────────────┘
+```
+
+#### K3-Error
+```text
+┌── K3-Error ──────────────────────────┐
+│ ‹ Squad   Invite to the squad        │
+│ ✕ Couldn't make an invite.      ✕    │
+│ ✕ Try again.                    ✕    │
+└──────────────────────────────────────┘
+```
+
+### K4 · Weekly check-in sheet
+- **Purpose:** one small answer per week.
+- **Stories:** SQ-6, SQ-8.
+- **Components:** four large answer buttons, a confirm line built from my sharing switches, a one-time share offer.
+- **VoiceOver:** "Good week, button"; the confirm line is read before the Save button.
+- **Name:** always "**Weekly** check-in", never "check-in" alone (TA-3's 36 h check-in is different).
+
+#### K4-Ask
+```text
+┌── K4-Ask ────────────────────────────┐
+│ Cancel   Weekly check-in             │
+├──────────────────────────────────────┤
+│   How was your week?                 │
+│ [        Good                 ]      │
+│ [        Mixed                ]      │
+│ [        Rough                ]      │
+│ [    Just checking in         ]      │
+└──────────────────────────────────────┘
+```
+
+#### K4-Confirm
+```text
+┌── K4-Confirm ────────────────────────┐
+│ Cancel   Weekly check-in             │
+├──────────────────────────────────────┤
+│   Your squad will see:               │
+│   you checked in this week.          │
+│ [[          Save            ]]       │
+└──────────────────────────────────────┘
+```
+With "Let my squad see my weekly answer" on: "Your squad will see: you checked in, Rough." plus, for Rough, "They'll be told once this evening."
+
+#### K4-Done
+```text
+┌── K4-Done ───────────────────────────┐
+│ Weekly check-in                      │
+├──────────────────────────────────────┤
+│   Done for this week.                │
+│   Let your squad see how your        │
+│   week went?                         │
+│ [[           Yes             ]]      │
+│ [         Not now             ]      │
+└──────────────────────────────────────┘
+```
+The share offer appears once (D5 in [[11 Squads]]); later it is only in K6. My own answer stays on this phone either way.
+
+### K5 · Member sheet
+- **Purpose:** what I can do for or about one member.
+- **Stories:** SQ-9, SQ-11, SQ-12.
+- **Components:** Cheer, Block, Report; Remove for the owner. My own row opens no sheet.
+
+#### K5-Default
+```text
+┌── K5-Default ────────────────────────┐
+│ Jo                                   │
+├──────────────────────────────────────┤
+│ [[          Cheer             ]]     │
+│ [          Report             ]      │
+│ [          Block              ]      │
+│ [       Remove (owner)        ]      │
+└──────────────────────────────────────┘
+```
+"Remove" is shown only to the owner. Report opens Mail with opaque ids only.
+
+#### K5-CheerSent
+```text
+┌── K5-CheerSent ──────────────────────┐
+│ Jo                                   │
+├──────────────────────────────────────┤
+│   Cheer sent. Jo gets it this        │
+│   evening.                           │
+└──────────────────────────────────────┘
+```
+Delivered in the 18:00 digest (SQ-9).
+
+#### K5-CheerLimit
+```text
+┌── K5-CheerLimit ─────────────────────┐
+│ Jo                                   │
+├──────────────────────────────────────┤
+│   You already cheered Jo today.      │
+└──────────────────────────────────────┘
+```
+
+#### K5-ConfirmRemove
+```text
+┌── K5-ConfirmRemove ──────────────────┐
+│ Remove Jo?                           │
+├──────────────────────────────────────┤
+│   Jo can't rejoin this squad for     │
+│   30 days.                           │
+│ [[    Remove (destructive)    ]]     │
+│ [          Cancel             ]      │
+└──────────────────────────────────────┘
+```
+
+#### K5-ConfirmBlock
+```text
+┌── K5-ConfirmBlock ───────────────────┐
+│ Block Jo?                            │
+├──────────────────────────────────────┤
+│   You can't be in a squad            │
+│   together. Jo isn't told.           │
+│ [[    Block (destructive)     ]]     │
+│ [          Cancel             ]      │
+└──────────────────────────────────────┘
+```
+After blocking, the sheet offers "Leave the squad" (SQ-12).
+
+### K6 · Squad settings
+- **Purpose:** my sharing switches, what is shared, Leave, Report.
+- **Stories:** SQ-8, SQ-10, SQ-13.
+- **VoiceOver:** each switch reads its full sentence and state.
+
+#### K6-Default
+```text
+┌── K6-Default ────────────────────────┐
+│ ‹ Squad   Squad settings             │
+├──────────────────────────────────────┤
+│   Share my streak            [ON ]   │
+│   Let my squad see my weekly         │
+│   answer. A Rough answer tells       │
+│   them once that evening.   [OFF]    │
+├──────────────────────────────────────┤
+│   What your squad sees       ›       │
+├──────────────────────────────────────┤
+│   Report a problem           ›       │
+│   Leave the squad            ›       │
+└──────────────────────────────────────┘
+```
+Turning the answer switch off clears my stored mood for this and last week at once (SQ-8).
+
+#### K6-ConfirmLeave
+```text
+┌── K6-ConfirmLeave ───────────────────┐
+│ Leave Alex's squad?                  │
+├──────────────────────────────────────┤
+│   You can rejoin only with a new     │
+│   code.                              │
+│ [[    Leave (destructive)     ]]     │
+│ [          Cancel             ]      │
+└──────────────────────────────────────┘
+```
+Silent: nobody gets a push (SQ-10).
+
+#### K6-ConfirmLeaveOwner
+```text
+┌── K6-ConfirmLeaveOwner ──────────────┐
+│ Leave your squad?                    │
+├──────────────────────────────────────┤
+│   Jo becomes owner.                  │
+│ [[    Leave (destructive)     ]]     │
+│ [          Cancel             ]      │
+└──────────────────────────────────────┘
+```
+As the last member: "The squad ends." instead of the owner line.
 
 ---
 
@@ -3598,9 +4027,9 @@ Redirect only. X6 is retired as a screen: its content is the "Reach someone" blo
 
 ### T1 · Settings home
 - **Purpose:** the entry to all settings.
-- **Stories:** PR-4, PR-6, TA-5, PR-5. Squads is a stub ([[04 PRD]] §8). The "Check-ins" row is removed (2026-12-05: fixed 36 h, no setting). TestFlight builds also have a hidden **Debug** section (`DEBUG_TESTFLIGHT` only, never an App Store build): "Opens left today = 0" (Step 1), "Check-in reminder after 2 min" (Step 2) and **"Block-screen style" Hearth · B · C · Plain** (Step 5 prep 2026-12-05, Hearth default since 2026-12-06; a segmented row; changes only block screens and `ShieldPreview`; see §2.2). Not translated (owner testing only).
-- **Components:** a grouped list, a "Get help" row (GetHelpButton `.link`, added 2026-12-05, Step 3), a disabled "Squads, coming soon" row, and the version footer.
-- **VoiceOver:** the Squads row reads "Squads, coming soon, dimmed".
+- **Stories:** PR-4, PR-6, TA-5, PR-5, SQ-1. The **Squad** row is live since Squads moved into v1.0 (✅ owner 2026-12-13; it replaces the "Squads, coming soon" stub). The "Check-ins" row is removed (2026-12-05: fixed 36 h, no setting). TestFlight builds also have a hidden **Debug** section (`DEBUG_TESTFLIGHT` only, never an App Store build): "Opens left today = 0" (Step 1), "Check-in reminder after 2 min" (Step 2) and **"Block-screen style" Hearth · B · C · Plain** (Step 5 prep 2026-12-05, Hearth default since 2026-12-06; a segmented row; changes only block screens and `ShieldPreview`; see §2.2). Not translated (owner testing only).
+- **Components:** a grouped list, a "Get help" row (GetHelpButton `.link`, added 2026-12-05, Step 3), a "Squad" row (→ K1; shows the squad or "Start or join"), and the version footer.
+- **VoiceOver:** the Squad row reads "Squad, Alex's squad, 4 people, button" (or "Squad, start or join, button").
 
 #### T1-Default
 ```text
@@ -3613,7 +4042,7 @@ Redirect only. X6 is retired as a screen: its content is the "Reach someone" blo
 │ Your why                       ›     │
 │ Get help                       ›     │
 ├──────────────────────────────────────┤
-│ Squads          coming soon          │
+│ Squad          Alex's squad    ›     │
 ├──────────────────────────────────────┤
 │ Privacy and about              ›     │
 ├──────────────────────────────────────┤
@@ -3944,11 +4373,12 @@ Step 6 review 2026-12-05: the stored state could not be written (read while the 
 | Bold Text | all app screens | Nothing truncates; previews with Bold Text on (Step 5 prep) |
 | Block screens on a device | S1–S4 | Checked on a phone in both system appearances, also after switching the appearance while a block screen is already set up (forum 720771, **UNVERIFIED** on iOS 27); the icon is visible on every blocked app |
 | Countdowns don't spam VoiceOver | X2, M8, S9, M6 | At most one announcement a minute |
-| Reduce Motion | X2, O6, X4-Viewer | Breathing circle becomes text; the viewer pages without sliding and videos wait for ▶ |
+| Reduce Motion | X2, O6, X4-Viewer, K1-WeekComplete | Breathing circle becomes text; the viewer pages without sliding and videos wait for ▶ |
 | Why media read out | X4-Media, X4-Viewer, X1 block 2 | "Photo 2 of 4, {caption}" / "Video 3 of 4, 24 seconds, {caption}"; sound toggle named "Sound", value "Off" / "On"; "…" reads "More for photo 2 of 4"; X4 previews at AX5 and dark (Step 6) |
 | Private content is hidden in the app switcher | X1, X4, X4-Viewer, plus the root view | Blur + brand mark whenever the app is not active; applied inside every full-screen cover and sheet that can show private content, not only on the root view (Step 6, 2026-12-05) |
 | Get help labelled the same everywhere | M1, M2, M7, T1, S8, S9, T6, X1 | VoiceOver "Get help. Tools for a strong urge, your partner and helplines."; helpline rows read name, purpose and channel |
 | X1 at AX5, dark and Increase Contrast | X1 | Previews for every X1-Home-* state (Step 3) |
+| Squad moods read out | K1, K4 | Mood words are always shown as text next to any symbol; a hidden mood reads "answer hidden until you check in"; 44 pt answer buttons (added 2026-12-13) |
 | Icon buttons labelled | every `(…)`, `(x)`, `(+)`, `(−)`, `(copy)`, `(i)` | Labels listed per screen |
 
 ---
@@ -3977,7 +4407,7 @@ These are wireframe-level questions. They come on top of flows Q1–Q14 in [[05 
 | W-Q4 | Is the tab bar Home / Partner / Settings, with Get help as a pill on Home rather than a tab? | §1 | Yes; Get help also on every block screen, M2, M7, T1, S8-Offline and S9-NoAnswer |
 | W-Q5 | After deleting the account, do the local shields stay? | T2-DeleteConfirm | Yes, they are local; the user removes them by turning modules off under the usual gates, or by deleting the app. The private on-device journal does **not** stay: it is erased (Step 6, decision 2) |
 | W-Q6 | Title and subtitle length limits on shields | §6 | 32 and 90 characters until measured on a device |
-| W-Q7 | The invite link domain (`ungoon.app` is a placeholder) | P3-Ready | Decide with the final name (brief §4); `loggout.de/.com/.store/.info` bought 2026-12-10, name not decided |
+| W-Q7 | The invite link domain (`ungoon.app` is a placeholder; squad invites reuse it, K3-Ready, 2026-12-13) | P3-Ready, K3-Ready | Decide with the final name (brief §4); `loggout.de/.com/.store/.info` bought 2026-12-10, name not decided |
 | W-Q8 | Should the Bundle ID line show in T1? | T1 | Debug builds only |
 | W-Q9 | ~~Which visual direction: A "Harbour", B "Night Watch", C "Buddy" or a mix?~~ | §2.2, S1–S3, all app screens | **✅ Decided 2026-12-06 (owner): A "Hearth"** from the picture board (brief D11); block screen = light Mist with a Sage "Close" (orchestrator, owner may overturn) |
 
@@ -3987,13 +4417,15 @@ These are wireframe-level questions. They come on top of flows Q1–Q14 in [[05 
 
 O1-Page1 · O1-Page2 · ~~O1-Page3~~ (retired) · O2-PreAlert · O2-Requesting · O2-Error · O2-Fake · O3-Denied · O3-Resume · ~~O4-*~~ (retired) · O5-Empty · O5-Filled · O6-Applying · O6-Protected · O6-Partial · O7-Pairing · O7-Partner · O7-Allowance · ~~O7-ShieldHandoff~~ (dropped)
 
-M1-Start · M1-Supporter · M1-NeedsAccess · ~~M1-Empty~~ (retired) · M1-Protected · M1-InvitePending · M1-Repaired · M1-NotProtected · M1-NeedsRepick · M1-NoAccess · M1-UnpairedCard · M2-Empty · M2-Loaded · M2-Error · M2-Locked · M2-PendingChange · M2-RequestSent · M2-Off · M3-Picking · M3-NearCap · M3-OverCap · M3-Saved · M4-Default · M4-NeedsLockPeriod · M4-Weakening · M5-Always · M5-Windows · M5-Allowance · M5-OpenCap · M5-Invalid · M6-Choose · M6-Active · M6-Ended · M7-Nudge · M7-Commit · M7-LockdownChoice · M7-LockActive · M7-Sent · M7-Denied · M7-Expired · M8-Waiting · M8-Applied · M8-Cancelled · M8-Replaced · M9-Default · M9-ListCapped · M9-InvalidDomain · M9-OwnSitesFull · M9-NoAccess · M9-SafariSetup · M10-Empty · M10-Loaded
+M1-Start · M1-Supporter · M1-NeedsAccess · ~~M1-Empty~~ (retired) · M1-Protected · M1-InvitePending · M1-Repaired · M1-NotProtected · M1-NeedsRepick · M1-NoAccess · M1-UnpairedCard · M2-Empty · M2-Loaded · M2-Error · M2-Locked · M2-PendingChange · M2-RequestSent · M2-Off · M3-Picking · M3-NearCap · M3-OverCap · M3-Saved · M4-Default · M4-NeedsLockPeriod · M4-Weakening · M5-Always · M5-Windows · M5-Allowance · M5-OpenCap · M5-Invalid (M5 after release) · M6-Choose · M6-Active · M6-Ended · M7-Nudge · M7-Commit · M7-LockdownChoice · M7-LockActive · M7-Sent · M7-Denied · M7-Expired · M8-Waiting · M8-Applied · M8-Cancelled · M8-Replaced · M9-Default · M9-ListCapped · M9-InvalidDomain · M9-OwnSitesFull · M9-NoAccess · M9-SafariSetup · M10-Empty · M10-Loaded
 
 S1-Default · S1-CapReached · S2-Default · S2-AllowanceUsed · S3-Locked · S3-LockedUntil · S3-RequestPending · S4-Filter · S4-Domain · S6-Cooling · S6-Entry · S6-TooShort · S6-Done · S6-AllowanceUsed · S8-Compose · S8-Sending · S8-LimitReached · S8-Offline · S8-Error · S9-Waiting · S9-Approved · S9-Active · S9-Ended · S9-Denied · S9-NoAnswer · S9-ApprovalStale · S10-Breathing · S10-Ready · S10-Done
 
 Not drawn (2026-12-05): S1-Waiting, S1-Ready, S2-Cooling, S2-Ready (parked, Step 1b) · S3-NoNotifications, S5-*, S6-Expired (dropped) · S7-* (→ X1-Shield-*)
 
-P1-NoPartner · P1-InvitePending · P1-Paired · P1-Mutual · P1-NotificationsOff · P1-AskedBack · P2-Choose · P2-EmailSent · P2-LinkExpired · P2-DisplayName · P2-Error · P3-Creating · P3-Ready · P3-Expired · P3-Offline · P3-Error · P4-Entry · P4-Confirm · P4-Error · P4-RateLimited · P4-Self · P4-AlreadyPaired · P4-PartnerCap · P5-Loaded · P5-Stale · P5-OverallOnly · P5-Empty · P6-Unlock · P6-Weakening · P6-Answered · P6-Expired · P7-Revoked · P7-Silent · P7-BackOnline · P7-Restored · P7-Weakened · P7-WeakeningStarted · P7-SOS · P7-Unpaired (→ M1-UnpairedCard) · P7-Empty · P8-Immediate · P8-Lockdown · P8-Error · P8-Done · P9-List · P9-PartnerBack · P9-Empty · P9-Offline
+K1-None · K1-Forming · K1-Active · K1-WeekComplete · K1-Removed · K1-Offline · K1-Error · K2-Explain · K2-NeedsAccount · K2-Creating · K3-Ready · K3-Expired · K3-Full · K3-Offline · K3-Error · K4-Ask · K4-Confirm · K4-Done · K5-Default · K5-CheerSent · K5-CheerLimit · K5-ConfirmRemove · K5-ConfirmBlock · K6-Default · K6-ConfirmLeave · K6-ConfirmLeaveOwner (added 2026-12-13; no K2-AgeConfirm)
+
+P1-NoPartner · P1-InvitePending · P1-Paired · P1-Mutual · P1-NotificationsOff · P1-AskedBack · P2-Choose · P2-EmailSent · P2-LinkExpired · P2-DisplayName · P2-Error · P3-Creating · P3-Ready · P3-Expired · P3-Offline · P3-Error · P4-Entry · P4-Confirm · P4-Error · P4-RateLimited · P4-Self · P4-AlreadyPaired · P4-PartnerCap · P4-Squad · P4-InSquad · P5-Loaded · P5-Stale · P5-OverallOnly · P5-Empty · P6-Unlock · P6-Weakening · P6-Answered · P6-Expired · P7-Revoked · P7-Silent · P7-BackOnline · P7-Restored · P7-Weakened · P7-WeakeningStarted · P7-SOS · P7-Unpaired (→ M1-UnpairedCard) · P7-Empty · P8-Immediate · P8-Lockdown · P8-Error · P8-Done · P9-List · P9-PartnerBack · P9-Empty · P9-Offline
 
 X1-Shield-Nudge · X1-Shield-CapReached · X1-Shield-Commit · X1-Shield-Lockdown-Paired · X1-Shield-Lockdown-Solo · X1-Shield-LockActive · X1-Shield-Open · X1-Shield-OpenToo · X1-Shield-Generic · X1-Home-Paired · X1-Home-Solo · ~~X1-Paired · X1-Solo · X1-Gambling~~ (retired 2026-12-05) · X2-Running · X2-Resumed · X2-Done · X3-Ask · X3-Saved · X4-Empty · X4-View · X4-Edit · X4-Media · X4-Importing · X4-ImportFailed · X4-Viewer · X5-Sent · X5-Queued · X5-Throttled · ~~X6-Default~~ (retired 2026-12-05, → X1 block 3)
 

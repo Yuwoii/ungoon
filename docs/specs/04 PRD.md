@@ -52,6 +52,13 @@ tags: [ungoon, prd, requirements, ios, v1]
 > Evidence: repo `docs/log/2026-12-11-build7-phone-test.md`; brief callout "Owner decisions 2026-12-12". **✅ Decided 2026-12-12 (owner):** UR-4 (10-min gap only between **unlock** requests, across all modules; 6 per rolling 24 h unchanged) · WB-6 (iOS greys out the Safari extension switch while a Screen Time web filter is on) · new **WB-7** Safari extension setup prompt · new **UR-7** Requests list (screen P9) · new **PA-7** partner-back request (extends PA-3).
 > **Build 8 fixes** (the stories were right, the code was not, unless noted): PA-4 module states are uploaded on every change and right after pairing (build 7 never uploaded them, so the partner page was empty) · MO-2 / LV-9 / TA-4 adding apps is a strengthening and never alerts as "weakened" · UR-3 the requester's waiting screen (S9) refreshes on the result push · the block screen's second button label has enough contrast in light mode (NFR-8) · ON-5 sign-in from Settings › Account continues to "Invite a partner" · PA-1 P3 shows a real error instead of always "You're offline" · PA-5 the P8-Lockdown text as drawn in [[06 Wireframes]].
 
+> [!important] Round 2 (2026-12-13): owner decisions for v1.0
+> Source: [[10 Round 2 to release]] (R2-0) and [[11 Squads]] (slice K0). **✅ Decided 2026-12-13 (owner):**
+> - **v1.0 is free, Squads included.** No StoreKit and no Pro gate in v1.0 (brief D10). §8 "Pricing" row updated.
+> - **Squads are in v1.0:** new **F6b · Epic SQ** (SQ-1 … SQ-16); the §8 Squads row is removed. No separate Squad age gate (Q13).
+> - **F5 schedules and allowances (screen M5) come after release:** SC-1, SC-3 and SC-5 are marked "after release"; SC-2, SC-4 and SC-6 stay v1 for what v1.0 already does (every module "Always", daily resets, clock rules for open counts and cooldowns).
+> - Changed stories: SC-1 … SC-6 (status), PR-1, PR-4, PR-5, PR-6, Q13; §7 and §8.
+
 ---
 
 ## 1. Summary
@@ -376,34 +383,37 @@ Every story names the component that **owns the rule** (where the logic lives an
 
 ### F5 · Epic SC: Schedules and allowances
 
-#### SC-1 Schedule windows per module — v1 · UngoonCore · extension
+> [!warning] After release (✅ owner 2026-12-13)
+> F5's editor (screen M5) and real usage tracking come **after the first App Store release** ([[10 Round 2 to release]] R2-0, R2-4). In v1.0 every module is "Always" (SC-2), Nudge keeps the fixed pause and open cap (LV-2, LV-3), Commit keeps the fixed default allowance, charged at the start of an open until real usage tracking exists ([[07 Improvement Round 1]] callout "Owner decisions 2026-12-06"), and the M2 schedule and allowance rows promise nothing. SC-4 and SC-6 stay v1 for open counts, cooldown steps and streak days.
+
+#### SC-1 Schedule windows per module — after release (was v1; ✅ owner 2026-12-13) · UngoonCore · extension
 *As a user, I want a module active only at certain times, so that, for example, gaming is blocked on school nights.*
 - **Given** a module, **then** I can set up to **4** windows (**Proposed**), each with days of week and a start and end time, using a `DeviceActivitySchedule` per window in the monitor extension.
 - **Given** a window that crosses midnight (22:00–07:00), **then** it is valid and tested in UngoonCore.
 - **Given** a window starts or ends, **then** the monitor extension applies or removes that module's shields within **1 min** (device test).
 
-#### SC-2 Always-on by default — v1 · UngoonCore
+#### SC-2 Always-on by default — v1 · UngoonCore (in v1.0 "Always" is the only schedule; the "narrower is a weakening" part waits for SC-1)
 *As a user, I want a new module to protect me all day, so that I do not have to set a schedule first.*
 - **Given** a new module, **then** its schedule is "Always" (00:00–24:00, every day) until I change it.
 - **Given** Gambling and Porn, **then** "Always" is the suggested setting and changing to anything narrower is a weakening.
 
-#### SC-3 Daily allowance in minutes — v1 · UngoonCore · extension
+#### SC-3 Daily allowance in minutes — after release (was v1; ✅ owner 2026-12-13; v1.0 keeps the fixed default, see the callout above) · UngoonCore · extension
 *As a user at Commit, I want a daily time budget, so that I can play a bit without losing the evening.*
 - **Given** a Commit module, **then** it has an allowance from **0 to 480 min in 5-min steps**, default **30 min** for Gaming (**Proposed — owner to confirm**).
 - **Given** usage reaches the allowance, **when** the monitor's `eventDidReachThreshold` fires, **then** the module's shield is applied within **1 min** and LV-6 takes over.
 - **Given** Nudge or Lockdown, **then** no allowance is offered (Nudge uses the open cap, Lockdown has none). *Proposed.*
 
-#### SC-4 Reset at local midnight — v1 · UngoonCore · extension
+#### SC-4 Reset at local midnight — v1 · UngoonCore · extension (the "used allowance" part follows SC-3)
 *As a user, I want counts and allowances to reset each day, so that each day is a fresh start.*
 - **Given** local midnight in the device's current time zone, **then** open counts, cooldown steps and used allowance reset, and the previous day is closed for streaks (ST-2).
 - **Given** a time-zone change, **then** the day that is ending keeps its own counts; no day is counted twice or skipped (UngoonCore test across UTC−10…UTC+14).
 - **Given** a day has begun, **then** its end is fixed as a trusted instant (local midnight in the time zone of that moment); changing the time zone afterwards never ends it early, and a day that starts at a rollover lasts at least **20 h** of trusted time. *Proposed — owner to confirm.*
 
-#### SC-5 Allowance warning — v1 · extension · iOS
+#### SC-5 Allowance warning — after release (was v1; ✅ owner 2026-12-13) · extension · iOS
 *As a user, I want a heads-up before the allowance ends, so that I can finish my game.*
 - **Given** **5 min** of allowance remain, **then** a local notification says so (if notifications are allowed); it names the module, not the app.
 
-#### SC-6 Clock and time-zone tampering — v1 · UngoonCore
+#### SC-6 Clock and time-zone tampering — v1 · UngoonCore (the "used allowance" part follows SC-3)
 *As a user who wants the rules to hold, I want time tricks not to reset my limits.*
 - **Given** the device clock is set back, **when** the app or monitor runs, **then** used allowance, open counts and cooldown steps are not reset until a real midnight has passed by the trusted clock in LV-8. *Proposed — owner to confirm.*
 - **Given** the device clock is set forward and then back, **then** trusted time keeps moving at real speed (it never freezes), so sessions, partner grants, cooldowns, pending weakenings and request expiries still end after the real elapsed time.
@@ -469,6 +479,97 @@ Every story names the component that **owns the rule** (where the logic lives an
 - **Given** a pair, **then** at most **one** open partner-back request exists (either direction); asking again while one is open shows the open one.
 - **Given** the usual partner rules, **then** they still apply at Accept: B may have only one partner (PA-6) and A may be partner for at most 5 users; if either fails, Accept is refused with the same messages as `P4-AlreadyPaired` / `P4-PartnerCap`, and nothing changes. The request is also cancelled when A and B unpair.
 - **Given** the request, **then** it carries only the two user ids, status and timestamps; no module, level or app data (PR-1, PR-5). The push carries the display name only.
+
+---
+
+### F6b · Epic SQ: Squads
+
+> [!success] ✅ Decided 2026-12-13 (owner): Squads in v1.0, free, no separate age gate
+> Squads move before the first App Store release (overrides the old §8 row "v1.1 … stub only"). They are free in v1.0 (no Pro gate) and follow the app's own minimum age (no Squad age confirm). Full design, data model and reasons: [[11 Squads]]. Screens K1–K6 and flow FL-11: [[05 User Flows]]. Group challenges are **not** in v1.0 (default; the one Squads owner question, asked when step R2-11 is next).
+
+All stories below: **v1 (v1.0) · backend · iOS** unless noted. A squad has 3–8 members; each user is in at most one squad.
+
+#### SQ-1 Create a squad — v1 · backend · iOS
+*As a user, I want to start a small group of friends, so that we can keep each other going.*
+- **Given** I am signed in and not anonymous (ON-5) and in no squad, **when** I tap "Start a squad" on K2, **then** a Forming squad exists with me as owner.
+- **Given** I am in a squad, **then** "Start a squad" is hidden. **Given** I have no account, **then** P2 runs first.
+- **Given** a squad, **then** it has no name or other free text; the app shows "{owner}'s squad".
+
+#### SQ-2 Invite to a squad — v1 · backend · iOS
+*As a squad member, I want to invite a friend, so that the squad can grow.*
+- **Given** any member of a squad where members + open codes < 8, **when** they tap Invite (K3), **then** the backend returns an 8-character code (PA-1 alphabet) and a link, valid 24 h, single use, stored as a sha256 hash only.
+- **Given** a squad, **then** at most 3 codes are open at once, and codes are unique across partner and squad invites.
+- **Given** members + open codes = 8, **then** K3 shows `K3-Full` and no code is made.
+
+#### SQ-3 Join with a code — v1 · backend · iOS
+*As a friend, I want to join with the code, so that joining takes a minute.*
+- **Given** a code, **when** I enter it on P4, **then** the lookup says whether it is a partner or a squad code; for a squad code I see only "{inviter} invites you to their squad" and the K2 shared-data list (`P4-Squad`), never the member count.
+- **Given** an expired, used or full code, a removal from that squad in the last 30 days, or a block in either direction, **then** I see the one generic `P4-Error` (no enumeration). Failed tries count against the PA-2 brakes (10 per hour per account, 300 per hour overall).
+- **Given** I am already in a squad, **then** `P4-InSquad` (checked on the phone first, enforced on the server).
+- **Given** I join, **then** every existing member gets `push.squad_member_joined` (name only).
+
+#### SQ-4 Forming and Active — v1 · backend · UngoonCore · iOS
+*As a member, I want the squad to start properly once enough people are in.*
+- **Given** fewer than 3 members, **then** the squad is Forming: names and "Invite {n} more" only, no stats.
+- **Given** the third member joins, **then** the squad is Active from the current week.
+- **Given** it drops below 3 again, **then** it is Forming and its squad streak is frozen, not broken.
+
+#### SQ-5 What members see — v1 · backend · iOS
+*As a member, I want to see how my friends are doing without seeing their vices.*
+- **Given** K1, **then** per member I see only: display name, role, "Weekly check-in ✓ / not yet", the mood (SQ-6), the overall streak, and "could use some encouragement this week" (SQ-8). Sorted by name. This is enforced in the server reader, not only in the view.
+- **Given** a member's overall streak is older than 7 days or not shared (SQ-13), **then** it shows "—". *The 7 days are deliberate and differ from ST-4's 36 h partner rule: squads are a weekly ritual, not a tamper channel.*
+- **Given** any squad screen or squad push, **then** it **never** shows a module kind, slot, level, lock end, modules-on count, protection or authorisation state, heartbeat or "active", unlocks, tamper events, "hard moment" messages, any time of day, or anything from before my join week (PR-1).
+
+#### SQ-6 Weekly check-in — v1 · backend · UngoonCore · iOS
+*As a member, I want a small weekly ritual, so that the squad stays in touch without effort.*
+- **Given** K4, **then** I answer Good / Mixed / Rough / Just checking in, once per ISO week, changeable within the week. It is always called "**Weekly** check-in" (never confused with the 36 h check-in, TA-3).
+- **Given** an answer, **then** it is stored as `week_start` (a Monday), never a time, and the server accepts only the current ISO week ±1 day against its own clock.
+- **Given** my "Let my squad see my weekly answer" switch is off, **then** the server stores only that I checked in, **without** the mood; my own answer stays on the phone.
+- **Given** a member shared their mood, **then** I see it only after I answered this week myself.
+- **Given** Sunday 18:00 local time and no answer this week, **then** a local notification reminds me (no server involved).
+
+#### SQ-7 Squad streak — v1 · backend · UngoonCore
+*As a squad, we want a shared streak, so that showing up together counts.*
+- **Given** an Active squad, **then** its streak counts consecutive ISO weeks in which every member who was in the squad since that Monday did the Weekly check-in. A relapse never breaks it.
+- **Given** the last required member answers, or a leave or remove completes the week, **then** the streak goes up exactly once for that week and each member gets one `push.squad_week_complete` with the week count in the next 18:00 digest.
+- **Given** a week was missed, **then** the streak shows 0 from the following week. Members who joined during week W are exempt for W.
+
+#### SQ-8 Rough-week signal — v1 · backend · iOS (opt-in, default off)
+*As a member having a hard week, I want my squad to know, only if I choose.*
+- **Given** the signal is on and I answer Rough, **then** the other members get one `push.squad_rough_week` that week, in the 18:00 digest, and K1 shows "could use some encouragement this week" next to my name.
+- **Given** I turn it off, **then** my stored mood for the current and the previous week is cleared at once and the flag disappears. Turning it on applies from my next answer.
+- **Given** resets, unlocks, silence or "hard moment" messages, **then** the signal is **never** derived from them. `send_sos` and Get help are unchanged (SO-4).
+
+#### SQ-9 Cheer — v1 · backend · iOS
+- **Given** a member sheet (K5), **when** I tap Cheer, **then** that member gets one preset `push.squad_cheer` (my name only) in the 18:00 digest.
+- **Given** limits, **then** 1 cheer per sender→recipient per day and 20 per squad per day; above that `K5-CheerLimit`.
+
+#### SQ-10 Leave — v1 · backend · iOS
+- **Given** I leave (K6), **then** it is silent and immediate; my check-ins, cheers, squad stats and squad push rows (as subject or recipient) are deleted.
+- **Given** the owner leaves, **then** the member with the earliest join becomes owner; **given** the last member leaves, **then** the squad is deleted.
+- **Given** account deletion (PR-4), **then** this runs first.
+
+#### SQ-11 Remove (owner) — v1 · backend · iOS
+- **Given** I am the owner, **when** I remove a member (K5), **then** they lose access at once (as PA-5), get the neutral `push.squad_removed` at once, and cannot rejoin that squad for 30 days.
+
+#### SQ-12 Block and report — v1 · backend · iOS
+- **Given** I block someone, **then** neither of us can join a squad the other is in (generic error), the blocked person is not told, and I am offered "Leave the squad".
+- **Given** I report, **then** Mail opens to the published support address with opaque ids only; T7 and the store listing show that contact (App Review 1.2).
+
+#### SQ-13 Share my streak — v1 · iOS · backend
+- **Given** a new member, **then** "Share my streak" is on (brief D6 "shared streaks"). Turning it off hides my number from the squad at once.
+
+#### SQ-14 No partner powers — v1 · backend · UngoonCore
+- **Given** a squad, **then** it never approves unlocks or weakening and never gets tamper, silence or "hard moment" alerts (D5, D6). Squads never change a partnership (PA-6 stays 1:1).
+- **Given** my partner is also in my squad, **then** in the squad they see only what SQ-5 allows (a strict subset of P5).
+
+#### SQ-15 Account delete and export — v1 · backend
+- **Given** "Delete account", **then** SQ-10 runs, and no squad row or squad push row refers to me afterwards. `squads.created_by` is set to null instead of deleting the squad for everyone.
+- **Given** "Export my data", **then** it includes my membership, my check-ins (incl. whether the rough push went out), my sharing switches, my squad stats, invites I created (without hashes), blocks **I** made, and counts of cheers sent and received. Blocks made **against** me are never exported, because that would reveal them.
+
+#### SQ-16 Squad stats upload — v1 · UngoonCore · iOS · backend
+- **Given** I am in a squad, **then** the app calls `publish_squad_stats(current, best, as_of)` with my overall current and best streak (the highest current streak across all my modules, as in the partner "overall" view) and its date: after joining, at every day close (the same hook as ST-3's upload) and once per launch. No module kind.
+- **Given** I am in no squad, **then** the server refuses it. Squad-only users never upload per-kind streaks (ST-3 stays paired users only).
 
 ---
 
@@ -681,7 +782,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 
 #### PR-1 Backend field allowlist — v1 · backend · UngoonCore
 *As a user, I want the server to be unable to know which apps or sites are involved, so that a breach cannot expose my habits.*
-- **Given** the backend schema, **then** every table and column is on a documented allowlist: field-by-field in [[03 Tech Architecture]] §6.4 and machine-checked in `backend/privacy-allowlist.json` (every column with its type). In summary: accounts (auth id, display name, heartbeat threshold (a constant 36, read-only since 2026-12-05), notification style, partner view), pairings with hashed invite codes and invite attempts, unlock and weakening requests (module kind/slot, level, minutes, kind of change, preset reason code, status, timestamps), module states (enabled, level, lock end), tamper events (type enum, module kind/slot, kind of change, level from/to, counts, timestamps), heartbeats (device id, timestamp, authorisation state, app version, counts per level, self-check counts), streak counts (module kind/slot, current, best, date), hard-moment messages (internally `sos` pings; timestamp, optional module kind), the notification outbox (enums, numbers, ids), APNs device tokens.
+- **Given** the backend schema, **then** every table and column is on a documented allowlist: field-by-field in [[03 Tech Architecture]] §6.4 and machine-checked in `backend/privacy-allowlist.json` (every column with its type). In summary: accounts (auth id, display name, heartbeat threshold (a constant 36, read-only since 2026-12-05), notification style, partner view), pairings with hashed invite codes and invite attempts, unlock and weakening requests (module kind/slot, level, minutes, kind of change, preset reason code, status, timestamps), module states (enabled, level, lock end), tamper events (type enum, module kind/slot, kind of change, level from/to, counts, timestamps), heartbeats (device id, timestamp, authorisation state, app version, counts per level, self-check counts), streak counts (module kind/slot, current, best, date), hard-moment messages (internally `sos` pings; timestamp, optional module kind), the notification outbox (enums, numbers, ids), APNs device tokens. **Squads (v1.0, added 2026-12-13, F6b):** squad memberships (role, sharing switches, join date), squad invites (hashed codes, expiry), Weekly check-ins (ISO week start; the mood `good / mixed / rough` **only** if the member opted in), kind-free overall streak counts of squad members (current, best, date), cheers and removals (day only), blocks between users, and squad push rows (enums, a bounded week count). No squad table has a module kind or free text ([[11 Squads]] §5–§6).
 - **Given** any column that could hold app, site, domain, category or token identity (e.g. free `text`, `jsonb`, `bytea` holding a selection), **then** it is a **defect**; a database test fails if the live schema has any column (of any type) that is not in `backend/privacy-allowlist.json`, and `scripts/verify.sh` fails if that file and the test disagree.
 - **Given** UngoonCore, **then** every outbound payload is built only from typed, allowlisted fields (no free-form dictionaries), and unit tests assert that encoded payloads contain no token data.
 
@@ -700,7 +801,9 @@ Every story names the component that **owns the rule** (where the logic lives an
 #### PR-4 Account deletion and export — v1 · iOS · backend
 *As a user, I want to delete my account in the app, so that my data is gone (App Store requirement for apps with accounts).*
 - **Given** Settings, **when** I tap "Delete account" and confirm, **then** all my rows (account, pairings, requests, events, heartbeats, streak snapshots, device tokens) are deleted within **24 h**, my partner(s) are told "{name} left {{APP}}", and Sign in with Apple tokens are revoked.
-- **Given** "Export my data", **then** I get a JSON file of everything the backend holds about me.
+- **Given** "Export my data", **then** I get a JSON file of everything the backend holds about me. Since Squads (SQ-15, 2026-12-13) that includes my squad membership, check-ins, sharing switches, squad stats, invites I created (without hashes), blocks **I** made and cheer counts; blocks made **against** me are never exported, because that would reveal them.
+- **Given** "Delete account" and I am in a squad, **then** I leave it first (SQ-10): my squad rows and squad push rows are deleted, and the squad passes to another member instead of being deleted for everyone (SQ-15).
+- **Given** squad data in normal use, **then** check-ins older than the previous week (current Monday − 14 days) are deleted; cheers after 14 days; invites 1 day after expiry; removals after 30 days; squad stats when I leave; squad push rows right after delivery ([[11 Squads]] §5).
 - **Given** normal use, **then** unlock and weakening requests, tamper events and "hard moment" messages (internally `sos`) are deleted after **90 days** and failed invite attempts after 1 h (**Proposed**); UR-6 (7/30-day counts) and TA-6 fit inside that.
 - **Given** the **private on-device journal**, **then** it is one defined set that stays on the device and never reaches the backend (brief D7, PR-2): the "why" text (general and per module, SO-3), why photos and videos with their thumbnails and captions (SO-3; Step 6, 2026-12-05), Commit reasons (LV-5; from Step 1), urge outcomes and feelings (SO-2; Step 3, 2026-12-05). Help origin and helpline taps are not stored at all; if any later feature keeps them, they belong to this set. **One erase function** covers all of it. *Defined 2026-12-05 ([[07 Improvement Round 1]] shared conventions).*
 - **Given** "Delete account" is confirmed, **then** besides the server deletion above, the private on-device journal is **erased from this phone** (text, media files, Commit reasons, urge answers), together with the set-aside recovery copies; modules, levels, shields and streaks stay (W-Q5). Decision 2, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**. T2-DeleteConfirm says so.
@@ -714,12 +817,14 @@ Every story names the component that **owns the rule** (where the logic lives an
 *As a user, I want lock-screen notifications to be discreet, so that people near my partner's phone learn nothing.*
 - **Given** any push, **then** it contains only the display name, event type and module kind at most, and uses generic wording on the lock screen (e.g. "Gaming" never "Steam").
 - **Given** a setting "Discreet notifications" (**Proposed**), **then** the module kind is replaced by "a module".
+- **Given** a squad push (`squad_member_joined`, `squad_rough_week`, `squad_cheer`, `squad_removed`, `squad_week_complete`; SQ-3 … SQ-11), **then** it carries a display name or a week count at most, never a module kind; the rough-week push is unnamed when the subject has discreet notifications on (2026-12-13).
 - **Given** the setting lives on the phone (T4) **and** pushes are built on the server, **then** the app writes it to the server (`profiles.discreet_notifications`) when the account is created (ON-5, before the first pairing), on every change and once per launch while signed in; the server treats an unknown value as discreet.
 
 #### PR-6 Privacy policy and App Privacy answers match reality — v1 · docs
 *As the operator, I want the policy to list exactly what is collected, so that App Review and users can trust it (brief D2).*
 - **Given** PR-1's allowlist, **then** the privacy policy and the App Privacy label list the same data types, none marked "used for tracking".
 - **Given** a schema change, **then** the policy and label are updated in the same change.
+- **Given** Squads (added 2026-12-13), **then** the label and policy add: Weekly check-ins, cheers and squad streak counts (Usage Data → Other); the weekly mood, declared conservatively under Sensitive Info or Health (which category Apple expects is **UNVERIFIED**); the display name shown to up to 7 other users; and squad members as recipients of display name, check-in state, shared mood and shared streak. The draft rows are written in Squads slice K1 (repo `docs/APPLE-ACCOUNT-DAY.md` §12 step 5), not only at release ([[11 Squads]] §8).
 
 ---
 
@@ -793,13 +898,14 @@ Every story names the component that **owns the rule** (where the logic lives an
 | F2 Modules + FamilyActivityPicker | MO-1, MO-2, MO-3, MO-4, MO-5, MO-6, MO-7 |
 | F3 Levels Nudge / Commit / Lockdown | LV-1, LV-2, LV-3, LV-4, LV-5, LV-6, LV-7, LV-8, LV-9, LV-10, LV-11, LV-12 |
 | F4 Web blocking for Porn + Gambling | WB-1, WB-2, WB-3, WB-4, WB-5, WB-6 (Safari list, build 5), WB-7 (setup prompt, build 8) |
-| F5 Schedules and allowances | SC-1, SC-2, SC-3, SC-4, SC-5, SC-6 |
+| F5 Schedules and allowances | SC-1, SC-2, SC-3, SC-4, SC-5, SC-6 (SC-1, SC-3, SC-5 after release, ✅ owner 2026-12-13) |
 | F6 Partner pairing | PA-1, PA-2, PA-3, PA-4, PA-5, PA-6, PA-7 (partner-back, build 8) |
+| F6b Squads (v1.0, ✅ owner 2026-12-13) | SQ-1, SQ-2, SQ-3, SQ-4, SQ-5, SQ-6, SQ-7, SQ-8, SQ-9, SQ-10, SQ-11, SQ-12, SQ-13, SQ-14, SQ-15, SQ-16 |
 | F7 Unlock requests | UR-1, UR-2, UR-3, UR-4, UR-5, UR-6, UR-7 (Requests list, build 8) |
 | F8 Tamper alerts | TA-1, TA-2, TA-3, TA-3a, TA-3b, TA-4, TA-5, TA-6, TA-7 |
 | F9 Get help / urge mode (was "SOS") | SO-1, SO-2, SO-3, SO-4, SO-5 |
 | F10 Streaks | ST-1, ST-2, ST-3, ST-4, ST-5, ST-6 |
-| D7 Privacy (cross-cutting) | PR-1, PR-2, PR-3, PR-4, PR-5, PR-6, plus UR-1, TA-2, ST-3, MO-4 |
+| D7 Privacy (cross-cutting) | PR-1, PR-2, PR-3, PR-4, PR-5, PR-6, plus UR-1, TA-2, ST-3, MO-4, SQ-5, SQ-6, SQ-8, SQ-15, SQ-16 |
 | Non-functional | NFR-1 … NFR-14 |
 
 | Brief decision | Where it lands |
@@ -807,22 +913,23 @@ Every story names the component that **owns the rule** (where the logic lives an
 | D1 Name / bundle ID | NFR-9, NFR-13 |
 | D4 Apple account (active 2026-12-03) | NFR-6, NFR-12, warning callout at the top |
 | D5 Levels and weakening | LV-1 … LV-12 |
-| D6 Partner layer | PA-*, UR-*, TA-*, SO-4, ST-4 |
+| D6 Partner layer | PA-*, UR-*, TA-*, SO-4, ST-4; squad: SQ-* (v1.0, ✅ 2026-12-13) |
 | D7 Privacy | PR-*, NFR-10 |
 | D8 Backend | ON-5, NFR-2, NFR-10 |
 | D9 Swiss gambling | WB-2 (D9b), SO-5 (D9c); D9a is v1.1 (§8) |
-| D10 Pricing | §8 (pre-launch) |
+| D10 Pricing | §8: v1.0 free, Squads included (✅ owner 2026-12-13) |
 | D11 Visual identity (Hearth, ✅ 2026-12-06) | NFR-8, NFR-14 |
 
 ## 8. Out of scope v1
 
 | Item | Target | Note |
 |---|---|---|
-| **Squads** (3–8 friends, shared streaks, weekly check-in, group challenges, "who's struggling") | v1.1 | Brief D6. A **stub only** in v1: data model placeholders and an empty "Squads — coming soon" entry are allowed; no squad data is collected |
+| **Schedules and allowances editor** (F5: SC-1, SC-3, SC-5; screen M5) | After release (✅ owner 2026-12-13) | v1.0: every module "Always", fixed Nudge and Commit defaults; copy promises nothing ([[10 Round 2 to release]] R2-4) |
+| **Squad group challenges** | First update (default; owner question in [[11 Squads]] §14) | Brief D6 lists challenges; the rest of Squads is v1.0 (F6b) |
 | **Guided Spielsperre flow** (ESBK explanation, official request link, reminder) | v1.1 | Brief D9a; {{APP}} never submits on the user's behalf |
 | **Android** (Kotlin + Jetpack Compose) | v2 | Brief D3; built from this PRD and the OpenAPI contract |
 | **AI coach** (Claude Haiku, never sees browsing data) | v2 | Brief §2 Later |
-| **Pricing / StoreKit / Pro tier** | Pre-launch | Brief D10; friends beta is free |
+| **Pricing / StoreKit / Pro tier** | Later update | ✅ Owner 2026-12-13: v1.0 is free, Squads included (brief D10). A later Pro may gate creating extras, never joining a squad |
 | Remote blocklist downloads | Later | WB-3 |
 | Large-list URL filter (`NEURLFilterManager` + private server) for other browsers and apps | Later (deferred 2026-12-07; the Safari list WB-6 ships in build 5) | PF-16, [[08 Step 7 URL filter]]; needs a hosting decision (D8) |
 | Local VPN filter (`NEPacketTunnelProvider` DNS / SNI filter) | **No** — decided by the owner 2026-12-13 (question 4.1); Apple URL filter later | The owner asked for it; the plan recommends against it (Apple's TN3120 says not to filter with a packet tunnel; Guideline 5.4 limits VPN apps to organization accounts; any other VPN switches it off; PF-32). Not built in Step 4 |
@@ -850,7 +957,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 | Q10 | Does a partner-approved unlock break a Lockdown streak? | This PRD (ST-2) | No, shown as "assisted" |
 | Q11 | Unlock request limits | This PRD (UR-4) | 1 pending per module, 6 per rolling 24 h, 30 min expiry; **10 min apart only between unlock requests** (✅ Decided 2026-12-12, owner) |
 | Q12 | Is an account required before pairing, or at first launch? | This PRD (ON-4) | Only when pairing |
-| Q13 | Age policy: free option for under-18s (brief D10) vs minimum age | Brief D10 | Decide with pricing before store launch |
+| Q13 | ~~Age policy: free option for under-18s (brief D10) vs minimum age~~ **✅ Decided 2026-12-13 (owner): Squads have no separate age gate**; they follow the app's own minimum age. The app's minimum age is set with Apple's age-rating questionnaire in step R2-9 ([[10 Round 2 to release]]); that is an R2-9 task, not an owner question | Brief D10; [[11 Squads]] D12 | v1.0 is free, so the under-18 price option is moot for now; no age confirm screen |
 | Q14 | ~~Show SOS-Spielsucht helplines in v1 although D9 is v1.1?~~ **Decided 2026-12-04** | This PRD (SO-5) | Yes, helplines only: 0800 040 080, sos-spielsucht.ch, sos-jeu.ch (PF-30) |
 | Q15 | ~~Local VPN in v1?~~ **✅ Decided 2026-12-13 (owner): no local VPN; Apple URL filter later** (owner question 4.1, [[07 Improvement Round 1#Step 4 — Website blocking]]) | Owner feedback #5; PF-32 | No local VPN in v1; adult filter + 40 list sites + 10 own sites, the Safari list (WB-6, build 5), Apple's URL filter later ([[08 Step 7 URL filter]], §8) |
 | Q16 | ~~Visual direction: A "Harbour", B "Night Watch", C "Buddy" or a mix?~~ **✅ Decided 2026-12-06 (owner): A "Hearth"** from the picture board — owner question 5.1 ([[07 Improvement Round 1#Step 5 — New look]]); the owner looks at the [picture board](https://claude.ai/artifact/CaTtxMygRm4bmSoESehnFJ) (bottom row "Block screens · §2.2") and switches the real block screen in Settings › Debug | Owner feedback #11; brief D11 | Hearth app-wide (light + dark), light Mist block screen with a Sage "Close" (Step 5, 2026-12-06) |

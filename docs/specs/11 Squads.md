@@ -10,7 +10,7 @@ tags: [ungoon, roadmap, round-2, squads, privacy]
 # Squads (v1.0)
 
 > [!success] ✅ 2026-12-13: Squads move before the first App Store release
-> Owner decision in the planning session of 2026-12-13 (not yet recorded in [[research/weekly-log]] or the brief; K0 records it). It overrides [[00 Product Brief]] §2 "Later" ("Squads (v1.1)"), [[04 PRD]] §8 ("v1.1 … stub only") and [[03 Tech Architecture]] §6.3/§9 ("v1.1, no API"). The owner also said the roadmap fillers come first: Squads are step **R2-11** in [[10 Round 2 to release]].
+> Owner decision in the planning session of 2026-12-13 (recorded 2026-12-13 night by the K0 spec pass in the brief §2 callout and [[research/weekly-log]]). It overrides [[00 Product Brief]] §2 "Later" ("Squads (v1.1)"), [[04 PRD]] §8 ("v1.1 … stub only") and [[03 Tech Architecture]] §6.3/§9 ("v1.1, no API"). The owner also said the roadmap fillers come first: Squads are step **R2-11** in [[10 Round 2 to release]].
 
 > [!summary] What this is
 > The final Squads design: stories, screens, data model, privacy proof (D7), API, push keys, slices, tests, safety, Free/Pro, risks, one owner question, and a hand-off prompt. It merges two design passes and three reviews (see [Review notes](#review-notes)).
@@ -40,7 +40,7 @@ tags: [ungoon, roadmap, round-2, squads, privacy]
 | D1 | Screen prefix | **K1–K6** | K is free (grep of vault and repo); C reads like the Commit level |
 | D2 | Invites | **Any member invites; codes single-use; max 3 open codes per squad; members + open codes ≤ 8** | Cold start is the biggest risk. Single-use stops a leaked code from letting strangers in. Every member gets a "joined" push, so nobody joins unseen; the owner can Remove |
 | D3 | Code lookup | **Shows the inviter's name only** | A member count would reveal squad size to anyone holding a code. Matches PA-2 |
-| D4 | Rough signal | **A Rough answer with the opt-in on → one `push.squad_rough_week` per member per week, delivered in the daily digest slot (§8). No button on X** | No real-time "struggling now" moment, and Get help (FL-08) stays one path. Crisis contact stays X5 "Message {partner}" plus helplines. Decoupled from `send_sos` / `sos_pings` |
+| D4 | Rough signal | **A Rough answer with the opt-in on → one `push.squad_rough_week` per member per week, delivered in the daily digest slot (§7). No button on X** | No real-time "struggling now" moment, and Get help (FL-08) stays one path. Crisis contact stays X5 "Message {partner}" plus helplines. Decoupled from `send_sos` / `sos_pings` |
 | D5 | Mood visibility | **The mood is stored on the server only if the member opted in. Others see it only after they answered themselves.** K4-Done offers the toggle once ("Let your squad see how your week went?") | Brief D6: "only if the person opts in". One toggle covers the whole answer, so a hidden Rough cannot be inferred from a gap |
 | D6 | Squad-streak engine | **No streak cron.** `squads.streak_weeks` and `last_complete_week` update in the same transaction as the answer, and are re-checked on leave/remove (a leave can complete a week). The reader shows 0 if `last_complete_week` < previous Monday. On Forming→Active, set `last_complete_week` = previous Monday when `streak_weeks > 0`, so Forming weeks freeze the streak | Fewer moving parts; idempotent per `(squad, week)` |
 | D7 | Overall-streak source | **Kind-free `squad_stats` row**, not `streak_counts` | [[04 PRD]] ST-3 limits the per-kind upload to paired users. Squad-only users must not start uploading module kinds |
@@ -54,9 +54,9 @@ tags: [ungoon, roadmap, round-2, squads, privacy]
 ## 3. User stories (new [[04 PRD]] §6 "F6b · Epic SQ: Squads")
 
 All v1 · backend · iOS unless noted.
-- **SQ-1 Create.** Given I am signed in and not anonymous (ON-5), in no squad, and confirm 18+, when I tap "Start a squad" on K2, then a Forming squad exists with me as owner. In a squad, "Start" is hidden. Without an account, P2 runs first.
+- **SQ-1 Create.** Given I am signed in and not anonymous (ON-5), in no squad, when I tap "Start a squad" on K2, then a Forming squad exists with me as owner. In a squad, "Start" is hidden. Without an account, P2 runs first.
 - **SQ-2 Invite.** Any member of a squad with (members + open codes) < 8 gets an 8-character code and a link: PA-1 alphabet, stored as sha256 only, 24 h, single-use, max 3 open per squad. Codes are unique across `partnerships` and `squad_invites`. A full squad shows K3-Full.
-- **SQ-3 Join via P4.** `lookup_invite` (`backend/supabase/migrations/20261210000200_contract_gaps.sql:21`) gains `kind: partner|squad`. For a squad code I see only "{inviter} invites you to their squad", the K2 shared-data list and the 18+ confirm. D13 errors → P4-Error. Already in a squad → P4-InSquad (client-side first). Brakes shared with PA-2 via `invite_attempts` (10 failures per hour per account, 300 per hour globally; `functions.sql:115-133`). Existing members get `push.squad_member_joined`.
+- **SQ-3 Join via P4.** `lookup_invite` (`backend/supabase/migrations/20261210000200_contract_gaps.sql:21`) gains `kind: partner|squad`. For a squad code I see only "{inviter} invites you to their squad", and the K2 shared-data list. D13 errors → P4-Error. Already in a squad → P4-InSquad (client-side first). Brakes shared with PA-2 via `invite_attempts` (10 failures per hour per account, 300 per hour globally; `functions.sql:115-133`). Existing members get `push.squad_member_joined`.
 - **SQ-4 Forming/Active.** Below 3: names and "Invite N more" only. At 3: Active from the current week. Below 3 again: Forming, streak frozen (D6).
 - **SQ-5 What members see** (enforced in the reader). Per member: display name, role, "Weekly check-in ✓ / not yet", the mood (D5), the overall streak ("—" if `as_of` is older than 7 days or the member shares no streak), and "could use some encouragement this week" (opt-in and Rough). Sorted by name. **Never shown:** module kind, slot, level, lock end, modules-on count, protection or authorisation state, heartbeat or "active", unlocks, tamper, SOS, any time of day, anything from before my join week. *The 7-day staleness is deliberate and differs from ST-4's 36 h partner rule: squads are a weekly ritual, not a tamper channel.*
 - **SQ-6 Weekly check-in.** Stored as `week_start` (a Monday), never a time. The server accepts only the current ISO week ±1 day against `now()`. With the opt-in off, the server stores the check-in **without** the mood; the device keeps my own answer locally. A local `UNCalendarNotificationTrigger` reminds me Sunday 18:00 if I have not answered (no server involved).
@@ -76,7 +76,7 @@ All v1 · backend · iOS unless noted.
 | ID | Screen | States |
 |---|---|---|
 | K1 | Squad home | K1-None (Start → K2 · Join → P4), K1-Forming (prominent Invite), K1-Active, K1-WeekComplete (Reduce Motion aware), K1-Removed, K1-Offline, K1-Error |
-| K2 | Start a squad | K2-Explain (shared-data list from the same allowlist as T7, and plain copy: "Everyone in your squad will know you use {{APP}}." plus "Your streak can show that a relapse happened, never which vice"), K2-AgeConfirm, K2-NeedsAccount (→ P2), K2-Creating |
+| K2 | Start a squad | K2-Explain (shared-data list from the same allowlist as T7, and plain copy: "Everyone in your squad will know you use {{APP}}." plus "Your streak can show that a relapse happened, never which vice"), K2-NeedsAccount (→ P2), K2-Creating |
 | K3 | Squad invite (clone of P3) | K3-Ready, K3-Expired, K3-Full, K3-Offline, K3-Error |
 | K4 | Weekly check-in sheet | K4-Ask, K4-Confirm ("Your squad will see: …"), K4-Done (one-time share offer, D5) |
 | K5 | Member sheet | K5-Default (Cheer · Block · Report; + Remove for the owner), K5-CheerSent, K5-CheerLimit, K5-ConfirmRemove, K5-ConfirmBlock |
@@ -134,7 +134,7 @@ Two migrations: first enum-only (`alter type … add value if not exists`, as in
 1. Every new column is a uuid, enum, bool, bounded int, date, timestamptz or hex hash. None can carry an app, site, domain, category, token, Custom label or free text. pgTAP tests 2/3/13 enforce this.
 2. No squad table has `module_kind`. The reader never selects `streak_counts`, `module_states`, heartbeats, `sos_pings`, `unlock_requests` or `tamper_events`; its return columns are pinned in pgTAP.
 3. The outbox CHECK keeps kinds out of squad rows; squad push keys are built without `kindKey` (`functions/_shared/push.ts:65-67`).
-4. **Timing:** check-ins at week grain; cheers and removals at day grain; `squad_*` outbox rows day-truncated and deleted on delivery; cheer, rough-week and week-complete pushes go out in **one daily digest slot** (§8), so neither the server nor the recipients learn the time of day someone answered. Only `squad_member_joined` and `squad_removed` are immediate; they carry no wellbeing information. `squad_stats.updated_at` is never shown to members.
+4. **Timing:** check-ins at week grain; cheers and removals at day grain; `squad_*` outbox rows day-truncated and deleted on delivery; cheer, rough-week and week-complete pushes go out in **one daily digest slot** (§7), so neither the server nor the recipients learn the time of day someone answered. Only `squad_member_joined` and `squad_removed` are immediate; they carry no wellbeing information. `squad_stats.updated_at` is never shown to members.
 5. **The mood is stored only with consent** (SQ-6/SQ-8), revocable, and nulled when revoked.
 6. Join-week cut-off, immediate loss of access on removal, a lookup that names only the inviter.
 7. Squad-only users upload no module kinds (D7 table; today's uploads are gated on `hasPartner`, `AppModel.swift:2019, 2036`; `publish_streak_counts` gets a server-side pairing check in R2-2).
@@ -148,9 +148,9 @@ Two migrations: first enum-only (`alter type … add value if not exists`, as in
 
 | Action | RPC |
 |---|---|
-| create | `squad_create(p_adult)` |
+| create | `squad_create()` |
 | invite | `squad_invite_create()` |
-| join | `squad_join(p_hash, p_adult)` — same lock and brake as `accept_invite` |
+| join | `squad_join(p_hash)` — same lock and brake as `accept_invite` |
 | leave | `squad_leave()` |
 | remove | `squad_remove_member(p_user)` |
 | checkin | `squad_checkin(p_week_start, p_mood)` (stores the mood only if the opt-in is on) |
@@ -229,14 +229,14 @@ Brief D7 and [[04 PRD]] PR-6 require label and policy to change with the schema.
 
 ## 11. Free vs Pro
 
-- Squads are **free in v1.0** (default of [[10 Round 2 to release]] R2-0 Q1). No StoreKit dependency, no entitlement column.
+- Squads are **free in v1.0** (✅ owner 2026-12-13, [[10 Round 2 to release]] R2-0 Q1). No StoreKit dependency, no entitlement column.
 - If a later Pro comes, it may gate only *creating* extras (for example a second squad). Joining is never gated.
 
 ## 12. Slices
 
 | # | Slice | Size | Host | When |
 |---|---|---|---|---|
-| K0 | Spec pass (spec-keeper), in 07 rule 2 order: 05 K block + FL-11 + P4/T1/P1 → PRD F6b, §7, §8 (delete :821), PR-1/PR-4/PR-6 → 06 → 03 §6.3/§6.4/§8.2/§9 → Brief §2 "Later" (keep Spielsperre at v1.1), D6, D7, D10 → OpenAPI → INDEX (:39, :60) → ADR-0002 (:9, :20) → weekly-log. **Freeze the 5 enum names.** | M | NUC | after R2-0 |
+| K0 | **Vault part done 2026-12-13 (night)**; OpenAPI, INDEX and ADR-0002 left for the repo pass. Spec pass (spec-keeper), in 07 rule 2 order: 05 K block + FL-11 + P4/T1/P1 → PRD F6b, §7, §8 (delete :821), PR-1/PR-4/PR-6 → 06 → 03 §6.3/§6.4/§8.2/§9 → Brief §2 "Later" (keep Spielsperre at v1.1), D6, D7, D10 → OpenAPI → INDEX (:39, :60) → ADR-0002 (:9, :20) → weekly-log. **Freeze the 5 enum names.** | M | NUC | after R2-0 |
 | K1 | Migrations, revoke, trigger, RPCs, digest queue, `prune_squads`, allowlist, label/policy draft, pgTAP, `privacy-reviewer` | L | NUC local stack, then `supabase stop` | after K0 |
 | K2 | `squad` Edge Function, lookup `kind`, push keys, digest wiring, Deno tests | M | NUC | after K1 |
 | K3 | `SquadRules` + payloads | S | NUC | after K0, parallel to K1 |
@@ -264,7 +264,7 @@ Total about L (roughly 1.5–2× Step 2D). About 5–8 Mac runs, inside the R2-0
 
 1. **Group challenges:** cut to the first update (**default**), or ship one preset "everyone checked in this week" goal at about +M? (Brief D6 lists challenges.)
 
-Already covered elsewhere, not asked again here: Squads free → R2-0 Q1; 18+ → R2-0 Q3; F5/F10 build or descope → R2-0 Q2.
+Already covered elsewhere, not asked again here: Squads free, no Squad age gate, F5 after release: all ✅ owner 2026-12-13 (R2-0).
 
 ## Review notes
 
@@ -341,7 +341,7 @@ SLICES AND SUBAGENTS (11 Squads §12):
 - K5 ios-engineer + ios-ui-verifier: K1-K6, P4/T1/P1, strings, Sunday reminder; then
   `gh workflow run ci.yml --ref feat/squads -f ios=true` (and sign_check when ready).
 - After K1, K2 and K5: privacy-reviewer pass (D7 proof §6 must still hold) and app-review-auditor
-  pass (Guideline 1.2 report/block/contact, 18+ confirm).
+  pass (Guideline 1.2 report/block/contact).
 - Gate per slice: scripts/verify.sh green; no Supabase containers left (`docker ps`).
 
 OUTPUT: per slice a log in docs/log/, the 10 Round 2 row updated (via spec-keeper), a weekly-log
