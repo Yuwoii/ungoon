@@ -31,14 +31,15 @@ select set_eq($$
   select table_name || '.' || column_name from information_schema.columns
    where table_schema = 'public' and data_type in ('text', 'character varying', 'character')
 $$, array['profiles.display_name', 'device_tokens.apns_token', 'partnerships.invite_code_sha256', 'heartbeats.app_version',
-         'partner_notices.counterpart_name', 'partner_notices.kind'],
+         'partner_notices.counterpart_name', 'partner_notices.kind', 'squad_invites.code_sha256'],
  'PR-2: text columns are exactly the allowlist');
 
 -- 4. Each allowlisted text column is shape-constrained by a CHECK.
 select is_empty($$
   select c from unnest(array['profiles.display_name', 'device_tokens.apns_token',
                              'partnerships.invite_code_sha256', 'heartbeats.app_version',
-                             'partner_notices.counterpart_name', 'partner_notices.kind']) c
+                             'partner_notices.counterpart_name', 'partner_notices.kind',
+                             'squad_invites.code_sha256']) c
    where not exists (
      select 1 from information_schema.constraint_column_usage u
        join information_schema.table_constraints t using (constraint_schema, constraint_name)
@@ -91,7 +92,9 @@ $$, 'anon cannot execute any Ungoon function');
 select is_empty($$
   select t || ':' || priv from unnest(array['partnerships', 'invite_attempts', 'unlock_requests', 'heartbeats',
                                             'tamper_events', 'sos_pings', 'notification_outbox', 'squads',
-                                            'squad_members', 'partner_notices', 'device_tokens']) t,
+                                            'squad_members', 'partner_notices', 'device_tokens', 'squad_invites',
+                                            'squad_week_checkins', 'squad_stats', 'squad_cheers', 'squad_removals',
+                                            'user_blocks']) t,
                                unnest(array['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE']) priv
    where has_table_privilege('authenticated', 'public.' || t, priv)
 $$, 'authenticated has no direct DML on state-machine tables (device_tokens: RPCs only since build 6)');
@@ -107,6 +110,10 @@ select is_empty($$
                              'public.finish_notifications(bigint[],bigint[])',
                              'public.verify_cron_secret(text)', 'ungoon_private.invoke_watchdog()',
                              'ungoon_private.prune_partner_notices()',
+                             'ungoon_private.squad_queue_digest()', 'ungoon_private.prune_squads()',
+                             'ungoon_private.run_squad_digest()',
+                             'ungoon_private.squad_enqueue(notification_type,uuid,uuid,smallint,boolean)',
+                             'ungoon_private.squad_eval_week(uuid,date)', 'ungoon_private.squad_sync_state(uuid)',
                              'ungoon_private.create_request(uuid,request_kind,module_kind,smallint,protection_level,smallint,weaken_change,protection_level,unlock_reason_code)',
                              'ungoon_private.enqueue(notification_type,uuid,uuid,uuid,module_kind,weaken_change,protection_level,protection_level,smallint,uuid,uuid)',
                              'ungoon_private.alert_partners(tamper_events,notification_type,smallint)']) f
@@ -142,22 +149,33 @@ $$, array[
   'notification_outbox.recipient_id:uuid', 'notification_outbox.request_id:uuid',
   'notification_outbox.sent_at:timestamp with time zone', 'notification_outbox.subject_id:uuid',
   'notification_outbox.type:notification_type', 'notification_outbox.weaken_change:weaken_change',
-  'partner_notices.counterpart_name:text', 'partner_notices.created_at:timestamp with time zone',
-  'partner_notices.dismissed_at:timestamp with time zone', 'partner_notices.id:uuid', 'partner_notices.kind:text',
-  'partner_notices.occurred_at:timestamp with time zone', 'partner_notices.recipient_id:uuid',
-  'partnerships.accepted_at:timestamp with time zone', 'partnerships.created_at:timestamp with time zone',
-  'partnerships.ended_at:timestamp with time zone', 'partnerships.ended_by:uuid', 'partnerships.id:uuid',
-  'partnerships.invite_code_sha256:text', 'partnerships.invite_expires_at:timestamp with time zone',
-  'partnerships.mutual:boolean', 'partnerships.partner_id:uuid', 'partnerships.requester_id:uuid',
-  'partnerships.status:partnership_status', 'profiles.created_at:timestamp with time zone',
-  'profiles.discreet_notifications:boolean', 'profiles.display_name:text',
-  'profiles.heartbeat_threshold_hours:smallint', 'profiles.id:uuid', 'profiles.partner_view:partner_view',
-  'profiles.threshold_prev_hours:smallint', 'profiles.threshold_raised_at:timestamp with time zone',
-  'profiles.updated_at:timestamp with time zone', 'sos_pings.created_at:timestamp with time zone',
-  'sos_pings.id:uuid', 'sos_pings.module_kind:module_kind', 'sos_pings.user_id:uuid',
-  'squad_members.joined_at:timestamp with time zone', 'squad_members.role:squad_role',
+  'notification_outbox.week_count:smallint', 'partner_notices.counterpart_name:text',
+  'partner_notices.created_at:timestamp with time zone', 'partner_notices.dismissed_at:timestamp with time zone',
+  'partner_notices.id:uuid', 'partner_notices.kind:text', 'partner_notices.occurred_at:timestamp with time zone',
+  'partner_notices.recipient_id:uuid', 'partnerships.accepted_at:timestamp with time zone',
+  'partnerships.created_at:timestamp with time zone', 'partnerships.ended_at:timestamp with time zone',
+  'partnerships.ended_by:uuid', 'partnerships.id:uuid', 'partnerships.invite_code_sha256:text',
+  'partnerships.invite_expires_at:timestamp with time zone', 'partnerships.mutual:boolean',
+  'partnerships.partner_id:uuid', 'partnerships.requester_id:uuid', 'partnerships.status:partnership_status',
+  'profiles.created_at:timestamp with time zone', 'profiles.discreet_notifications:boolean',
+  'profiles.display_name:text', 'profiles.heartbeat_threshold_hours:smallint', 'profiles.id:uuid',
+  'profiles.partner_view:partner_view', 'profiles.threshold_prev_hours:smallint',
+  'profiles.threshold_raised_at:timestamp with time zone', 'profiles.updated_at:timestamp with time zone',
+  'sos_pings.created_at:timestamp with time zone', 'sos_pings.id:uuid', 'sos_pings.module_kind:module_kind',
+  'sos_pings.user_id:uuid', 'squad_cheers.cheered_on:date', 'squad_cheers.from_user:uuid',
+  'squad_cheers.pushed:boolean', 'squad_cheers.squad_id:uuid', 'squad_cheers.to_user:uuid',
+  'squad_invites.code_sha256:text', 'squad_invites.created_by:uuid',
+  'squad_invites.expires_at:timestamp with time zone', 'squad_invites.id:uuid', 'squad_invites.squad_id:uuid',
+  'squad_invites.used_at:timestamp with time zone', 'squad_members.joined_at:timestamp with time zone',
+  'squad_members.role:squad_role', 'squad_members.share_streak:boolean',
   'squad_members.share_struggling_signal:boolean', 'squad_members.squad_id:uuid', 'squad_members.user_id:uuid',
-  'squads.created_at:timestamp with time zone', 'squads.created_by:uuid', 'squads.id:uuid',
+  'squad_removals.removed_on:date', 'squad_removals.squad_id:uuid', 'squad_removals.user_id:uuid',
+  'squad_stats.as_of:date', 'squad_stats.overall_best:integer', 'squad_stats.overall_current:integer',
+  'squad_stats.updated_at:timestamp with time zone', 'squad_stats.user_id:uuid',
+  'squad_week_checkins.mood:squad_week_mood', 'squad_week_checkins.rough_pushed:boolean',
+  'squad_week_checkins.squad_id:uuid', 'squad_week_checkins.user_id:uuid', 'squad_week_checkins.week_start:date',
+  'squads.active_since:date', 'squads.best_streak_weeks:smallint', 'squads.created_at:timestamp with time zone',
+  'squads.created_by:uuid', 'squads.id:uuid', 'squads.last_complete_week:date', 'squads.streak_weeks:smallint',
   'streak_counts.as_of_date:date', 'streak_counts.best_streak:integer', 'streak_counts.current_streak:integer',
   'streak_counts.module_kind:module_kind', 'streak_counts.module_slot:smallint',
   'streak_counts.updated_at:timestamp with time zone', 'streak_counts.user_id:uuid',
@@ -175,7 +193,8 @@ $$, array[
   'unlock_requests.reason_code:unlock_reason_code', 'unlock_requests.request_kind:request_kind',
   'unlock_requests.requested_minutes:smallint', 'unlock_requests.requester_id:uuid',
   'unlock_requests.responded_at:timestamp with time zone', 'unlock_requests.status:unlock_status',
-  'unlock_requests.weaken_change:weaken_change'
+  'unlock_requests.weaken_change:weaken_change', 'user_blocks.blocked_id:uuid', 'user_blocks.blocker_id:uuid',
+  'user_blocks.created_at:timestamp with time zone'
   -- privacy-allowlist:end
 ], 'PR-1: public columns + types are exactly backend/privacy-allowlist.json');
 

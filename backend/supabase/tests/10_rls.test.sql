@@ -48,7 +48,7 @@ select results_eq($$select count(*)::int from public.tamper_events$$, array[1], 
 select throws_ok($$insert into public.tamper_events (user_id, kind, detected_at) values ('11111111-1111-4111-8111-111111111111', 'auth_revoked', now())$$, '42501', null, 'alice: no direct tamper insert');
 select throws_ok($$delete from public.tamper_events$$, '42501', null, 'alice: cannot delete tamper evidence');
 select throws_ok($$select * from public.invite_attempts$$, '42501', null, 'alice: invite_attempts closed');
-select results_eq($$select count(*)::int from public.squads$$, array[0], 'alice: not a squad member, sees no squads');
+select throws_ok($$select * from public.squads$$, '42501', null, 'alice: squads have no direct grant (Squads K1)');
 select results_eq($$select count(*)::int from public.partner_overview()$$, array[0], 'alice: is nobody''s partner');
 
 -- ================= bob (ACTIVE partner of alice) =================
@@ -102,8 +102,8 @@ select results_eq($$select count(*)::int from public.unlock_requests$$, array[0]
 select results_eq($$select count(*)::int from public.heartbeats$$, array[0], 'cleo: no heartbeats visible');
 select results_eq($$select count(*)::int from public.streak_counts$$, array[0], 'cleo: no streaks visible');
 select results_eq($$select count(*)::int from public.tamper_events$$, array[0], 'cleo: no tamper events visible');
-select results_eq($$select count(*)::int from public.squads$$, array[1], 'cleo: sees her own squad (stub)');
-select results_eq($$select count(*)::int from public.squad_members$$, array[1], 'cleo: sees her squad members');
+select throws_ok($$select * from public.squads$$, '42501', null, 'cleo: no direct read of her own squad either (squad_overview only)');
+select throws_ok($$select * from public.squad_members$$, '42501', null, 'cleo: no direct read of squad_members');
 select throws_ok($$select * from public.unlock_request_counts('11111111-1111-4111-8111-111111111111')$$, 'P0001', 'UG_NOT_FOUND', 'cleo: cannot read alice''s counts');
 select results_eq($$select count(*)::int from public.partner_overview()$$, array[0], 'cleo: partner_overview empty');
 select throws_ok($$select public.end_partnership((select id from public.partnerships limit 1))$$, 'P0001', 'UG_NOT_FOUND', 'cleo: cannot end someone else''s pairing');

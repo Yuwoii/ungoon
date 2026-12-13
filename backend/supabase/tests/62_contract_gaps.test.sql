@@ -26,7 +26,7 @@ select results_eq($$select r->>'status' || ':' || (r->>'display_name') || ':' ||
                       from (select public.lookup_invite(lower(substr(current_setting('t.code'), 1, 4)) || '-' || substr(current_setting('t.code'), 5))) x(r)$$,
                   array['ok:Cleo:true'], 'bob looks up cleo''s code (lower case, dash) → ok + "Cleo" + expiry');
 select results_eq($$select jsonb_object_keys(public.lookup_invite(current_setting('t.code'))) order by 1$$,
-                  array['display_name', 'expires_at', 'ok', 'status'], 'lookup returns only ok, status, display_name, expires_at');
+                  array['display_name', 'expires_at', 'kind', 'ok', 'status'], 'lookup returns only ok, kind, status, display_name, expires_at (kind since Squads K1)');
 reset role;
 select results_eq($$select status::text || ':' || (partner_id is null)::text from public.partnerships where requester_id = '33333333-3333-4333-8333-333333333333'$$,
                   array['pending:true'], 'lookup changes nothing: the invite is still pending');

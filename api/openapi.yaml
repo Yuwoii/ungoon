@@ -52,6 +52,8 @@ tags:
     description: PostgREST tables and read RPCs the app uses directly (RLS-protected).
   - name: account
     description: Export my data, delete my account (T2, PR-4) and register this install's push token (ON-7). Caller only.
+  - name: squads
+    description: 'Squads (F6b, SQ-1..SQ-16, 11 Squads): 3–8 friends, Weekly check-in, shared streaks. Counts, states, dates and display names only (D7).'
 
 paths:
   # ------------------------------------------------------------------ Edge Functions
@@ -1249,6 +1251,368 @@ paths:
           description: '`UG_AUTH_REQUIRED` (PostgREST error object): the JWT has no subject.'
         '401': { $ref: '#/components/responses/Unauthorized' }
 
+  # ------------------------------------------------------------------ Squads (K1 RPCs; 11 Squads §7)
+  # The app will call these through the `squad` Edge Function (K2: create, invite, join, leave, remove, checkin,
+  # set_sharing, cheer, block, unblock), which also drains the outbox at once. The RPCs below are the database
+  # contract that function wraps; like every definer function they queue their pushes themselves.
+  # Errors: PostgREST 400 error object, SQLSTATE P0001, `message` = the UG_* code.
+  /rest/v1/rpc/squad_overview:
+    post:
+      tags: [squads]
+      operationId: squadOverview
+      summary: K1 squad home — the caller's squad, current week only (SQ-4, SQ-5)
+      description: |
+        Reader for K1. Current ISO week (Europe/Zurich) only, never a time of day, never anything before the caller's
+        join week. **Reveal rule (D5):** another member's `mood` is returned only after the caller checked in this
+        week. `needs_encouragement` = that member opted in and answered Rough this week, shown only once the caller
+        answered this week (same gate as `mood`). `overall_current` only when that member shares their
+        streak and it is at most 7 days old (deliberately not ST-4's 36 h). While Forming (< 3 members) the squad
+        streaks and every member stat are null (names only). Never: module kind, slot, level, lock end, modules
+        on, protection or authorisation state, heartbeat, unlocks, tamper, SOS.
+        `UG_NOT_FOUND` = the caller is in no squad (K1-None).
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false }
+      responses:
+        '200':
+          description: The squad.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SquadOverview' }
+        '400': { description: '`UG_NOT_FOUND` or `UG_AUTH_REQUIRED` (PostgREST error object).' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/rpc/squad_create:
+    post:
+      tags: [squads]
+      operationId: squadCreate
+      summary: K2 "Start a squad" — a Forming squad with me as owner (SQ-1)
+      description: |
+        Verified, non-anonymous accounts only (ON-5). No name: the app shows "{owner}'s squad".
+        Errors: `UG_ALREADY_IN_SQUAD` (one squad per user), `UG_UNVERIFIED_ACCOUNT`, `UG_PROFILE_REQUIRED`,
+        `UG_AUTH_REQUIRED`.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false }
+      responses:
+        '200':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, squad_id]
+                properties:
+                  ok: { type: boolean, const: true }
+                  squad_id: { type: string, format: uuid }
+        '400': { description: 'UG_* error (PostgREST error object).' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/rpc/squad_invite_create:
+    post:
+      tags: [squads]
+      operationId: squadInviteCreate
+      summary: K3 squad invite — single-use 8-character code, 24 h (SQ-2)
+      description: |
+        Any member may invite. PA-1 alphabet; stored as SHA-256 only; unique across partner and squad codes.
+        At most 3 open codes per squad and members + open codes ≤ 8. Errors: `UG_SQUAD_FULL` (K3-Full),
+        `UG_INVITE_LIMIT` (3 open codes), `UG_NOT_FOUND` (in no squad), `UG_AUTH_REQUIRED`.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false }
+      responses:
+        '200':
+          description: One row (PostgREST returns an array).
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 1
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [invite_code, expires_at]
+                  properties:
+                    invite_code: { type: string, pattern: '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$' }
+                    expires_at: { $ref: '#/components/schemas/Timestamp' }
+        '400': { description: 'UG_* error (PostgREST error object).' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/rpc/squad_join:
+    post:
+      tags: [squads]
+      operationId: squadJoin
+      summary: P4-Squad "Join" — join with the hash of a squad code (SQ-3)
+      description: |
+        `p_hash` = lower-case hex SHA-256 of the code normalised like PA-1 (upper case, spaces and dashes removed);
+        the `squad` Edge Function (K2) computes it. Same guards and failure budget as `accept` (verified accounts;
+        10 failures per account per hour across lookup/accept/join, 300 per hour globally, *Proposed*).
+        D13: expired, used, unknown, full squad, removed from that squad in the last 30 days, and a block in
+        either direction with any member all return the one generic `invalid_code` and count as a failed attempt.
+        `in_squad` = the caller is already in a squad (P4-InSquad; no attempt recorded). Existing members get
+        `squad_member_joined` at once. At 3 members the squad becomes Active from the current week.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [p_hash]
+              properties:
+                p_hash: { type: string, pattern: '^[0-9a-f]{64}$' }
+      responses:
+        '200':
+          description: '`ok: true` with the squad, or `ok: false` with an error code (never raised, so failures are recorded).'
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: object
+                    additionalProperties: false
+                    required: [ok, squad_id, caller_id]
+                    properties:
+                      ok: { type: boolean, const: true }
+                      squad_id: { type: string, format: uuid }
+                      caller_id: { type: string, format: uuid }
+                  - type: object
+                    additionalProperties: false
+                    required: [ok, error]
+                    properties:
+                      ok: { type: boolean, const: false }
+                      error: { type: string, enum: [invalid_code, rate_limited, unverified_account, in_squad] }
+        '400': { description: '`UG_PROFILE_REQUIRED` or `UG_AUTH_REQUIRED` (PostgREST error object).' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/rpc/squad_leave:
+    post:
+      tags: [squads]
+      operationId: squadLeave
+      summary: K6 "Leave the squad" — silent and immediate (SQ-10)
+      description: |
+        No push. My check-ins, cheers (sent and received), squad stats, open invites and every `squad_*` push row to
+        or about me are deleted. If I was the owner, the member with the earliest join becomes owner; the last
+        member out deletes the squad. A leave can complete the current week (D6). Also runs on account delete.
+        Errors: `UG_NOT_FOUND`, `UG_AUTH_REQUIRED`.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false }
+      responses:
+        '200': { $ref: '#/components/responses/SquadOk' }
+        '400': { description: 'UG_* error (PostgREST error object).' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/rpc/squad_remove_member:
+    post:
+      tags: [squads]
+      operationId: squadRemoveMember
+      summary: K5 "Remove" (owner) — immediate loss of access, 30-day rejoin bar (SQ-11)
+      description: |
+        The removed person gets the neutral `squad_removed` push at once. Errors: `UG_NOT_FOUND` (caller is not the
+        owner, or `p_user` is not another member of the caller's squad), `UG_AUTH_REQUIRED`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [p_user]
+              properties:
+                p_user: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Removed.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, removed_user_id]
+                properties:
+                  ok: { type: boolean, const: true }
+                  removed_user_id: { type: string, format: uuid }
+        '400': { description: 'UG_* error (PostgREST error object).' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/rpc/squad_checkin:
+    post:
+      tags: [squads]
+      operationId: squadCheckin
+      summary: K4 Weekly check-in (SQ-6, SQ-7)
+      description: |
+        `p_week_start` = the Monday of the week (the device's local ISO week). Accepted only for the current ISO
+        week ±1 day against the server clock (Europe/Zurich) and never for a week before the caller joined
+        (`UG_INVALID_WEEK`). `p_mood` null = "Just checking in". The mood is stored ONLY when the caller's
+        `share_struggling_signal` is on (D5); otherwise the check-in is stored without it (`mood_shared: false`) and
+        the device keeps its own answer. Changeable within the week. When this was the last required answer the
+        squad streak goes up once; the `squad_week_complete` push waits for the 18:00 digest.
+        Errors: `UG_INVALID_WEEK`, `UG_NOT_FOUND`, `UG_AUTH_REQUIRED`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [p_week_start]
+              properties:
+                p_week_start: { type: string, format: date }
+                p_mood: { oneOf: [{ $ref: '#/components/schemas/SquadWeekMood' }, { type: 'null' }] }
+      responses:
+        '200':
+          description: Stored.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, week_start, mood_shared]
+                properties:
+                  ok: { type: boolean, const: true }
+                  week_start: { type: string, format: date }
+                  mood_shared: { type: boolean }
+        '400': { description: 'UG_* error (PostgREST error object).' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/rpc/squad_set_sharing:
+    post:
+      tags: [squads]
+      operationId: squadSetSharing
+      summary: K6 "Share my streak" and "Let my squad see my weekly answer" (SQ-8, SQ-13)
+      description: |
+        null = unchanged. Turning `p_signal` off nulls every stored mood of the caller at once (current and previous
+        week included) and hides the encouragement flag. Turning it on applies from the next answer.
+        Errors: `UG_NOT_FOUND`, `UG_AUTH_REQUIRED`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                p_share_streak: { type: [boolean, 'null'] }
+                p_signal: { type: [boolean, 'null'] }
+      responses:
+        '200':
+          description: The flags now in force.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, share_streak, share_struggling_signal]
+                properties:
+                  ok: { type: boolean, const: true }
+                  share_streak: { type: boolean }
+                  share_struggling_signal: { type: boolean }
+        '400': { description: 'UG_* error (PostgREST error object).' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/rpc/squad_cheer:
+    post:
+      tags: [squads]
+      operationId: squadCheer
+      summary: K5 "Cheer" — one preset push, sent in the daily 18:00 digest (SQ-9)
+      description: |
+        Limits: 1 per sender → recipient per day, 20 per squad per day (`UG_DAILY_LIMIT`, K5-CheerLimit). A block in
+        either direction makes the cheer a silent no-op. Errors: `UG_NOT_FOUND` (not another member of my squad),
+        `UG_DAILY_LIMIT`, `UG_AUTH_REQUIRED`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [p_user]
+              properties:
+                p_user: { type: string, format: uuid }
+      responses:
+        '200': { $ref: '#/components/responses/SquadOk' }
+        '400': { description: 'UG_* error (PostgREST error object).' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/rpc/user_block:
+    post:
+      tags: [squads]
+      operationId: userBlock
+      summary: K5 "Block" a member of my squad (SQ-12)
+      description: |
+        Idempotent. Afterwards neither person can join a squad the other is in (generic `invalid_code`), cheers and
+        the Rough signal between them are dropped. The blocked person is never told, and blocks against a user are
+        never exported to that user. Errors: `UG_NOT_FOUND` (not another member of my squad), `UG_AUTH_REQUIRED`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [p_user]
+              properties:
+                p_user: { type: string, format: uuid }
+      responses:
+        '200': { $ref: '#/components/responses/SquadOk' }
+        '400': { description: 'UG_* error (PostgREST error object).' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/rpc/user_unblock:
+    post:
+      tags: [squads]
+      operationId: userUnblock
+      summary: Remove my own block (works after leaving too; idempotent) (SQ-12)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [p_user]
+              properties:
+                p_user: { type: string, format: uuid }
+      responses:
+        '200': { $ref: '#/components/responses/SquadOk' }
+        '400': { description: '`UG_AUTH_REQUIRED` (PostgREST error object).' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/rpc/publish_squad_stats:
+    post:
+      tags: [squads]
+      operationId: publishSquadStats
+      summary: Publish my overall streak for my squad (SQ-16, kind-free)
+      description: |
+        `p_current` / `p_best` = the longest current / best streak over ALL my modules, as plain numbers (no module
+        kind). Called from the day-close hook, after joining and once per launch. Refused for callers in no squad
+        (`UG_NOT_FOUND`). `UG_INVALID_INPUT`: outside 0–36600, best < current, or `p_as_of` (the local day the
+        counts were closed for) not within today −2 … +1 days. Returns nothing (204).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [p_current, p_best, p_as_of]
+              properties:
+                p_current: { type: integer, minimum: 0, maximum: 36600 }
+                p_best: { type: integer, minimum: 0, maximum: 36600 }
+                p_as_of: { type: string, format: date }
+      responses:
+        '204': { description: Stored. }
+        '400': { description: 'UG_* error (PostgREST error object).' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
 components:
   securitySchemes:
     userJwt:
@@ -1282,6 +1646,16 @@ components:
       schema: { type: string }
 
   responses:
+    SquadOk:
+      description: Done.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [ok]
+            properties:
+              ok: { type: boolean, const: true }
     BadRequest:
       description: Validation failed (`invalid_input` names the offending `field`; unknown fields are rejected).
       content:
@@ -1299,6 +1673,39 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
 
   schemas:
+    SquadWeekMood:
+      type: string
+      enum: [good, mixed, rough]
+      description: 11 Squads D11. null elsewhere = "Just checking in" or not shared (opt-in off, D5).
+    SquadOverview:
+      type: object
+      additionalProperties: false
+      required: [state, role, member_count, streak_weeks, best_streak_weeks, members]
+      description: 11 Squads §7 reader. Keys pinned by pgTAP 80_squads. Counts, states, dates and display names only (D7).
+      properties:
+        state: { type: string, enum: [forming, active], description: 'forming = fewer than 3 members (names only).' }
+        role: { type: string, enum: [owner, member], description: "The caller's role." }
+        member_count: { type: integer, minimum: 1, maximum: 8 }
+        streak_weeks: { type: [integer, 'null'], minimum: 0, maximum: 5300, description: '0 when the last complete week is older than last week; null while Forming.' }
+        best_streak_weeks: { type: [integer, 'null'], minimum: 0, maximum: 5300 }
+        members:
+          type: array
+          minItems: 1
+          maxItems: 8
+          description: Sorted by display name.
+          items:
+            type: object
+            additionalProperties: false
+            required: [user_id, display_name, role, is_me, checked_in, mood, overall_current, needs_encouragement]
+            properties:
+              user_id: { type: string, format: uuid }
+              display_name: { type: string, minLength: 1, maxLength: 30 }
+              role: { type: string, enum: [owner, member] }
+              is_me: { type: boolean }
+              checked_in: { type: [boolean, 'null'], description: 'This week; null while Forming.' }
+              mood: { oneOf: [{ $ref: '#/components/schemas/SquadWeekMood' }, { type: 'null' }], description: 'Reveal rule (D5).' }
+              overall_current: { type: [integer, 'null'], minimum: 0, maximum: 36600 }
+              needs_encouragement: { type: boolean }
     Error:
       type: object
       additionalProperties: false
@@ -1392,9 +1799,14 @@ components:
       type: object
       additionalProperties: false
       required: [status, display_name, expires_at]
-      description: P4-Confirm. The inviter's display name only (PR-2), never an id.
+      description: |
+        P4-Confirm / P4-Squad. The inviter's display name only (PR-2), never an id and never a squad size (11 Squads D3).
+        `kind` (since Squads K1, `lookup_invite`): `partner` codes return the partner statuses; `squad` codes return
+        `ok` or `in_squad` (P4-InSquad). For squad codes D13 applies: full, removed < 30 days and blocked look like
+        an unknown code (`404 invalid_code`). The `pairing` Edge Function passes `kind` through from K2 on.
       properties:
-        status: { type: string, enum: [ok, self_pairing, inviter_has_partner, partner_limit] }
+        kind: { type: string, enum: [partner, squad] }
+        status: { type: string, enum: [ok, self_pairing, inviter_has_partner, partner_limit, in_squad] }
         display_name: { type: string, minLength: 1, maxLength: 30 }
         expires_at: { $ref: '#/components/schemas/Timestamp' }
     PairingRateLimited:
@@ -1852,7 +2264,8 @@ components:
         auth secrets. Row objects mirror the table columns listed in backend/privacy-allowlist.json.
       required: [format, exported_at, account, profile, devices, partnerships, invite_attempts, unlock_requests,
                  answered_requests, heartbeats, module_states, streak_counts, tamper_events, sos_pings,
-                 partner_notices, squads, notifications]
+                 partner_notices, squads, squad_week_checkins, squad_stats, squad_invites, squad_removals, user_blocks,
+                 squad_cheer_counts, notifications]
       properties:
         format: { type: string, const: ungoon-export-1 }
         exported_at: { $ref: '#/components/schemas/Timestamp' }
@@ -1915,7 +2328,78 @@ components:
         tamper_events: { type: array, items: { type: object } }
         sos_pings: { type: array, items: { type: object } }
         partner_notices: { type: array, items: { $ref: '#/components/schemas/PartnerNotice' } }
-        squads: { type: array, items: { type: object } }
+        squads:
+          type: array
+          description: My squad membership (SQ-15).
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              squad_id: { type: string, format: uuid }
+              role: { type: string, enum: [owner, member] }
+              share_streak: { type: boolean }
+              share_struggling_signal: { type: boolean }
+              joined_at: { $ref: '#/components/schemas/Timestamp' }
+        squad_week_checkins:
+          type: array
+          description: My Weekly check-ins (week grain; mood only if it was shared).
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              squad_id: { type: string, format: uuid }
+              week_start: { type: string, format: date }
+              mood: { oneOf: [{ $ref: '#/components/schemas/SquadWeekMood' }, { type: 'null' }] }
+              rough_pushed: { type: boolean }
+        squad_stats:
+          type: array
+          maxItems: 1
+          description: My kind-free overall streak as published for my squad (0 or 1 row).
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              overall_current: { type: integer }
+              overall_best: { type: integer }
+              as_of: { type: string, format: date }
+              updated_at: { $ref: '#/components/schemas/Timestamp' }
+        squad_invites:
+          type: array
+          description: Squad invites I created, without the code hash.
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              id: { type: string, format: uuid }
+              squad_id: { type: string, format: uuid }
+              expires_at: { $ref: '#/components/schemas/Timestamp' }
+              used_at: { type: [string, 'null'], format: date-time }
+        squad_removals:
+          type: array
+          description: Squads I was removed from in the last 30 days (day grain).
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              squad_id: { type: string, format: uuid }
+              removed_on: { type: string, format: date }
+        user_blocks:
+          type: array
+          description: Blocks I made. Blocks against me are never exported (that would reveal them).
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              blocked_id: { type: string, format: uuid }
+              created_at: { $ref: '#/components/schemas/Timestamp' }
+        squad_cheer_counts:
+          type: object
+          additionalProperties: false
+          required: [sent, received]
+          description: Counts only (cheers are kept 14 days).
+          properties:
+            sent: { type: integer, minimum: 0 }
+            received: { type: integer, minimum: 0 }
         notifications:
           type: array
           description: Push queue rows to or about the caller (kept at most 7 days); type, direction and times only.

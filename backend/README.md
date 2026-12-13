@@ -192,9 +192,13 @@ Enforcement:
 | `20261210000100_account_rpcs.sql` | Build 6: `delete_my_account()` / `export_my_data()` (PR-4, T2), `register_device_token` / `unregister_device_token` / `claim_device` (ON-7); direct `device_tokens` writes revoked |
 | `20261210000200_contract_gaps.sql` | Build 6: `lookup_invite(p_code)` (PA-2, P4-Confirm), `withdraw_request(p_request_id)` (S9-Waiting, M2-RequestSent), `partner_overview` gains `sos_count_30d` (P5). No new table or column |
 | `20261212000100_build8.sql` | Build 8: `notification_type` += `partner_back_requested` (only used inside plpgsql bodies, so it stays in this file); `publish_module_states(p_modules jsonb)` (replace-the-set, D7 key allowlist); `create_request` gap rule = 10 min between **unlock** requests only (weakening never gap-limited), 6 / 24 h unchanged; partner-back (PA-3): `partnerships_pending_shape` allows a pending row with `partner_id` and no code, index `partnerships_partner_pending`, `request_partner_back`, `respond_partner_back`, `cancel_partner_back`, `pending_partner_back`; `end_partnership` also ends open partner-back rows between the pair. **Local only until a deploy is approved** |
+| `20261214000100_squad_enums.sql` | Squads K1 (vault "11 Squads" §5): `notification_type` += `squad_member_joined`, `squad_rough_week`, `squad_cheer`, `squad_removed`, `squad_week_complete` (permanent); new enum `squad_week_mood` (`good`, `mixed`, `rough`). Enum-only file. **Local only until a deploy is approved** |
+| `20261214000200_squads_schema.sql` | Squads K1: `squads.created_by` nullable + `ON DELETE SET NULL` (SQ-15), `squads` += `active_since`, `streak_weeks`, `best_streak_weeks`, `last_complete_week`; `squad_members` += `share_streak`, unique `user_id` (one squad per user), one owner per squad; new tables `squad_invites`, `squad_week_checkins`, `squad_stats`, `squad_cheers`, `squad_removals`, `user_blocks` (RLS forced, **no client grant**); `notification_outbox.week_count` + CHECK `notification_outbox_squad_shape` + day-truncation trigger for `squad_*` rows; the stub's `grant select on squads, squad_members` revoked. **Local only** |
+| `20261214000300_squads_functions.sql` | Squads K1: RPCs `squad_create`, `squad_invite_create`, `squad_join(p_hash)`, `squad_leave`, `squad_remove_member(p_user)`, `squad_checkin(p_week_start, p_mood)`, `squad_set_sharing(p_share_streak, p_signal)`, `squad_cheer(p_user)`, `user_block(p_user)`, `user_unblock(p_user)`, `publish_squad_stats(p_current, p_best, p_as_of)`, reader `squad_overview()`; `lookup_invite` gains `kind: partner\|squad`; AFTER DELETE trigger on `squad_members` (SQ-10 cleanup, owner promotion, empty squad deleted, Forming sync, week re-check); service-only `ungoon_private.squad_queue_digest()`, `ungoon_private.prune_squads()`; `finish_notifications` deletes delivered `squad_*` rows; `export_my_data` gains the squad sections; cron jobs `ungoon-squad-digest` (`0 16,17 * * *` UTC, runs only when it is 18:00 in Europe/Zurich, then drains via tamper-watchdog) and `ungoon-squads-retention` (`17 3 * * *`). **Local only** |
 
 Tables: `profiles`, `device_tokens`, `partnerships`, `invite_attempts` (server-internal), `squads` +
-`squad_members` (v1.1 stub), `unlock_requests` (unlock + LV-11 weakening requests), `heartbeats`, `module_states`,
+`squad_members` + `squad_invites`, `squad_week_checkins`, `squad_stats`, `squad_cheers`, `squad_removals`, `user_blocks`
+(Squads, v1.0 since 2026-12-13, see "Squads (K1)" below), `unlock_requests` (unlock + LV-11 weakening requests), `heartbeats`, `module_states`,
 `streak_counts`, `tamper_events`, `sos_pings`, `notification_outbox` (server-internal), `partner_notices` (PA-5 Home
 card for the person who did not unpair).
 `partnerships.requester_id` = the protected user who invited; `partner_id` = the accountability partner.
@@ -237,7 +241,7 @@ client grant: a write fails with 42501). The old raise-guard trigger is dropped;
 | device_tokens | read (writes: `register_device_token` / `unregister_device_token` / `claim_device`, build 6) | — | — | — | definer fn only |
 | partnerships | read all own (as requester) | read **active** rows where they are partner | — | — | `pairing` fn only |
 | invite_attempts | — | — | — | — | definer fn only |
-| squads / squad_members (stub) | read if member | — | — | — | none yet |
+| squads, squad_members, squad_invites, squad_week_checkins, squad_stats, squad_cheers, squad_removals, user_blocks | — (no grant; read via `squad_overview()`) | — | — | — | squad definer fns only (K1) |
 | unlock_requests | read all own | read **pending** requests addressed to them, current pairing | — | — | `unlock-request` / `unlock-respond` only |
 | heartbeats | read own | — (last check-in via `partner_overview()`) | — | — | `heartbeat` fn only |
 | module_states | read, insert, update, delete | — (via `partner_modules()`) | — | — | direct |
@@ -254,7 +258,52 @@ Read RPCs (partner = active partner only, else `UG_NOT_FOUND`): `partner_overvie
 first: `id`, `kind`, `counterpart_name`, `occurred_at`) and `dismiss_partner_notice(p_id)` (own rows only,
 idempotent; anything else → `UG_NOT_FOUND`). Partners therefore get no Realtime feed of tamper events
 (push + refetch instead). Service-role only: `watchdog_scan()`, `claim_notifications()`, `finish_notifications()`,
-`verify_cron_secret()`, `ungoon_private.prune_partner_notices()`.
+`verify_cron_secret()`, `ungoon_private.prune_partner_notices()`, `ungoon_private.squad_queue_digest()`,
+`ungoon_private.prune_squads()`.
+
+## Squads (K1, vault "11 Squads" §5–§8)
+
+One squad per user, 3–8 members, Forming below 3. Everything goes through the definer RPCs (no client grant on any
+squad table, the stub's direct read grant is revoked). Display names reach other members only through
+`squad_overview()`; there is deliberately no `profiles` policy based on squad membership.
+
+- **Weeks and days.** The squad week is the ISO week in Europe/Zurich (`ungoon_private.squad_monday(squad_today())`).
+  `squad_checkin` accepts the current week ±1 day (the device sends its local Monday) and never a week before the
+  caller's join week. Check-ins have no timestamp; cheers and removals are day grain.
+- **Mood only with consent (D5).** `squad_week_checkins.mood` is written only while `share_struggling_signal` is on;
+  turning it off nulls every stored mood of the caller and withdraws their queued, undelivered `squad_rough_week`
+  pushes. Reveal rule in the reader: another member's mood and `needs_encouragement` only after the caller answered
+  this week (the digest push does not open the flag).
+- **Squad streak (D6, SQ-7), no cron.** `ungoon_private.squad_eval_week` runs in the check-in transaction, in the
+  `squad_members` delete trigger (a leave can complete the week) and in the digest (safety net). Required = members
+  who joined before that week (all members of a squad that is new this week). Once per (squad, week); the reader
+  shows 0 when `last_complete_week` is older than the previous Monday. Forming freezes the streak: becoming Active
+  sets `last_complete_week` to the previous Monday when an intact streak exists; a streak already broken when
+  Forming begins is zeroed.
+- **Push timing (D7 proof item 4).** Immediate: `squad_member_joined` (to existing members), `squad_removed` (to the
+  removed person; subject = recipient, so the owner's Edge Function drain does not pick it up — K2 must drain it
+  explicitly or the watchdog sends it within 15 min). Digest (18:00 Europe/Zurich): cheers (`squad_cheers.pushed`),
+  the first Rough answer per member and week (`rough_pushed`; to the other members, subject = the Rough member, so
+  push.ts can pick `push.squad_rough_week.discreet` from the subject's PR-5 setting), and completed weeks
+  (`squad_week_complete` rows are written at completion but **held** with `claimed_at = 'infinity'`, which
+  `claim_notifications` never claims; the digest releases them). Every `squad_*` outbox row is day-truncated by a
+  trigger, carries no kind/level/change/minutes/ids (CHECK), and is deleted on delivery (`finish_notifications`).
+- **Invites and joining (SQ-2, SQ-3, D13).** Any member invites; single-use; max 3 open; members + open ≤ 8; codes
+  unique across partner and squad invites. `squad_join(p_hash)` takes the SHA-256 hex of the normalised code (the K2
+  function hashes) and shares `accept_invite`'s advisory lock and 10/h + 300/h failure budget; expired, used,
+  unknown, full, removed < 30 days and blocked-either-way all return the one `invalid_code`. Joins are serialised
+  per squad with `pg_advisory_xact_lock(hashtext(squad_id::text))`; the unique index on `squad_members.user_id`
+  backs one-squad-per-user.
+- **Leave / remove / delete (SQ-10, SQ-11, SQ-15).** The AFTER DELETE trigger on `squad_members` deletes the member's
+  check-ins, cheers (both ways), `squad_stats`, open invites and `squad_*` outbox rows, promotes the earliest-joined
+  member when the owner goes, deletes an empty squad, syncs Forming/Active and re-checks the open weeks. It runs for
+  leave, remove and account delete (cascade). `delete_my_account` is unchanged.
+- **Report (SQ-12)** has no backend: the app opens Mail to the published support address with opaque ids.
+- **Retention (`prune_squads`, daily):** check-ins < current Monday − 14 days, cheers 14 days, invites expiry +
+  1 day, removals 30 days, sent `squad_*` outbox rows at once. Blocks stay until unblock or account delete.
+- **New error codes for K2's `errors.ts`:** `UG_ALREADY_IN_SQUAD`, `UG_SQUAD_FULL`, `UG_INVITE_LIMIT`,
+  `UG_INVALID_WEEK`, `UG_UNVERIFIED_ACCOUNT` (plus existing `UG_NOT_FOUND`, `UG_DAILY_LIMIT`, `UG_INVALID_INPUT`).
+- Privacy label / policy draft rows: `docs/privacy/squads-label-and-policy-draft.md`.
 
 ## Edge Functions (`supabase/functions/`)
 
@@ -360,7 +409,13 @@ header.
 
 ## Tests
 
-- pgTAP (`supabase test db`): 11 files, **709 assertions** at build 8 (2026-12-12). The breakdown below covers the
+- pgTAP (`supabase test db`): 12 files, **882 assertions** at Squads K1 (2026-12-14, local), of which
+  `80_squads.test.sql` has 173 (grants/RLS, D7 column and reader checks, create/invite/lookup/join incl. single
+  use, 3-open and 8-cap limits, one squad per user, reveal rule, mood consent and opt-out, join-week cut-off, week
+  window, streak increment once / on leave / exempt joiners / 0 after a missed week / Forming freeze, stats and
+  share_streak, cheer limits, digest queue + idempotence + held week-complete rows, outbox CHECKs, day truncation and
+  delete-on-delivery, removal bar, block both ways, owner promotion, retention, export without blocks against me,
+  delete). 709 assertions at build 8 (2026-12-12). The breakdown below covers the
   first 7 files (410 assertions); files `60_account_and_pairing`, `61_device_tokens`, `62_contract_gaps` (build 6)
   and `70_build8` (build 8) are not broken down yet — privacy/grants scan incl. the pinned column allowlist
   (14), constraints (39), RLS matrix positive + negative incl. other user, anon, ex-partner after unpairing, the
