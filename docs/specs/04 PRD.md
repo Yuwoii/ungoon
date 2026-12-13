@@ -825,7 +825,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 | **Pricing / StoreKit / Pro tier** | Pre-launch | Brief D10; friends beta is free |
 | Remote blocklist downloads | Later | WB-3 |
 | Large-list URL filter (`NEURLFilterManager` + private server) for other browsers and apps | Later (deferred 2026-12-07; the Safari list WB-6 ships in build 5) | PF-16, [[08 Step 7 URL filter]]; needs a hosting decision (D8) |
-| Local VPN filter (`NEPacketTunnelProvider` DNS / SNI filter) | **Open** (owner question 4.1) | The owner asked for it; the plan recommends against it (Apple's TN3120 says not to filter with a packet tunnel; Guideline 5.4 limits VPN apps to organization accounts; any other VPN switches it off; PF-32). Not built in Step 4 |
+| Local VPN filter (`NEPacketTunnelProvider` DNS / SNI filter) | **No** — decided by the owner 2026-12-13 (question 4.1); Apple URL filter later | The owner asked for it; the plan recommends against it (Apple's TN3120 says not to filter with a packet tunnel; Guideline 5.4 limits VPN apps to organization accounts; any other VPN switches it off; PF-32). Not built in Step 4 |
 | Widgets, Control Center control | Later | SO-1 |
 | Why photos or videos on the block screen; in-app camera; media in onboarding (O5) | Not in v1 | SO-3 (Step 6, 2026-12-05): the block screen shows no note or photo; library picker only; O5 stays text only |
 | Why media coming along to a new phone | Not in v1 | SO-3 decision 1 = (a): left out of the backup; re-add on the new phone |
@@ -852,7 +852,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 | Q12 | Is an account required before pairing, or at first launch? | This PRD (ON-4) | Only when pairing |
 | Q13 | Age policy: free option for under-18s (brief D10) vs minimum age | Brief D10 | Decide with pricing before store launch |
 | Q14 | ~~Show SOS-Spielsucht helplines in v1 although D9 is v1.1?~~ **Decided 2026-12-04** | This PRD (SO-5) | Yes, helplines only: 0800 040 080, sos-spielsucht.ch, sos-jeu.ch (PF-30) |
-| Q15 | Local VPN in v1? **Open** — owner question 4.1 ([[07 Improvement Round 1#Step 4 — Website blocking]]); first check the developer account's entity type (Individual / Organization) | Owner feedback #5; PF-32 | Plan recommendation (not decided): no local VPN in v1; adult filter + 40 list sites + 10 own sites now, URL filter later (WB-6) |
+| Q15 | Local VPN in v1? **Decided 2026-12-13 (owner): no local VPN; Apple URL filter later** (owner question 4.1, [[07 Improvement Round 1#Step 4 — Website blocking]]) | Owner feedback #5; PF-32 | Plan recommendation (not decided): no local VPN in v1; adult filter + 40 list sites + 10 own sites now, URL filter later (WB-6) |
 | Q16 | ~~Visual direction: A "Harbour", B "Night Watch", C "Buddy" or a mix?~~ **✅ Decided 2026-12-06 (owner): A "Hearth"** from the picture board — owner question 5.1 ([[07 Improvement Round 1#Step 5 — New look]]); the owner looks at the [picture board](https://claude.ai/artifact/CaTtxMygRm4bmSoESehnFJ) (bottom row "Block screens · §2.2") and switches the real block screen in Settings › Debug | Owner feedback #11; brief D11 | Hearth app-wide (light + dark), light Mist block screen with a Sage "Close" (Step 5, 2026-12-06) |
 
 ---

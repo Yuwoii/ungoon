@@ -228,3 +228,8 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
 - Build 8 in progress (backend + iOS agents in parallel).
 - Open questions for the owner: which API opens the Safari extension settings best (research running); does the greyed switch also lock the per-site and per-profile switches (check on the phone).
 - Next 3 tasks: 1. build 8 (module-state upload RPC, partner-back + Requests list, UR-4 gap change, the fixes) with tests; 2. rerun the two-phone checklist with the alternate step 9; 3. merge `nuc/build6` after a green run.
+
+## 2026-12-13 (NUC)
+- **Finished:** Step 2D done: PR #12 (`nuc/build6`, builds 6–8) merged into `main` (`1831836`). Owner accepted build 8 without the second-phone re-test. Owner question 4.1 closed: no local VPN in v1, Apple URL filter later (Brief F4, PRD Q15, Flows Q14, Tech A10, PF-32 row).
+- **Open owner questions:** pricing model (StoreKit, pre-launch).
+- **Next 3:** Apple token revocation on account delete (App Store blocker); App Store clean-up (remove TestFlight Debug section, privacy manifest + labels, deprecated sign-in init); listing + screenshots.

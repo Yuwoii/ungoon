@@ -839,7 +839,7 @@ Nothing in this document creates a hosted account, links a project or deploys a 
 | PF-33 shield rendering undocumented | code-drawn `.alwaysOriginal` mark, fixed (non-dynamic) colours, an opaque Mist surface the same for every level (fallback: dark Cocoa surface if it glares, only `shield.*` values change); every choice is checked on a device; TestFlight debug switch Hearth / B / C / Plain (AR-13; Step 5, 2026-12-06) |
 | PF-13 string domains only in `webContent` | single web store, 40 gambling + 10 own sites, bundled `gambling-domains.json` (§4.4); device coverage of the adult filter recorded by Step 4 check 2 |
 | PF-14/15/16 no network filter | no content-filter or DNS-proxy extension in v1; `NEURLFilter` is a post-v1 spike (AR-11, R-14, PRD WB-6) |
-| PF-32 local VPN (packet tunnel) | facts recorded 2026-12-05 (TN3120, Guideline 5.4, one-VPN-at-a-time); **whether v1 uses one is open** (owner question 4.1, A10); the Step 4 build adds no Network Extension |
+| PF-32 local VPN (packet tunnel) | facts recorded 2026-12-05 (TN3120, Guideline 5.4, one-VPN-at-a-time); **v1: no** (owner, 2026-12-13; A10); the Step 4 build adds no Network Extension |
 | PF-17 ~6 MB extension memory | no network or SwiftData in extensions, small snapshot (AR-4) |
 | PF-18 unreliable callbacks | callback ledger + reconcile, no partner alert on one miss (§5.3) |
 | D9(b) list cannot ship on iOS | ESBK/Gespa lists (4,102 + 1,041 ≈ 5,100 domains, counted 2026-12-05, PF-28) are not applied in v1; curated 40 (licensed Swiss casinos → Swisslos / Loterie Romande → largest foreign brands) + adult filter + picker tokens. Brief D9(b) revised on 2026-12-03 and 2026-12-05 |
@@ -862,7 +862,7 @@ Nothing in this document creates a hosted account, links a project or deploys a 
 | A7 | ~~Gambling domain list size vs custom domains~~ | 40 + 10 within the 50 cap — **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** (Step 4) |
 | A8 | Hosted region and plan when the beta starts | EU, paid plan if idle pausing applies (R-13) |
 | A9 | ~~Raising the heartbeat threshold counts as weakening?~~ | **Moot** (2026-12-05): the threshold cannot be changed; `threshold_raised` is dormant |
-| A10 | Local VPN (`NEPacketTunnelProvider` DNS / SNI filter) in v1? The owner asked for it. **Open** — owner question 4.1 in [[07 Improvement Round 1]]; the developer account's entity type is checked first | Plan recommendation (not decided): no, see PF-32 (TN3120, Guideline 5.4 organization-only, switched off by any other VPN). If the owner says yes, it is a new step with its own target, entitlement and App Review plan |
+| A10 | Local VPN (`NEPacketTunnelProvider` DNS / SNI filter) in v1? The owner asked for it. **Decided 2026-12-13 (owner): no local VPN; Apple URL filter later** (owner question 4.1 in [[07 Improvement Round 1]]) | Plan recommendation (not decided): no, see PF-32 (TN3120, Guideline 5.4 organization-only, switched off by any other VPN). If the owner says yes, it is a new step with its own target, entitlement and App Review plan |
 | A11 | ~~Visual direction A / B / C / mix (brief D11)?~~ **✅ Decided 2026-12-06 (owner): A "Hearth"** | Built in Step 5 (AR-13); block screen = light Mist with a Sage "Close" (orchestrator, owner may overturn) |
 
 ---
