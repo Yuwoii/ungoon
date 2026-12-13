@@ -2,7 +2,7 @@
 type: research
 status: final
 created: 2026-12-07
-updated: 2026-12-07
+updated: 2026-12-13
 project: Ungoon
 tags: [ungoon, research, improvement-round-1, web-blocking, safari-content-blocker]
 ---
@@ -71,8 +71,8 @@ tags: [ungoon, research, improvement-round-1, web-blocking, safari-content-block
 | WebKit: more rule-list compile failures reported from Chrome on iOS 26 (Chrome uses its own `WKContentRuleList`, i.e. not Safari's blockers) | bug report | https://bugs.webkit.org/show_bug.cgi?id=296191 |
 
 ## 6. Not found / open (→ device checklist in [[09 Step 7 Safari blocker]] §11)
-- Whether `isEnabled` reflects the Private Browsing switch, profiles or per-site switches.
+- Whether `isEnabled` reflects the Private Browsing switch, profiles or per-site switches — **settled on the device 2026-12-08:** it does not (PF-42).
 - Whether state/reload calls work in a `BGAppRefreshTask` run.
-- Reliable load of ~47k domains in rule shape A (grouped `if-domain`) vs B (per-domain `url-filter`).
+- Reliable load of ~47k domains in rule shape A (grouped `if-domain`) vs B (per-domain `url-filter`) — **settled on the device 2026-12-08:** shape A 47k and 100k 20/20, shape B 100k 40/40 (PF-41).
 - Exact wording of Safari's blocked-page error.
-- Explicit Apple statement that Safari content blockers do not apply in third-party browsers (inferred from the API: Safari + `SFSafariViewController` only).
+- Explicit Apple statement that Safari content blockers do not apply in third-party browsers (inferred from the API: Safari + `SFSafariViewController` only) — device-checked 2026-12-08: not applied in Chrome, Firefox or in-app browsers (PF-41); no Apple statement found.

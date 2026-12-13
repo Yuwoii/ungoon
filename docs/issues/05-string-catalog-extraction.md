@@ -2,6 +2,8 @@
 title: "Mac: check Localizable.xcstrings against Xcode's string extraction"
 labels: host:mac
 ---
+> **Status: done (2026-12-04, Mac).** 563 keys, sync is a no-op. Log `docs/log/2026-12-04-mac.md`. GitHub #5 still open (the owner closes it).
+
 ## Context
 `apps/ios/App/Resources/Localizable.xcstrings` was regenerated on the NUC by script from the sources: 558 keys,
 source language `en`, every interpolation is a `String` and so becomes `%@`. Xcode's own extraction (build-time sync)

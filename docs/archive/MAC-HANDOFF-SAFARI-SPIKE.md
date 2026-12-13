@@ -1,5 +1,7 @@
 # Mac hand-off — Step 7 slice 0: Safari blocker spike (2026-12-07)
 
+> **Finished — kept for history (archived 2026-12-13).** Do not run this hand-off again. All its work is merged into `main`. The MacBook is broken since about 2026-12-10; iOS builds run on GitHub Actions (`.github/workflows/ci.yml`). Current state: `README.md`, `CLAUDE.md` and vault `07 Improvement Round 1`.
+
 **Goal:** find out on the owner's real iPhone whether a Safari content blocker can carry about 47,000 blocked sites,
 which rule shape loads reliably, and what the app can see when the user switches it off. These results decide
 slice 3 (app integration) and slice 4 (partner alerts). **This is a throw-away test build, not build 4.**

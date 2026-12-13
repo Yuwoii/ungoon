@@ -1,6 +1,14 @@
+---
+type: research
+status: final
+created: 2026-12-07
+updated: 2026-12-13
+project: Ungoon
+tags: [ungoon, research, improvement-round-1, web-blocking, url-filter]
+---
 # Apple question: URL filter on an Individual team (O2)
 
-> Post on 2026-12-07 or later. Timebox 14 days (until about 21 Dec 2026). Owner posts; nothing here contains the Team ID or personal details.
+> Posted on the Developer Forums 2026-12-07; Apple (DTS) answered 2026-12-08 (see Answers). The URL filter is deferred to a later update (owner, 2026-12-07). Nothing here contains the Team ID or personal details.
 
 ## 1. Developer Forums post
 Where: developer.apple.com/forums → New post → tags **Network Extension** and **App Store Review**.
@@ -29,6 +37,6 @@ Paste question 2 only.
 ## Answers
 | Where | Posted | Answer |
 |---|---|---|
-| Forums | 2026-12-07 (App & System Services › Networking) | |
+| Forums | 2026-12-07 (App & System Services › Networking) | 2026-12-08, Apple engineer (DTS): no known restriction for Individual teams; Individual teams have been onboarded; Guideline 5.4 does not seem to apply to URL filters; no guarantee (not involved in onboarding or App Review). Key-config question not answered. Details: [[08 Step 7 URL filter#13. Owner decisions (max 3)]] |
 | DTS | | |
 | App Store Connect | | |

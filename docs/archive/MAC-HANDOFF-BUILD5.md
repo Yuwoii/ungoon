@@ -1,7 +1,9 @@
 # Mac hand-off — build 5: Safari blocker is built, issue 11 and the archive are left (2026-12-09)
 
+> **Finished — kept for history (archived 2026-12-13).** Do not run this hand-off again. All its work is merged into `main`. The MacBook is broken since about 2026-12-10; iOS builds run on GitHub Actions (`.github/workflows/ci.yml`). Current state: `README.md`, `CLAUDE.md` and vault `07 Improvement Round 1`.
+
 For a fresh Mac session. Branch **`mac/2026-12-09-build5`** (based on `round1` fbb4423).
-`docs/HANDOFF-BUILD5-SAFARI-NUC.md` was written for the NUC, but the owner ran it **on the Mac**, so slices 1–4 of
+`docs/archive/HANDOFF-BUILD5-SAFARI-NUC.md` was written for the NUC, but the owner ran it **on the Mac**, so slices 1–4 of
 note 09 are already compiled and tested in Xcode. Session log: `docs/log/2026-12-09-mac-build5.md`.
 
 ## State

@@ -1,10 +1,11 @@
 # Apple Account Day: checklist
 
-> **When to use:** now. The Apple Developer Program membership is **active since 2026-12-03** (brief D4) and
-> `CLAUDE.md` says `PHASE: 1`. The bundle prefix `ch.phish.ungoon` is **final** (brief D1), so step 2 and step 9
-> are already done. The Family Controls (Distribution) entitlement was **approved 2026-12-03 at account level**
-> (step 6), so the next owner action is steps 3–6: register the App Group and the 5 IDs, then enable
-> "Family Controls (Distribution)" on each of the 5 App IDs and refresh the profiles.
+> **When to use:** as a reference. The Apple Developer Program membership is **active since 2026-12-03** (brief D4) and
+> `CLAUDE.md` says `PHASE: 1`. Done: steps 2 and 9 (bundle prefix `ch.phish.ungoon` final, brief D1), steps 3, 4 and 6
+> (App Group and the 5 App IDs registered; Family Controls (Distribution) enabled), step 7 (APNs key, set as Supabase
+> function secrets) and step 10 (device builds; TestFlight builds 2–8). Still open for the App Store: Apple token
+> revocation on account delete (App Store guideline 5.1.1(v), not built; it needs the Sign in with Apple key, step 8.2)
+> and the App Store parts of step 12 (privacy label, privacy policy URL, listing).
 > **Who:** the owner (the **Account Holder**). Several steps can only be done by the Account Holder (PF-02).
 > **Written:** 2026-12-03 (Phase 0), updated the same day for Phase 1. Portal menu names and URLs are as of that date; Apple renames menus often, so
 > if a path has moved, search the portal for the item name.
@@ -28,16 +29,16 @@ each App ID (step 6) and refresh the profiles.
 |---|---|---|---|
 | 1 | Confirm membership, note the **Team ID** | developer.apple.com/account | enrolment itself: usually ≤ 48 h (general Apple process) |
 | 2 | ~~Decide the final bundle prefix~~ ✅ done 2026-12-03: `ch.phish.ungoon` (brief D1) | — | — |
-| 3 | Register **App Group** | Identifiers | instant |
-| 4 | Register **App IDs** (app + each extension) with capabilities | Identifiers | instant |
+| 3 | Register **App Group** ✅ done | Identifiers | instant |
+| 4 | Register **App IDs** (app + each extension) with capabilities ✅ done (5 App IDs) | Identifiers | instant |
 | 5 | Enable **Family Controls (Development)** on each App ID | Identifiers | instant (paid team, no request, PF-01) |
-| 6 | ~~Request distribution per ID~~ ✅ entitlement granted account-wide 2026-12-03 → **enable Family Controls (Distribution)** on each of the 5 App IDs, refresh profiles | Identifiers | instant (PF-02, PF-03) |
-| 7 | Create **APNs auth key** (.p8) | Keys | instant |
+| 6 | ~~Request distribution per ID~~ ✅ entitlement granted account-wide 2026-12-03; **Family Controls (Distribution)** enabled on the 5 App IDs ✅ | Identifiers | instant (PF-02, PF-03) |
+| 7 | Create **APNs auth key** (.p8) ✅ done (set as Supabase function secrets) | Keys | instant |
 | 8 | **Sign in with Apple**: App ID capability, key, (optional) Services ID | Identifiers + Keys | instant |
 | 9 | ~~Drop the provisional wording in the repo; flip `PHASE`~~ ✅ done 2026-12-03 | repo | — |
-| 10 | Build with `project.screentime.yml`, first device run | Mac + iPhone | same day |
+| 10 | Build with `project.screentime.yml`, first device run ✅ done (TestFlight builds 2–8; since ~2026-12-10 on GitHub Actions macOS runners) | Mac + iPhone | same day |
 | 11 | Real-shield test plan (§11) | iPhone | 1–3 days |
-| 12 | App Store Connect record, privacy label draft, export compliance, internal testers | App Store Connect | record instant; TestFlight needs step 6 done on all 5 IDs |
+| 12 | App Store Connect record, privacy label draft, export compliance, internal testers — record, export compliance and internal TestFlight done; privacy label and privacy policy URL open | App Store Connect | record instant; TestFlight needs step 6 done on all 5 IDs |
 
 Do steps 1 → 8 in one sitting at a desk: the identifiers have to exist before step 6 can enable the capability on them.
 
@@ -164,7 +165,7 @@ Storage rules (NFR-10, brief D8, `.gitignore` already ignores `*.p8` and `.env*`
     tokens from development builds are `apns_env = sandbox`.
   - **Friends beta (hosted Supabase, needs owner approval, brief D8 / Tech Architecture §12):** the owner runs
     `supabase secrets set --env-file /mnt/data/ungoon/secrets/functions.env` against the hosted project. Agents never
-    run `secrets set` (backend README, Phase 0 rule). TestFlight builds register `production` tokens.
+    run `secrets set` (backend README: deploy only on the owner's request). TestFlight builds register `production` tokens.
 - Rotation: create a new key, update the secrets, then revoke the old key in the same Keys page.
 
 ## 8. Sign in with Apple (for Supabase Auth)
@@ -188,10 +189,7 @@ nonce. Supabase guide: <https://supabase.com/docs/guides/auth/social-login/auth-
    web flow is used), `secret` stays `env(SUPABASE_AUTH_EXTERNAL_APPLE_SECRET)`. The secret is a JWT signed with the
    SIWA key; it expires after at most 6 months, so put a renewal reminder in the calendar (general Apple process,
    not in platform-facts).
-5. **Entitlement in the repo:** `apps/ios/Entitlements/Ungoon.entitlements` currently has **no**
-   `com.apple.developer.applesignin` and **no** `aps-environment`. Add both when steps 7–8 are done (app target
-   only): `com.apple.developer.applesignin = [Default]`, `aps-environment = development` (Xcode sets `production`
-   in distribution profiles automatically).
+5. **Entitlement in the repo:** ✅ done in build 6. `apps/ios/project.screentime.yml` (app target, `entitlements.properties`) sets `com.apple.developer.applesignin = [Default]` and `aps-environment = development` (Xcode sets `production` in distribution profiles automatically). XcodeGen writes them into `Entitlements/Ungoon.entitlements` at generate time.
 
 ## 9. Replace the provisional prefix in the repo, flip the phase (✅ done 2026-12-03)
 
@@ -227,6 +225,8 @@ Then:
 ## 10. Build: `project.screentime.yml`, DEVELOPMENT_TEAM, first device run
 
 On the **Mac** (FamilyControls does not compile on Linux, PF-01 also: no Screen Time in the Simulator).
+
+> **Since about 2026-12-10** the MacBook is broken. Device builds and signed exports run on GitHub Actions macOS runners (`.github/workflows/ci.yml`, Xcode 27.2; the team ID comes from the `APPLE_TEAM_ID` secret and is never committed). The steps below are how the first device run was done on the Mac.
 
 1. **Team ID locally, not in git.** `project.yml` has `DEVELOPMENT_TEAM: ""` and a real team ID is never committed
    in it. Options (owner picks one, then document it in `apps/ios/README.md`):
@@ -297,12 +297,8 @@ enabled, profiles refreshed) (PF-02).
    Support"; up to 100), then TestFlight → Internal Testing → create group "Friends" → add them. Internal builds
    need **no Beta App Review**. External testers (public link) would need Beta App Review and a privacy policy URL.
    (General Apple process, not in platform-facts.)
-3. **Export compliance:** the app uses only HTTPS / Apple's system crypto, which is exempt. Add
-   `ITSAppUsesNonExemptEncryption: false` to the app's `info.properties` in `project.yml` so each upload skips the
-   question (general Apple process, not in platform-facts; confirm the answer before the first upload).
-4. **Privacy manifest:** there is no `PrivacyInfo.xcprivacy` in the repo yet. Add one for the app (and each
-   extension if they use required-reason APIs such as `UserDefaults` in the App Group) before the first upload
-   (`app-review-auditor` / `privacy-reviewer` agents check it).
+3. **Export compliance:** the app uses only HTTPS / Apple's system crypto, which is exempt. ✅ `ITSAppUsesNonExemptEncryption: false` is in the app's `info.properties` in `project.yml`, so each upload skips the question.
+4. **Privacy manifest:** ✅ `PrivacyInfo.xcprivacy` exists for the app (`App/Resources/`) and the extensions (`Extensions/Shared/`, `Extensions/SafariBlocker/`). Re-check it before the App Store submission (`app-review-auditor` / `privacy-reviewer` agents).
 5. **App Privacy "nutrition label" — draft** (App Store Connect → app → **App Privacy**). Must match
    `backend/privacy-allowlist.json` and the privacy policy exactly (PR-6); **"used for tracking": No for every
    type**; no third-party SDKs (D7). Draft, to be re-checked against the allowlist on the day:
@@ -321,20 +317,16 @@ enabled, profiles refreshed) (PF-02).
 | User Content → Other | Only if the SOS/unlock flow lets the user send free text (check PRD) | Yes | App Functionality | — |
 
 6. **Privacy policy URL:** required for external TestFlight and the App Store (brief D2 "real privacy policy").
-   There is no domain yet (brief §4: no domain before a name collision check) → internal-only TestFlight until the
-   owner decides where the policy lives.
-7. **Upload:** Xcode → Product → **Archive** (Release, `project.screentime.yml`) → Organizer → Distribute App →
-   App Store Connect / TestFlight. Processing usually takes 5–30 min (general Apple process).
+   The owner bought `loggout.de/.com/.store/.info` on 2026-12-10, but the app name is not decided yet, so the policy URL is still open (needs the name / domain) → internal-only TestFlight until the owner decides where the policy lives.
+7. **Upload:** owner only. Run the GitHub Actions workflow `.github/workflows/ci.yml` manually with `upload` ticked (signs the archive with the App Store Connect key, checks the entitlements, uploads). Builds 3–5 were uploaded from the Mac with `xcodebuild -exportArchive`, because Organizer → Distribute App did nothing. Processing usually takes 5–30 min (general Apple process).
 
 ## 13. What still waits
 
 | Item | Blocked until | Who / where | Fact |
 |---|---|---|---|
-| TestFlight (internal and external) with Screen Time | Family Controls (Distribution) **enabled on all 5 App IDs** + profiles refreshed (entitlement itself ✅ granted 2026-12-03) | step 6 (owner, minutes) | PF-02, PF-03 |
-| Ad Hoc builds with Family Controls | same | step 6 | PF-02 ("Provisioning Support") |
-| App Store submission | same + App Review | later | brief D4, NFR-12 |
+| ~~TestFlight internal with Screen Time~~ | ✅ works since build 2 (step 6 done) | — | PF-02, PF-03 |
+| App Store submission | Apple token revocation on account delete (step 8.2 key + function, not built), TestFlight Debug section removed from the store build, privacy label, privacy policy URL, listing + screenshots, pricing (D10) | owner + NUC | brief D4, NFR-12, guideline 5.1.1(v) |
 | External TestFlight testers | Beta App Review (+ privacy policy URL) | later | general Apple process |
-| Membership itself (if enrolment is still "pending") | Apple's enrolment review | step 1 | general Apple process |
 
 **Not blocked** (works on day 1 with development signing): device runs on registered iPhones, all of §11, push in
 the APNs **sandbox**, Sign in with Apple in development builds (PF-01).

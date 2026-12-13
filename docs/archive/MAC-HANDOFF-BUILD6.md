@@ -1,12 +1,14 @@
 # Mac hand-off — build 6: real partner connection (Round 1 Step 2D), 2026-12-10
 
+> **Finished — kept for history (archived 2026-12-13).** Do not run this hand-off again. All its work is merged into `main`. The MacBook is broken since about 2026-12-10; iOS builds run on GitHub Actions (`.github/workflows/ci.yml`). Current state: `README.md`, `CLAUDE.md` and vault `07 Improvement Round 1`.
+
 > **HOST GUARD: this file is for the MAC only.** First run `uname`. If it does not print `Darwin`, stop and tell
 > the owner "this is the Mac hand-off, I am not on the Mac". The NUC already wrote and tested all code; the Mac only
 > builds, fixes compile errors the Linux check cannot see, tests, archives and logs.
 
 Branch: **`nuc/build6`** (also merged into `round1`). It contains the Mac's build 5 branch
 (`mac/2026-12-09-build5`, ca2af0f) merged in, so build 5's issue 11 and review fixes are included.
-Plan and design: `docs/PLAN-BUILD6-NUC.md`.
+Plan and design: `docs/archive/PLAN-BUILD6-NUC.md`.
 
 ## What is already done (NUC, 2026-12-10)
 | Part | State |

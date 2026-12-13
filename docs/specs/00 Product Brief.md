@@ -2,7 +2,7 @@
 type: product-brief
 status: decided
 created: 2026-12-03
-updated: 2026-12-12
+updated: 2026-12-13
 project: Ungoon
 working_name: Ungoon
 tags: [ungoon, product, brief, source-of-truth]
@@ -18,7 +18,7 @@ tags: [ungoon, product, brief, source-of-truth]
 > Brainstorm session with Claude on 2026-12-03, plus a market and platform research pass on the same day (summarised in [[02 Competitor Analysis]]). The platform claims were fact-checked the same day in [[research/platform-facts]] (PF-01 … PF-31); the owner approved all 13 proposed edits from its §9 on 2026-12-03 and they are applied below (see the changelog at the bottom).
 
 > [!abstract] Planning pack (navigation only, no decision changes)
-> All follow this brief: [[03 Tech Architecture]] · [[04 PRD]] · [[05 User Flows]] · [[06 Wireframes]] · [[research/platform-facts]] (fact check PF-01 … PF-31). Repo: `~/ungoon`.
+> All follow this brief: [[03 Tech Architecture]] · [[04 PRD]] · [[05 User Flows]] · [[06 Wireframes]] · [[07 Improvement Round 1]] · [[09 Step 7 Safari blocker]] · [[research/platform-facts]] (fact check PF-01 … PF-42). Repo: `~/ungoon`.
 
 ---
 
@@ -53,7 +53,7 @@ The bundle ID prefix **`ch.phish.ungoon` is final** (✅ 2026-12-03). Users neve
 The paid Apple Developer Program membership (99 USD a year) **exists since 2026-12-03**. The owner is the **Account Holder**.
 - **Screen Time on a real device:** the Family Controls capability **requires a paid team** (verified 2026-12-03, PF-01; a free Personal Team cannot sign it). Development-signed device builds work immediately now that the account is paid.
 - **TestFlight and the App Store:** need the **Family Controls (Distribution)** entitlement. ✅ **Approved 2026-12-03, account-wide:** the request was one "Request entitlement" button with no bundle-ID input, and Apple assigned it to the whole account within minutes (PF-02, PF-03). No per-ID requests and no 1–6 week wait.
-- **Next step (now):** register the App Group and the **5 IDs** from D1, enable the managed capability **"Family Controls (Distribution)"** on each of the 5 App IDs (app + ShieldConfiguration, ShieldAction, DeviceActivityMonitor, DeviceActivityReport) in Certificates, Identifiers & Profiles, then refresh the provisioning profiles. Checklist: `~/ungoon/docs/APPLE-ACCOUNT-DAY.md`.
+- **Done:** the App Group and the **5 IDs** from D1 are registered, and the managed capability **"Family Controls (Distribution)"** is enabled on each of the 5 App IDs (app + ShieldConfiguration, ShieldAction, DeviceActivityMonitor, DeviceActivityReport). Checklist (now reference only): `~/ungoon/docs/APPLE-ACCOUNT-DAY.md`.
 - The Simulator keeps using the Screen Time "fake" adapter, because Screen Time authorisation does not work in the Simulator (PF-01).
 
 ### D5. Strictness: per vice, chosen by the user — ✅ Decided 2026-12-03
@@ -91,9 +91,10 @@ Changing a module to a *weaker* level is itself subject to that module's current
 
 ### D8. Backend — ✅ Decided 2026-12-03
 **Supabase** (managed): Auth (Sign in with Apple + email magic link), Postgres with row-level security, Realtime, and Edge Functions for push (APNs) and the tamper watchdog cron.
+- **Live builds (since build 6):** sign in with Apple only; email sign-in is hidden in the live build (owner, 2026-12-10, see the §2 callout).
 - **Why not the homelab:** if NUC 1 goes down, partners cannot unlock anyone, which is unacceptable for a lockout app.
 - The Postgres schema is portable, so a move to self-hosted Supabase is possible later.
-- **Still needs a separate owner OK:** creating the hosted Supabase project. Until then all backend work runs on the local CLI stack.
+- **Hosted project:** `ungoon` (ref `hwgtpnseprzbciujfzaw`, eu-west-1) created 2026-12-04; schema, Edge Functions and the watchdog cron are deployed (latest: build 8 backend, 2026-12-12). The local CLI stack is used only for tests.
 
 ### D9. Swiss gambling flow — ✅ Decided 2026-12-03 (differentiator)
 Inside the Gambling module:
@@ -105,7 +106,7 @@ Inside the Gambling module:
   - **v1:** Apple's adult filter, plus a curated **list of 40 gambling domains**, plus up to **10 of the user's own sites**, plus the gambling category and the sites and apps the user picks (tokens). Default level: Lockdown. The 50-domain filter budget is split **40 + 10** ([[04 PRD]] WB-2 / WB-4). The 40 are ordered: **licensed Swiss online casinos** first, then **Swisslos / Loterie Romande** betting and lottery domains (each checked on the operator's own site before it ships), then the **largest foreign brands** on the ESBK / Gespa lists, because Swiss internet providers already block the foreign ones but never the legal Swiss ones. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** (decision 2 = A; [[07 Improvement Round 1]] Step 4).
   - **Local VPN:** none. **Decided 2026-12-13 (owner):** no local VPN; Apple's URL filter comes in a later update (question 4.1 closed; facts in [[research/platform-facts]] PF-32).
   - **Post-v1:** a research spike on the iOS 26 URL filter with its own PIR server, which could take the full lists ([[04 PRD]] WB-6, PF-16). It needs a small separate server (a D8 hosting decision) and Apple's onboarding; a costed proposal comes only when that step is planned.
-  - **Step 7 (build 5, built 2026-12-09, not yet on a phone):** the full ESBK + Gespa lists plus the licensed Swiss operators (gambling list v1: 4,817 domains) block in **Safari** through an on-device content blocker, with no server ([[09 Step 7 Safari blocker]]). Safari only; Screen Time keeps the 40 + 10 for every browser and app.
+  - **Step 7 (build 5, built 2026-12-09; on TestFlight since build 5, seen on the phone in the build 7 test 2026-12-11/12):** the full ESBK + Gespa lists plus the licensed Swiss operators (gambling list v1: 4,817 domains) block in **Safari** through an on-device content blocker, with no server ([[09 Step 7 Safari blocker]]). Safari only; Screen Time keeps the 40 + 10 for every browser and app.
   - Note: the official lists cover only **unlicensed foreign** sites, so they miss licensed Swiss ones (PF-28).
 - **(c) Help:** SOS Spielsucht **0800 040 080** (24 h, free, anonymous; German, French, and Liechtenstein), with links to sos-spielsucht.ch and sos-jeu.ch (PF-30). Since 2026-12-05 it is shown in Get help for **every** module (first in the Gambling context), next to Die Dargebotene Hand 143, Pro Juventute 147, SafeZone.ch and the emergency line "144 or 112" (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**; [[04 PRD]] SO-5).
 
@@ -175,7 +176,7 @@ The look fixes the owner's TestFlight feedback #1 (block-screen icon barely visi
 **Later:** Squads (v1.1), Spielsperre flow (v1.1), Android (v2), an AI coach on Claude Haiku that can never see browsing data (v2), pricing/StoreKit (pre-launch), and a possible "overall state only" partner privacy option (D6).
 
 ## 3. Known platform risks
-1. ~~**Distribution-entitlement approval time.**~~ **Resolved 2026-12-03:** approved within minutes, account-wide (PF-02, PF-03). No longer the long pole; what remains is enabling the capability on the 5 App IDs and refreshing profiles.
+1. ~~**Distribution-entitlement approval time.**~~ **Resolved 2026-12-03:** approved within minutes, account-wide (PF-02, PF-03). The capability is now enabled on all 5 App IDs and the App Group is registered.
 2. **Reliability of iOS Screen Time APIs.** Competitors report shields failing silently and tokens rotating; Opal's 2026 redesign broke rules. DeviceActivity callbacks can be dropped or late (Apple-acknowledged FB13884981), and the monitor extension has a memory limit of about 6 MB (field reports). Build a self-check: on every launch and foreground, verify that the shields expected are actually applied, and never alert the partner on one missed event (PF-17, PF-18).
 3. **Revoking authorisation is trivial on iOS.** This is mitigated by tamper alerts (D6).
 4. **Android (later):** Play's declarations for AccessibilityService and VpnService. VpnService apps must register as an **Organization** (D-U-N-S), and a local DNS filter is a review grey area, so it is **not in Android v1**. The lowest-risk path is UsageStats + overlay (PF-21, PF-22). For friends, sideload the APK first.
@@ -184,6 +185,7 @@ The look fixes the owner's TestFlight feedback #1 (block-screen icon barely visi
 ## 4. Open questions
 - Final name, and a collision check. The owner bought `loggout.de/.com/.store/.info` on 2026-12-10; whether "Loggout" is the app name is **not decided**.
 - Pricing (D10), before store launch.
+- App Store privacy label: declare **Health / Sensitive info** for the module kinds? (asked 2026-12-10; decide before the App Store submission.)
 - ~~Visual direction (D11; owner question 5.1).~~ **Resolved 2026-12-06:** "Hearth" (D11).
 
 Resolved on 2026-12-03: the heartbeat threshold (36 h default, D6) and whether the partner sees each module's level (yes, per module, D6). Changed on 2026-12-05: the threshold is **fixed at 36 h** with no setting; the partner sees it as information (D6).
@@ -192,6 +194,7 @@ Resolved on 2026-12-03: the heartbeat threshold (36 h default, D6) and whether t
 
 ## Changelog
 
+- **2026-12-13 (docs cleanup):** status lines brought up to date (D4 IDs registered, D8 hosted project live, Step 7 on TestFlight, risk 1, PF range, open questions); no decision changed.
 - **2026-12-12 (build 7 two-phone test):** owner decisions callout under §2: UR-4 10-min gap for unlock requests only (6 per rolling 24 h unchanged), Safari switch greyed out while a web filter is on (spec 09 corrected), Safari setup prompt when a module is turned on (WB-7), Requests list (UR-7, P9), partner-back request (PA-7, D6), build 8 fixes. **✅ Decided 2026-12-12 (owner)**.
 - **2026-12-10 (Improvement Round 1, Step 2D, build 6):** real partner connection built on the NUC and its backend deployed (Mac build, TestFlight and two-phone test pending; [[07 Improvement Round 1#Step 2D — Conditional: real partner connection]]). Owner decisions callout under F4/§2: shared App Group kept (Q7), no own restore push wording (Q6), build-4 screenshots dropped, backend deploys approved, Sign in with Apple only for build 6, `loggout.*` domains bought with the name still open (§4).
 - **2026-12-09 (Step 7, build 5):** F4 and D9(b) name the Safari content blocker (about 46,000 sites, Safari only; URL filter deferred). Owner decisions callout under F4 (porn list as sorted, Safari list all day, partner told when a module comes back with Safari off). Block-screen wording callout (issue 11) added the same day.

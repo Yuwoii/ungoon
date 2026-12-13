@@ -2,6 +2,8 @@
 title: "Mac: first Simulator build of the Phase 0 app (project.yml) and fix compile errors in App/"
 labels: host:mac
 ---
+> **Status: done (2026-12-04, Mac).** Log `docs/log/2026-12-04-mac.md` (merged f49f167). GitHub #1 still open (the owner closes it).
+
 ## Context
 The iOS app shell was written on the NUC (Linux). Every `.swift` file in `apps/ios/App/Sources`, `AppTests` and
 `Extensions` passes `swiftc -parse` (with and without `-D UNGOON_FAMILY_CONTROLS`), and the 27 Foundation-only files

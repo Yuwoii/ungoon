@@ -3,11 +3,13 @@ title: "Mac (build 5): clear block-screen buttons, readable second button, reaso
 labels: host:mac
 ---
 
+> **Status: built in build 5** (`5774b9b`, log `docs/log/2026-12-09-mac-build5-archive.md`). Build 7 phone test: second button blank on the iPhone SE in light mode (`docs/log/2026-12-11-build7-phone-test.md`); build 8 makes the label follow light/dark (`4caf1f1`), not yet re-checked on the SE. GitHub #11 open until then.
+
 # 11 · Clear block-screen wording (owner decisions 2026-12-09)
 
 Owner feedback on build 3/4: the second block-screen button ("Get help") is hard to read, and its wording and the level
 words are too vague. The owner wants each button to say exactly what happens. Decisions below are final unless noted.
-Goes into **build 5** together with the Safari blocker.
+Shipped in **build 5** together with the Safari blocker.
 
 ## 1. Second button text colour → white (bug)
 - **Seen on the device** (screenshot `docs/log/assets/2026-12-08-safari-spike-ungoon-block-screen.png`, branch

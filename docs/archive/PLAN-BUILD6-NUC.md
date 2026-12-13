@@ -1,5 +1,7 @@
 # Build 6 plan: real partner connection (Round 1 Step 2D)
 
+> **Finished — kept for history (archived 2026-12-13).** Do not run this hand-off again. All its work is merged into `main`. The MacBook is broken since about 2026-12-10; iOS builds run on GitHub Actions (`.github/workflows/ci.yml`). Current state: `README.md`, `CLAUDE.md` and vault `07 Improvement Round 1`.
+
 > **HOST GUARD: this file is for the NUC orchestrator.** The Mac does NOT run it. The Mac gets one separate prompt
 > (section 3, "PASTE INTO THE MAC"), written only after the NUC work is committed and pushed.
 

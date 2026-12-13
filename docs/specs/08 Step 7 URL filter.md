@@ -2,7 +2,7 @@
 type: plan
 status: draft
 created: 2026-12-06
-updated: 2026-12-06
+updated: 2026-12-13
 project: Ungoon
 aliases: ["Step 7 URL filter", "URL filter plan"]
 tags: [ungoon, roadmap]
@@ -10,7 +10,7 @@ tags: [ungoon, roadmap]
 # Step 7: Big website list through Apple's URL filter
 
 > [!summary] What this is
-> Plan only, 2026-12-06. The owner said **yes** to Apple's URL filter for porn and gambling sites (a local VPN is ruled out, owner question 4.1 answered). This plan replaces risk **R-14**'s "nothing in v1" in [[03 Tech Architecture]] with a costed path. Nothing is built and no spec other than this note has changed; specs change only after the owner answers §13.
+> Plan only, written 2026-12-06. **Deferred 2026-12-07 (owner):** Step 7 became a Safari content blocker ([[09 Step 7 Safari blocker]], in TestFlight since build 5); this URL filter moves to a later update (§13). **Closed 2026-12-13 (owner, question 4.1):** no local VPN in v1, Apple URL filter later. Before the deferral the owner had said **yes** to Apple's URL filter for porn and gambling sites. This plan was written to replace risk **R-14**'s "nothing in v1" in [[03 Tech Architecture]]; R-14 now points to note 09 and covers only this deferred filter. Nothing of this plan is built; nothing is bought.
 > Research and all sources: [[research/round1/url-filter]]. Earlier context: [[research/round1/web-blocking]], [[research/platform-facts]] (PF-07, PF-14..16, PF-32), [[07 Improvement Round 1]] Step 4 + Backlog B1, [[03 Tech Architecture]] (AR-1, AR-4, AR-8, D7, D8, R-13, R-14), repo `docs/decisions/ADR-0001-screen-time-adapter-seam.md`, `apps/ios/App/Sources/ScreenTime/*`, `apps/ios/project.screentime.yml`.
 > Claims are marked **verified** (source in the research note) or **UNVERIFIED**. A critic pass (2026-12-06, 47 issues) is folded into the plan below; nothing from it is left as a side list.
 
@@ -39,7 +39,7 @@ Said honestly (goes into the spec and copy):
 - **If Ungoon's filter server is down when a phone restarts, the big list stops working on that phone until the server is back.** The Screen Time layer keeps blocking. This is why the server gets an uptime target, monitoring and a rebuild runbook (§3).
 - The filter does not catch everything.
 
-**When it can reach testers:** a development build from the Mac can run it within days. TestFlight and App Store builds can use it only after Apple has *onboarded* our server: **4 to 10+ weeks** of waiting, no SLA, and Apple's year-end closure in between (§9 calendar). Realistic earliest TestFlight with the filter: **February to March 2027**.
+**When it can reach testers:** a development build from the Mac can run it within days. TestFlight and App Store builds can use it only after Apple has *onboarded* our server: **4 to 10+ weeks** of waiting, no SLA, and Apple's year-end closure in between (§9 calendar). Realistic earliest TestFlight with the filter: **February to March 2027**. *(Timeline as planned 2026-12-06. Deferred 2026-12-07 by the owner, so there is no date now; it restarts from slice 0 when the URL filter is unparked.)*
 
 ---
 
@@ -110,7 +110,7 @@ Every container except Caddy sits on an internal Docker network with **no publis
 7. **iOS 27.3 rules from day one**: power-of-two shard count, ≤ 65,536 shards, per-request evaluation keys accepted, no user tiers (first valid key in the directory).
 8. A short README listing the patch set against upstream, so monthly upstream reviews stay cheap.
 
-### 3.3 Invariants (written into ADR-0003, checked daily by the monitor)
+### 3.3 Invariants (written into the URL-filter ADR, checked daily by the monitor)
 - **`shardCount` is 1** (at most 4 if the spike shows 1 is too slow). The server sees the shard index, so few shards keep that leak at ≤ 2 bits. This is a promise the device cannot check; the daily monitor (§3.7) checks the public `GET /config` and alerts if `shardCount > 4`.
 - **One active issuer key** (two only during a planned rotation). The monitor alerts on more, or on a key change outside a planned rotation.
 - `/report` returns 404.
@@ -128,7 +128,7 @@ Every container except Caddy sits on an internal Docker network with **no publis
 
 DNS: its **own Cloudflare zone**, separate from the homelab zone; records for `gateway.`, `pir.`, `issuer.` are **DNS-only (grey cloud)** so no third party terminates TLS or sees request timing. No homelab tunnel, Access or cache-rule patterns. The homelab CF token is read-only on zones and agent-run DNS changes are blocked on this host, so **every DNS step is an owner click** (O6).
 
-### 3.5 Tokens and abuse (engineering decision, written into ADR-0003)
+### 3.5 Tokens and abuse (engineering decision, written into the URL-filter ADR)
 How tokens work (verified, Authentication.md + HTTPEndpoints.md): the device gets one-time Privacy Pass tokens from our issuer using a bearer token; PIR requests carry only those one-time tokens. So the PIR service cannot rate-limit per client; only the issuer can, keyed on the bearer token or on the source IP.
 
 **Chosen for v1: option B, one shared app-wide token, treated as public.**
@@ -175,14 +175,14 @@ How tokens work (verified, Authentication.md + HTTPEndpoints.md): the device get
 
 ## 4. iOS changes
 
-### 4.1 Seam (follows ADR-0001; new **ADR-0003** "URL filter behind `UrlFilterAdapter`", next free number)
+### 4.1 Seam (follows ADR-0001; new ADR "URL filter behind `UrlFilterAdapter`", next free number when built; ADR-0003 is taken by the Safari blocker seam since 2026-12-09)
 `UngoonCore` (no Apple types, NUC-buildable):
 - `protocol UrlFilterAdapter: Sendable`: `status() async -> UrlFilterState`, `install(_ config: UrlFilterConfig) async throws`, `setEnabled(_ on: Bool) async throws`, `remove() async throws`, `resetCache() async throws`, `statusChanges() -> AsyncStream<UrlFilterState>`.
 - `enum UrlFilterState { notSetUp, off, starting, running, failed(UrlFilterFault) }`; `UrlFilterFault` holds Ungoon-level reasons (`serverNotReady`, `extensionFailed`, `invalidConfig`, `unknown`).
 - `FakeUrlFilterAdapter` (default for Simulator, previews, tests): simulates a Settings switch-off, a fault loop, a service outage and app deletion.
 - `UrlFilterTamperClassifier` (rules in §6).
 - `ScreenTimeAdapter` stays a **separate protocol**; different framework, different failure model.
-- ADR-0003 also records: the shard and single-key invariants (§3.3), option B tokens (§3.5), and the **no-join rule** (§7.4).
+- The URL-filter ADR also records: the shard and single-key invariants (§3.3), option B tokens (§3.5), and the **no-join rule** (§7.4).
 
 App target, inside `#if UNGOON_URL_FILTER`, `App/Sources/UrlFilter/NEURLFilterAdapter.swift`:
 1. `NEURLFilterManager.shared.loadFromPreferences()`.
@@ -306,7 +306,7 @@ D7: the backend never learns app or site identity.
 1. **No site leaves the phone in clear.** A Bloom miss is decided on the device. A Bloom hit goes out as a homomorphically encrypted keyword-PIR query; the server computes on ciphertext (verified, PrivacyExplanation.md).
 2. **PIR queries are relayed.** They pass Apple's OHTTP relay, so our gateway never sees the device IP, and Apple's relay never sees the content (verified). **Token refills may reach our issuer directly** (UNVERIFIED, Q12; only a TestFlight build after onboarding can answer it, because dev builds skip the relay). Until answered, we assume the issuer sees device IPs. From iOS 27 the refill batch size follows the device's average use, so the issuer **may see a device IP and roughly how often that device hits listed sites, never which sites, and never the Ungoon account.** We keep no IP logs.
 3. **Queries are pseudonymous per device, unlinkable to the Ungoon account.** `/config`, `/key` and `/queries` carry a pseudorandom `User-Identifier` header the server needs to find the evaluation key, and the uploaded key is stable until rotated. So the server *could* build a per-device hit history. We prevent that: `User-Identifier` lives only in memory, is never logged, never on disk, never in metrics; keys are deleted after use (27.3 single-use keys help). How often iOS rotates `User-Identifier` is UNVERIFIED (Q13).
-4. **No-join rule** (ADR-0003 + ops runbook): the same operator runs Supabase and the VPS, so timing could link them. Therefore: PIR cache resets, parameter refreshes and any future token mint never run in the same moment as Supabase traffic (BGTask, random delay of hours); the VPS stores no IPs, no `User-Identifier`, and at most hour-granular aggregate counts; VPS and Supabase logs are never exported to the same place.
+4. **No-join rule** (the URL-filter ADR + ops runbook): the same operator runs Supabase and the VPS, so timing could link them. Therefore: PIR cache resets, parameter refreshes and any future token mint never run in the same moment as Supabase traffic (BGTask, random delay of hours); the VPS stores no IPs, no `User-Identifier`, and at most hour-granular aggregate counts; VPS and Supabase logs are never exported to the same place.
 5. **Small residual leaks, stated honestly:** the server sees the **shard index** (with shardCount 1, nothing; ≤ 2 bits at 4) and **that** a Bloom hit happened, and when. The small bound depends on Ungoon keeping few shards, which the daily monitor checks (§3.3) and M9 shows.
 6. **Reporting off on both sides:** never set `reportEndpoint` (lint + runtime assert); the server has no `/report` route at all (test asserts 404).
 7. **Own sites stay out of the server.** A URL is blocked only if the shared database contains it, so uploading a personal site would reveal it and block it for everyone. Own sites stay in ManagedSettings `blockedByFilter` (device only); their storage follows the owner's answer to the Mac's **backup question 1**.
@@ -319,10 +319,12 @@ D7: the backend never learns app or site identity.
 
 ## 8. What the OWNER must do
 
+> [!note] Paused 2026-12-07: the URL filter is deferred (§13). These actions apply when it is unparked. References to build 2 and to the Mac reflect 2026-12-06; the MacBook has been broken since about 2026-12-10 and builds now run on GitHub's macOS runners.
+
 | # | Owner action | When |
 |---|---|---|
-| O1 | developer.apple.com/account → Membership details: tell us the **Entity type** (Individual or Organization) | now |
-| O2 | Ask Apple in **three places** (we draft the text): (a) a Developer Forums post tagged *Network Extension* (DTS engineers answer URL-filter threads there), (b) a **DTS code-level support request**, (c) App Store Connect → Contact Us. Question: "Can an Individual team register a URL Filter in CloudKit Console Identity & Trust and ship it on the App Store?" The forum post also asks whether gateway key-config changes need re-onboarding and how long the relay caches it. **Timebox 14 days** (until ~20 Dec). No answer → go ahead anyway (§9, slice 0) | now |
+| O1 | developer.apple.com/account → Membership details: tell us the **Entity type** (Individual or Organization) | ✅ done 2026-12-07: **Individual** (§13) |
+| O2 | Ask Apple in **three places** (we draft the text): (a) a Developer Forums post tagged *Network Extension* (DTS engineers answer URL-filter threads there), (b) a **DTS code-level support request**, (c) App Store Connect → Contact Us. Question: "Can an Individual team register a URL Filter in CloudKit Console Identity & Trust and ship it on the App Store?" The forum post also asks whether gateway key-config changes need re-onboarding and how long the relay caches it. **Timebox 14 days** (until ~20 Dec). No answer → go ahead anyway (§9, slice 0) | forum post ✅ 2026-12-07, Apple DTS answered 2026-12-08 (§13; key-config part unanswered); DTS request and App Store Connect contact not recorded |
 | O3 | Register App ID `ch.phish.ungoon.URLFilter` with Network Extensions (or let Xcode do it during the spike) | spike |
 | O4 | **Device for the spike.** Best: a spare iPhone. Otherwise first finish build 2's on-device checklist, because the spike installs a development build with the same bundle ID **over the TestFlight build 2** until you reinstall from TestFlight. Steps: plug into the Mac, let Xcode register the device (UDID), turn on **Developer Mode** (Settings → Privacy & Security; needs a restart), trust the developer profile. Tell us the exact iOS version (26.5.x, 27.x, or a beta with the 27.3 test profile): the rules differ | spike |
 | O5 | Approve the D8 sub-decision and pay: VPS (Hetzner; may ask for ID verification, allow a few days) + domain (5–10 years, auto-renew, registrar lock, a card that will not expire unnoticed). Turn on 2FA and billing alerts; add a backup payment method | after slice 0 |
@@ -343,7 +345,7 @@ D7: the backend never learns app or site identity.
 | 0 | O1 + O2. Evidence note: a competitor (SuperBlocker) ships under a personal name, **weak evidence** (its account type is unconfirmed) | S | owner | start today; 14-day timebox. No answer → continue: the server costs ~€9/month and the Identity & Trust submission is itself the real eligibility test |
 | 1 | **Development-build spike.** Minimal ExtensionKit extension + `NEURLFilterAdapter` under `project.urlfilter.yml`; upstream pir-service-example **on the Mac**, same Wi-Fi as the phone, over http (fallback: a throwaway HTTPS subdomain via Caddy on the IONOS VPS, staging only); tiny list (Gespa + canary + 2 test porn domains). The spike server keeps no request logs and is stopped afterwards; test list only, owner's own device only. Answers Q1–Q16 and device tests 1–12 (§11). Measures DB size, RAM, cold-start time, query and key sizes for 5k / 47k / 1M keys | M | Mac | O3, O4; free, no domain, no onboarding |
 | 1a | **Hard gate after the spike:** device test 7/7b (server down + reboot with `shouldFailClosed = true`) recorded, and device test 5 recorded. Results go to the owner before any money is spent | — | — | slice 1 |
-| 2 | Core seam: `UrlFilterAdapter`, `UrlFilterState`, fake, `UrlFilterTamperClassifier`, Bloom builder, ADR-0003. **Bloom test vectors are a Mac step** (BloomFilterTool on 20 URLs → fixtures); the NUC part depends on them | S | Mac (vectors) + NUC | parallel to 1 |
+| 2 | Core seam: `UrlFilterAdapter`, `UrlFilterState`, fake, `UrlFilterTamperClassifier`, Bloom builder, the URL-filter ADR. **Bloom test vectors are a Mac step** (BloomFilterTool on 20 URLs → fixtures); the NUC part depends on them | S | Mac (vectors) + NUC | parallel to 1 |
 | 3 | List pipeline (§5): signing, never-block guard, per-category diff guard, Discord review card, Bloom ⊆ PIR check | M | NUC | parallel to 1 |
 | 4 | Production server: VPS, domain, Caddy, gateway, hardened PIRService fork, internal network, secrets + off-box backups, staging copy on the NUC, synthetic probe + external check, daily invariant check, abuse load test, gateway key-config format test, rebuild runbook tested once, then docs-keeper | L | NUC → VPS | slice 0 done (answer or timebox) + 1a + O5 + O6 |
 | 5 | Onboarding: pre-submission script green, then O7; freeze until onboarded | S work / **4–10+ weeks wait** | owner + NUC sheet | 4 live |
@@ -352,9 +354,9 @@ D7: the backend never learns app or site identity.
 | 8 | App Store release: reviewer note, privacy policy + App Privacy label, server frozen during review | S | Mac + owner | 7 passed |
 | 9 | Later: weekly Bloom download (all categories, static no-log host); per-category OR toggles; slot re-split (e.g. 20 Swiss fallback + 30 own); private per-user unblock spike; `denyAppRemoval`; option A tokens if abuse appears | M each | — | separate decisions |
 
-Meanwhile, builds 2/3 ship with the ManagedSettings layer as is.
+Meanwhile, the app ships with the ManagedSettings layer plus the Safari content blocker ([[09 Step 7 Safari blocker]], since build 5).
 
-**Calendar (realistic):**
+**Calendar (as planned 2026-12-06; void since the deferral on 2026-12-07, no new date):**
 - Dec 2026: slice 0 (answer or timebox by ~20 Dec), slice 1 spike on the Mac, slices 2–3 in parallel.
 - Late Dec / early Jan: slice 4 if slice 0 and 1a allow it. **If O7 is submitted after about 18 Dec, expect no movement until after Apple's holiday closure** (Apple's year-end shutdown is usually about 22–28 Dec, UNVERIFIED for 2026).
 - Jan 2027: submit O7; slice 6 in parallel.
@@ -512,7 +514,9 @@ TestFlight (after onboarding): repeat 1, 3, 4, 5, 7, 7b; delete the app and conf
 
 ---
 
-## 15. Proposed platform-fact updates (not applied; spec-keeper applies after owner answers)
+## 15. Proposed platform-fact updates (not applied; apply only when the URL filter is unparked)
+
+*Overtaken: PF-16 got a 'deferred 2026-12-07' note instead (applied 2026-12-09 via [[09 Step 7 Safari blocker]] §15); question 4.1 was closed 2026-12-13: no local VPN in v1, Apple URL filter later.*
 
 - **PF-16** (`NEURLFilterManager` works without MDM): keep **partly-true**; change the consequence from "post-v1 research spike only" to "Step 7: production path planned — own PIR/OHTTP/Privacy Pass server on a dedicated VPS, Apple onboarding per bundle ID (Approved ≠ Successfully Onboarded), ExtensionKit control provider, `NSPIRConfiguration` in the app Info.plist (27.3)". Add sources: neurlfiltermanager, filtering-traffic-by-url, WWDC25-234, pir-service-example Onboarding.md/OSChanges.md.
 - **PF-32** (local VPN): consequence "owner question 4.1 **answered 2026-12-06: no local VPN; URL filter instead** ([[08 Step 7 URL filter]])".
@@ -524,4 +528,4 @@ TestFlight (after onboarding): repeat 1, 3, 4, 5, 7, 7b; delete the app and conf
 - **New PF-39:** token refills are/aren't relayed; `User-Identifier` rotation period — **UNVERIFIED** (Q12, Q13).
 - **New PF-40:** iOS 27.3 server rules (power-of-two shards ≤ 65,536, per-request evaluation keys, no tiers, `NSPIRConfiguration` host-only) — **verified** (OSChanges.md).
 
-Spec changes that follow once the owner answers §13 (not applied now): [[03 Tech Architecture]] R-14 superseded by this step; D8 sub-decision; AR list gains the URL-filter seam (ADR-0003); PRD WB-6 moves from post-v1 to Step 7; Flows FL-10 gains the setup sheet and the tamper rules; privacy allowlist gains the enums in §6.3.
+Spec changes that follow once the owner answers §13 (not applied now): [[03 Tech Architecture]] R-14 superseded by this step; D8 sub-decision; AR list gains the URL-filter seam (the URL-filter ADR); PRD WB-6 moves from post-v1 to Step 7; Flows FL-10 gains the setup sheet and the tamper rules; privacy allowlist gains the enums in §6.3. *(Overtaken 2026-12-07/09: Step 7 became the Safari content blocker; R-14 and PRD WB-6 now point to [[09 Step 7 Safari blocker]]. The changes above apply only if the URL filter is unparked.)*

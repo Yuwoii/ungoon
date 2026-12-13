@@ -1,5 +1,7 @@
 # Mac hand-off — Round 1 build-out (2026-12-05)
 
+> **Finished — kept for history (archived 2026-12-13).** Do not run this hand-off again. All its work is merged into `main`. The MacBook is broken since about 2026-12-10; iOS builds run on GitHub Actions (`.github/workflows/ci.yml`). Current state: `README.md`, `CLAUDE.md` and vault `07 Improvement Round 1`.
+
 Round 1 build-out is on branch `round1` (8e7c5f6, already in this repo): `git switch round1`.
 
 It was written on the NUC overnight without Xcode. The NUC already did the first Xcode 27.2 pass over SSH:

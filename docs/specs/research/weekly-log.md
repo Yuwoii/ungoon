@@ -1,7 +1,7 @@
 ---
 type: log
 created: 2026-12-03
-updated: 2026-12-12
+updated: 2026-12-13
 project: Ungoon
 tags: [ungoon, log]
 ---
@@ -13,7 +13,7 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
 ## 2026-12-03 — NUC — planning pack + Phase 0 build
 - Finished:
   - **Planning pack** in this folder: [[00 Product Brief]] (D1–D10, F1–F10), [[02 Competitor Analysis]], [[03 Tech Architecture]], [[04 PRD]] (86 stories ON/MO/LV/WB/SC/PA/UR/TA/SO/ST/PR/NFR), [[05 User Flows]] (47 canonical screens O/M/S/P/X/T, FL-01…FL-10), [[06 Wireframes]] (173 state wireframes), [[research/platform-facts]] (PF-01…PF-31). 119 wikilinks, 0 unresolved.
-  - **Repo `~/ungoon`** (local only, no commits yet, no GitHub repo): XcodeGen `apps/ios/project.yml` (Simulator, `FakeScreenTimeAdapter`) and `project.screentime.yml` (real FamilyControls adapter + 3 extensions, compiled only with `UNGOON_FAMILY_CONTROLS`); SPM package `UngoonCore` (rules engine, privacy payloads, adapter protocol); SwiftUI app shell for onboarding, modules, partner, SOS, settings (93 Swift files under `apps/ios`); Supabase CLI project in `backend/` (4 migrations, RLS, 7 Edge Functions incl. tamper watchdog cron); `api/openapi.yaml`; `.claude/` with 8 agents, 5 skills, hooks `repo-guard` (enforces `PHASE: 0`), `privacy-guard` (D7 name scan), `post-edit-swift`; ADR-0001 (adapter seam), ADR-0002 (Supabase); `docs/APPLE-ACCOUNT-DAY.md`; `docs/MAC-HANDOFF.md` + 9 `host:mac` issues in `docs/issues/`.
+  - **Repo `~/ungoon`** (local only, no commits yet, no GitHub repo): XcodeGen `apps/ios/project.yml` (Simulator, `FakeScreenTimeAdapter`) and `project.screentime.yml` (real FamilyControls adapter + 3 extensions, compiled only with `UNGOON_FAMILY_CONTROLS`); SPM package `UngoonCore` (rules engine, privacy payloads, adapter protocol); SwiftUI app shell for onboarding, modules, partner, SOS, settings (93 Swift files under `apps/ios`); Supabase CLI project in `backend/` (4 migrations, RLS, 7 Edge Functions incl. tamper watchdog cron); `api/openapi.yaml`; `.claude/` with 8 agents, 5 skills, hooks `repo-guard` (enforces `PHASE: 0`), `privacy-guard` (D7 name scan), `post-edit-swift`; ADR-0001 (adapter seam), ADR-0002 (Supabase); `docs/APPLE-ACCOUNT-DAY.md`; `docs/archive/MAC-HANDOFF.md` + 9 `host:mac` issues in `docs/issues/`.
   - **Privacy (D7):** `backend/privacy-allowlist.json` lists every backend column (116) and matches the pgTAP list; the forbidden identity-field grep over `backend/` and `api/` found no defects. Nothing sent to the backend carries an app, site, domain or token.
   - **Done-criteria check, all PASS:** UngoonCore `swift test` 190 tests / 15 suites; `supabase start` + `db reset` (4 migrations + seed); `supabase test db` 246 pgTAP tests in 4 files; Deno tests 48 passed; `supabase stop` left no containers; `scripts/verify.sh` rc=0 (skips only the app build, which needs macOS + Xcode); `swiftc -parse` over 56 app/extension files, 0 failures; both `.xcstrings` and `.claude/settings.json` valid JSON; hooks executable.
   - Small fix: `__pycache__/` and `*.pyc` added to `.gitignore` (the privacy hook leaves a `.pyc` behind).
@@ -28,7 +28,7 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
   - [[04 PRD]] §9: Q7 (extension network calls, assumed no), Q9 (cooldown and allowance defaults), Q10–Q11, Q13 (age policy), Q14 (SOS-Spielsucht helplines in v1).
   - Create the GitHub repo `Yuwoii/ungoon` (private) so the orchestrator can push and `scripts/open-mac-issues.sh --yes` can open the `host:mac` issues.
 - Next 3 tasks:
-  1. Mac: first Simulator build of `project.yml`, fix compile errors in `App/`, run AppTests (54 store tests) and UngoonCore on Darwin (`docs/MAC-HANDOFF.md`, issues 01–02).
+  1. Mac: first Simulator build of `project.yml`, fix compile errors in `App/`, run AppTests (54 store tests) and UngoonCore on Darwin (`docs/archive/MAC-HANDOFF.md`, issues 01–02).
   2. Mac: Fake-adapter walk-through and preview screenshots (issues 03–04), then the accessibility pass (issue 09).
   3. NUC: fill the gaps from the INDEX map: screens M5 (schedule and limits), M9 (web blocking), M10 (streak history), S9 (unlock status); tag ON-1 in `O1ExplainerView`.
 
@@ -120,7 +120,7 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
     - Dark error red is #FF8A80 (#FFA59E with Increase Contrast) instead of the system red, which was 4.44:1 on Cocoa.
     - O1-Page2 now says "never sent to {{APP}}'s servers" (EN + DE).
     - Spec fixes: the X2 ground is #1E1916 with Cocoa cards; toolbar buttons stay system, not round `surface.fill` buttons; the `BrandMarkRenderer` signature matches the code.
-  - Linux gate green: UngoonCore 394 tests; app typecheck 530 tests (529 at hand-off, plus the error-red contrast test); `check-no-sos`, `check-privacy-allowlist` and `check-why-media-guards` pass; String Catalog 707 keys, all with German. `backend/` and `api/` are unchanged and nothing was deployed. Build notes are in repo `docs/log/2026-12-06-round1-step5.md`; the Mac hand-off is `docs/MAC-HANDOFF-STEP5.md`.
+  - Linux gate green: UngoonCore 394 tests; app typecheck 530 tests (529 at hand-off, plus the error-red contrast test); `check-no-sos`, `check-privacy-allowlist` and `check-why-media-guards` pass; String Catalog 707 keys, all with German. `backend/` and `api/` are unchanged and nothing was deployed. Build notes are in repo `docs/log/2026-12-06-round1-step5.md`; the Mac hand-off is `docs/archive/MAC-HANDOFF-STEP5.md`.
 - Pending on the Mac:
   - First compile of every SwiftUI and UIKit change, and xcodegen of both specs.
   - AppTests and previews, then the walk in light, dark, AX5 and Increase Contrast. It includes X2 → X3 → hub → Home on a light-mode phone and the dark error red.
@@ -139,7 +139,7 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
   - Account type is Individual. Step 7 changed from the Apple URL filter ([[08 Step 7 URL filter]], deferred, forum question posted) to a **Safari content blocker** ([[09 Step 7 Safari blocker]]); owner answered its 3 questions yes / yes / yes.
   - Mac built, checked and archived **build 3** (578 app tests, 394 core tests, 0 warnings, 253 screens in 6 modes); the owner uploaded it with `xcodebuild -exportArchive`. Mac commits fetched into `round1`.
   - Owner decisions: T7 header "Leaves this phone (if signed in)"; body text stays the system label (Wireframes §2.2). Wireframes O5-Empty and M10 now say "never sent to {{APP}}"; note 07 debug row names Hearth · B · C · Plain.
-  - Hand-off for slice 0 (Safari blocker spike on the owner's iPhone): `docs/MAC-HANDOFF-SAFARI-SPIKE.md`, test list from `scripts/safari-blocker/spike-domains.py`.
+  - Hand-off for slice 0 (Safari blocker spike on the owner's iPhone): `docs/archive/MAC-HANDOFF-SAFARI-SPIKE.md`, test list from `scripts/safari-blocker/spike-domains.py`.
 - Open questions for the owner:
   - Block-screen default style (Hearth or "Off") after checking build 3 on the phone.
   - The other Hearth questions (one mark for every level, derived dark colours, the icon, the Home "+").
@@ -187,7 +187,7 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
   2. Own App Group for the rule file, or keep the shared one? (Q7)
   3. Small items (Q8): tip placement, two "List v1" lines on Gambling, German switch names / extension name, non-ASCII own sites, `example.com` as own site, 2 s reload spacing.
 - Next 3 tasks:
-  1. Mac: issue 11, build number 5, archive build 5 (`docs/MAC-HANDOFF-BUILD5.md`).
+  1. Mac: issue 11, build number 5, archive build 5 (`docs/archive/MAC-HANDOFF-BUILD5.md`).
   2. Owner: upload build 5, run the device checklist (handoff), paste any "HEARTBEAT-BG" lines.
   3. NUC: backend deploy before build 6 (migrations, then functions), when the owner says yes; `push.auth_revoked` / `push.protection_restored` into the String Catalog.
 
@@ -203,8 +203,8 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
   3. German wording, check on the phone: "Nie, welche App es ist.", "bleibt auf Lockdown", "„Erst Pause“" in push texts.
   4. Is "Loggout" the app name?
 - Next 3 tasks:
-  1. Mac: compile the never-compiled files, build and archive build 6 (`docs/MAC-HANDOFF-BUILD6.md`); NUC checks the `profiles` row after the first sign-in.
-  2. Owner + friend: two-phone test (`docs/PLAN-BUILD6-NUC.md` §4); results into UR-1 / FL-07.
+  1. Mac: compile the never-compiled files, build and archive build 6 (`docs/archive/MAC-HANDOFF-BUILD6.md`); NUC checks the `profiles` row after the first sign-in.
+  2. Owner + friend: two-phone test (`docs/archive/PLAN-BUILD6-NUC.md` §4); results into UR-1 / FL-07.
   3. App Store blockers: Sign in with Apple token revocation on delete (SIWA key + `revoke-apple` function) and the privacy label.
 
 ## 2026-12-10 — NUC — build 6 compiled and tested on GitHub's Macs (steps 1–3)
@@ -215,12 +215,12 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
 ## 2026-12-11 — NUC — build 6 signing check passed on GitHub's Macs (step 5)
 - Finished: the owner added the App Store Connect key to GitHub; signed export without upload passed first time (app + 4 extensions, entitlements exact, push = production). Details: repo `docs/log/2026-12-10-github-build6.md`. Nothing sent to TestFlight yet.
 - Open questions for the owner: none; the upload (step 6) is theirs.
-- Next 3 tasks: owner uploads build 6; sign-in test on a phone; two-phone checklist (`docs/PLAN-BUILD6-NUC.md` §4).
+- Next 3 tasks: owner uploads build 6; sign-in test on a phone; two-phone checklist (`docs/archive/PLAN-BUILD6-NUC.md` §4).
 
 ## 2026-12-11 (later) — NUC — build 7 uploaded (Sign in with Apple fix)
 - Finished: build 6 uploaded by the owner; its "Continue with Apple" button did nothing (no tap area). Fixed, proven with Simulator taps, tests 825/825, signing check ok; the owner uploaded **build 7**. Log `docs/log/2026-12-10-github-build6.md`.
 - Open questions for the owner: does sign-in work on build 7?
-- Next 3 tasks: confirm the `profiles` row on hosted; two-phone checklist; merge `nuc/build6` after a green test. Hand-off `docs/NUC-HANDOFF-BUILD7-PHONE-TEST.md`.
+- Next 3 tasks: confirm the `profiles` row on hosted; two-phone checklist; merge `nuc/build6` after a green test. Hand-off `docs/archive/NUC-HANDOFF-BUILD7-PHONE-TEST.md`.
 
 ## 2026-12-12 — NUC — build 7 two-phone test: results, owner decisions, build 8 in progress
 - Finished: two-phone test of build 7 (~19:28–19:48 UTC; log repo `docs/log/2026-12-11-build7-phone-test.md`). **Pass:** Sign in with Apple, pairing by code + paired push, unlock approve, unpair warning + alert, reinstall alert. **Fail / not run:** partner page empty (the app never uploaded module states), "weakened" pushed when apps were added, waiting screen updated 10–15 s after the push, a second unlock request within 10 min refused (as specced), Safari extension switch greyed out (step 9 not possible), Settings › Account sign-in never reached the invite, P3 always said "offline", block-screen second button blank in light mode on an SE.
@@ -233,3 +233,8 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
 - **Finished:** Step 2D done: PR #12 (`nuc/build6`, builds 6–8) merged into `main` (`1831836`). Owner accepted build 8 without the second-phone re-test. Owner question 4.1 closed: no local VPN in v1, Apple URL filter later (Brief F4, PRD Q15, Flows Q14, Tech A10, PF-32 row).
 - **Open owner questions:** pricing model (StoreKit, pre-launch).
 - **Next 3:** Apple token revocation on account delete (App Store blocker); App Store clean-up (remove TestFlight Debug section, privacy manifest + labels, deprecated sign-in init); listing + screenshots.
+
+## 2026-12-13 (later) — NUC — docs cleanup
+- Finished: full docs cleanup (one workflow pass: 11 auditors, two independent checkers per group, ~250 verified fixes). Current-state text in every vault note, the repo README, `CLAUDE.md`, agents/skills, INDEX, `api/openapi.yaml` and `backend/README.md` now matches today: Phase 1, all work merged into `main`, builds run on GitHub's Macs (MacBook broken), build 8 latest, App Store blockers listed. Ten finished hand-offs moved to repo `docs/archive/` (links updated). GitHub issues #1, #2, #4, #5, #6 closed as done; #3, #9, #10, #11 stay open (not fully proven). Vault backup: `/mnt/data/ungoon/backups/vault-ungoon-20261213-pre-cleanup.tgz`.
+- Open questions for the owner: pricing (D10); app name; Sensitive info on the privacy label.
+- Next 3 tasks: 1. Apple token revocation on account delete. 2. App Store clean-up of the store build. 3. Listing + screenshots.

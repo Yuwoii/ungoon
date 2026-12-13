@@ -1,5 +1,7 @@
 # Mac hand-off — Round 1 Step 5 "Hearth" (2026-12-06)
 
+> **Finished — kept for history (archived 2026-12-13).** Do not run this hand-off again. All its work is merged into `main`. The MacBook is broken since about 2026-12-10; iOS builds run on GitHub Actions (`.github/workflows/ci.yml`). Current state: `README.md`, `CLAUDE.md` and vault `07 Improvement Round 1`.
+
 Step 5 (the new look, direction A "Hearth") is on branch `round1`: `git switch round1`.
 
 It was written on the NUC with the Mac offline, so **no SwiftUI or UIKit code of this step has been compiled**.

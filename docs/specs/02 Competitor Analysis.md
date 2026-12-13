@@ -1,7 +1,7 @@
 ---
 type: research
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-13
 project: Ungoon
 tags: [ungoon, research, competitors]
 ---
@@ -95,4 +95,4 @@ No strong dedicated player found. **This is a gap.**
 
 ---
 
-**See also:** [[00 Product Brief]] (source of truth) · [[research/platform-facts]] (fact check of the platform claims above, PF-01 … PF-31) · [[03 Tech Architecture]] · [[04 PRD]] · [[05 User Flows]] · [[06 Wireframes]]
+**See also:** [[00 Product Brief]] (source of truth) · [[research/platform-facts]] (fact check of the platform claims above, PF-01 … PF-42) · [[03 Tech Architecture]] · [[04 PRD]] · [[05 User Flows]] · [[06 Wireframes]]

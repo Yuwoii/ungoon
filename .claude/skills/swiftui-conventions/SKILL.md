@@ -6,11 +6,10 @@ description: Ungoon's SwiftUI architecture and style rules — module layout, @O
 
 **Layout**
 - `apps/ios/App/Sources/` — app entry, root navigation, dependency container (`AppEnvironment`).
-- `apps/ios/App/Sources/Features/<Area>/…` — one folder per area (Onboarding, Modules, Partner, SOS, Streaks,
-  Settings); file names carry the feature / screen ID once wireframes exist (`F9UrgeTimerView.swift`).
+- `apps/ios/App/Sources/Features/<Area>/…` — one folder per area (today: Onboarding, Modules, Partner, Unlock, Help, Settings); file names carry the feature / screen ID (`F9UrgeTimerView.swift`).
 - `apps/ios/App/Sources/ScreenTime/` — `FamilyControlsScreenTimeAdapter` (whole file inside
   `#if UNGOON_FAMILY_CONTROLS`). The protocol + fake live in `UngoonCore` (skill `screen-time-adapter`).
-- `apps/ios/Extensions/<Name>/` — ShieldConfiguration, ShieldAction, DeviceActivityMonitor; only built by
+- `apps/ios/Extensions/<Name>/` — ShieldConfiguration, ShieldAction, DeviceActivityMonitor, SafariBlocker (+ `Shared/`); only built by
   `project.screentime.yml`.
 - `Packages/UngoonCore` — pure rules + API models (Linux-testable).
 

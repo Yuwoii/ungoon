@@ -2,7 +2,7 @@
 type: design-spec
 status: draft
 created: 2026-12-03
-updated: 2026-12-12
+updated: 2026-12-13
 project: Ungoon
 app_name_token: "{{APP}}"
 working_name: Ungoon
@@ -39,7 +39,7 @@ tags: [ungoon, design, wireframes, ios, v1]
 > Redrawn from [[07 Improvement Round 1#Step 3 — One Get help everywhere]]. **✅ Decided 2026-12-05 (owner):** one consistent "Get help" entry everywhere. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: X3 asks "Did you get through it?" (Yes, I did / Not this time) plus an optional weaker / about the same / stronger, replacing the 1–5 score · all listed helplines for everyone (SOS Spielsucht, 143, 147, SafeZone.ch, emergency "144 or 112"). SOSButton → **GetHelpButton** everywhere; W-Q1 resolved; X1 redrawn in four blocks (block 0 context card, block 1 "Get through the urge", block 2 "Remember why", block 3 "Reach someone"); `X1-Home-Paired` / `X1-Home-Solo` replace `X1-Paired` / `X1-Solo` / `X1-Gambling`; X2 prompts promise nothing; X3 redrawn; **X6 removed** (its content is X1 block 3). "Ask {partner} to open it" stays disabled until Step 2D.
 
 > [!important] Improvement Round 1, Step 4 (2026-12-05): website blocking, the parts that do not depend on the VPN question
-> Redrawn from [[07 Improvement Round 1#Step 4 — Website blocking]]. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: Swiss legal gambling sites first in the list (decision 2 = A) · 40 list + 10 own sites · the picker header for Porn and Gambling · "Catches most adult sites, not all." **Open (owner question 4.1):** a local VPN in v1; nothing drawn here depends on it. Redrawn: SYS-Picker header, M3-Picking (Porn variant), M9 (all states; new `M9-OwnSitesFull`), the M2 "Web blocking" row labels, T7 list line; S4-Filter states that Apple's page has no "Get help".
+> Redrawn from [[07 Improvement Round 1#Step 4 — Website blocking]]. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: Swiss legal gambling sites first in the list (decision 2 = A) · 40 list + 10 own sites · the picker header for Porn and Gambling · "Catches most adult sites, not all." ~~**Open (owner question 4.1):** a local VPN in v1~~ → closed 2026-12-13 (owner): **no local VPN in v1**, Apple's URL filter later; nothing drawn here depends on it. Redrawn: SYS-Picker header, M3-Picking (Porn variant), M9 (all states; new `M9-OwnSitesFull`), the M2 "Web blocking" row labels, T7 list line; S4-Filter states that Apple's page has no "Get help".
 
 > [!important] Improvement Round 1, Step 6 (2026-12-05): photos and videos in your why
 > Redrawn from [[07 Improvement Round 1#Step 6 — Photos and videos in your why]] and [[research/round1/why-media]]. **✅ Decided 2026-12-05 (owner):** why media stays on the device. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: media stays **only on this phone** (left out of the backup, decision 1 = a) · "Delete account" also erases the private on-device journal, plus a separate "Erase notes and photos on this phone" (decision 2) · 6 items for the general why, 3 per module, videos ≤ 60 s, videos start muted, library only. New or changed: X4 (`X4-Empty`, new `X4-Media`, `X4-Importing`, `X4-ImportFailed`, `X4-Viewer`), X1 "Remember why" thumbnail, X2 "Look at my why", T2-DeleteConfirm, T7 (new `T7-EraseNotes`, `T7-Erased`), §10 (privacy blur in the app switcher). Block screens are unchanged: no note, no photo.
@@ -101,7 +101,7 @@ flowchart TD
   S1 & S2 & S3 -->|"Get help (opens the app)"| X1
   X1 -->|Nudge| S10["S10 Nudge pause"]
   X1 -->|Commit| S6["S6 Commit wait + reason"]
-  X1 -.->|"Lockdown, paired (Step 2D)"| S8["S8 Unlock request"] --> S9["S9 Unlock status"]
+  X1 -->|"Lockdown, paired"| S8["S8 Unlock request"] --> S9["S9 Unlock status"]
 
   X1 --> X2["X2 Urge guide"] --> X3["X3 Check-out"]
   X1 --> X4["X4 My why"]
@@ -309,7 +309,7 @@ These screens are drawn so the flows are complete. {{APP}} controls only **when*
 ### SYS-Auth · Screen Time authorisation prompt
 - **Shown by:** `AuthorizationCenter.requestAuthorization(for: .individual)` from O2 (ON-2), and from T6 "Turn back on" (TA-7).
 - **{{APP}} controls:** nothing inside the box. The app explains beforehand on `O2-PreAlert` and handles the result in M3 (approved), O3-Denied or O2-Error (2026-12-05).
-- **Phase 0:** replaced by `O2-Fake`.
+- **Simulator:** replaced by `O2-Fake` (NFR-6).
 
 ```text
 ┌── SYSTEM ────────────────────────────┐
@@ -850,7 +850,7 @@ Added 2026-12-05 (ON-1, ON-6; ✅ owner: Home first; option B **Decided 2026-12-
 │ ▣ Home    ○ Partner    ○ Settings    │
 └──────────────────────────────────────┘
 ```
-Added 2026-12-05 (ON-8). Friend rows use P5 data (name, ✓ ok / ! alert, last check-in, the fixed 36 h alert line as information) and open P5. The 36 h line describes the alert, never the phone's timing (TA-3b); while the friend has no module on, no alert is ever sent (TA-3, decision 3a), so the line reads "{name} hasn't turned on any modules yet." instead. Open requests open P6. No Screen Time banner and no module list. "Get help" has the same label and destination as everywhere and may be drawn smaller (`GetHelpButton` style), never hidden. "Set up ›" and "(+)" start FL-01b. Until Step 2D the friend data comes from the fake partner service.
+Added 2026-12-05 (ON-8). Friend rows use P5 data (name, ✓ ok / ! alert, last check-in, the fixed 36 h alert line as information) and open P5. The 36 h line describes the alert, never the phone's timing (TA-3b); while the friend has no module on, no alert is ever sent (TA-3, decision 3a), so the line reads "{name} hasn't turned on any modules yet." instead. Open requests open P6. No Screen Time banner and no module list. "Get help" has the same label and destination as everywhere and may be drawn smaller (`GetHelpButton` style), never hidden. "Set up ›" and "(+)" start FL-01b. Since build 6 (Step 2D) the friend data comes from the live partner service; the fake partner service is used only in the Simulator and previews.
 
 #### M1-NeedsAccess
 ```text
@@ -1455,7 +1455,7 @@ The module does not weaken by itself (LV-8).
 - **Components:**
   - a sheet with a summary line ("Gaming: Commit → Nudge");
   - per level: a pause or wait text, a reason field, or a choice between Ask partner and Wait 24 h;
-  - a GetHelpButton `.link` at the bottom of every state (`.prominent` on M7-Denied); it opens X1 with block 0 "Lower the level" (the gate's path for this module: "Wait 24 h", "Ask {partner}" (disabled until Step 2D) or "Locked until …"). Added 2026-12-05 (Step 3); drawn only on M7-Denied.
+  - a GetHelpButton `.link` at the bottom of every state (`.prominent` on M7-Denied); it opens X1 with block 0 "Lower the level" (the gate's path for this module: "Wait 24 h", "Ask {partner}" (live since build 6, Step 2D) or "Locked until …"). Added 2026-12-05 (Step 3); drawn only on M7-Denied.
 - **VoiceOver:** wait texts are static ("Ready at 14:05"), with no ticking announcements.
 - **Loading:** M7-Sent.
 - **Error:** M7-Denied, M7-Expired, and the offline error shared with S8-Offline.
@@ -1961,7 +1961,7 @@ In {{APP}} the same chain (S6) grants a 5-min extension, and the day is not clea
 │            Get help                  │
 └──────────────────────────────────────┘
 ```
-Used once partner requests exist (Step 2D). `S3-NoNotifications` is dropped (minimum iOS 26.5).
+Used while an unlock request is out (since build 6, Step 2D). `S3-NoNotifications` is dropped (minimum iOS 26.5).
 
 ### S4 · Web block
 - **Purpose:** what a blocked site looks like in Safari and in web views.
@@ -2447,6 +2447,7 @@ Declined → "Alex said no for now. You can ask again later." Expired → "No an
 ### P2 · Sign in at pairing
 - **Purpose:** create an account only when pairing starts.
 - **Stories:** ON-5, PR-2, PR-4.
+- **Live build (since build 6, ✅ Decided 2026-12-10, owner):** Sign in with Apple only. The email field, "Send link", `P2-EmailSent` and `P2-LinkExpired` are hidden ([[03 Tech Architecture]]).
 - **Components:**
   - the Apple-styled "Continue with Apple" button (HIG);
   - an email field;
@@ -2569,7 +2570,7 @@ Declined → "Alex said no for now. You can ask again later." Expired → "No an
 │   A new invite cancels this one.     │
 └──────────────────────────────────────┘
 ```
-The link domain is a placeholder. No domain has been bought (brief §4).
+The link domain is a placeholder. The owner bought `loggout.de/.com/.store/.info` on 2026-12-10, but the app name and the link domain are not decided (brief §4).
 
 #### P3-Expired
 ```text
@@ -2630,7 +2631,7 @@ Added 2026-12-12: any failure other than "no connection" (server error, not sign
 │ [[     Continue (disabled)      ]]   │
 └──────────────────────────────────────┘
 ```
-"I don't have a code yet" goes back to Home with the hint "Ask your friend to send you their code from {{APP}} › Partner". Whether SwiftUI `PasteButton` shows no paste alert is **UNVERIFIED** (Mac device check).
+"I don't have a code yet" goes back to Home with the hint "Ask your friend to send you their code from {{APP}} › Partner". Whether SwiftUI `PasteButton` shows no paste alert is **UNVERIFIED** (device check on a TestFlight build).
 
 #### P4-Confirm
 ```text
@@ -3155,16 +3156,14 @@ No open button.
 │ (x)                                  │
 ├──────────────────────────────────────┤
 │   Porn is locked                     │
-│ [  Ask Sam to open it  (off)   ]     │
-│   Partner requests arrive in a       │
-│   later build.                       │
+│ [  Ask Sam to open it          ]     │
 ├──────────────────────────────────────┤
 │ [ Get through the urge · 10 min ]    │
 │ [        Remember why           ]    │
 │   … Reach someone (as X1-Home-*)     │
 └──────────────────────────────────────┘
 ```
-The card stays disabled until Step 2D builds S8/S9.
+The card opens S8-Compose. It was disabled until Step 2D; live since build 6 (Step 2D done 2026-12-13).
 
 #### X1-Shield-Lockdown-Solo
 ```text
@@ -3317,14 +3316,12 @@ Block 0 from M7 (no own state ID; a `#Preview` "X1-Home-Paired · from M7"):
 ├──────────────────────────────────────┤
 │ Lower Porn's level                   │
 │ [  Wait 24 h, then it changes   ]    │
-│ [  Ask Sam  (off)               ]    │
-│   Partner requests arrive in a       │
-│   later build.                       │
+│ [  Ask Sam                      ]    │
 ├──────────────────────────────────────┤
 │ blocks 1–3 as in X1-Home-Paired      │
 └──────────────────────────────────────┘
 ```
-Shows the gate's path for that module (LV-11): "Wait 24 h", the disabled "Ask {partner}" until Step 2D, or "Locked until …" during a lock period.
+Shows the gate's path for that module (LV-11): "Wait 24 h", "Ask {partner}" (live since build 6, Step 2D; it closes Get help and M7 sends the request), or "Locked until …" during a lock period.
 
 ### X2 · 10-minute urge timer
 - **Purpose:** "Get through the urge · 10 min": urge surfing with breathing. The 10-minute length is an assumption (SO-2).
@@ -3956,11 +3953,11 @@ Step 6 review 2026-12-05: the stored state could not be written (read while the 
 
 ---
 
-## 11. Hand-off to build (SwiftUI, Phase 0)
+## 11. Hand-off to build (SwiftUI)
 
 - **Screen code:** each screen ID becomes one SwiftUI view, plus a `#Preview` per state ID. For example, `M2ModuleDetailView` with previews `M2-Empty` … `M2-Off`. The state enum comes from UngoonCore, so the previews and the Swift Testing tests use the same names.
 - **Previews:**
-  - All S1–S3 shield states are previewed as a `ShieldPreview` view that mimics the template slots. This is the only way to see them without an Apple account.
+  - All S1–S3 shield states are previewed as a `ShieldPreview` view that mimics the template slots. This is the only way to see them in the Simulator, where no real block screen runs.
   - The real `ShieldConfiguration` builder sits behind `UNGOON_FAMILY_CONTROLS`.
   - `ShieldPreview` and the real extension render from the **same** `ShieldStyleSpec` (UngoonCore `ShieldStyle.resolve(level:variant:)`), including the debug variants Hearth / B / C / Plain (Step 5 prep 2026-12-05; Hearth default since 2026-12-06).
 - **[system] screens** are never re-implemented. In the Simulator, `FakeScreenTimeAdapter` shows O2-Fake and a stub picker (a list of fake tokens "App A…F") in place of SYS-Picker.
@@ -3970,7 +3967,7 @@ Step 6 review 2026-12-05: the stored state could not be written (read while the 
 
 ## 12. Open questions
 
-These are wireframe-level questions. They come on top of flows Q1–Q12 in [[05 User Flows]].
+These are wireframe-level questions. They come on top of flows Q1–Q14 in [[05 User Flows]].
 
 | # | Question | Where | Proposed default (**⚙ Wireframe proposal**) |
 |---|---|---|---|
@@ -3980,7 +3977,7 @@ These are wireframe-level questions. They come on top of flows Q1–Q12 in [[05 
 | W-Q4 | Is the tab bar Home / Partner / Settings, with Get help as a pill on Home rather than a tab? | §1 | Yes; Get help also on every block screen, M2, M7, T1, S8-Offline and S9-NoAnswer |
 | W-Q5 | After deleting the account, do the local shields stay? | T2-DeleteConfirm | Yes, they are local; the user removes them by turning modules off under the usual gates, or by deleting the app. The private on-device journal does **not** stay: it is erased (Step 6, decision 2) |
 | W-Q6 | Title and subtitle length limits on shields | §6 | 32 and 90 characters until measured on a device |
-| W-Q7 | The invite link domain (`ungoon.app` is a placeholder) | P3-Ready | Decide with the final name (brief §4); no purchase yet |
+| W-Q7 | The invite link domain (`ungoon.app` is a placeholder) | P3-Ready | Decide with the final name (brief §4); `loggout.de/.com/.store/.info` bought 2026-12-10, name not decided |
 | W-Q8 | Should the Bundle ID line show in T1? | T1 | Debug builds only |
 | W-Q9 | ~~Which visual direction: A "Harbour", B "Night Watch", C "Buddy" or a mix?~~ | §2.2, S1–S3, all app screens | **✅ Decided 2026-12-06 (owner): A "Hearth"** from the picture board (brief D11); block screen = light Mist with a Sage "Close" (orchestrator, owner may overturn) |
 

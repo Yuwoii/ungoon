@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build 6 step 5 (docs/NUC-HANDOFF-BUILD6-GITHUB.md): signed export of an unsigned archive.
+# Build 6 step 5 (docs/archive/NUC-HANDOFF-BUILD6-GITHUB.md): signed export of an unsigned archive.
 # Uploads only when UNGOON_UPLOAD=true (the owner's step 6) and only after every check has passed.
 # Runs on the GitHub Mac only, from apps/ios, after `xcodegen generate --spec project.screentime.yml`
 # (which writes Entitlements/*.entitlements). Needs ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, APPLE_TEAM_ID.

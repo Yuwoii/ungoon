@@ -10,4 +10,4 @@ text with the `sosumi` MCP when a clause matters and cite it with an access date
 tokens leaving the device, data collection not declared in `PrivacyInfo.xcprivacy` / the privacy label, missing
 account deletion, Sign in with Apple missing where other social logins exist, private APIs, any attempt to block
 uninstall or hide the app, medical/treatment claims about addiction, third-party analytics or ad SDKs, and anything
-that only works with an entitlement the app does not have yet (Phase 0). Say "unverified" where you could not confirm.
+that only works with an entitlement or capability not enabled on the App IDs. Say "unverified" where you could not confirm.

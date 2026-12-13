@@ -25,7 +25,7 @@ jobs:
         run: npx -y @redocly/cli@2.72.0 lint api/openapi.yaml
   # PRD PR-1 / AR-8: schema privacy assertions (no json/jsonb/bytea, text-column allowlist, RLS forced, anon deny
   # matrix) and the push-payload / log-sanitiser tests must fail CI, not only scripts/verify.sh on a dev box.
-  # Local throwaway stack on the runner only: never login/link/push (backend/README.md "Phase 0 = local only").
+  # Local throwaway stack on the runner only: never login/link/push (backend/README.md: develop on the local stack, deploy only on the owner's request).
   backend-linux:
     if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.ios || inputs.sign_check || inputs.upload)) }}   # a Mac run skips the Linux jobs
     runs-on: ubuntu-24.04

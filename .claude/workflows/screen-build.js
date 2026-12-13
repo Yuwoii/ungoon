@@ -1,6 +1,6 @@
 export const meta = {
   name: 'screen-build',
-  description: 'Mac: build features/screens (F1–F10, later wireframe IDs) in isolated worktrees, verify in the Simulator with the fake Screen Time adapter, adversarially review (incl. privacy), one fix round',
+  description: 'Mac: build features/screens (F1–F10 or wireframe screen IDs) in isolated worktrees, verify in the Simulator with the fake Screen Time adapter, adversarially review (incl. privacy), one fix round',
   whenToUse: 'ultracode on the Mac: args {screens:["F1","F9"], simulators:["<UDID>","<UDID>"]}',
   phases: [
     { title: 'Build', detail: 'ios-engineer per ID, own worktree + simulator' },
@@ -9,6 +9,7 @@ export const meta = {
     { title: 'Fix', detail: 'one fix round for block/major findings' },
   ],
 }
+// Note (2026-12-13): needs the MacBook (MobileBuildMCP + Simulator). The MacBook is broken since about 2026-12-10; iOS builds and tests currently run on GitHub Actions (.github/workflows/ci.yml) instead.
 
 const a = args || {}
 const screens = a.screens || []

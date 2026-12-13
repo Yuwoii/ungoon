@@ -1,6 +1,6 @@
 # 2026-12-09 — Mac: build 5 archived (not uploaded), issue 11 done, `origin/round1` not merged
 
-Branch `mac/2026-12-09-build5`. Task list: `docs/MAC-HANDOFF-BUILD5.md`. Nothing uploaded, nothing deployed,
+Branch `mac/2026-12-09-build5`. Task list: `docs/archive/MAC-HANDOFF-BUILD5.md`. Nothing uploaded, nothing deployed,
 `backend/` and `api/` unchanged in this session. Nothing of build 5 has run on a phone yet.
 
 ## Not merged: `origin/round1` holds a second Safari blocker (owner decision needed)
@@ -101,7 +101,7 @@ Screenshots: `docs/log/assets/2026-12-09-build5-*.png`.
 ## Could not verify (device only)
 White label on the real pill and whether the longer labels fit ("Give a reason to open", „Grund angeben und
 öffnen", „Partner um Öffnen bitten"); B / C readability; the pill grey in dark mode; everything under "Device-only
-code" in the hand-off. Owner device checklist: `docs/MAC-HANDOFF-BUILD5.md`, plus the issue 11 acceptance points.
+code" in the hand-off. Owner device checklist: `docs/archive/MAC-HANDOFF-BUILD5.md`, plus the issue 11 acceptance points.
 
 ## Open owner questions
 1. Which Safari blocker implementation does `round1` keep (Mac branch or NUC commits)?

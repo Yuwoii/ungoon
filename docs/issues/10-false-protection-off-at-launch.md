@@ -2,9 +2,7 @@
 title: "Mac (build 4): false \"Protection is off\" after a cold start + Get help did not open the app once"
 labels: host:mac
 ---
-> **Status: open (reported by the owner 2026-12-08 on TestFlight build 3.2, no partner paired).** Goes into build 4.
-> Diagnosis written on the NUC from the code. **Bug A fixed on the Mac 2026-12-08** (branch `mac/2026-12-08-build4`,
-> log `docs/log/2026-12-08-mac-build4.md`); the device criteria are still open.
+> **Status: open (reported by the owner 2026-12-08 on TestFlight build 3.2, no partner paired).** Diagnosis written on the NUC from the code. **Bug A fixed on the Mac 2026-12-08 and shipped in build 4** (commits `0d559aa`, `acbaa12`, merged into `main`; log `docs/log/2026-12-08-mac-build4.md`). The device criteria below are not logged as done yet.
 
 ## What the owner saw (once, could not reproduce)
 1. On a block screen, **Get help** stopped opening Ungoon.

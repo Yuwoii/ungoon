@@ -2,6 +2,8 @@
 title: "Mac: verify SystemNotificationPermissionClient compiles cleanly under the iOS 26 SDK concurrency annotations"
 labels: host:mac
 ---
+> **Status: done (2026-12-04, Mac).** Compiles clean, nothing silenced. Log `docs/log/2026-12-04-mac.md`. GitHub #6 still open (the owner closes it).
+
 ## Context
 `apps/ios/App/Sources/Environment/SystemNotificationPermissionClient.swift` wraps `UNUserNotificationCenter`. A comment
 there notes that a non-Sendable value crosses to the main actor and must be checked against the real Swift 6 +

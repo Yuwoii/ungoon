@@ -1,5 +1,7 @@
 # Mac hand-off — first Simulator build of the app
 
+> **Finished — kept for history (archived 2026-12-13).** Do not run this hand-off again. All its work is merged into `main`. The MacBook is broken since about 2026-12-10; iOS builds run on GitHub Actions (`.github/workflows/ci.yml`). Current state: `README.md`, `CLAUDE.md` and vault `07 Improvement Round 1`.
+
 Written on the NUC on 2026-12-03. Paste everything between the two `-----8<-----` lines into a fresh Claude Code
 session **on the Mac** (Apple Silicon MacBook, Tailscale `100.123.44.113`, user `phi`, Xcode 27.x; repo checkout
 `~/Documents/projects/ungoon/ungoon`). Updated 2026-12-03 for PHASE 1 (Apple Developer account active).

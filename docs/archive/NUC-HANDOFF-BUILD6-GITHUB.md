@@ -1,11 +1,13 @@
 # NUC hand-off: build 6 on GitHub's Macs (2026-12-10)
 
+> **Finished — kept for history (archived 2026-12-13).** Do not run this hand-off again. All its work is merged into `main`. The MacBook is broken since about 2026-12-10; iOS builds run on GitHub Actions (`.github/workflows/ci.yml`). Current state: `README.md`, `CLAUDE.md` and vault `07 Improvement Round 1`.
+
 > **HOST GUARD: for the NUC only.** `hostname` must print `adguard-srv`, else stop and tell the owner.
 
 ## Situation
 - The owner's MacBook died (SSH to it times out). The owner chose the GitHub Actions Mac job for build 6.
-- This replaces the Mac route in `docs/MAC-HANDOFF-BUILD6.md`, but that file is still the source for what was never
-  compiled, the supabase-swift calls to check, the rules and the known gaps. Two-phone checklist: `docs/PLAN-BUILD6-NUC.md` §4.
+- This replaces the Mac route in `docs/archive/MAC-HANDOFF-BUILD6.md`, but that file is still the source for what was never
+  compiled, the supabase-swift calls to check, the rules and the known gaps. Two-phone checklist: `docs/archive/PLAN-BUILD6-NUC.md` §4.
 - Code: local branch `round1` = origin `round1` and `nuc/build6` (8cbfce7). Linux gates were green there
   (UngoonCore 542, AppTests 785, pgTAP 618, Deno 57, `verify.sh` 0). No Mac build 6 branch exists on origin.
 - Hosted Supabase is fully deployed for build 6. Nothing to deploy.

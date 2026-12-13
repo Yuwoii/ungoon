@@ -1,4 +1,4 @@
-# Ungoon client <-> backend contract (Phase 0: local Supabase CLI stack only).
+# Ungoon client <-> backend contract (hosted Supabase project `ungoon` since 2026-12-04; local Supabase CLI stack for development and tests).
 # Sources: docs/specs/00 Product Brief.md D6–D8, F6–F10; PRD 04 (story IDs in each operation); ADR-0002.
 # Implementation: backend/supabase/functions/* (Edge Functions) + backend/supabase/migrations/* (tables, RPCs, RLS).
 # Lint: npx -y @redocly/cli@2.72.0 lint api/openapi.yaml
@@ -8,7 +8,7 @@ info:
   version: 0.1.0-draft
   summary: Contract between the Ungoon iOS app (later Android) and the Supabase backend.
   description: |
-    **Status: Phase 0 draft, implemented and tested against the local Supabase stack.**
+    **Status: draft (0.1.0), implemented by the Edge Functions deployed on the hosted project (build 8 backend, 2026-12-12) and tested against the local Supabase stack.**
 
     Privacy rule (brief D7, PRD PR-1/PR-2): requests, responses and push payloads carry only accounts, pairings,
     unlock requests, heartbeats, levels, states, counts and timestamps. Never an app, site, domain or Screen Time
@@ -34,7 +34,7 @@ info:
     identifier: LicenseRef-Proprietary
 servers:
   - url: http://127.0.0.1:54321 # privacy-ok: server address, not user data
-    description: Local Supabase CLI stack (Phase 0 only)
+    description: Local Supabase CLI stack (development and tests)
 security:
   - userJwt: []
     apiKey: []
@@ -1489,7 +1489,7 @@ components:
       required: [targets, sent]
       properties:
         targets: { type: integer, minimum: 0, description: 'Recipient devices.' }
-        sent: { type: integer, minimum: 0, description: 'Accepted by APNs (0 in Phase 0 — no APNs key).' }
+        sent: { type: integer, minimum: 0, description: 'Accepted by APNs (0 when the APNs secrets are not set, e.g. on the local stack).' }
 
     Heartbeat:
       type: object

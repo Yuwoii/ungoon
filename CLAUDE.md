@@ -24,21 +24,22 @@ Phase 1 = the owner's paid Apple Developer Program membership is active (since 2
   App Group `group.ch.phish.ungoon`. Do not rename them.
 
 ## Read first
-1. `docs/specs/00 Product Brief.md` — **the Brief wins over every other doc** (decisions D1–D10, v1 scope F1–F10,
+1. `docs/specs/00 Product Brief.md` — **the Brief wins over every other doc** (decisions D1–D11, v1 scope F1–F10,
    risks, open questions). `docs/specs/` is a read-only mirror of the vault folder
    `/mnt/data/samba/shared/obsidian/Personal/05_Projects/Ungoon/` (NUC only), resynced by `scripts/sync-specs.sh`.
    Never edit `docs/specs/`.
-2. `docs/knowledge/INDEX.md` — map from IDs (D1–D10, F1–F10, PRD stories, screens, FL-01…FL-10, PF-01…PF-31) to the exact doc section.
+2. `docs/knowledge/INDEX.md` — map from IDs (D1–D11, F1–F10, PRD stories, screens, FL-01…FL-10 + FL-01b / FL-09b, PF-01…PF-35, PF-41, PF-42) to the exact doc section.
    Use the `spec-lookup` skill; do not read large specs whole.
-3. `docs/decisions/` — ADRs (ADR-0001 Screen Time adapter seam, ADR-0002 Supabase backend).
+3. `docs/decisions/` — ADRs (ADR-0001 Screen Time adapter seam, ADR-0002 Supabase backend, ADR-0003 Safari blocker adapter seam).
 
 ## Hosts
 | Host | What runs there |
 |---|---|
-| **Mac** (Apple Silicon MacBook, Tailscale `100.123.44.113`, user `phi`, checkout `~/Documents/projects/ungoon/ungoon`) | Xcode 26.3+ (Swift 6.2+; 27.x when available), Simulator, everything under `apps/ios` that imports SwiftUI/UIKit/FamilyControls; MCPs `xcode` + `MobileBuildMCP` |
+| **Mac** (Apple Silicon MacBook, Tailscale `100.123.44.113`, user `phi`, checkout `~/Documents/projects/ungoon/ungoon`) | **Broken since about 2026-12-10, not available.** Was: Xcode 26.3, Simulator, MCPs `xcode` + `MobileBuildMCP`. |
+| **GitHub Actions macOS runner** (`.github/workflows/ci.yml`, manual `workflow_dispatch`) | Xcode 27.2: device-spec compile + Simulator tests (input `ios`), signed export check without upload (`sign_check`), TestFlight upload (`upload`, **owner only**). Billed per minute. Xcode Cloud is not used. |
 | **NUC** (`adguard-srv`, Linux) | Vault docs, backend (Supabase CLI project in `backend/`), `api/openapi.yaml`, `swift test` for `UngoonCore` (Swift 6.4.2 via swiftly: `. ~/.local/share/swiftly/env.sh` first) |
 
-On the NUC you cannot build the app: do pure-Swift / docs / backend work and open a `host:mac` GitHub issue or a `docs/log/` note for anything that needs Xcode. Check the host with `uname` before running
+On the NUC you cannot build the app: do pure-Swift / docs / backend work, type-check Foundation-only app files with `scripts/app-typecheck-linux.sh`, and run anything that needs Xcode on the GitHub macOS runner (`gh workflow run ci.yml --ref <branch> -f ios=true`). Check the host with `uname` before running
 Apple tooling. SwiftUI, UIKit and FamilyControls do not compile on Linux.
 
 ## Build and test
@@ -49,16 +50,21 @@ xcodebuild -project Ungoon.xcodeproj -scheme Ungoon -destination 'platform=iOS S
 # Mac — Screen Time build for a real device (paid team + Family Controls capability; PHASE 1)
 cd apps/ios && xcodegen generate --spec project.screentime.yml
 
+# GitHub macOS runner (the MacBook is broken since about 2026-12-10)
+gh workflow run ci.yml --ref <branch> -f ios=true          # device spec compile + Simulator tests (Xcode 27.2)
+gh workflow run ci.yml --ref <branch> -f sign_check=true   # signed export check, never uploads
+# -f upload=true = TestFlight upload: OWNER ONLY
+
 # Both hosts
 cd apps/ios/Packages/UngoonCore && swift test
 scripts/verify.sh                           # everything this host can check
 
-# Backend (NUC, once backend/supabase exists and the Supabase CLI is installed; local Docker stack only)
+# Backend (NUC; local Docker stack only, never the hosted project)
 cd backend && supabase start && supabase db reset && supabase test db
 ```
 
 ## Conventions
-- Xcode 26.3+ (Mac has 26.3 / Swift 6.2.4, accepted 2026-12-04) or 27.x; Swift 6 language mode, strict concurrency. App target: default MainActor isolation +
+- Xcode 27.2 on the GitHub macOS runner (CI); 26.3+ also builds (the broken Mac had 26.3 / Swift 6.2.4, accepted 2026-12-04); Swift 6 language mode, strict concurrency. App target: default MainActor isolation +
   approachable concurrency. `UngoonCore` stays nonisolated and `Sendable`, Foundation only, no dependencies.
 - SwiftUI + Observation (`@Observable` stores), no business logic in views, no third-party UI libraries.
   Skill: `swiftui-conventions`.
@@ -101,7 +107,7 @@ cd backend && supabase start && supabase db reset && supabase test db
 - Agents: `ios-engineer` (Mac), `ios-ui-verifier` (Mac, read-only), `swift-core-engineer` (either host),
   `backend-engineer` (NUC, Supabase local), `spec-keeper` (NUC, vault), `app-review-auditor` (read-only),
   `apple-researcher` (read-only), `privacy-reviewer` (read-only, D7 enforcement).
-- Skills: `spec-lookup`, `swiftui-conventions`, `ios-build-verify`, `vault-docs-style`, `screen-time-adapter`.
+- Skills: `spec-lookup`, `swiftui-conventions`, `ios-build-verify`, `vault-docs-style`, `screen-time-adapter`; from `supabase/agent-skills` (pinned in `skills-lock.json`): `supabase`, `supabase-postgres-best-practices`.
 - Workflows: `review-changes`, `spec-gap`, `docs-sweep`, `fact-recheck`, `screen-build`.
 - Hooks: `repo-guard.sh` (generated project + spec mirror are read-only), `privacy-guard.sh` (D7 field names under
   `backend/`, `api/`, UngoonCore `Privacy/`, App `Services/`), `post-edit-swift.sh` (lint / regenerate).

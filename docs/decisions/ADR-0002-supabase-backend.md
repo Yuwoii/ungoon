@@ -1,6 +1,6 @@
 # ADR-0002: Supabase backend, local-only in Phase 0, privacy-minimal schema
 
-- **Status:** Proposed (owner to confirm; brief D8 is "Proposed")
+- **Status:** Proposed (owner to confirm; brief D8 is ✅ Decided 2026-12-03). Phase 0 "local only" is over: the owner created the hosted project `ungoon` on 2026-12-04 (see `backend/README.md`).
 - **Date:** 2026-12-03
 - **Deciders:** owner (phish); drafted by the scaffolding agent
 - **Context docs:** `docs/specs/00 Product Brief.md` D6, D7, D8, F6–F10, §4 (heartbeat threshold)

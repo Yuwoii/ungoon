@@ -1,4 +1,4 @@
-# backend — Supabase (local CLI stack, Phase 0)
+# backend — Supabase (hosted project `ungoon` + local CLI stack for development)
 
 Postgres + row-level security, Auth, Realtime and Deno Edge Functions for {{APP}} (brief D8, ADR-0002).
 **Hosted project (since 2026-12-04):** `ungoon`, ref `hwgtpnseprzbciujfzaw`, eu-west-1, linked from this folder.
@@ -12,6 +12,7 @@ Deployed: migrations 0100–0400 (`db push --remote`), all 7 functions, Vault `u
 `20261210000200` (invite lookup, `withdraw_request`, `sos_count_30d`) applied; all 7 functions redeployed (v5+).
 Apple provider on (native only, Client ID `ch.phish.ungoon`, no secret). Local gate before deploy: pgTAP 618,
 Deno 57. Not yet proven on the hosted project: `delete_my_account` deleting from `auth.users` (two-phone test step 11).
+**2026-12-12 deploy (owner-approved, build 8):** `20261212000100` (module-state upload RPC `publish_module_states`, partner-back request, unlock-request gap rule) applied; all 7 functions redeployed. Local gate before deploy: pgTAP 709, Deno 60.
 The CLI uses `SUPABASE_ACCESS_TOKEN` from `~/ungoon/.env` (never print it).
 
 Contract: [`../api/openapi.yaml`](../api/openapi.yaml). PRD story IDs (PA-*, UR-*, TA-*, ST-*, PR-*) are in the
@@ -44,6 +45,8 @@ Kong, Edge Runtime.
 
 ## Build 5 backend history (deployed 2026-12-10)
 
+> Done: the NUC ran this gate (pgTAP 618, Deno 57) and the owner-approved deploy went out on 2026-12-10 (see the top of this file). The table and steps below show the state before that.
+
 | Migration | Local Supabase stack (NUC) | Hosted project |
 |---|---|---|
 | `20261205000100_fixed_heartbeat_threshold.sql` | run and green since 2026-12-05 | **not deployed** |
@@ -67,6 +70,9 @@ supabase test db          # expect 7 files, 410 assertions
 (cd supabase/functions && deno test --allow-env --allow-read)   # expect 56 tests
 supabase stop             # then check that no supabase container is left
 ```
+
+> Build 5 rollout order (2026-12-09), done; the hosted project runs the build 8 backend since 2026-12-12. The rule
+> stays for future deploys: migrations before functions, both before an app build that needs them.
 
 Only after that is green, and only when the owner asks for it: the three migrations first (`db push --remote`, as on
 2026-12-04), then all 7 functions (`functions deploy`; every function bundles `_shared/`). Order and timing matter:
@@ -182,6 +188,8 @@ Enforcement:
 | `20261205000100_fixed_heartbeat_threshold.sql` | TA-3 fixed 36 h: every profile set to 36, CHECK `= 36`, `threshold_prev_*` cleared (dormant); `authenticated` re-granted insert (`id`, `display_name`, `discreet_notifications`, `partner_view`) / update (`display_name`, `discreet_notifications`, `partner_view`) only; trigger `profiles_threshold_guard` + function dropped; `effective_threshold_hours()` = 36 (same signature); `watchdog_scan()` skips users whose newest heartbeat reports 0 enabled modules (decision 3a). **Local only until a deploy is approved** |
 | `20261209000100_web_blocker_enums.sql` | Build 5: `tamper_kind` += `web_blocker_off`, `notification_type` += `web_blocker_off`, new enum `web_blocker_state` (`not_set_up`, `on`, `off`, `fault`). Enum values only, in a file of its own: a value added with `ALTER TYPE … ADD VALUE` cannot be used in the transaction that added it. **Not run, not deployed** |
 | `20261209000200_web_blocker_state.sql` | Build 5: column `heartbeats.web_blocker_state` (nullable, no default); `web_blocker_off` is a resolvable episode (CHECK `tamper_events_resolution`, partial unique index `tamper_events_one_open_episode` recreated for three kinds); `record_heartbeat` dropped and recreated with a 10th argument `p_web_blocker_state` (default null; `off` opens the episode + partner alert, `on` resolves it + `protection_restored`, `not_set_up` resolves it silently, `fault` / null do nothing; `on` / `not_set_up` only while no other device of the user is `off`); `report_tamper_event` and `watchdog_scan` replaced with the new index predicate; retention keeps an open `web_blocker_off` episode past 90 days. **Not run, not deployed** |
+| `20261210000100_account_rpcs.sql` | Build 6: `delete_my_account()` / `export_my_data()` (PR-4, T2), `register_device_token` / `unregister_device_token` / `claim_device` (ON-7); direct `device_tokens` writes revoked |
+| `20261210000200_contract_gaps.sql` | Build 6: `lookup_invite(p_code)` (PA-2, P4-Confirm), `withdraw_request(p_request_id)` (S9-Waiting, M2-RequestSent), `partner_overview` gains `sos_count_30d` (P5). No new table or column |
 | `20261212000100_build8.sql` | Build 8: `notification_type` += `partner_back_requested` (only used inside plpgsql bodies, so it stays in this file); `publish_module_states(p_modules jsonb)` (replace-the-set, D7 key allowlist); `create_request` gap rule = 10 min between **unlock** requests only (weakening never gap-limited), 6 / 24 h unchanged; partner-back (PA-3): `partnerships_pending_shape` allows a pending row with `partner_id` and no code, index `partnerships_partner_pending`, `request_partner_back`, `respond_partner_back`, `cancel_partner_back`, `pending_partner_back`; `end_partnership` also ends open partner-back rows between the pair. **Local only until a deploy is approved** |
 
 Tables: `profiles`, `device_tokens`, `partnerships`, `invite_attempts` (server-internal), `squads` +
@@ -322,8 +330,9 @@ header.
 
 ## Tests
 
-- pgTAP (`supabase test db`): 7 files, **410 assertions** (the 80 of `50_web_blocker.test.sql` and the changed
-  tests 1 and 5 of file 00 have not run on the Supabase stack yet, see "Not yet run / not yet deployed") — privacy/grants scan incl. the pinned column allowlist
+- pgTAP (`supabase test db`): 11 files, **709 assertions** at build 8 (2026-12-12). The breakdown below covers the
+  first 7 files (410 assertions); files `60_account_and_pairing`, `61_device_tokens`, `62_contract_gaps` (build 6)
+  and `70_build8` (build 8) are not broken down yet — privacy/grants scan incl. the pinned column allowlist
   (14), constraints (39), RLS matrix positive + negative incl. other user, anon, ex-partner after unpairing, the
   overall partner view and a NEW partner who must not see the earlier pairing's history (90), state machines,
   outbox, fixed threshold, SOS, weakening requests, invite brakes, retention and watchdog (105), partner notices
@@ -337,14 +346,16 @@ header.
   → resolve silently, another device still `off` keeps the episode open, `fault` / no state → nothing, the 9-argument call of older app versions still works, device report and
   heartbeat share the episode, partner read as kind + times only, unpaired user, retention keeps an open episode)
   (80).
-- Deno (`deno test`): **56 tests** (6 new in build 5, not yet run with the NUC's Deno 2.9.8) — validation (unknown fields rejected, every weaken_change), error mapping, log
+- Deno (`deno test`): **60 tests** at build 8 (2026-12-12; the list below predates builds 6–8) — validation (unknown fields rejected, every weaken_change), error mapping, log
   sanitising (no module kinds), push payload allowlist + discreet / overall mode, `web_blocker_state` /
   `web_blocker_off` input rules and payload, outbox row mapping, APNs ES256
   token verified with a key generated at test time, sender status mapping, and every handler with fake deps
   (auth, limits, outbox drain/lease settlement/retry).
 
 ## Open items
-- PR-4 account deletion/export is not built yet.
+- PR-4 account deletion/export: built in build 6 (`delete_my_account`, `export_my_data`, migration `20261210000100`,
+  deployed 2026-12-10). Not yet proven on the hosted project: `delete_my_account` removing the `auth.users` row.
+  Not built: Apple token revocation on account delete (App Store guideline 5.1.1(v)).
 - PA-5 (owner decision 2026-12-04): unpairing is always allowed and immediate for either side at every level, with
   no LV-11 gate; `end_partnership` ends at once, cancels pending requests and queues the tamper-style
   `partner_unpaired` push plus one `partner_notices` row for the other person (M1-UnpairedCard on Home).

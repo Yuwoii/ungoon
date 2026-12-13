@@ -1,6 +1,6 @@
 # 2026-12-10 — NUC: build 6 on GitHub's Macs (steps 1–3)
 
-Branch `nuc/build6`. Hand-off: `docs/NUC-HANDOFF-BUILD6-GITHUB.md`. Nothing was sent to Apple, no secrets in the job.
+Branch `nuc/build6`. Hand-off: `docs/archive/NUC-HANDOFF-BUILD6-GITHUB.md`. Nothing was sent to Apple, no secrets in the job.
 
 ## Job
 `ios-macos` in `.github/workflows/ci.yml` (manual only): runner `xcode-27`, Xcode 27.2. It compiles the device spec

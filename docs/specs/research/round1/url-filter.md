@@ -2,14 +2,14 @@
 type: research
 status: final
 created: 2026-12-06
-updated: 2026-12-06
+updated: 2026-12-13
 project: Ungoon
 tags: [ungoon, research, improvement-round-1, web-blocking, url-filter]
 ---
 # Research: Apple URL filter (NEURLFilter) for Step 7
 
 > [!summary]
-> Sources behind [[08 Step 7 URL filter]]. The owner said yes to Apple's URL filter on 2026-12-06 (local VPN ruled out). Research pass + critic pass on 2026-12-06. **verified** = read in the primary source during the pass; **UNVERIFIED** = not settled; **developer report** = forum post by a developer, not Apple. Earlier context: [[web-blocking]], [[../platform-facts]] PF-07, PF-14..16, PF-32.
+> Sources behind [[08 Step 7 URL filter]]. The owner said yes to Apple's URL filter on 2026-12-06 (local VPN ruled out); on 2026-12-07 the owner **deferred** it to a later update in favour of the Safari content blocker ([[09 Step 7 Safari blocker]], research [[safari-blocker]]); question 4.1 closed 2026-12-13 (no local VPN in v1, URL filter later). Research pass + critic pass on 2026-12-06. **verified** = read in the primary source during the pass; **UNVERIFIED** = not settled; **developer report** = forum post by a developer, not Apple. Earlier context: [[web-blocking]], [[research/platform-facts]] PF-07, PF-14..16, PF-32.
 
 ## 1. Apple documentation (verified)
 

@@ -2,6 +2,8 @@
 title: "Mac: render and screenshot every #Preview variant (ios-ui-verifier)"
 labels: host:mac
 ---
+> **Status: done (2026-12-04, Mac).** 127 / 127 previews via `AppTests/PreviewSnapshotTests.swift`. Log `docs/log/2026-12-04-mac.md`. GitHub #3 still open (the owner closes it).
+
 ## Context
 About 130 `#Preview` blocks cover the screen states O1–O7, M1–M8, P1–P8, T1–T7, X1–X4 (list:
 `grep -rn '#Preview' apps/ios/App/Sources`). They run on `PreviewData` (DEBUG-only, fakes, fixed clock). None has

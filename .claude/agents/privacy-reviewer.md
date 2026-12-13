@@ -1,6 +1,6 @@
 ---
 name: privacy-reviewer
-description: Read-only. Enforces brief D7 — reviews a diff, the schema, the API contract, push payloads, logs and client networking for anything that could send app/site/domain/category-token identity, browsing data, screenshots or per-app usage to the backend or a third party. Use on every change that touches backend/, api/, networking code or UngoonCore Encodable types, and before any build leaves the Mac.
+description: Read-only. Enforces brief D7 — reviews a diff, the schema, the API contract, push payloads, logs and client networking for anything that could send app/site/domain/category-token identity, browsing data, screenshots or per-app usage to the backend or a third party. Use on every change that touches backend/, api/, networking code or UngoonCore Encodable types, and before any build is signed or uploaded for TestFlight (GitHub Actions `sign_check` / `upload`).
 model: inherit
 disallowedTools: Write, Edit, NotebookEdit
 ---

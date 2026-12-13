@@ -1,5 +1,7 @@
 # Hand-off: build 5 — Safari content blocker, NUC part (slices 1–4)
 
+> **Finished — kept for history (archived 2026-12-13).** Do not run this hand-off again. All its work is merged into `main`. The MacBook is broken since about 2026-12-10; iOS builds run on GitHub Actions (`.github/workflows/ci.yml`). Current state: `README.md`, `CLAUDE.md` and vault `07 Improvement Round 1`.
+
 For a **fresh Claude Opus session on the NUC** (`~/ungoon`, branch `round1`), acting as **orchestrator**. It spawns
 one subagent per work packet (WP) in the waves below, reviews, verifies, commits and hands the Mac its part.
 Written 2026-12-09.
@@ -58,7 +60,7 @@ Written 2026-12-09.
 - **Close-out (orchestrator):**
   1. Commit on `round1` (identity in CLAUDE.md), push `origin round1`, push to the Mac as `nuc/round1`
      (`git push phi@100.123.44.113:Documents/projects/ungoon/ungoon round1:nuc/round1`).
-  2. Write `docs/MAC-HANDOFF-BUILD5.md`: merge `nuc/round1`; do **issue 11**; compile + run slice 3 (file list,
+  2. Write `docs/archive/MAC-HANDOFF-BUILD5.md`: merge `nuc/round1`; do **issue 11**; compile + run slice 3 (file list,
      what is untested); AppTests; device checklist note 09 §11 TestFlight part + issue 11 device checks + the
      missing content-blocker screenshot; archive build 5 (owner uploads).
   3. Vault via `vault-docs-style`: note 09 slice rows 1/2/4 → built, §9 status; `07 Improvement Round 1` Step 7

@@ -2,7 +2,7 @@
 type: prd
 status: draft
 created: 2026-12-03
-updated: 2026-12-12
+updated: 2026-12-13
 project: Ungoon
 app_name_token: "{{APP}}"
 working_name: Ungoon
@@ -17,7 +17,7 @@ tags: [ungoon, prd, requirements, ios, v1]
 > `{{APP}}` is the product-name token (working value **Ungoon**, brief D1). User-facing copy always uses the token.
 
 > [!warning] Apple Developer account active since 2026-12-03 (brief D4)
-> Phase 0 was built and run in the Simulator against `FakeScreenTimeAdapter` (NFR-6), which remains the Simulator path. Every acceptance criterion that names a Screen Time API (FamilyControls, ManagedSettings, DeviceActivity, shield extensions) can only be **verified on a real device** with a development-signed build of `project.screentime.yml` (possible now that the paid team exists). The Family Controls (Distribution) entitlement was granted account-wide on 2026-12-03; TestFlight needs only the capability enabled on the 5 App IDs and refreshed profiles (brief D4). Platform facts marked **UNVERIFIED** come from [[02 Competitor Analysis]] / [[research/platform-facts]] and must be confirmed before they drive a build decision.
+> Phase 1 since 2026-12-03. The Simulator and tests still use `FakeScreenTimeAdapter` (NFR-6). Every acceptance criterion that names a Screen Time API (FamilyControls, ManagedSettings, DeviceActivity, shield extensions) can only be **verified on a real device** with a signed build of `project.screentime.yml`: the TestFlight builds, up to build 8 so far. Since build 6 they are built on GitHub Actions macOS runners. The Family Controls (Distribution) entitlement was granted account-wide on 2026-12-03 and the capability is enabled on the 5 App IDs (brief D4). Platform facts marked **UNVERIFIED** come from [[02 Competitor Analysis]] / [[research/platform-facts]] and must be confirmed before they drive a build decision.
 
 > [!info] Identifiers (final, brief D1 ✅ 2026-12-03)
 > Bundle ID prefix **`ch.phish.ungoon`** is final. App `ch.phish.ungoon`; extensions `ch.phish.ungoon.ShieldConfiguration`, `ch.phish.ungoon.ShieldAction`, `ch.phish.ungoon.DeviceActivityMonitor`, `ch.phish.ungoon.DeviceActivityReport`; App Group `group.ch.phish.ungoon`. Each of the 5 IDs needs the Family Controls distribution entitlement (brief D4).
@@ -25,7 +25,7 @@ tags: [ungoon, prd, requirements, ios, v1]
 **Related:** [[00 Product Brief]] · [[02 Competitor Analysis]] · [[03 Tech Architecture]] · [[05 User Flows]] · [[06 Wireframes]] · [[research/platform-facts]]
 
 > [!info] Platform-fact pass (2026-12-03, after the first draft)
-> [[research/platform-facts]] (PF-01 … PF-31) answered several items this PRD first marked UNVERIFIED. Stories that changed cite the PF ID: MO-3 (PF-07), LV-5 / UR-1 / SO-1 (PF-10, PF-12), WB-2 / WB-4 (PF-13), §8 (PF-14), Q5 / Q6 / Q8. The owner approved the brief edits proposed in [[research/platform-facts]] §9 and they were applied to the brief on 2026-12-03.
+> [[research/platform-facts]] (PF-01 … PF-31 at the time; the note now runs to PF-42) answered several items this PRD first marked UNVERIFIED. Stories that changed cite the PF ID: MO-3 (PF-07), LV-5 / UR-1 / SO-1 (PF-10, PF-12), WB-2 / WB-4 (PF-13), §8 (PF-14), Q5 / Q6 / Q8. The owner approved the brief edits proposed in [[research/platform-facts]] §9 and they were applied to the brief on 2026-12-03.
 
 > [!important] Improvement Round 1, Step 1 (2026-12-05): shield → app flow
 > Applied from [[07 Improvement Round 1#Step 1 — Shield → app flow works]]. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: minimum iOS **26.5** (no notification hand-off) · "Get help" is the one secondary button on every block screen and also the way to open a Nudge or Commit target on purpose · the Commit wait runs in {{APP}} and counts only while it is in front · English + German (NFR-9). Changed stories: LV-2, LV-3, LV-4, LV-5, LV-6, LV-7, UR-1, SO-1, SO-3, PR-4, NFR-5, NFR-9. Rule constants (pause 8 s, cooldown curve, 15 characters, 10-min open, 5-min extension, open cap) are **unchanged**.
@@ -181,7 +181,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 - **Given** I am only a supporter, **then** I am **never** asked for Screen Time access, see no module UI and no Screen Time banner, send **no heartbeats** and never see the T6 takeover.
 - **Given** the Supporter Home, **then** "Get help" is shown (same label and destination as everywhere; it may be drawn smaller, never hidden) and a quiet link "Want help for yourself too? Set up ›" starts ON-6.
 - **Given** a user with no modules, **then** they can pair and read their friend's overview (backend test).
-- **Given** TestFlight before Step 2D, **then** pairing uses the fake partner service (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: real partner connection later); the build notes say so.
+- **Given** TestFlight before Step 2D, **then** pairing uses the fake partner service (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: real partner connection later); the build notes say so. *(History: Step 2D shipped in build 6; builds 6–8 use the live partner service.)*
 
 ---
 
@@ -250,7 +250,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 #### LV-3 Nudge: daily open cap — v1 · UngoonCore · extension
 *As a user at Nudge, I want a limit on opens per day, so that "Open anyway" is not unlimited.*
 - **Given** a Nudge module, **then** it has an open cap of **10 per local day** by default (**Proposed**; range 1–50).
-- **Given** I have used all opens, **when** I open a target, **then** the block screen subtitle reads "No opens left today" (still "Close" · "Get help"), and Get help says "No opens left today. It resets at midnight." with **no open button**; "Ask partner" (UR-1) joins that card once partner requests exist (Step 2D).
+- **Given** I have used all opens, **when** I open a target, **then** the block screen subtitle reads "No opens left today" (still "Close" · "Get help"), and Get help says "No opens left today. It resets at midnight." with **no open button**; with a partner, the card also offers "Ask partner" (UR-1; since Step 2D, build 6).
 - **Given** local midnight passes, **then** the count resets to 0 (SC-4).
 
 #### LV-4 Commit: growing cooldown — v1 · UngoonCore · extension
@@ -354,7 +354,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 - **Given** a module's web filter, **then** turning it off counts as a weakening of that module and follows LV-10 / LV-11.
 - **Given** both Porn and Gambling are on and one is weakened, **then** only that module's domains or adult filter are removed; the other stays applied (test on the combined filter in UngoonCore).
 
-#### WB-6 Big website list in Safari (Step 7) — v1 (build 5) · iOS · extension (✅ owner chose the Safari content blocker 2026-12-07; built 2026-12-09, not yet on a phone; was "Later: large-list URL filter", added 2026-12-05)
+#### WB-6 Big website list in Safari (Step 7) — v1 (build 5) · iOS · extension (✅ owner chose the Safari content blocker 2026-12-07; built 2026-12-09, on TestFlight since build 5 and seen on the owner's iPhone in the build 7 test 2026-12-12; was "Later: large-list URL filter", added 2026-12-05)
 *As a user, I want the full Swiss gambling lists and a large adult list blocked, so that the 50-site limit stops mattering, at least in Safari.*
 - **Given** an enabled Porn or Gambling module, **then** an on-device Safari content blocker blocks its bundled list (lists v1: gambling 4,817, porn 41,346 domains) plus the user's own sites (WB-4) in **Safari** and the in-app Safari sheet; not in other browsers or inside other apps' web views (PF-41). The Screen Time layer (WB-1, WB-2, the first 10 own sites) is unchanged and stays the hard layer. Detail: [[09 Step 7 Safari blocker]].
 - **Given** the Safari list, **then** it blocks **all day** for every enabled module that wants it; module schedules, open sessions and partner grants do not change it (the apps still follow them) (**✅ Decided 2026-12-09**, owner).
@@ -476,7 +476,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 
 #### UR-1 Send an unlock request — v1 · iOS · extension · backend
 *As a user at Lockdown, I want to ask my partner to open a target for a short time, so that I have a legitimate way in.*
-- **Given** a Lockdown shield (or a Nudge cap / Commit "allowance used" shield) and a partner, **when** I tap "Get help" and then "Ask {partner} to open it" on Get help (X1-Shield-Lockdown-Paired; shown disabled with "Partner requests arrive in a later build" until S8/S9 are built, Step 2D), **then** I pick a duration (**5, 15, 30 or 60 min**; default 15) and an optional **preset** reason ("Work", "Talking to someone", "Other") (**Proposed**), and the request is sent.
+- **Given** a Lockdown shield (or a Nudge cap / Commit "allowance used" shield) and a partner, **when** I tap "Get help" and then "Ask {partner} to open it" on Get help (X1-Shield-Lockdown-Paired; live since build 6, Step 2D; before that it was shown disabled with "Partner requests arrive in a later build"), **then** I pick a duration (**5, 15, 30 or 60 min**; default 15) and an optional **preset** reason ("Work", "Talking to someone", "Other") (**Proposed**), and the request is sent.
 - **Given** the request, **then** its payload is only: module kind or slot, requested minutes, preset reason code and timestamps. **No target, app, site or free text** (PR-1, PR-2).
 - **Given** the shield action extension cannot make network calls (**UNVERIFIED**, Q7), **then** the request is always sent by {{APP}}, which the block screen opens directly through "Get help" (PF-10, minimum iOS 26.5; [[05 User Flows]] G2).
 
@@ -624,7 +624,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 - **Given** I tap it, **then** the partner gets a push "{name} is having a hard moment." (title "Hard moment", never "SOS") within **10 s p95**.
 - **Given** the message, **then** its payload is unchanged: only sender, timestamp and optionally the module kind if I choose to add it (default off).
 - **Given** messages, **then** at most **1 per 10 min** to avoid accidental repeats (**Proposed**).
-- **Given** TestFlight before Step 2D, **then** the message uses the fake partner service (real partner connection later, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**).
+- **Given** TestFlight before Step 2D, **then** the message uses the fake partner service (real partner connection later, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**). *(History: Step 2D shipped in build 6; builds 6–8 use the live partner service.)*
 
 #### SO-5 Helplines for everyone — v1 · iOS (✅ Decided 2026-12-04: helplines in v1; widened 2026-12-05; brief places the Spielsperre flow in v1.1)
 *As a user of any module, I want help numbers at hand, so that I can talk to someone (brief D9c).*
@@ -707,8 +707,8 @@ Every story names the component that **owns the rule** (where the logic lives an
 - **Given** Settings → Privacy (T7), **then** a separate destructive row **"Erase notes and photos on this phone"** with a confirmation (`T7-EraseNotes`) erases the same set at any time, signed in or not, and touches nothing on the server (decision 2, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**). Afterwards "Your why" is empty and has no photos.
 - **Given** deletion of a Lockdown user, **then** it is **not** blocked (a user can always leave), but the partner is told before the data is removed. *Proposed — owner to confirm.*
 
-> [!info] Status (build 6, 2026-12-10)
-> **Export and delete are live on the hosted backend** (caller-only RPCs `export_my_data` and `delete_my_account`, deployed 2026-12-10; T2 rows wired in the live app, Mac build pending). Delete ends open pairings through the PA-5 path (the partner gets the M1-UnpairedCard notice; the "{name} left" **push** is delivered only when the app unpairs through `pairing` first, see `api/openapi.yaml`) and then deletes the `auth.users` row by cascade, at once rather than within 24 h. The export excludes the APNs token, the invite-code hash and auth secrets. Not yet proven on the hosted project: the `auth.users` delete (two-phone test step 11). **Not built: Apple token revocation** (SIWA key + `revoke-apple` function) — **App Store blocker** (guideline 5.1.1(v)); TestFlight does not need it.
+> [!info] Status (2026-12-13; first written for build 6, 2026-12-10)
+> **Export and delete are live on the hosted backend** (caller-only RPCs `export_my_data` and `delete_my_account`, deployed 2026-12-10; T2 rows wired in the live app, in TestFlight builds 6–8). Delete ends open pairings through the PA-5 path (the partner gets the M1-UnpairedCard notice; the "{name} left" **push** is delivered only when the app unpairs through `pairing` first, see `api/openapi.yaml`) and then deletes the `auth.users` row by cascade, at once rather than within 24 h. The export excludes the APNs token, the invite-code hash and auth secrets. Not yet proven on the hosted project: the `auth.users` delete (two-phone test step 11). **Not built: Apple token revocation** (SIWA key + `revoke-apple` function) — **App Store blocker** (guideline 5.1.1(v)); TestFlight does not need it.
 
 #### PR-5 Push payloads carry no identity — v1 · backend
 *As a user, I want lock-screen notifications to be discreet, so that people near my partner's phone learn nothing.*
@@ -729,7 +729,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 - **Given** the shield and monitor extensions, **then** they stay within the extension memory limit (exact figure **UNVERIFIED**; record in [[research/platform-facts]]) and do no network I/O unless verified allowed; all logic they need comes from UngoonCore and shared App Group data.
 
 #### NFR-2 Backend availability independent of the homelab — v1 · backend
-- **Given** the backend, **then** it runs on managed Supabase (brief D8), not on NUC 1, so a homelab outage never blocks an unlock. (No hosted account is created in Phase 0; local Supabase CLI only.)
+- **Given** the backend, **then** it runs on managed Supabase (brief D8), not on NUC 1, so a homelab outage never blocks an unlock. (Hosted Supabase project `ungoon` since 2026-12-04, managed, not on the homelab; the local Supabase CLI stack is used only for tests.)
 - **Given** the backend is down, **then** on-device blocking keeps working; only partner features fail, with a clear message.
 
 #### NFR-3 Notification latency — v1 · backend
@@ -838,10 +838,10 @@ Every story names the component that **owns the rule** (where the logic lives an
 
 | # | Question | Source | Proposed default |
 |---|---|---|---|
-| Q1 | Final name, and a collision check before buying any domain | Brief §4 | Keep "Ungoon" for development; `{{APP}}` token everywhere |
+| Q1 | Final name and a collision check (still open; the owner bought loggout.de / .com / .store / .info on 2026-12-10, the app name is not decided) | Brief §4 | Keep "Ungoon" for development; `{{APP}}` token everywhere |
 | Q2 | ~~Heartbeat threshold for the "app deleted" alert~~ **Decided 2026-12-03** (brief D6); **changed 2026-12-05 (✅ owner)** | Brief D6 | **Fixed 36 h**, not user-changeable, the server rejects changes; partner sees it as information (TA-3). The 24/36/48/72 h choice of 2026-12-03 is retired |
 | Q3 | ~~Does the partner see each module's level or only the overall state?~~ **Decided 2026-12-03** (brief D6) | Brief D6 | Per-module level in v1, not a setting; "overall state only" is a possible later privacy option (PA-4) |
-| Q4 | Family Controls distribution entitlement timing | Brief D4 | ✅ Resolved 2026-12-03: entitlement approved within minutes, account-wide (PF-02, PF-03); remaining: enable the capability on the 5 App IDs, refresh profiles |
+| Q4 | ~~Family Controls distribution entitlement timing~~ **Resolved 2026-12-03** | Brief D4 | ✅ Entitlement approved within minutes, account-wide (PF-02, PF-03); capability enabled on the 5 App IDs and used by the signed TestFlight builds |
 | Q5 | ~~Exact token cap per shield set~~ **Answered:** 50 per token type (PF-07). Still open: is the cap shared across stores, and how often do tokens rotate (PF-09)? | Brief F2, §3 | 50 per type in UngoonCore, warn at 40 (MO-3); assume shared until a device test |
 | Q6 | ~~Can `WebDomain` be built from strings?~~ **Answered:** only inside `webContent.blockedByFilter`, max 50 (PF-13) | Brief F4 | 40 gambling + 10 custom domains in one shared filter (WB-2, WB-4) |
 | Q7 | Can the shield action / monitor extensions make network calls and observe authorisation changes? | This PRD (UR-1, TA-1, TA-2) | Assume **no**; route through the app until verified |
@@ -852,7 +852,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 | Q12 | Is an account required before pairing, or at first launch? | This PRD (ON-4) | Only when pairing |
 | Q13 | Age policy: free option for under-18s (brief D10) vs minimum age | Brief D10 | Decide with pricing before store launch |
 | Q14 | ~~Show SOS-Spielsucht helplines in v1 although D9 is v1.1?~~ **Decided 2026-12-04** | This PRD (SO-5) | Yes, helplines only: 0800 040 080, sos-spielsucht.ch, sos-jeu.ch (PF-30) |
-| Q15 | Local VPN in v1? **Decided 2026-12-13 (owner): no local VPN; Apple URL filter later** (owner question 4.1, [[07 Improvement Round 1#Step 4 — Website blocking]]) | Owner feedback #5; PF-32 | Plan recommendation (not decided): no local VPN in v1; adult filter + 40 list sites + 10 own sites now, URL filter later (WB-6) |
+| Q15 | ~~Local VPN in v1?~~ **✅ Decided 2026-12-13 (owner): no local VPN; Apple URL filter later** (owner question 4.1, [[07 Improvement Round 1#Step 4 — Website blocking]]) | Owner feedback #5; PF-32 | No local VPN in v1; adult filter + 40 list sites + 10 own sites, the Safari list (WB-6, build 5), Apple's URL filter later ([[08 Step 7 URL filter]], §8) |
 | Q16 | ~~Visual direction: A "Harbour", B "Night Watch", C "Buddy" or a mix?~~ **✅ Decided 2026-12-06 (owner): A "Hearth"** from the picture board — owner question 5.1 ([[07 Improvement Round 1#Step 5 — New look]]); the owner looks at the [picture board](https://claude.ai/artifact/CaTtxMygRm4bmSoESehnFJ) (bottom row "Block screens · §2.2") and switches the real block screen in Settings › Debug | Owner feedback #11; brief D11 | Hearth app-wide (light + dark), light Mist block screen with a Sage "Close" (Step 5, 2026-12-06) |
 
 ---

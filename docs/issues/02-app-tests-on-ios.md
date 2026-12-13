@@ -2,6 +2,8 @@
 title: "Mac: run AppTests (54 store tests) and UngoonCore tests with the real Darwin APIs"
 labels: host:mac
 ---
+> **Status: done (2026-12-04, Mac).** 100 app tests / 18 suites, UngoonCore 190 / 15 on Darwin. Log `docs/log/2026-12-04-mac.md`. GitHub #2 still open (the owner closes it).
+
 ## Context
 On the NUC the 54 store tests (8 suites) passed against the Foundation-only app files, but with **Linux stand-ins**
 (generated only in the throwaway test package) for `String(localized:)`, `RelativeDateTimeFormatter`,

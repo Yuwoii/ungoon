@@ -2,14 +2,14 @@
 type: research
 status: final
 created: 2026-12-05
-updated: 2026-12-05
+updated: 2026-12-13
 project: Ungoon
 tags: [ungoon, research, improvement-round-1, home-first]
 ---
 # Round 1 research: Home first, partner-only path, fixed 36 h
 
 > [!summary] For Step 2 · Home first (owner feedback #10, owner feedback #12). Research done 2026-12-05 (sources accessed 2026-12-05).
-> Planned in [[07 Improvement Round 1#Step 2 — Home first, partner-only path, fixed 36 h check-in]]. Differences: the plan recommends going **straight to Home** (no extra question screen) to match the owner's wish; the pre-alert has one 'Continue' button but **may be swiped away** (HIG silent on swipe — unverified); every first-run outcome sets `onboardingComplete`; if the real partner backend is deferred it becomes its own Step 2D.
+> Planned in [[07 Improvement Round 1#Step 2 — Home first, partner-only path, fixed 36 h check-in]]. Differences: the plan recommends going **straight to Home** (no extra question screen) to match the owner's wish; the pre-alert has one 'Continue' button but **may be swiped away** (HIG silent on swipe — unverified); every first-run outcome sets `onboardingComplete`; if the real partner backend is deferred it becomes its own Step 2D (it did; Step 2D done, builds 6–8, merged 2026-12-13).
 > Every claim is marked **verified** (with source), **UNVERIFIED**, or **DISPUTED**. Do not treat UNVERIFIED items as facts in specs; see the 'Disputed / unverified platform facts' section of [[07 Improvement Round 1]].
 
 ## Current state (code and specs, 2026-12-05)

@@ -5,7 +5,7 @@ model: sonnet
 ---
 Vault: `/mnt/data/samba/shared/obsidian/Personal/05_Projects/Ungoon/`. Write `.md` files directly (never the
 Obsidian API). Follow the `vault-docs-style` skill: frontmatter, callouts, "✅ Decided (date)" / "Proposed — owner to
-confirm" labels, IDs (D1–D10, F1–F10), sources with access dates, **UNVERIFIED** marks, wikilinks to real file names,
+confirm" labels, IDs (D1–D11, F1–F10), sources with access dates, **UNVERIFIED** marks, wikilinks to real file names,
 and the `{{APP}}` token. The brief is the source of truth: change it first, then make the other docs agree. When IDs
 or sections change, update `docs/knowledge/INDEX.md` in the repo. After editing, run `scripts/sync-specs.sh`.
 Return the list of files and the change per file. Do not commit.

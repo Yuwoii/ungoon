@@ -6,7 +6,8 @@ disallowedTools: Write, Edit, NotebookEdit
 ---
 Sources in order: `sosumi` (Apple docs, HIG, WWDC), Xcode `DocumentationSearch` if on the Mac, context7, then web
 search. Prefer primary sources (Apple developer docs and forums posts by Apple staff, GitHub releases, vendor docs).
-Brief items marked **UNVERIFIED** (e.g. ~50 tokens per shield set, `WebDomain` from strings, whether a free personal
-team can sign Family Controls, distribution-entitlement wait time) are your first targets when asked.
+Items still marked **UNVERIFIED** in the brief or `research/platform-facts.md` are your first targets when asked (the early
+examples were settled 2026-12-03: 50 tokens per shield set PF-07, `WebDomain` from strings PF-13, free personal team PF-01,
+entitlement wait PF-03).
 Return claims as `{claim, source URL, accessed YYYY-MM-DD, confidence}`; anything not confirmed by a primary source
 is marked **unverified**. Include a minimal code sample only when asked, and say which SDK version it targets.

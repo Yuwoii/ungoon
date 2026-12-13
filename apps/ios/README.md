@@ -7,7 +7,7 @@ gitignored — edit the specs, never the project.
 | Spec | When | What it builds |
 |---|---|---|
 | `project.yml` | Every phase — Simulator, CI, previews | App `Ungoon` + `UngoonTests`, package `UngoonCore`. No entitlements, no extensions. Screen Time = `FakeScreenTimeAdapter`. |
-| `project.screentime.yml` | **PHASE 1** (now: paid team active since 2026-12-03 + Family Controls capability) — real device | Includes `project.yml`, adds `SWIFT_ACTIVE_COMPILATION_CONDITIONS = UNGOON_FAMILY_CONTROLS`, entitlements in `Entitlements/` (`com.apple.developer.family-controls` + App Group), and the extension targets ShieldConfiguration, ShieldAction, DeviceActivityMonitor from `Extensions/`. |
+| `project.screentime.yml` | **PHASE 1** (paid team active since 2026-12-03 + Family Controls capability) — real device, TestFlight | Includes `project.yml`, adds `SWIFT_ACTIVE_COMPILATION_CONDITIONS = UNGOON_FAMILY_CONTROLS UNGOON_LIVE_BACKEND` on the app, the `supabase-swift` package (build 6, live backend), entitlements in `Entitlements/` (`com.apple.developer.family-controls` + App Group; the app also Sign in with Apple + push), the Screen Time extension targets ShieldConfiguration, ShieldAction, DeviceActivityMonitor and the Safari content blocker extension SafariBlocker (Step 7, build 5: App Group only, no Family Controls; ADR-0003) from `Extensions/`. |
 
 ```bash
 xcodegen generate                                   # Simulator (Fake adapter)
@@ -36,11 +36,13 @@ xcodegen generate --spec project.screentime.yml     # device, real adapter (both
   `ch.phish.ungoon.{ShieldConfiguration,ShieldAction,DeviceActivityMonitor,DeviceActivityReport}` (the Report
   extension is not a target yet), tests `ch.phish.ungoon.tests` (not registered), App Group `group.ch.phish.ungoon`.
   They match the App IDs registered with the Family Controls (Distribution) capability; do not rename them.
+  The Safari content blocker (Step 7) has its own App ID `ch.phish.ungoon.SafariBlocker` (App Groups only, no Family
+  Controls; exists since the Safari spike builds).
 - **TestFlight debug rows** (Improvement Round 1, shared conventions): build configuration `TestFlight` (a Release
   build plus the flag `DEBUG_TESTFLIGHT`) and scheme **`Ungoon TestFlight`** (archive = TestFlight). Archive TestFlight
   uploads with that scheme; it shows Settings > Debug ("Opens left today = 0"). App Store archives use the `Ungoon`
   scheme (archive = Release, no flag). The rows and the configuration are removed before the first App Store build.
-- Minimum iOS 26.5 (app and all three extensions; architecture §4.5), Xcode 27.x, Swift 6 language mode, strict concurrency, MainActor default isolation for the app
+- Minimum iOS 26.5 (app and all four extensions; architecture §4.5), Xcode 27.x, Swift 6 language mode, strict concurrency, MainActor default isolation for the app
   and test targets (Proposed — owner to confirm, same as Rootframe).
 
 Layout: `App/Sources` (code), `App/Resources/Localizable.xcstrings` (String Catalog), `AppTests/` (Swift Testing),

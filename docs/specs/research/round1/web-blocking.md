@@ -2,14 +2,14 @@
 type: research
 status: final
 created: 2026-12-05
-updated: 2026-12-05
+updated: 2026-12-13
 project: Ungoon
 tags: [ungoon, research, improvement-round-1, web-blocking]
 ---
 # Round 1 research: Website blocking
 
 > [!summary] For Step 4 · Website blocking (owner feedback #5). Research done 2026-12-05 (sources accessed 2026-12-05).
-> Planned in [[07 Improvement Round 1#Step 4 — Website blocking]]. Differences: the developer-account type is **checked before** the VPN question is asked (it is likely Individual but **UNVERIFIED**); the 40/10 split and the picker text are defaults, not questions; the 'future server' question is dropped until a URL-filter step is actually planned; the step depends on Steps 1 and 2.
+> Planned in [[07 Improvement Round 1#Step 4 — Website blocking]]. Differences: the developer-account type is **checked before** the VPN question is asked (owner checked 2026-12-07: **Individual**; question 4.1 closed 2026-12-13: no local VPN in v1, Apple URL filter later); the 40/10 split and the picker text are defaults, not questions; the 'future server' question is dropped until a URL-filter step is actually planned; the step depends on Steps 1 and 2.
 > Every claim is marked **verified** (with source), **UNVERIFIED**, or **DISPUTED**. Do not treat UNVERIFIED items as facts in specs; see the 'Disputed / unverified platform facts' section of [[07 Improvement Round 1]].
 
 ## Current state (code and specs, 2026-12-05)
@@ -111,7 +111,7 @@ V1 (ship now; no Network Extension; App Review risk stays where it is) 1. Do NOT
 
 ## Questions the research raised for the owner
 
-> [!note] The plan in [[07 Improvement Round 1]] reduces these to at most 3 per step; the rest became defaults.
+> [!note] The plan in [[07 Improvement Round 1]] reduces these to at most 3 per step; the rest became defaults. Answers: [[07 Improvement Round 1#Owner decisions, in order]] (account type Individual, 2026-12-07; no local VPN in v1, 2026-12-13).
 
 - Please open developer.apple.com/account → Membership details and tell us the 'Entity type': Individual or Organization. Everything about the local-VPN option depends on this.
 - Do you accept that v1 will not use a local VPN (Apple tells developers not to use one for blocking, it needs a company account, and turning on any other VPN switches it off)? Instead, v1 uses Apple's built-in adult-site filter plus a curated gambling list, with a proper large-list filter planned for a later version.

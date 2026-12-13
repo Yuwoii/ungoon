@@ -2,6 +2,8 @@
 title: "Mac: Simulator walk-through on the Fake adapter (onboarding → module → level → shield simulation → partner → SOS)"
 labels: host:mac
 ---
+> **Status: done (2026-12-04, Mac).** Walk and re-walk on the fakes; gaps in the log. Log `docs/log/2026-12-04-mac.md`. GitHub #4 still open (the owner closes it).
+
 ## Context
 Phase 0 runs on `FakeScreenTimeAdapter` + `FakePartnerService` (no network). DEBUG builds expose an O2-Fake sheet
 (approve / deny), a fake activity picker (`FakeActivityPicker`) and a T1 Settings DEBUG section ("Simulate: Screen

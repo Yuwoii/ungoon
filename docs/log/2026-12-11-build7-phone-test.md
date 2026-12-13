@@ -1,6 +1,6 @@
 # Build 7 phone test: NUC log (2026-12-11)
 
-Hand-off: `docs/NUC-HANDOFF-BUILD7-PHONE-TEST.md`. Host guard OK (`adguard-srv`).
+Hand-off: `docs/archive/NUC-HANDOFF-BUILD7-PHONE-TEST.md`. Host guard OK (`adguard-srv`).
 
 ## Step 2: hosted DB check (read-only)
 Read-only path without `supabase login`: `supabase db query --remote --read-only` with `SUPABASE_ACCESS_TOKEN`

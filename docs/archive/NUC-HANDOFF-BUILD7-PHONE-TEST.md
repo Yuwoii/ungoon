@@ -1,5 +1,7 @@
 # NUC hand-off: build 7 phone test (2026-12-11)
 
+> **Finished — kept for history (archived 2026-12-13).** Do not run this hand-off again. All its work is merged into `main`. The MacBook is broken since about 2026-12-10; iOS builds run on GitHub Actions (`.github/workflows/ci.yml`). Current state: `README.md`, `CLAUDE.md` and vault `07 Improvement Round 1`.
+
 > **HOST GUARD: for the NUC only.** `hostname` must print `adguard-srv`, else stop and tell the owner.
 
 ## Situation
@@ -19,7 +21,7 @@
 |---|---|---|
 | 1 | owner | Install 1.0 (7) from TestFlight; Settings › Partner › Add a partner → Continue with Apple → name |
 | 2 | agent | Confirm one `auth.users` + `profiles` row on hosted (read-only, print counts/timestamps only, never names) |
-| 3 | owner + friend | Two-phone checklist `docs/PLAN-BUILD6-NUC.md` §4 (steps 1–11); the agent does step 8 (back-date check-in, run watchdog) only when the owner asks |
+| 3 | owner + friend | Two-phone checklist `docs/archive/PLAN-BUILD6-NUC.md` §4 (steps 1–11); the agent does step 8 (back-date check-in, run watchdog) only when the owner asks |
 | 4 | agent | Fix what fails: minimal fixes, Simulator tests + `ios-sign-check` on GitHub, `scripts/verify.sh`; raise the build number in both specs; the owner uploads (Run workflow → `nuc/build6` → tick only the UPLOAD box) |
 | 5 | agent | After a green phone test: propose merging `nuc/build6` into `round1` / `main` (owner's go) and update the 2D row in `07 Improvement Round 1.md` |
 

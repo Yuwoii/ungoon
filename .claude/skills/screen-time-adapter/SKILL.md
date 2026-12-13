@@ -14,7 +14,7 @@ the Simulator and on Linux without it.
   in Apple types:
   - authorisation: `authorizationStatus`, `requestAuthorization()` (`.individual`), a stream of status changes
     (revocation feeds tamper alerts, F8);
-  - selection: per module an opaque `SelectionID` + `selectionCount` (for the ~50-token warning, F2, UNVERIFIED) —
+  - selection: per module an opaque `SelectionID` + `selectionCount` (for the 50-token warning, F2, verified PF-07) —
     the real `FamilyActivitySelection` is stored on-device by the real adapter, keyed by that ID;
   - shields: `apply(moduleID:level:)`, `lift(moduleID:until:)` (unlock request, F7), `appliedShields()` for the
     launch self-check (risk 2);
@@ -32,22 +32,23 @@ the Simulator and on Linux without it.
   let screenTime: any ScreenTimeAdapter = FakeScreenTimeAdapter()
   #endif
   ```
-- The `FamilyActivityPicker` view is wrapped the same way; in Phase 0 a fake picker returns a count only.
+- The `FamilyActivityPicker` view is wrapped the same way (`FamilyActivityPickerHost.swift`); without the flag (Simulator) a fake picker returns a count only.
 
 ## The two XcodeGen specs
 | Spec | Use | Flag | Extensions | Entitlements |
 |---|---|---|---|---|
 | `apps/ios/project.yml` | Simulator, CI (every phase) | — | none | none |
-| `apps/ios/project.screentime.yml` (`include: project.yml`) | Phase 1, real device, paid team | `UNGOON_FAMILY_CONTROLS` | ShieldConfiguration, ShieldAction, DeviceActivityMonitor | `com.apple.developer.family-controls` + App Group (final IDs, brief D1) |
+| `apps/ios/project.screentime.yml` (`include: project.yml`) | Phase 1, real device, paid team | `UNGOON_FAMILY_CONTROLS` | ShieldConfiguration, ShieldAction, DeviceActivityMonitor, SafariBlocker (App Group only, ADR-0003) | `com.apple.developer.family-controls` + App Group (final IDs, brief D1) |
 
 Generate: `xcodegen generate` vs `xcodegen generate --spec project.screentime.yml` (both write `Ungoon.xcodeproj`).
 The `repo-guard` hook keeps the entitlement and the flag out of `project.yml` in every phase.
 
-## Extensions (code lands later, `apps/ios/Extensions/<Name>/`)
+## Extensions (`apps/ios/Extensions/<Name>/`, shared code in `Extensions/Shared/`)
 - **ShieldConfiguration** — the shield UI per level (Nudge pause, Commit cooldown text, Lockdown).
 - **ShieldAction** — button handling (Open anyway / Close, cooldown, "Ask partner" → writes a request into the App
   Group for the app to send).
 - **DeviceActivityMonitor** — schedules, allowances, interval events, heartbeat into the App Group.
+- **SafariBlocker** — Safari content blocker (Step 7, build 5); App Group only, no Family Controls; its seam is described in ADR-0003 (status Proposed).
 Extensions talk to the app only via the App Group container; they never make network calls with app identity.
 
 ## Privacy (brief D7)

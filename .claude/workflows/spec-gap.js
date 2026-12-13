@@ -1,7 +1,7 @@
 export const meta = {
   name: 'spec-gap',
-  description: 'Completeness critic: compare implemented features/tests against the Brief v1 scope (F1–F10) and decisions D1–D10 (later the PRD Must list and wireframe inventory)',
-  whenToUse: 'weekly while building v1, and before the first device / TestFlight build',
+  description: 'Completeness critic: compare implemented features/tests against the Brief v1 scope (F1–F10) and decisions D1–D11 (later the PRD Must list and wireframe inventory)',
+  whenToUse: 'weekly while building v1, and before the App Store submission',
   phases: [{ title: 'Inventory' }, { title: 'Critic' }],
 }
 const AREAS = [

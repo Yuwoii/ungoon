@@ -30,7 +30,7 @@ Workflows and agent teams multiply the third factor (a team is ~7x a normal sess
 ## Per-task playbook (Ungoon)
 - Pure-Swift rule/logic: session in `UngoonCore`, `spec-lookup` for the D/F id, TDD, `swift test | tail`, commit. No agents.
 - Backend/migration: `backend-engineer` once, then `privacy-reviewer` once. No workflow.
-- New screen: Mac session, `screen-build` workflow only if > 3 views; else inline.
+- New screen: write it on the NUC (views compile only on macOS), then build and Simulator-test it on GitHub's macOS runner (`ci.yml`, input `ios`); `screen-build` workflow only if > 3 views; else inline.
 - Spec questions: `spec-lookup`, never open `docs/specs/*` whole.
 - Session end: `docs/log/YYYY-MM-DD-<host>.md` (already a rule) = the handoff, so the next session starts from 20 lines, not history.
 

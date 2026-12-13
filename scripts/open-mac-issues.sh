@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Turn docs/issues/*.md (host:mac work tracked in files while the GitHub repo does not exist) into GitHub issues.
+# Turn docs/issues/*.md into GitHub issues (already run: #1-#11 exist; kept for new issue files).
 # Run by the OWNER only, after the owner has created the repo. Dry run by default; --yes actually creates.
 #   scripts/open-mac-issues.sh                 # print what would be created
 #   scripts/open-mac-issues.sh --yes           # create the label (if missing) + one issue per file

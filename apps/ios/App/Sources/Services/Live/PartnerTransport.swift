@@ -1,6 +1,6 @@
 import Foundation
 
-/// Build 6 transport seam (docs/PLAN-BUILD6-NUC.md "a transport seam"): the five calls `LivePartnerService` needs
+/// Build 6 transport seam (docs/archive/PLAN-BUILD6-NUC.md "a transport seam"): the five calls `LivePartnerService` needs
 /// from Supabase, and nothing else. The real one (`SupabasePartnerTransport`, supabase-swift, Mac only) forwards
 /// them without any logic; tests use `FakePartnerTransport`, which plays recorded JSON. All mapping from the
 /// contract (`api/openapi.yaml`) to `PartnerModels` and `PartnerError` lives in `LivePartnerService`, so it is
