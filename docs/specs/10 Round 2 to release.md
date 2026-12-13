@@ -10,7 +10,7 @@ tags: [ungoon, roadmap, round-2, release]
 # Round 2: from today to the first App Store release
 
 > [!success] ✅ 2026-12-13: Squads move before the first App Store release
-> Owner decision in the planning session of 2026-12-13 (not yet recorded in [[research/weekly-log]] or the brief; recording it is part of R2-0, see [Proposed edits](#proposed-edits-to-existing-docs)). It overrides [[00 Product Brief]] §2 "Later" ("Squads (v1.1)"), [[04 PRD]] §8 (Squads row "v1.1 … stub only") and [[03 Tech Architecture]] §9 ("Squads endpoints (v1.1)"). The owner also said: fill the roadmap first, that has higher priority than Squads. The Squads design is in [[11 Squads]].
+> Owner decision in the planning session of 2026-12-13 (recorded 2026-12-13 night in the brief §2 callout and [[research/weekly-log]] by the K0 spec pass). It overrides [[00 Product Brief]] §2 "Later" ("Squads (v1.1)"), [[04 PRD]] §8 (Squads row "v1.1 … stub only") and [[03 Tech Architecture]] §9 ("Squads endpoints (v1.1)"). The owner also said: fill the roadmap first, that has higher priority than Squads. The Squads design is in [[11 Squads]].
 
 > [!summary] What this is
 > The roadmap after [[07 Improvement Round 1]] (Steps 1–7, 2D and B1 are merged; 1b and R stay optional). It answers three questions: what is left before release, where Squads go, and when and where the Apple URL filter ([[08 Step 7 URL filter]]) goes.
@@ -34,17 +34,17 @@ Same rules as [[07 Improvement Round 1]] "How this round works", with three addi
 
 | # | Step | Goal (one line) | Size | Depends on | Status |
 |---|---|---|---|---|---|
-| R2-0 | **Owner decision batch 1** | Pricing at launch, F5 build or descope, age policy: one message, before code starts. Plus owner actions (testers, Mac minutes, ESBK email) | XS | — | planned |
+| R2-0 | **Owner decision batch 1** | Pricing at launch, F5 build or descope, age policy: one message, before code starts. Plus owner actions (testers, Mac minutes, ESBK email) | XS | — | ✅ answered 2026-12-13 (callout in R2-0); owner actions still open |
 | R2-1 | **Account delete live** | `revoke-apple` deployed; RT-18 and the hosted `auth.users` delete proven on a phone | S | owner: SIWA checkbox on key `2M6C6FQQCG` | in progress: `revoke-apple` deployed 2026-12-13; app side in build 9, then RT-18 |
 | R2-2 | **Streak upload (ST-3)** | The app uploads `streak_counts` for paired users, so the partner sees real streaks. Stand-alone v1 bug fix | S | — | planned |
 | R2-3 | **App Store build path** | CI can archive the `Ungoon` (Release) scheme; TestFlight-only code and placeholders out of the store build; deprecated sign-in init fixed | S–M | — | planned |
-| R2-4 | **Schedules and allowances (F5, M5)** | Time windows and allowances that the Monitor enforces, **or** descope with honest copy | L (XS if descoped) | R2-0 | planned |
+| R2-4 | **Schedules and allowances (F5, M5)** | Time windows and allowances that the Monitor enforces, **or** descope with honest copy | L (XS if descoped) | R2-0 | ✅ descoped 2026-12-13: XS copy fix only, M5 after release |
 | R2-5 | **Streak history (F10, M10)** | 90-day calendar per module, on-device only | M | R2-2 (same calculator) | planned |
 | R2-6 | **Invite link domain** | Invite links on a domain the owner owns, with universal links, or code-only sharing | S | app name/domain (batch 2) | planned |
 | R2-7 | **Device proof sweep** | PF-13, PF-18/G11, PF-41 on 26.x, PF-42, #10/#11, B1 points: logged results | S | next TestFlight build (R2-2/R2-3) | planned |
 | R2-8 | **Accessibility and previews** | Issue #9 (NFR-8) and #3 (every preview renders), once, after the Squads screens exist | M | R2-3, Squads K5 | planned |
 | R2-9 | **Legal and compliance pack** | Privacy policy draft, ESBK/Gespa licence email (sent in R2-0 week), helplines, age rating, review notes, NFR-7 gate | M | R2-0 | planned |
-| R2-10 | **StoreKit / Pro (conditional)** | Only if the owner picks "Pro at launch" in R2-0 | L | R2-0 | conditional, default not built |
+| R2-10 | **StoreKit / Pro (conditional)** | Only if the owner picks "Pro at launch" in R2-0 | L | R2-0 | not built (✅ 2026-12-13: v1.0 free) |
 | R2-11 | **Squads** — [[11 Squads]] | 3–8 friends: own overall streaks, a weekly squad streak, a Weekly check-in, an opt-in "rough week" signal, cheers. Counts and states only (D6, D7) | L (slices K0–K6) | R2-0; R2-2 … R2-6 closed before its hosted deploy and Mac runs | planned |
 | R2-12 | **Release freeze and submission** | Final privacy label and policy, store build, screenshots, EN+DE listing, submit | M | R2-1 … R2-11 | planned |
 | U | **Apple URL filter lane (ships 1.1)** — [[08 Step 7 URL filter]] | NUC seam now; device spike when a Mac path exists; server and Apple onboarding in January; 1.1 after onboarding | XL, spread over time | own gates, never on the v1.0 path | planned (parallel lane, owner may say "after v1.0") |
@@ -76,14 +76,14 @@ Same rules as [[07 Improvement Round 1]] "How this round works", with three addi
   - F5 is v1 scope ([[00 Product Brief]] §2 F5) but not built: `apps/ios/Extensions/DeviceActivityMonitor/DeviceActivityMonitorExtension.swift:12-13` still has "TODO Phase 1: apply/lift each module's store" (verified 2026-12-13).
   - The Squads decision of 2026-12-13 (owner, this session) makes all three urgent.
 - **Size / host:** XS, owner.
-- **Questions (3):**
+- **Questions (3), all answered ✅ 2026-12-13 (see callout above):**
   1. **Pricing at launch:** v1.0 all free, Pro/StoreKit in a later update (no R2-10)? Or Pro at launch (R2-10 becomes a blocker; needs the Paid Apps agreement, banking and tax in App Store Connect; that process is UNVERIFIED in our docs)? *This also answers whether Squads are free in v1.0.*
   2. **F5 schedules and allowances:** build M5 before release (R2-4 = L)? Or ship v1.0 with the current behaviour (default schedule is `.always` in code, `ModuleDetailStore.swift:153`; Commit allowance charged at the start of an open until real usage tracking exists, 07 callout "Owner decisions 2026-12-06") and move M5 to 1.x?
   3. **Age policy (PRD Q13) for v1.0:** 18+ for the whole app (or at least for Squads), or a free under-18 option as D10 proposes? Squads put people in groups built around porn and gambling modules.
 - **Defaults (we do X unless you say otherwise):**
-  - v1.0 is free, and Squads are free at launch. A later Pro gates only new extras (for example *creating* a second squad), never joining. Nothing is taken away from users.
-  - F5 descoped to 1.x. The M2 read-only "Schedule" row and the allowance copy (`ModuleDetailStore.swift:152`) are rewritten so they promise nothing.
-  - Squads are 18+: the age-rating questionnaire plus a self-declared "I am 18 or older" confirm before creating or joining a squad (not stored on the server, [[11 Squads]] D12). The under-18 option is decided with pricing later.
+  - ✅ 2026-12-13: v1.0 is free, Squads included, no Pro gate on Squads.
+  - ✅ 2026-12-13: F5 descoped to after release. The M2 read-only "Schedule" row and the allowance copy (`ModuleDetailStore.swift:152`) are rewritten so they promise nothing.
+  - ~~Squads are 18+~~ → ✅ 2026-12-13: no Squad age gate; app age rating set in R2-9.
 - **Owner actions this week (not questions):**
   - Check that Sign in with Apple is ticked on key `2M6C6FQQCG` (developer.apple.com → Keys). No new key or secret: `revoke-apple` reuses the APNs key and secrets (R2-1; `docs/APPLE-ACCOUNT-DAY.md` §8.2).
   - Send the ESBK/Gespa licence email ([[research/platform-facts]] PF-29: "before store launch"; no record of it was found). It has external response time, so it goes now, not in R2-9.
@@ -272,7 +272,7 @@ Full design, stories, data model and hand-off: **[[11 Squads]]**. Summary here o
 
 | When | Decision or action | Gates | Source |
 |---|---|---|---|
-| **This week (R2-0)** | Pricing at launch (D10, incl. Squads free), F5 build or descope, age policy Q13 | R2-4, R2-10, R2-11 | Brief §D10, PRD Q13, Brief §2 F5 |
+| ~~**This week (R2-0)**~~ ✅ answered 2026-12-13 | Pricing at launch (D10, incl. Squads free), F5 build or descope, age policy Q13 | R2-4, R2-10, R2-11 | Brief §D10, PRD Q13, Brief §2 F5 |
 | This week (owner actions) | SIWA checkbox on key `2M6C6FQQCG`; ESBK/Gespa email; ≥2 more internal testers; Mac-minute budget (13–20 runs) | R2-1, R2-9, R2-11, all Mac steps | APPLE-ACCOUNT-DAY §8.2, §12.2; PF-29 |
 | Before R2-6 / at the latest Squads K5 | App name and domain (batch 2, already open) | R2-6, R2-9 policy URL, external TestFlight | Brief §4, PRD Q1 |
 | Before R2-12 | "Sensitive Info" label; Supabase plan | R2-12 | APPLE-ACCOUNT-DAY §12.5, Tech R-13 |
@@ -287,7 +287,7 @@ Full design, stories, data model and hand-off: **[[11 Squads]]**. Summary here o
 
 ## Proposed edits to existing docs
 
-For the **spec-keeper**, to apply once the agent now working in `~/ungoon` is done and the owner has answered R2-0. Nothing below has been applied. Order follows 07 rule 2. Squad-specific spec edits are listed in [[11 Squads]] §K0; this list covers the roadmap and the brief-level lines.
+For the **spec-keeper**, to apply once the agent now working in `~/ungoon` is done and the owner has answered R2-0. **Applied 2026-12-13 (night) by the K0 spec pass**, adjusted to the R2-0 answers (F5 after release; Q13: no Squad age gate), except item 7 (repo docs, left for the repo pass). Order follows 07 rule 2. Squad-specific spec edits are listed in [[11 Squads]] §K0; this list covers the roadmap and the brief-level lines.
 
 1. **[[research/weekly-log]]** — new 2026-12-13 entry: "Owner: Squads move before the first App Store release (overrides v1.1). Roadmap [[10 Round 2 to release]], design [[11 Squads]]. URL filter = 1.1, lane U."
 2. **[[00 Product Brief]]**
