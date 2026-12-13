@@ -218,14 +218,26 @@ final class FakePartnerService: PartnerService {
     return (try? JSONEncoder().encode(summary)) ?? Data()
   }
 
-  func deleteAccount() async throws(PartnerError) {
+  /// What `deleteAccount()` reports about the Apple sign-in (T2-Deleted's manual hint shows for `.notConfirmed`).
+  /// A `nextError` of `.cancelled` stands for closing the Apple sheet: nothing is deleted.
+  /// With `revokeApple: false` (the fallback after a closed sheet) an Apple account reports `.notConfirmed`.
+  var appleRevocation: AppleRevocation = .revoked
+  /// The `revokeApple` value of each `deleteAccount` call that got past `gate()`.
+  private(set) var deleteRevokeAppleFlags: [Bool] = []
+
+  @discardableResult
+  func deleteAccount(revokeApple: Bool) async throws(PartnerError) -> AppleRevocation {
     try gate()
+    deleteRevokeAppleFlags.append(revokeApple)
+    let revocation: AppleRevocation =
+      revokeApple ? appleRevocation : (account?.method == .apple ? .notConfirmed : .notNeeded)
     account = nil
     partnerState = .none
     friendList = []
     discreetNotifications = nil
     // `partner_notices.recipient_id` cascades from the deleted user.
     noticeRows = []
+    return revocation
   }
 
   // MARK: Pairing

@@ -130,10 +130,22 @@ final class AccountStore {
     didSet { if sheet != nil { app.holdPrePrompts() } }
   }
   var isNameEditPresented = false
+  /// T2-Deleted / T2-EraseFailed: the Apple sign-in could not be removed (guideline 5.1.1(v)), so T2 shows how to
+  /// remove it by hand in iPhone Settings. The account is deleted either way.
+  private(set) var appleRevokeHint = false
+  /// T2-DeleteConfirm after the Apple sheet was closed: offer "Delete without Apple confirmation" too. iOS may
+  /// report a phone with no Apple Account (or with Sign in with Apple restricted) as a closed sheet, so without
+  /// this second way the user could never delete (PR-4: deletion is never blocked).
+  private(set) var appleSheetClosed = false
 
-  init(app: AppModel, phase: Phase = .idle) {
+  init(
+    app: AppModel, phase: Phase = .idle, appleRevokeHint: Bool = false,
+    appleSheetClosed: Bool = false
+  ) {
     self.app = app
     self.phase = phase
+    self.appleRevokeHint = appleRevokeHint
+    self.appleSheetClosed = appleSheetClosed
   }
 
   /// T2-SignedOut "Sign in to pair".
@@ -188,6 +200,13 @@ final class AccountStore {
     } else if app.isSupportingSomeone {
       sentences.append(String(localized: "People you support are told you left."))
     }
+    if app.account?.method == .apple {
+      sentences.append(
+        String(
+          localized:
+            "You'll confirm with Sign in with Apple one more time, so we can also remove your Apple sign-in."
+        ))
+    }
     sentences.append(
       String(
         localized:
@@ -219,19 +238,62 @@ final class AccountStore {
     phase = .idle
   }
 
-  func askDelete() { phase = .deleteConfirm }
+  func askDelete() {
+    appleSheetClosed = false
+    phase = .deleteConfirm
+  }
 
-  func cancelDelete() { phase = .idle }
+  func cancelDelete() {
+    appleSheetClosed = false
+    phase = .idle
+  }
 
-  /// PR-4: deletion is never blocked (not by Lockdown, not by a lock period).
-  func delete() async {
+  /// PR-4: deletion is never blocked (not by Lockdown, not by a lock period). Closing the Sign in with Apple sheet
+  /// is the user backing out: T2-DeleteConfirm stays, nothing is deleted, no error. An Apple sign-in that could not
+  /// be removed does not stop the deletion; T2-Deleted then shows the manual hint (guideline 5.1.1(v)). After a
+  /// closed sheet T2-DeleteConfirm also offers `deleteWithoutApple()`, so a phone where the sheet can never finish
+  /// can still delete.
+  func delete() async { await delete(revokeApple: true) }
+
+  /// T2-DeleteConfirm "Delete without Apple confirmation" (only after the Apple sheet was closed): deletes without
+  /// the sheet; the Apple sign-in is not removed, so T2-Deleted shows the manual hint.
+  func deleteWithoutApple() async { await delete(revokeApple: false) }
+
+  private func delete(revokeApple: Bool) async {
     phase = .deleting
     do {
-      try await app.env.partner.deleteAccount()
+      let revocation = try await app.env.partner.deleteAccount(revokeApple: revokeApple)
+      appleRevokeHint = revocation == .notConfirmed
+      appleSheetClosed = false
       phase = await app.forgetAccountAndRecoveryCopies() ? .deleted : .eraseFailed
+    } catch .cancelled {
+      appleSheetClosed = true
+      phase = .deleteConfirm
     } catch {
       phase = .error(Self.deleteFailedMessage)
     }
+  }
+
+  /// T2-DeleteConfirm after the Apple sheet was closed: explains the "Delete without Apple confirmation" button.
+  static var appleSheetClosedMessage: String {
+    String(
+      localized:
+        """
+        The Apple confirmation didn't finish. You can still delete your account without it. Your Apple sign-in \
+        then stays, and we'll show you how to remove it in iPhone Settings.
+        """
+    )
+  }
+
+  /// T2-Deleted / T2-EraseFailed: how to remove the Apple sign-in by hand (iPhone Settings path as of iOS 18).
+  static var appleRevokeHintMessage: String {
+    String(
+      localized:
+        """
+        We couldn't remove your Apple sign-in. To do it yourself, open iPhone Settings, tap your name, then \
+        Sign-In & Security, then Sign in with Apple, and stop using it for \(AppBrand.name).
+        """
+    )
   }
 
   /// T2-EraseFailed "Try again": only the erase on this phone (the account is already deleted and signed out).
@@ -240,7 +302,10 @@ final class AccountStore {
     if app.erasePrivateJournal() { phase = .deleted }
   }
 
-  func acknowledge() { phase = .idle }
+  func acknowledge() {
+    phase = .idle
+    appleRevokeHint = false
+  }
 }
 
 /// T5 Protection status (TA-5, NFR-7, MO-7).

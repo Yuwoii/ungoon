@@ -1,6 +1,7 @@
 // Test doubles for the Deps seam (no network, no database).
 import type { DeviceTarget, PushResult, PushSender } from "../_shared/apns.ts";
-import type { Deps, RpcResult, Store } from "../_shared/deps.ts";
+import type { AppleClient, AppleFailure, AppleTokens } from "../_shared/apple.ts";
+import type { Deps, RevokeDeps, RpcResult, Store } from "../_shared/deps.ts";
 import type { OutboxRow } from "../_shared/push.ts";
 import { memoryLogger } from "../_shared/log.ts";
 
@@ -104,4 +105,50 @@ export function row(type: string, extra: Partial<OutboxRow> = {}): OutboxRow {
     level_from: null, level_to: null, minutes: null, hours_from: null, hours_to: null, request_id: null, event_id: null,
     ...extra,
   };
+}
+
+// ---------- revoke-apple ----------
+/** A made-up Apple `sub` (format of a real one, not anyone's). */
+export const APPLE_SUB = "000123.abc.0456";
+export const APPLE_CLIENT = "ch.phish.ungoon";
+export const REFRESH = "r-refresh-token-secret";
+export const ACCESS = "a-access-token-secret";
+
+/** Scripted Apple client: each call takes the next result (the last one repeats); records every call. */
+export class FakeApple implements AppleClient {
+  readonly clientId = APPLE_CLIENT;
+  exchanges: string[] = [];
+  revokes: Array<{ token: string; hint: string }> = [];
+  constructor(
+    public exchangeResults: Array<AppleTokens | AppleFailure> = [
+      { ok: true, sub: APPLE_SUB, aud: APPLE_CLIENT, iss: "https://appleid.apple.com", refreshToken: REFRESH, accessToken: ACCESS }, // privacy-ok: Apple issuer
+    ],
+    public revokeResults: Array<{ ok: true } | AppleFailure> = [{ ok: true }],
+  ) {}
+  exchange(code: string) {
+    this.exchanges.push(code);
+    return Promise.resolve(this.exchangeResults[Math.min(this.exchanges.length - 1, this.exchangeResults.length - 1)]);
+  }
+  revoke(token: string, hint: "refresh_token" | "access_token") {
+    this.revokes.push({ token, hint });
+    return Promise.resolve(this.revokeResults[Math.min(this.revokes.length - 1, this.revokeResults.length - 1)]);
+  }
+}
+
+export function fakeRevokeDeps(opts: {
+  caller?: { appleSub: string | null } | null;
+  apple?: FakeApple | null;
+} = {}) {
+  const log = memoryLogger();
+  const apple = opts.apple === undefined ? new FakeApple() : opts.apple;
+  const auths: string[] = [];
+  const deps: RevokeDeps = {
+    caller: (authorization) => {
+      auths.push(authorization);
+      return Promise.resolve(opts.caller === undefined ? { appleSub: APPLE_SUB } : opts.caller);
+    },
+    apple,
+    log,
+  };
+  return { deps, apple, log, auths };
 }

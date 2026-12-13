@@ -295,3 +295,16 @@ export function parsePairing(body: Record<string, unknown>): PairingInput {
   onlyKeys(body, ["action", "partnership_id"]);
   return { action, partnership_id: uuid(body, "partnership_id") };
 }
+
+export interface RevokeAppleInput {
+  authorization_code: string;
+}
+
+/** revoke-apple: Apple's one-time authorization code (opaque, from Apple, never stored or logged). Apple does not
+ *  document its alphabet, so only printable ASCII without spaces, 1..2048 chars. */
+export function parseRevokeApple(body: Record<string, unknown>): RevokeAppleInput {
+  onlyKeys(body, ["authorization_code"]);
+  const v = body.authorization_code;
+  if (typeof v !== "string" || v.length < 1 || v.length > 2048 || !/^[\x21-\x7e]+$/.test(v)) bad("authorization_code");
+  return { authorization_code: v };
+}

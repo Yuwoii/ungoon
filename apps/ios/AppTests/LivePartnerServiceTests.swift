@@ -150,9 +150,10 @@ struct LivePartnerServiceTests {
   }
 
   @Test(
-    "deleteAccount: pairing end for every open pairing FIRST, then rpc/delete_my_account, then sign-out (PR-4)"
+    "deleteAccount: Apple sheet + revoke-apple, then pairing end for every open pairing, then rpc/delete_my_account, then sign-out (PR-4, 5.1.1(v))"
   )
   func deleteAccount() async throws {
+    transport.answer("invoke:revoke-apple", #"{"revoked":true}"#)
     // A mutual pairing (both rows) and a pending invite: all three are ended first, so the partner gets the push.
     transport.answer(
       "GET:partnerships",
@@ -162,11 +163,17 @@ struct LivePartnerServiceTests {
     transport.answer("invoke:pairing", 404, #"{"error":"not_found"}"#)  // ended meanwhile: skipped
     transport.answer("invoke:pairing", #"{"ok":true,"was_active":false}"#)
     transport.answer("rpc:delete_my_account", 204, "")
-    try await service.deleteAccount()
+    let revocation = try await service.deleteAccount()
+    #expect(revocation == .revoked)
+    #expect(apple.requests == 1)
     #expect(
       transport.calls.map(\.route) == [
-        "GET:partnerships", "invoke:pairing", "invoke:pairing", "invoke:pairing",
-        "rpc:delete_my_account",
+        "invoke:revoke-apple", "GET:partnerships", "invoke:pairing", "invoke:pairing",
+        "invoke:pairing", "rpc:delete_my_account",
+      ])
+    #expect(
+      transport.calls("invoke:revoke-apple").map(\.text) == [
+        #"{"authorization_code":"apple-auth-code"}"#
       ])
     #expect(transport.calls("GET:partnerships").first?.param("status") == "in.(pending,active)")
     #expect(transport.calls("GET:partnerships").first?.param("requester_id") == nil)
@@ -185,10 +192,14 @@ struct LivePartnerServiceTests {
     "deleteAccount: no open pairing → straight to rpc/delete_my_account; a failed end stops before deleting"
   )
   func deleteAccountEdges() async throws {
+    transport.answer("invoke:revoke-apple", #"{"revoked":true}"#)
     transport.answer("GET:partnerships", "[]")
     transport.answer("rpc:delete_my_account", 200, "")
     try await service.deleteAccount()
-    #expect(transport.calls.map(\.route) == ["GET:partnerships", "rpc:delete_my_account"])
+    #expect(
+      transport.calls.map(\.route) == [
+        "invoke:revoke-apple", "GET:partnerships", "rpc:delete_my_account",
+      ])
 
     let offline = FakePartnerTransport()
     offline.answer("GET:partnerships", #"[{"id":"7a1e2b3c-4d5e-4f60-8a71-92b3c4d5e6f7"}]"#)
@@ -197,6 +208,130 @@ struct LivePartnerServiceTests {
     await #expect(throws: PartnerError.server) { try await service.deleteAccount() }
     #expect(offline.calls("rpc:delete_my_account").isEmpty)
     #expect(offline.signOuts == 0)
+  }
+
+  @Test(
+    "deleteAccount: closing the Apple sheet backs out: .cancelled, nothing sent, still signed in"
+  )
+  func deleteAccountSheetCancelled() async throws {
+    apple.result = .failure(.cancelled)
+    await #expect(throws: PartnerError.cancelled) { try await service.deleteAccount() }
+    #expect(apple.requests == 1)
+    #expect(transport.calls.isEmpty)
+    #expect(transport.signOuts == 0)
+    #expect(transport.currentSession != nil)
+  }
+
+  @Test(
+    "deleteAccount: a failed Apple sheet or no code → no revoke-apple call, deleted anyway, .notConfirmed"
+  )
+  func deleteAccountSheetFailedOrNoCode() async throws {
+    for result: Result<AppleIDCredential, TransportError> in [
+      .failure(.failed), .failure(.offline),
+      .success(AppleIDCredential(idToken: "h.p.s", rawNonce: "n", givenName: nil)),
+      .success(
+        AppleIDCredential(idToken: "h.p.s", rawNonce: "n", givenName: nil, authorizationCode: "")),
+    ] {
+      let transport = FakePartnerTransport()
+      let apple = FakeAppleSignIn()
+      apple.result = result
+      let service = LivePartnerService(transport: transport, apple: apple)
+      transport.answer("GET:partnerships", "[]")
+      transport.answer("rpc:delete_my_account", 204, "")
+      let revocation = try await service.deleteAccount()
+      #expect(revocation == .notConfirmed)
+      #expect(transport.calls.map(\.route) == ["GET:partnerships", "rpc:delete_my_account"])
+      #expect(transport.signOuts == 1)
+    }
+  }
+
+  @Test(
+    "deleteAccount: revoke-apple 503 / 502 / 500 / 403 / odd 200 / offline never blocks deletion: .notConfirmed"
+  )
+  func deleteAccountRevokeFails() async throws {
+    let answers: [(Int, String)?] = [
+      (503, #"{"error":"not_configured"}"#), (502, #"{"error":"apple_unavailable"}"#),
+      (502, #"{"error":"apple_rejected"}"#), (500, #"{"error":"internal"}"#),
+      (403, #"{"error":"apple_account_mismatch"}"#), (200, "{}"), (200, #"{"revoked":false}"#),
+      nil,  // offline: no answer at all
+    ]
+    for answer in answers {
+      let transport = FakePartnerTransport()
+      let service = LivePartnerService(transport: transport, apple: FakeAppleSignIn())
+      if let answer {
+        transport.answer("invoke:revoke-apple", answer.0, answer.1)
+      } else {
+        transport.failNext = .offline
+      }
+      transport.answer("GET:partnerships", "[]")
+      transport.answer("rpc:delete_my_account", 204, "")
+      let revocation = try await service.deleteAccount()
+      #expect(revocation == .notConfirmed)
+      #expect(
+        transport.calls.map(\.route) == [
+          "invoke:revoke-apple", "GET:partnerships", "rpc:delete_my_account",
+        ])
+      #expect(transport.signOuts == 1)
+    }
+  }
+
+  @Test(
+    "deleteAccount: not an Apple account (local email test) → no sheet, no revoke-apple, .notNeeded"
+  )
+  func deleteAccountNotApple() async throws {
+    let transport = FakePartnerTransport(appleUser: false)
+    let apple = FakeAppleSignIn()
+    let service = LivePartnerService(transport: transport, apple: apple)
+    transport.answer("GET:partnerships", "[]")
+    transport.answer("rpc:delete_my_account", 204, "")
+    let revocation = try await service.deleteAccount()
+    #expect(revocation == .notNeeded)
+    #expect(apple.requests == 0)
+    #expect(transport.calls.map(\.route) == ["GET:partnerships", "rpc:delete_my_account"])
+  }
+
+  @Test(
+    "deleteAccount(revokeApple: false): the fallback after a closed sheet → no sheet, no revoke-apple, .notConfirmed"
+  )
+  func deleteAccountSkipApple() async throws {
+    transport.answer("GET:partnerships", "[]")
+    transport.answer("rpc:delete_my_account", 204, "")
+    let revocation = try await service.deleteAccount(revokeApple: false)
+    #expect(revocation == .notConfirmed)
+    #expect(apple.requests == 0)
+    #expect(transport.calls.map(\.route) == ["GET:partnerships", "rpc:delete_my_account"])
+    #expect(transport.signOuts == 1)
+
+    // A local email test account has no Apple sign-in to remove: .notNeeded either way.
+    let email = FakePartnerTransport(appleUser: false)
+    email.answer("GET:partnerships", "[]")
+    email.answer("rpc:delete_my_account", 204, "")
+    let emailService = LivePartnerService(transport: email, apple: apple)
+    #expect(try await emailService.deleteAccount(revokeApple: false) == .notNeeded)
+    #expect(apple.requests == 0)
+  }
+
+  @Test(
+    "Account.method follows the session: Apple identity → .apple, local email test account → .email"
+  )
+  func accountMethodFollowsSession() async throws {
+    try transport.answer("GET:profiles", fixture: "profile")
+    #expect(await service.currentAccount()?.method == .apple)
+
+    let email = FakePartnerTransport(appleUser: false)
+    try email.answer("GET:profiles", fixture: "profile")
+    let emailService = LivePartnerService(transport: email, apple: apple)
+    #expect(await emailService.currentAccount()?.method == .email)
+    email.answer("PATCH:profiles", 204, "")
+    #expect(try await emailService.setDisplayName("Alex").method == .email)
+  }
+
+  @Test("deleteAccount signed out: notSignedIn before any Apple sheet")
+  func deleteAccountSignedOut() async throws {
+    transport.currentSession = nil
+    await #expect(throws: PartnerError.notSignedIn) { try await service.deleteAccount() }
+    #expect(apple.requests == 0)
+    #expect(transport.calls.isEmpty)
   }
 
   @Test("Signed out: account calls fail with notSignedIn and send nothing")

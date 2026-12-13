@@ -55,11 +55,18 @@ nonisolated final class SupabasePartnerTransport: PartnerTransport {
 
   func session() async -> TransportSession? {
     do {
-      return TransportSession(userID: try await client.auth.session.user.id)
+      return Self.transportSession(try await client.auth.session.user)
     } catch {
       // Offline with an expired access token: still signed in (the refresh happens on the next call).
-      return client.auth.currentSession.map { TransportSession(userID: $0.user.id) }
+      return client.auth.currentSession.map { Self.transportSession($0.user) }
     }
+  }
+
+  /// The account id, and whether the user has an Apple identity (decided on the device, no network call).
+  private static func transportSession(_ user: User) -> TransportSession {
+    TransportSession(
+      userID: user.id,
+      isAppleUser: user.identities?.contains { $0.provider == "apple" } ?? false)
   }
 
   func signInWithApple(idToken: String, nonce: String) async throws(TransportError)
@@ -68,7 +75,7 @@ nonisolated final class SupabasePartnerTransport: PartnerTransport {
     do {
       let session = try await client.auth.signInWithIdToken(
         credentials: OpenIDConnectCredentials(provider: .apple, idToken: idToken, nonce: nonce))
-      return TransportSession(userID: session.user.id)
+      return Self.transportSession(session.user)
     } catch let error as URLError {
       throw TransportError.from(urlErrorCode: error.code)
     } catch {

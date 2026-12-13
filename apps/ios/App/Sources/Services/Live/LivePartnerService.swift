@@ -3,7 +3,8 @@ import UngoonCore
 
 /// Sign in with Apple as the live service needs it (`AppleSignInCoordinator` on the device, a fake in tests).
 protocol AppleIDTokenProviding: AnyObject {
-  /// Shows the system sheet and returns Apple's ID token and the raw nonce whose SHA-256 Apple saw.
+  /// Shows the system sheet and returns Apple's ID token, the raw nonce whose SHA-256 Apple saw, and Apple's
+  /// one-time authorization code (P2 sign-in and T2 "Delete account").
   func requestCredential() async throws(TransportError) -> AppleIDCredential
 }
 
@@ -12,6 +13,9 @@ nonisolated struct AppleIDCredential: Sendable, Hashable {
   var idToken: String
   var rawNonce: String
   var givenName: String?
+  /// `ASAuthorizationAppleIDCredential.authorizationCode` (UTF-8): single use, valid 5 minutes. Only
+  /// `deleteAccount` sends it (to `revoke-apple`); sign-in ignores it. Never logged or stored.
+  var authorizationCode: String? = nil
 }
 
 /// Build 6: the real backend (Supabase, brief D8), contract `api/openapi.yaml`. Pure Foundation + UngoonCore: every
@@ -21,7 +25,8 @@ nonisolated struct AppleIDCredential: Sendable, Hashable {
 /// Mapping (method → operation):
 /// - account: `currentAccount` / `setDisplayName` / `setNotificationPrivacy` → `GET`/`POST`/`PATCH /rest/v1/profiles`;
 ///   `signInWithApple` → transport `signInWithApple` (native ID token); `exportData` → `rpc/export_my_data`;
-///   `deleteAccount` → `pairing` `end` for every open pairing, then `rpc/delete_my_account` (migration
+///   `deleteAccount` → for an Apple account a fresh Sign in with Apple sheet and `functions/v1/revoke-apple`
+///   (guideline 5.1.1(v)), then `pairing` `end` for every open pairing, then `rpc/delete_my_account` (migration
 ///   20261210000100), then sign-out.
 /// - pairing: `createInvite` / `acceptInvite` / `cancelInvite` / `unpair` → `functions/v1/pairing`
 ///   (`create_invite` / `accept` / `end`); `myPartner` → `GET /rest/v1/partnerships` (+ the partner's profile);
@@ -57,6 +62,10 @@ final class LivePartnerService: PartnerService {
   /// The signed-in user's `profiles` row, as far as this launch knows it.
   private var profile: ProfileState = .unknown
   private var profileOwner: UUID?
+  /// Whether the signed-in session has an `apple` identity (`TransportSession.isAppleUser`). The one source for
+  /// `Account.method` (T2's method line and the delete confirm sentence) and for the Apple sheet at "Delete
+  /// account", so the two always agree. Kept by `requireSession()`, `currentAccount()` and `signInWithApple()`.
+  private var sessionIsApple = false
   /// PR-5: the last discreet value the app asked for; written with the profile when it does not exist yet.
   private var discreetWanted: Bool?
   /// The invite this launch created: the server keeps only the code's hash, so a pending invite from an earlier
@@ -87,6 +96,7 @@ final class LivePartnerService: PartnerService {
       forgetSession()
       return nil
     }
+    sessionIsApple = session.isAppleUser
     if profileOwner != session.userID || profile == .unknown {
       try? await loadProfile(session.userID)
     }
@@ -108,6 +118,7 @@ final class LivePartnerService: PartnerService {
       throw LiveErrorMapping.map(error)
     }
     forgetSession()
+    sessionIsApple = session.isAppleUser
     try await loadProfile(session.userID)
     // Apple sends the name only on the very first authorisation; it prefills P2 and is never sent anywhere.
     if profile == .missing {
@@ -115,7 +126,7 @@ final class LivePartnerService: PartnerService {
       let clipped = String(given.prefix(Account.displayNameLength.upperBound))
       signInNameSuggestion = clipped.isEmpty ? nil : clipped
     }
-    return account ?? Account(displayName: "", method: .apple)
+    return account ?? Account(displayName: "", method: accountMethod)
   }
 
   /// Build 6 is Sign in with Apple only (plan risk 2): Supabase's own mailer is for tests, and magic links need a
@@ -144,7 +155,7 @@ final class LivePartnerService: PartnerService {
     }
     profile = .present(name)
     signInNameSuggestion = nil
-    return Account(displayName: name, method: .apple)
+    return Account(displayName: name, method: accountMethod)
   }
 
   func setNotificationPrivacy(discreet: Bool) async throws(PartnerError) {
@@ -191,12 +202,41 @@ final class LivePartnerService: PartnerService {
     return try await rpc("export_my_data", LiveWire.Empty())
   }
 
-  /// T2 "Delete account" (PR-4, `deleteMyAccount`): first every open pairing (active in either role, mutual = both
-  /// rows, and a pending invite) is ended through `pairing` `end`, so the counterpart gets the "{name} left" push
-  /// with the name; then `rpc/delete_my_account` (204, idempotent) deletes the account and every row; then this
-  /// device signs out. A pairing that is already gone (`not_found`) is skipped.
-  func deleteAccount() async throws(PartnerError) {
-    _ = try await requireUser()
+  /// T2 "Delete account" (PR-4, `deleteMyAccount`). For an Apple account, first the Sign in with Apple sheet
+  /// gives a fresh one-time code and `revoke-apple` revokes the app's Apple tokens (guideline 5.1.1(v)); closing
+  /// the sheet throws `.cancelled` and nothing is sent or deleted. Any other revoke failure (no code, offline, an
+  /// error answer, key not set yet) never blocks deletion: the result is `.notConfirmed`. Then every open pairing
+  /// (active in either role, mutual = both rows, and a pending invite) is ended through `pairing` `end`, so the
+  /// counterpart gets the "{name} left" push with the name; then `rpc/delete_my_account` (204, idempotent) deletes
+  /// the account and every row; then this device signs out. A pairing that is already gone (`not_found`) is
+  /// skipped.
+  ///
+  /// If a later step fails, the Apple authorization is already revoked while the user is still signed in to
+  /// Ungoon (the Supabase session does not depend on Apple's token); "Try again" shows the sheet again and revokes
+  /// again, which is harmless.
+  ///
+  /// `revokeApple: false` is the fallback after a closed sheet (PR-4: deletion is never blocked; iOS may report
+  /// a phone with no Apple Account as `.cancelled`, not `.failed`): no sheet and no `revoke-apple`; an Apple
+  /// account then reports `.notConfirmed`, so T2-Deleted shows the manual hint.
+  @discardableResult
+  func deleteAccount(revokeApple: Bool) async throws(PartnerError) -> AppleRevocation {
+    // Signed-out check first: a signed-out user never sees the Apple sheet.
+    let session = try await requireSession()
+    var revocation = AppleRevocation.notNeeded
+    if session.isAppleUser && !revokeApple {
+      revocation = .notConfirmed
+    } else if session.isAppleUser {
+      do {
+        let credential = try await apple.requestCredential()
+        revocation = await revokeAppleAuthorization(credential.authorizationCode)
+      } catch .cancelled {
+        // The user backed out: nothing deleted, nothing sent.
+        throw .cancelled
+      } catch {
+        // The sheet failed (e.g. no Apple Account on the phone): delete anyway (TN3194).
+        revocation = .notConfirmed
+      }
+    }
     // RLS returns my own pairings as requester (any status) and active ones where I am the partner.
     let open: [LiveWire.IDRow] = try await decode(
       rest(.get, "partnerships", [item("select", "id"), item("status", "in.(pending,active)")]))
@@ -209,6 +249,26 @@ final class LivePartnerService: PartnerService {
     }
     _ = try await rpc("delete_my_account", LiveWire.Empty())
     await signOut()
+    return revocation
+  }
+
+  /// `revoke-apple` with Apple's one-time code. Never throws and never blocks deletion: only a 200 with
+  /// `revoked: true` counts as revoked.
+  private func revokeAppleAuthorization(_ code: String?) async -> AppleRevocation {
+    guard let code, !code.isEmpty,
+      let body = try? encode(LiveWire.RevokeApple(authorizationCode: code))
+    else { return .notConfirmed }
+    let answer: (Int, Data)
+    do {
+      answer = try await transport.invoke(function: "revoke-apple", body: body)
+    } catch {
+      return .notConfirmed
+    }
+    guard answer.0 == 200,
+      (try? LiveWire.decoder().decode(LiveWire.RevokeAppleResult.self, from: answer.1))?.revoked
+        == true
+    else { return .notConfirmed }
+    return .revoked
   }
 
   // MARK: Pairing (P1, P3, P4, P8)
@@ -558,11 +618,15 @@ final class LivePartnerService: PartnerService {
 
   private var account: Account? {
     switch profile {
-    case .present(let name): Account(displayName: name, method: .apple)
+    case .present(let name): Account(displayName: name, method: accountMethod)
     // Signed in, P2 name still open (or the profile could not be read yet).
-    case .missing, .unknown: profileOwner == nil ? nil : Account(displayName: "", method: .apple)
+    case .missing, .unknown:
+      profileOwner == nil ? nil : Account(displayName: "", method: accountMethod)
     }
   }
+
+  /// The live build is Sign in with Apple only; a local email test account (no `apple` identity) shows `.email`.
+  private var accountMethod: SignInMethod { sessionIsApple ? .apple : .email }
 
   private func summary(
     _ row: LiveWire.OverviewRow, modules: [LiveWire.ModuleRow], events: [LiveWire.TamperRow]
@@ -685,6 +749,7 @@ final class LivePartnerService: PartnerService {
   private func forgetSession() {
     profile = .unknown
     profileOwner = nil
+    sessionIsApple = false
     lastInvite = nil
     inviterNames = [:]
     signInNameSuggestion = nil
@@ -693,15 +758,21 @@ final class LivePartnerService: PartnerService {
   }
 
   private func requireUser() async throws(PartnerError) -> UUID {
+    try await requireSession().userID
+  }
+
+  /// The signed-in session (one lookup), or `.notSignedIn`; keeps the profile bookkeeping in step.
+  private func requireSession() async throws(PartnerError) -> TransportSession {
     guard let session = await transport.session() else {
       forgetSession()
       throw .notSignedIn
     }
+    sessionIsApple = session.isAppleUser
     if profileOwner != session.userID {
       profile = .unknown
       profileOwner = session.userID
     }
-    return session.userID
+    return session
   }
 
   private func loadProfile(_ user: UUID) async throws(PartnerError) {

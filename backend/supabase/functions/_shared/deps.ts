@@ -1,5 +1,6 @@
 // Dependency seam for the Edge Function handlers: the real implementation (supabase.ts) talks to PostgREST;
 // the Deno unit tests (functions/tests) pass fakes. Handlers never import supabase-js directly.
+import type { AppleClient } from "./apple.ts";
 import type { PushSender } from "./apns.ts";
 import type { Logger } from "./log.ts";
 import type { PushStore } from "./push.ts";
@@ -19,5 +20,15 @@ export interface Deps {
   serviceRpc<T = unknown>(fn: string, args: Record<string, unknown>): Promise<RpcResult<T>>;
   store: Store;
   push: PushSender;
+  log: Logger;
+}
+
+/** `revoke-apple` only (guideline 5.1.1(v)): needs no RPC, store or push, and holds no service-role client. */
+export interface RevokeDeps {
+  /** The caller from their JWT: null = not a valid session (401). appleSub null = no (or no unambiguous) Apple
+   *  identity. The user id is never handed to the handler. */
+  caller(authorization: string): Promise<{ appleSub: string | null } | null>;
+  /** null = Sign in with Apple key not configured (503). */
+  apple: AppleClient | null;
   log: Logger;
 }

@@ -51,7 +51,7 @@ const HOSTS: Record<ApnsEnv, string> = { // privacy-ok: Apple APNs endpoints
   production: "https://api.push.apple.com", // privacy-ok: Apple endpoint, not user data
 };
 
-function b64url(bytes: Uint8Array): string {
+export function b64url(bytes: Uint8Array): string {
   let s = "";
   for (const b of bytes) s += String.fromCharCode(b);
   return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");

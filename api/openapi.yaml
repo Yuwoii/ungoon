@@ -12,7 +12,8 @@ info:
 
     Privacy rule (brief D7, PRD PR-1/PR-2): requests, responses and push payloads carry only accounts, pairings,
     unlock requests, heartbeats, levels, states, counts and timestamps. Never an app, site, domain or Screen Time
-    token identity, never browsing data or screenshots, never free text except the display name. Every request body
+    token identity, never browsing data or screenshots, never free text except the display name (and Apple's
+    opaque one-time authorization code sent to `revoke-apple`, which is never stored or logged). Every request body
     below sets `additionalProperties: false`, and the Edge Functions reject unknown fields with
     `400 invalid_input`.
 
@@ -377,6 +378,84 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '429': { $ref: '#/components/responses/RateLimited' }
+
+  /functions/v1/revoke-apple:
+    post:
+      tags: [account]
+      operationId: revokeAppleTokens
+      summary: Revoke the caller's Sign in with Apple tokens before account deletion (PR-4, guideline 5.1.1(v))
+      description: |
+        Called by T2 "Delete account" right after a fresh Sign in with Apple sheet, before `pairing` `end` and
+        `rpc/delete_my_account`. The server exchanges the authorization code at Apple (`/auth/token`, client_id =
+        bundle ID, ES256 client secret minted per request, valid 5 min), checks that the returned ID token's `sub`
+        is the caller's own Apple identity and that `aud` / `iss` are this app and Apple, then revokes the refresh
+        token (`/auth/revoke`; the access token if Apple sent no refresh token). The code exchange is never retried
+        (single use); the revoke is retried once on a network error or Apple 5xx. Nothing is stored; no code, token
+        or Apple account id is logged or returned. The app deletes the account whatever this returns. Not for
+        non-Apple accounts (409).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [authorization_code]
+              properties:
+                authorization_code:
+                  type: string
+                  minLength: 1
+                  maxLength: 2048
+                  pattern: '^[\x21-\x7e]+$'
+                  description: '`ASAuthorizationAppleIDCredential.authorizationCode` (UTF-8): single use, valid 5 min, opaque, never stored.'
+      responses:
+        '200':
+          description: Revoked (Apple also answers 200 for an already-invalid token).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [revoked]
+                properties:
+                  revoked: { type: boolean, const: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: '`apple_account_mismatch`: the code belongs to another Apple ID (or app). Nothing was revoked.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '405':
+          description: '`method_not_allowed` (only POST).'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: '`not_apple_user`: the account has no (or no unambiguous) Apple identity.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '413':
+          description: '`body_too_large`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500':
+          description: '`internal`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '502':
+          description: '`apple_rejected` (for example an expired or used code) or `apple_unavailable` (network, timeout, Apple 5xx, no token).'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: '`not_configured`: the Sign in with Apple key is not set yet, or it would not load.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 
   /functions/v1/tamper-watchdog:
     post:
@@ -1154,7 +1233,8 @@ paths:
         this RPC; the RPC then finds nothing left to end and writes no second notice.
 
         Idempotent: calling it again with the same (now stale) JWT succeeds and does nothing. The client signs out
-        and erases local data afterwards. Apple token revocation (App Store 5.1.1(v)) is not part of this call yet.
+        and erases local data afterwards. Apple token revocation (App Store 5.1.1(v)) is not part of this call:
+        for Apple users the app calls `/functions/v1/revoke-apple` first.
       requestBody:
         required: false
         content:

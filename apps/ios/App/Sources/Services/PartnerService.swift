@@ -33,7 +33,13 @@ protocol PartnerService: AnyObject {
   func claimDevice(deviceID: UUID) async throws(PartnerError)
   /// T2 export: what the server holds (JSON), for the share sheet.
   func exportData() async throws(PartnerError) -> Data
-  func deleteAccount() async throws(PartnerError)
+  /// T2 "Delete account". For an Apple account the Sign in with Apple sheet comes first: closing it throws
+  /// `.cancelled` and nothing is deleted. The result says whether the Apple sign-in was revoked too
+  /// (guideline 5.1.1(v)); a revoke that did not work never stops the deletion. `revokeApple: false` is the
+  /// fallback after a closed sheet (T2-DeleteConfirm "Delete without Apple confirmation", PR-4): no sheet, no
+  /// `revoke-apple`, and an Apple account reports `.notConfirmed` so T2-Deleted shows the manual hint.
+  @discardableResult
+  func deleteAccount(revokeApple: Bool) async throws(PartnerError) -> AppleRevocation
 
   // Pairing (P1, P3, P4, P8; PA-1 … PA-6)
   func myPartner() async throws(PartnerError) -> MyPartnerState
@@ -100,4 +106,12 @@ protocol PartnerService: AnyObject {
   /// S9-Waiting "Withdraw": cancels my own pending request (status → `cancelled`). Already answered or expired →
   /// `.requestClosed`.
   func withdrawUnlockRequest(_ id: UUID) async throws(PartnerError)
+}
+
+extension PartnerService {
+  /// T2 "Delete account" with the Apple sheet (the normal path).
+  @discardableResult
+  func deleteAccount() async throws(PartnerError) -> AppleRevocation {
+    try await deleteAccount(revokeApple: true)
+  }
 }

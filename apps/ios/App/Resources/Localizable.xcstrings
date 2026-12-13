@@ -22081,6 +22081,70 @@
           }
         }
       }
+    },
+    "You'll confirm with Sign in with Apple one more time, so we can also remove your Apple sign-in.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You'll confirm with Sign in with Apple one more time, so we can also remove your Apple sign-in."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du bestätigst noch einmal mit «Mit Apple anmelden», damit wir auch deine Anmeldung mit Apple entfernen können."
+          }
+        }
+      }
+    },
+    "We couldn't remove your Apple sign-in. To do it yourself, open iPhone Settings, tap your name, then Sign-In & Security, then Sign in with Apple, and stop using it for %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn't remove your Apple sign-in. To do it yourself, open iPhone Settings, tap your name, then Sign-In & Security, then Sign in with Apple, and stop using it for %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wir konnten deine Anmeldung mit Apple nicht entfernen. Öffne dazu selbst die iPhone-Einstellungen, tippe auf deinen Namen, dann auf «Anmelden & Sicherheit» und «Mit Apple anmelden» und beende die Nutzung für %@."
+          }
+        }
+      }
+    },
+    "Delete without Apple confirmation": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete without Apple confirmation"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Bestätigung durch Apple löschen"
+          }
+        }
+      }
+    },
+    "The Apple confirmation didn't finish. You can still delete your account without it. Your Apple sign-in then stays, and we'll show you how to remove it in iPhone Settings.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Apple confirmation didn't finish. You can still delete your account without it. Your Apple sign-in then stays, and we'll show you how to remove it in iPhone Settings."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Bestätigung mit Apple wurde nicht abgeschlossen. Du kannst dein Konto trotzdem ohne sie löschen. Deine Anmeldung mit Apple bleibt dann bestehen, und wir zeigen dir, wie du sie in den iPhone-Einstellungen entfernst."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

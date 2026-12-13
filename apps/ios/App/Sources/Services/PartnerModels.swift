@@ -34,6 +34,17 @@ nonisolated enum PartnerError: Error, Sendable, Equatable {
   case server
 }
 
+/// What happened to the Sign in with Apple authorization during T2 "Delete account" (guideline 5.1.1(v)).
+nonisolated enum AppleRevocation: Sendable, Equatable {
+  /// `revoke-apple` answered 200: Apple no longer lists Ungoon for this Apple Account.
+  case revoked
+  /// Not an Apple account (local email test accounts): there is nothing to revoke.
+  case notNeeded
+  /// No code, offline, or `revoke-apple` answered an error: the account is deleted anyway and T2-Deleted shows how
+  /// to remove the Apple sign-in by hand.
+  case notConfirmed
+}
+
 nonisolated enum SignInMethod: String, Sendable, Codable, Hashable {
   case apple, email
 }
