@@ -520,10 +520,14 @@ final class EraseNotesStore {
 
   let app: AppModel
   var phase: Phase
+  /// T7 "Privacy policy" row (R2-3): shown only when the build carries a policy address
+  /// (`PrivacyPolicyLink`, empty until R2-12 sets `UNGOON_PRIVACY_POLICY_URL`).
+  let privacyPolicy: URL?
 
-  init(app: AppModel, phase: Phase = .idle) {
+  init(app: AppModel, phase: Phase = .idle, privacyPolicy: URL? = PrivacyPolicyLink.current) {
     self.app = app
     self.phase = phase
+    self.privacyPolicy = privacyPolicy
   }
 
   var variantID: String {

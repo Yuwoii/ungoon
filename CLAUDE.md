@@ -36,7 +36,7 @@ Phase 1 = the owner's paid Apple Developer Program membership is active (since 2
 | Host | What runs there |
 |---|---|
 | **Mac** (Apple Silicon MacBook, Tailscale `100.123.44.113`, user `phi`, checkout `~/Documents/projects/ungoon/ungoon`) | **Broken since about 2026-12-10, not available.** Was: Xcode 26.3, Simulator, MCPs `xcode` + `MobileBuildMCP`. |
-| **GitHub Actions macOS runner** (`.github/workflows/ci.yml`, manual `workflow_dispatch`) | Xcode 27.2: device-spec compile + Simulator tests (input `ios`), signed export check without upload (`sign_check`), TestFlight upload (`upload`, **owner only**). Billed per minute. Xcode Cloud is not used. |
+| **GitHub Actions macOS runner** (`.github/workflows/ci.yml`, manual `workflow_dispatch`) | Xcode 27.2: device-spec compile + Simulator tests (input `ios`), signed export check without upload (`sign_check`, input `scheme`: `testflight` default or `store` = the App Store Release archive, R2-3), upload to App Store Connect (`upload`, **owner only**). Billed per minute. Xcode Cloud is not used. |
 | **NUC** (`adguard-srv`, Linux) | Vault docs, backend (Supabase CLI project in `backend/`), `api/openapi.yaml`, `swift test` for `UngoonCore` (Swift 6.4.2 via swiftly: `. ~/.local/share/swiftly/env.sh` first) |
 
 On the NUC you cannot build the app: do pure-Swift / docs / backend work, type-check Foundation-only app files with `scripts/app-typecheck-linux.sh`, and run anything that needs Xcode on the GitHub macOS runner (`gh workflow run ci.yml --ref <branch> -f ios=true`). Check the host with `uname` before running
@@ -53,6 +53,7 @@ cd apps/ios && xcodegen generate --spec project.screentime.yml
 # GitHub macOS runner (the MacBook is broken since about 2026-12-10)
 gh workflow run ci.yml --ref <branch> -f ios=true          # device spec compile + Simulator tests (Xcode 27.2)
 gh workflow run ci.yml --ref <branch> -f sign_check=true   # signed export check, never uploads
+gh workflow run ci.yml --ref <branch> -f sign_check=true -f scheme=store   # same for the App Store (Release) archive
 # -f upload=true = TestFlight upload: OWNER ONLY
 
 # Both hosts

@@ -86,6 +86,9 @@ func outboundKeys(_ partner: FakePartnerService) throws -> Set<String> {
     + partner.sentTamperEvents.map({ try encoder.encode($0) })
     + partner.sentUnlockRequests.map({ try encoder.encode($0) })
     + partner.unlocks.sentPayloads.map({ try encoder.encode($0) })
+    + partner.publishedModuleStates.map({ try encoder.encode($0) })
+    // R2-2: the live service adds the session's user id; any id gives the same keys.
+    + partner.publishedStreakCounts.map({ try encoder.encode($0.payloads(userID: UUID())) })
   for data in payloads {
     collect(try JSONSerialization.jsonObject(with: data))
   }

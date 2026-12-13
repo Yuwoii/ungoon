@@ -17,9 +17,16 @@ final class AppleSignInCoordinator: NSObject, AppleIDTokenProviding {
   private var pending: CheckedContinuation<Result<AppleIDCredential, TransportError>, Never>?
   private var rawNonce = ""
   private var controller: ASAuthorizationController?
+  /// The window the Apple sheet sits over, found before the request starts and kept until `finish`.
+  private var anchor: ASPresentationAnchor?
 
   func requestCredential() async throws(TransportError) -> AppleIDCredential {
-    guard pending == nil, let nonce = Self.makeNonce() else { throw .failed }
+    // No window of a connected scene = nothing to present over: fail before Apple is asked (R2-3: no detached
+    // `ASPresentationAnchor()` / `UIWindow.init()` fallback, deprecated in iOS 26).
+    guard pending == nil, let window = Self.presentingWindow(), let nonce = Self.makeNonce() else {
+      throw .failed
+    }
+    anchor = window
     rawNonce = nonce
     let request = ASAuthorizationAppleIDProvider().createRequest()
     request.requestedScopes = [.fullName]
@@ -39,6 +46,7 @@ final class AppleSignInCoordinator: NSObject, AppleIDTokenProviding {
     let continuation = pending
     pending = nil
     controller = nil
+    anchor = nil
     rawNonce = ""
     continuation?.resume(returning: result)
   }
@@ -86,15 +94,23 @@ extension AppleSignInCoordinator: ASAuthorizationControllerDelegate {
 }
 
 extension AppleSignInCoordinator: ASAuthorizationControllerPresentationContextProviding {
-  /// The key window of the foreground-active scene (P2, or T2-DeleteConfirm over Settings, is on screen while this
-  /// runs). Never a new, detached window: the sheet must sit over the app.
+  /// The window `requestCredential` found before it started the request (P2, or T2-DeleteConfirm over Settings, is
+  /// on screen while this runs). Never a new, detached window: the sheet must sit over the app.
   func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
+    if let anchor { return anchor }
+    if let window = Self.presentingWindow() { return window }
+    // Unreachable: a request starts only after `presentingWindow()` returned a window, and `anchor` keeps it until
+    // `finish`.
+    preconditionFailure("Sign in with Apple has no window to present over")
+  }
+
+  /// The key window of the foreground-active scene; else any scene's key window; else the first window of a
+  /// connected scene (active scenes first). nil when no scene has a window.
+  static func presentingWindow() -> UIWindow? {
     let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
     let active = scenes.filter { $0.activationState == .foregroundActive }
     if let key = active.compactMap(\.keyWindow).first { return key }
     if let key = scenes.compactMap(\.keyWindow).first { return key }
-    if let window = (active + scenes).lazy.flatMap(\.windows).first { return window }
-    // Unreachable while P2 or T2 is visible (a request only starts from one of their buttons).
-    return ASPresentationAnchor()
+    return (active + scenes).lazy.flatMap(\.windows).first
   }
 }

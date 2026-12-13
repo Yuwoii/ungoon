@@ -1,0 +1,8 @@
+# R2-3: strings that exist ONLY in TestFlight-only code (`#if DEBUG || DEBUG_TESTFLIGHT`, Settings > Debug).
+# check-store-archive.py: a store (Release) archive must contain none of them; a TestFlight archive must contain
+# all of them (proof the search still sees Swift string literals). check-store-build.sh: each one must sit inside a
+# `#if DEBUG || DEBUG_TESTFLIGHT` block in app sources. One literal per line, at least 16 UTF-8 bytes (shorter Swift
+# literals can be stored inline in code instead of as text). Lines starting with # are comments.
+Opens left today = 0
+Check-in reminder after 2 min
+Preview block screen

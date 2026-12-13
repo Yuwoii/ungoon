@@ -45,6 +45,15 @@ public struct LocalDay: Sendable, Codable, Hashable, Comparable, CustomStringCon
     else { return self }
     return LocalDay(tomorrow, calendar: calendar)
   }
+
+  /// The day before this one (calendar arithmetic, DST-safe).
+  public func previous(in calendar: Calendar) -> LocalDay {
+    guard let start = start(in: calendar),
+      let noon = calendar.date(byAdding: .hour, value: 12, to: start),
+      let yesterday = calendar.date(byAdding: .day, value: -1, to: noon)
+    else { return self }
+    return LocalDay(yesterday, calendar: calendar)
+  }
 }
 
 /// Trusted clock against clock tampering (SC-6, LV-8, architecture §5.4).

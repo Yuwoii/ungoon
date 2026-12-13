@@ -50,8 +50,10 @@ nonisolated enum CheckInReminder {
   static let id = "ungoon.checkin-reminder"
   /// Last heartbeat + 30 h (`RuleConstants.checkInReminderOffsetHours`).
   static let delay = TimeInterval(RuleConstants.checkInReminderOffsetHours) * 3600
-  /// TestFlight debug row "Check-in reminder after 2 min" (TA-3a, device check 7).
-  static let debugDelay: TimeInterval = 2 * 60
+  #if DEBUG || DEBUG_TESTFLIGHT
+    /// TestFlight debug row "Check-in reminder after 2 min" (TA-3a, device check 7). Not in the App Store build.
+    static let debugDelay: TimeInterval = 2 * 60
+  #endif
 
   static func body(partner: String) -> String {
     String(localized: "Open \(AppBrand.name) so \(partner) knows you're okay.")

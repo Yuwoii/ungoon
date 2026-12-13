@@ -37,6 +37,9 @@ final class PrePromptStore {
     case .partner, .supporter:
       String(localized: "Unlock requests and alerts only reach you in time with notifications on.")
     case .allowance:
+      // SC-5 allowance warning: after release (R2-4, owner 2026-12-13). Nothing offers `.allowance` in v1.0 (no
+      // `queuePrePrompt(.allowance)` call); the copy stays for the post-release F5 step and must not be wired before
+      // the warning itself exists.
       String(localized: "We'll tell you when 5 minutes of your allowance are left.")
     }
   }

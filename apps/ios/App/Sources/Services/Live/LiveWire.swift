@@ -24,6 +24,8 @@ nonisolated enum LiveWire {
     // Build 8: `publish_module_states` (`p_modules`, elements are `ModuleStatePayload`) and `pairing`
     // `respond_back` (`accept`).
     "p_modules", "accept",
+    // R2-2: `publish_streak_counts` (`p_counts`, elements are `StreakCountPayload`).
+    "p_counts",
     // `revoke-apple` (guideline 5.1.1(v)): Apple's one-time code from the Delete account sheet, never stored.
     "authorization_code",
   ]
@@ -99,6 +101,11 @@ nonisolated enum LiveWire {
   /// `publish_module_states` parameter `p_modules` (PA-4, build 8): the whole set, typed payloads only.
   struct ModuleStatesParams: Encodable {
     var pModules: [ModuleStatePayload]
+  }
+
+  /// `publish_streak_counts` parameter `p_counts` (R2-2, ST-3): the whole set, typed payloads only.
+  struct StreakCountsParams: Encodable {
+    var pCounts: [StreakCountPayload]
   }
 
   /// `POST /functions/v1/unlock-respond` (`UnlockRespond`).

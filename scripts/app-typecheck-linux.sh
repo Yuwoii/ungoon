@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # NUC/Linux: type-check every app source file that does not import SwiftUI/UIKit/UserNotifications/BackgroundTasks/
 # FamilyControls/AVFoundation/AVKit/PhotosUI/ImageIO/Supabase/AuthenticationServices (stores, AppModel, services, PreviewData) against UngoonCore, with the app target's settings (Swift 6, MainActor
-# default isolation, approachable concurrency), then run AppTests (store tests) with swift-testing.
+# default isolation, approachable concurrency), once as Debug and once as Release (the store build: no DEBUG, R2-3),
+# then run AppTests (store tests) with swift-testing.
 # Darwin-only Foundation API is shimmed in the generated harness only. Views still need the Mac (Xcode).
 # Build output goes to $UNGOON_TYPECHECK_DIR (default /mnt/data/ungoon/app-typecheck, NUC root-disk rule).
 set -euo pipefail
@@ -87,7 +88,7 @@ let settings: [SwiftSetting] = [
   .defaultIsolation(MainActor.self),
   .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
   .enableUpcomingFeature("InferIsolatedConformances"),
-  .define("DEBUG"),
+  .define("DEBUG", .when(configuration: .debug)),   // R2-3: `-c release` = the store build (no DEBUG)
 ]
 let package = Package(
   name: "UngoonAppTypecheck",
@@ -102,5 +103,8 @@ let package = Package(
 SWIFT
 cd "$DIR"
 swift build --build-tests -Xswiftc -warnings-as-errors
+# R2-3: the same files as the App Store (Release) build sees them: no DEBUG, no DEBUG_TESTFLIGHT. Fails when code that
+# ships uses something that exists only in a TestFlight/DEBUG block.
+swift build -c release --target Ungoon -Xswiftc -warnings-as-errors 2>&1 | tail -5; [ "${PIPESTATUS[0]}" -eq 0 ]
 # The test result is the exit code (before, `| tail -3` hid a failing test behind exit 0).
 swift test 2>&1 | tail -3; exit "${PIPESTATUS[0]}"

@@ -149,15 +149,33 @@ final class ModuleDetailStore {
     return counts == .zero ? list : "\(list) · \(TargetText.counts(counts))"
   }
 
+  /// M2 "Blocks" row (R2-4, owner 2026-12-13): v1.0 has no schedule editor (F5 / M5 come after release), so every
+  /// module blocks all day and the row says so, read-only, without the word "schedule" or a chevron. The `.windows`
+  /// case cannot occur in v1.0 (nothing creates windows); it stays for the post-release M5 build.
   var scheduleLine: String {
     switch module?.schedule ?? .always {
-    case .always: String(localized: "Always")
+    case .always: String(localized: "All day, every day")
     case .windows(let list): String(localized: "\(list.count) time windows")
     }
   }
 
+  /// M2 Commit "Open time" row (R2-4): the fixed daily minutes for opens. Nothing measures real use in v1.0; an open
+  /// takes its minutes when it starts (`ModuleRuntime.completeCommitOpen`), so the row names minutes of opens, not
+  /// a usage allowance.
   var allowanceLine: String {
-    String(localized: "\(String(module?.commit.allowanceMinutes ?? 0)) min/day")
+    String(localized: "\(String(module?.commit.allowanceMinutes ?? 0)) min a day")
+  }
+
+  /// M2 Commit footer (R2-4): how the open time is counted, in the terms the app really uses (07 callout "Owner
+  /// decisions 2026-12-06": charged at the start of an open). Nil for the other levels.
+  var allowanceFooter: String? {
+    guard let module, module.level == .commit else { return nil }
+    let perOpen = String(RuleConstants.commitSessionMaxMinutes)
+    let extra = String(RuleConstants.commitExtensionMinutes)
+    return String(
+      localized:
+        "Each open takes up to \(perOpen) min from today's minutes when it starts. When they are used, an open lasts \(extra) min and today is not a clean day."
+    )
   }
 
   /// "30 s → 15 min" (LV-4).
