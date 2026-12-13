@@ -48,7 +48,7 @@ tags: [ungoon, roadmap, round-2, squads, privacy]
 | D9 | Removal | **`squad_removals(removed_on date)`, 30-day rejoin bar** | Day grain is enough |
 | D10 | Check-in retention | **Delete rows with `week_start` < current Monday − 14 days** | Only the current and previous week are read |
 | D11 | Mood enum | **`squad_week_mood` ('good','mixed','rough')**, null = "Just checking in" (or not shared) | Low effort ritual |
-| D12 | 18+ | **`p_adult` must be true on create and join; not stored server-side; the device remembers the confirm** | Less data, same effect. Final age policy = [[10 Round 2 to release]] R2-0 Q3 |
+| D12 | Age | **✅ Owner 2026-12-13: no separate Squad age gate.** Squads follow the app's own minimum age (set in R2-9). No `p_adult`, no K2-AgeConfirm | Nothing in the design needs it: invite-only, no free text besides display names, report/block present |
 | D13 | Lookup errors | Expired, used, full, removed < 30 days, or blocked either way → one generic `invalid_code` | Reveals neither size nor blocks |
 
 ## 3. User stories (new [[04 PRD]] §6 "F6b · Epic SQ: Squads")
@@ -223,7 +223,7 @@ Brief D7 and [[04 PRD]] PR-6 require label and policy to change with the schema.
 ## 10. Safety and App Review
 
 - **App Review 1.2** (user-generated content): filter, report, block and a published contact. Verified by the design scout at https://developer.apple.com/app-store/review/guidelines/ on 2026-12-13 (not re-fetched here). Squads have no free text, so there is nothing to filter; Report and Block are built anyway, and the contact goes into T7 and the listing. Whether display names alone count as UGC is **UNVERIFIED**.
-- **Age:** 18+ self-declared (D12) until [[04 PRD]] Q13 is decided in R2-0. How the age rating treats social features is **UNVERIFIED**.
+- **Age:** no Squad-only gate (D12, ✅ owner 2026-12-13). The app's age rating comes from Apple's questionnaire in R2-9; how it treats invite-only groups is **UNVERIFIED**. **Squads are free in v1.0** (✅ owner 2026-12-13).
 - **No crisis duty on the squad:** the Rough signal is encouragement, not an emergency channel. Get help (X) is unchanged and offers the partner and helplines.
 - **Review demo:** reviewers need 2–3 Sign in with Apple accounts to see a squad; covered in [[10 Round 2 to release]] R2-9.
 

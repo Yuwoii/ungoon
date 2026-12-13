@@ -64,6 +64,11 @@ Same rules as [[07 Improvement Round 1]] "How this round works", with three addi
 
 ## R2-0 — Owner decision batch 1 (now)
 
+> [!success] ✅ Owner decisions 2026-12-13 (later)
+> 1. **v1.0 is free, Squads included. No Pro gate on Squads.** R2-10 is not built for v1.0; brief D10 "Pro … squads" goes.
+> 2. **F5 (M5 schedules and allowances) moves to after release.** R2-4 becomes the XS descope: honest copy, nothing promised.
+> 3. **No 18+ gate for Squads.** Squads follow the app's own minimum age; no separate age confirm (K2-AgeConfirm and `p_adult` are dropped). The app's age rating is set in R2-9 with Apple's questionnaire.
+
 - **Goal:** unblock the steps that change scope. These are the only questions that gate code.
 - **Why:**
   - Pricing D10 is still "Proposed (decide before store launch)" ([[00 Product Brief]] §D10) and lists squads in Pro.
