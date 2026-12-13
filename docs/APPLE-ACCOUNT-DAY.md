@@ -4,10 +4,10 @@
 > `CLAUDE.md` says `PHASE: 1`. Done: steps 2 and 9 (bundle prefix `ch.phish.ungoon` final, brief D1), steps 3, 4 and 6
 > (App Group and the 5 App IDs registered; Family Controls (Distribution) enabled), step 7 (APNs key, set as Supabase
 > function secrets) and step 10 (device builds; TestFlight builds 2–8). Still open for the App Store: Apple token
-> revocation on account delete (App Store guideline 5.1.1(v)). The code is **built (2026-12-13) but not deployed**:
-> the Edge Function `revoke-apple` and the Apple sheet in "Delete account". It needs **no new key or secret**: it
-> reuses the APNs key `2M6C6FQQCG` and its secrets (step 8.2). Left: check that Sign in with Apple is ticked on that
-> key, the deploy (NUC, when the owner says deploy) and RT-18.
+> revocation on account delete (App Store guideline 5.1.1(v)). The Edge Function `revoke-apple` is **deployed
+> (2026-12-13)**; the Apple sheet in "Delete account" is on `main` and ships in TestFlight build 9. It needs **no new
+> key or secret**: it reuses the APNs key `2M6C6FQQCG` and its secrets (step 8.2). Left: check that Sign in with Apple
+> is ticked on that key, build 9 (owner uploads) and RT-18.
 > Also open: the App Store parts of step 12 (privacy label, privacy policy URL, listing).
 > **Who:** the owner (the **Account Holder**). Several steps can only be done by the Account Holder (PF-02).
 > **Written:** 2026-12-03 (Phase 0), updated the same day for Phase 1. Portal menu names and URLs are as of that date; Apple renames menus often, so
@@ -180,7 +180,7 @@ nonce. Supabase guide: <https://supabase.com/docs/guides/auth/social-login/auth-
 2. **Key** (needed to revoke Apple tokens on account deletion, PR-4, guideline 5.1.1(v)). **No new key and no new
    secret are needed.** Native Sign in with Apple is fully done: App ID capability (owner, 2026-12-10), entitlement
    (step 8.5), hosted Supabase Apple provider with `client_id` `ch.phish.ungoon` (owner, 2026-12-10); it works on
-   TestFlight build 7. The code is **built (2026-12-13): the Edge Function `revoke-apple`**, not deployed yet.
+   TestFlight build 7. The Edge Function `revoke-apple` is **deployed (2026-12-13)**; the app side ships in build 9.
    - **One Apple key on file:** `2M6C6FQQCG` (made 2026-12-04 as the APNs key, step 7). Its secrets are already set
      on the hosted project: `APNS_KEY_ID`, `APNS_PRIVATE_KEY`, `APNS_TEAM_ID`, `APNS_TOPIC` (= `ch.phish.ungoon`).
    - **`revoke-apple` reuses them by default** (`backend/supabase/functions/_shared/apple.ts`, `appleConfigFromEnv`):
@@ -193,8 +193,9 @@ nonce. Supabase guide: <https://supabase.com/docs/guides/auth/social-login/auth-
       the user how to do it in iPhone Settings). The fix then is a key with Sign in with Apple ticked: its Key ID and
       private key go in as the `APPLE_SIWA_KEY_ID` / `APPLE_SIWA_PRIVATE_KEY` overrides. The NUC sets them (with the
       owner's OK), because the NUC has the Supabase access token. The owner never runs `supabase secrets set`.
-   2. **Deploy:** the NUC deploys `revoke-apple` when the owner says deploy (repo hard rule).
-   3. **Check on the phone:** RT-18 (step 11).
+   2. ~~**Deploy:**~~ ✅ done 2026-12-13 (owner said deploy): `revoke-apple` v1, ACTIVE, `verify_jwt` on; a call
+      with no token gets 401. The other 7 functions were not redeployed.
+   3. **Check on the phone:** RT-18 (step 11), on build 9 (the owner uploads it).
    The function makes a new client secret (valid 5 minutes) from the key on every call, so there is **no** 6-monthly
    renewal. It stores nothing from Apple and never logs a code or token.
 3. **Services ID** (needed only for the web/OAuth flow: the hosted Supabase callback, and Android later, brief D3):
@@ -346,7 +347,7 @@ enabled, profiles refreshed) (PF-02).
 | Item | Blocked until | Who / where | Fact |
 |---|---|---|---|
 | ~~TestFlight internal with Screen Time~~ | ✅ works since build 2 (step 6 done) | — | PF-02, PF-03 |
-| App Store submission | Apple token revocation on account delete (function `revoke-apple` built 2026-12-13; no new key or secret: it reuses the APNs key; left: the step 8.2 Sign in with Apple checkbox on key `2M6C6FQQCG`, then the deploy and RT-18), TestFlight Debug section removed from the store build, privacy label, privacy policy URL, listing + screenshots, pricing (D10) | owner + NUC | brief D4, NFR-12, guideline 5.1.1(v) |
+| App Store submission | Apple token revocation on account delete (function `revoke-apple` deployed 2026-12-13; no new key or secret: it reuses the APNs key; left: the step 8.2 Sign in with Apple checkbox on key `2M6C6FQQCG`, build 9 with the app side, then RT-18), TestFlight Debug section removed from the store build, privacy label, privacy policy URL, listing + screenshots, pricing (D10) | owner + NUC | brief D4, NFR-12, guideline 5.1.1(v) |
 | External TestFlight testers | Beta App Review (+ privacy policy URL) | later | general Apple process |
 
 **Not blocked** (works on day 1 with development signing): device runs on registered iPhones, all of §11, push in

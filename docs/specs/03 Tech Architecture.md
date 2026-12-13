@@ -90,7 +90,7 @@ flowchart TB
       F3["heartbeat"]
       F4["tamper-watchdog<br/>cron every 15 min"]
       F5["tamper-report, pairing, sos<br/>+ shared push sender (outbox)"]
-      F6["revoke-apple<br/>(built, not deployed)"]
+      F6["revoke-apple<br/>(deployed 2026-12-13)"]
     end
     Cron["pg_cron + pg_net"]
   end
@@ -520,7 +520,7 @@ Module identity everywhere is `module_kind` + `module_slot`: slot **0** for the 
 Retention (*Proposed*): the watchdog's pass deletes `tamper_events` (closed episodes and one-off kinds), non-pending `unlock_requests` and `sos_pings` older than **90 days**; UR-6 counts for 7/30 days fit inside that. `partner_notices` (✅ Decided 2026-12-04, owner) are deleted **30 days** after `created_at`, dismissed or not, by their own daily `pg_cron` job `ungoon-partner-notices-retention` (03:17 UTC, `ungoon_private.prune_partner_notices()`). Account deletion (PR-4) cascades every row from `profiles.id` (`partner_notices` from `auth.users`).
 
 > [!todo] Planned (designed, not built yet)
-> - ~~**PR-4 `delete_account` / `export_my_data`** RPCs~~ — built and deployed 2026-12-10 as `delete_my_account` / `export_my_data` (§9). Sign in with Apple token revocation on delete: `revoke-apple` **built 2026-12-13, not deployed yet** (no new key or secret needed: it reuses the APNs key; §8.1).
+> - ~~**PR-4 `delete_account` / `export_my_data`** RPCs~~ — built and deployed 2026-12-10 as `delete_my_account` / `export_my_data` (§9). Sign in with Apple token revocation on delete: `revoke-apple` **deployed 2026-12-13**; the app side ships in build 9 (no new key or secret needed: it reuses the APNs key; §8.1).
 > - **UR-3 apply tracking** (`applied_at` / `apply_by` on `unlock_requests`, a `mark_applied` RPC); the 10-min apply window is enforced on device only (UngoonCore `UnlockGrant`).
 > - **Generic rate-limit table** (`rate_limits`): not needed so far; limits are counted from `invite_attempts`, `unlock_requests`, `tamper_events` and `sos_pings` inside the definer functions.
 > - **Squads** API (v1.1).
@@ -693,7 +693,7 @@ The pending change sits in the snapshot with `applyAt = trustedNow + 24 h`; `wea
 - Account only when pairing (ON-4, ON-5). Access token 1 h, rotating refresh token, stored in the Keychain with an app-only access group; extensions never see it.
 - The app talks to Supabase only with the public anon (publishable) key from Info.plist (`UngoonSupabaseURL`, `UngoonSupabaseAnonKey`); RLS is the protection. A `sb_secret_…` / service-role key is refused at launch. The live service sits behind the `PartnerTransport` seam and is switched on only by the `UNGOON_LIVE_BACKEND` flag in the device spec; the Simulator build stays on `FakePartnerService`.
 - Account deletion (PR-4) is the caller-only RPC `delete_my_account` (build 6, deployed 2026-12-10): it ends open pairings through the PA-5 path (partner gets the M1-UnpairedCard notice), then deletes the `auth.users` row (cascade). Not yet proven on the hosted project: the `auth.users` delete (two-phone test step 11).
-- **Sign in with Apple token revocation on delete** (guideline 5.1.1(v), App Store blocker; TestFlight does not need it). **Built 2026-12-13, not deployed yet; it needs no new key or secret: it reuses the APNs key `2M6C6FQQCG`** (`docs/APPLE-ACCOUNT-DAY.md` step 8.2). How it works:
+- **Sign in with Apple token revocation on delete** (guideline 5.1.1(v), App Store blocker; TestFlight does not need it). **Deployed 2026-12-13 (`revoke-apple` v1); the app side ships in TestFlight build 9. It needs no new key or secret: it reuses the APNs key `2M6C6FQQCG`** (`docs/APPLE-ACCOUNT-DAY.md` step 8.2). How it works:
   1. In T2, after "Delete everything", the app shows the Apple sheet once more. This gives a fresh one-time authorization code (Apple: single use, valid 5 minutes). If the user cancels the sheet, **nothing is deleted** and T2-DeleteConfirm is shown again.
   2. The app sends the code to the Edge Function `revoke-apple` (caller's JWT). The function checks that the caller signed up with Apple (their own identities, read with a user-scoped client; it holds no service-role key), makes a short-lived client secret (ES256, 5 minutes) from the Apple key, swaps the code for tokens at Apple (`/auth/token`), checks that the returned ID token belongs to the caller's Apple ID and to `ch.phish.ungoon`, and then revokes the refresh token (`/auth/revoke`). If the Apple ID does not match, it revokes nothing (403).
   3. Then the app ends open pairings, calls `delete_my_account` and signs out, as before.
@@ -755,7 +755,7 @@ Edge Functions verify the user JWT (`verify_jwt = true`) except `tamper-watchdog
 
 ## 9. Backend surface (maps to `api/openapi.yaml`)
 
-Built and deployed on the hosted project `ungoon` (first deploy 2026-12-04; later deploys 2026-12-10 and 2026-12-12 for build 8: 13 migrations, 7 Edge Functions; the 8th, `revoke-apple`, is built but not deployed yet, §8.1); the local stack is for tests. Edge Functions validate the body, call one `SECURITY DEFINER` function under the caller's JWT, then drain `notification_outbox` to APNs; the same functions are reachable as `/rest/v1/rpc/…`, and because notifications are queued in the same transaction, a direct RPC call still notifies.
+Built and deployed on the hosted project `ungoon` (first deploy 2026-12-04; later deploys 2026-12-10 and 2026-12-12 for build 8, and 2026-12-13 for `revoke-apple` alone: 13 migrations, 8 Edge Functions, §8.1); the local stack is for tests. Edge Functions validate the body, call one `SECURITY DEFINER` function under the caller's JWT, then drain `notification_outbox` to APNs; the same functions are reachable as `/rest/v1/rpc/…`, and because notifications are queued in the same transaction, a direct RPC call still notifies.
 
 | Endpoint | Caller | Purpose | DB function |
 |---|---|---|---|
@@ -765,7 +765,7 @@ Built and deployed on the hosted project `ungoon` (first deploy 2026-12-04; late
 | `POST /functions/v1/heartbeat` | app | TA-2 check-in (one row per device); ends silence / revocation episodes; returns server time (SC-6) | `record_heartbeat` |
 | `POST /functions/v1/tamper-report` | app | TA-1 revocation, TA-4 / LV-11 weakening events, TA-5 self-check mismatch count | `report_tamper_event` |
 | `POST /functions/v1/sos` | app | SO-4 one-tap ping (optional module kind) | `send_sos` |
-| `POST /functions/v1/revoke-apple` | app (Apple users) | PR-4 Sign in with Apple token revocation during T2 "Delete account" (§8.1): body `authorization_code` only; 200 `revoked`, 409 not an Apple user, 403 other Apple ID, 502 Apple failed, 503 key not set. **Built 2026-12-13, not deployed yet** | none (calls Apple; no database access) |
+| `POST /functions/v1/revoke-apple` | app (Apple users) | PR-4 Sign in with Apple token revocation during T2 "Delete account" (§8.1): body `authorization_code` only; 200 `revoked`, 409 not an Apple user, 403 other Apple ID, 502 Apple failed, 503 key not set. **Deployed 2026-12-13** | none (calls Apple; no database access) |
 | `POST /functions/v1/tamper-watchdog` | `pg_cron` via `pg_net`, every 15 min (cron secret) | TA-3 silence alerts, UR-4 expiry, outbox retries, 90-day retention | `watchdog_scan`, `claim_notifications`, `finish_notifications` (service role only) |
 | `POST /rest/v1/rpc/list_partner_notices`, `/rpc/dismiss_partner_notice` | app (whoever did not unpair) | PA-5 M1-UnpairedCard: undismissed notices newest first (`id`, `kind`, `counterpart_name`, `occurred_at`); "Got it" (own rows only, idempotent, else `UG_NOT_FOUND`) | `list_partner_notices`, `dismiss_partner_notice` |
 | `GET/POST/PATCH /rest/v1/profiles` | app | own profile: display name, discreet notifications, partner view; `heartbeat_threshold_hours` is **read-only, always 36** (no column grant since 2026-12-05) | RLS + column grants |
@@ -779,7 +779,7 @@ Built and deployed on the hosted project `ungoon` (first deploy 2026-12-04; late
 | Realtime `postgres_changes` on `unlock_requests`, `tamper_events` | both apps in foreground | **not built yet**: no table is in the Realtime publication; the app polls while waiting (`UnlockStatusStore`, 5 s) and refreshes on push | — |
 
 > [!todo] Planned (not in `api/openapi.yaml` yet)
-> - ~~`delete_account` / `export_my_data` (PR-4)~~ — built and deployed 2026-12-10 as `delete_my_account` / `export_my_data` (see table). `revoke-apple` (Sign in with Apple token revocation on delete, App Store blocker): **built 2026-12-13 and in `api/openapi.yaml` (see table), not deployed yet**: no new key or secret needed (it reuses the APNs key); left: the Sign in with Apple checkbox on key `2M6C6FQQCG`, the deploy and RT-18 (§8.1).
+> - ~~`delete_account` / `export_my_data` (PR-4)~~ — built and deployed 2026-12-10 as `delete_my_account` / `export_my_data` (see table). `revoke-apple` (Sign in with Apple token revocation on delete, App Store blocker): **deployed 2026-12-13 and in `api/openapi.yaml` (see table)**: no new key or secret needed (it reuses the APNs key); left: the Sign in with Apple checkbox on key `2M6C6FQQCG`, build 9 with the app side and RT-18 (§8.1).
 > - `mark_applied` for UR-3 apply tracking (§6.3 Planned).
 > - Squads endpoints (v1.1).
 > - ~~Real APNs sending~~ **Live:** `_shared/apns.ts` sends for real on the hosted project (function secrets `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_TOPIC`, `APNS_PRIVATE_KEY` set; checked 2026-12-10). Without them it logs `push.skipped` / `apns_not_configured` (local stack).

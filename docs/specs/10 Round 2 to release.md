@@ -35,7 +35,7 @@ Same rules as [[07 Improvement Round 1]] "How this round works", with three addi
 | # | Step | Goal (one line) | Size | Depends on | Status |
 |---|---|---|---|---|---|
 | R2-0 | **Owner decision batch 1** | Pricing at launch, F5 build or descope, age policy: one message, before code starts. Plus owner actions (testers, Mac minutes, ESBK email) | XS | — | planned |
-| R2-1 | **Account delete live** | `revoke-apple` deployed; RT-18 and the hosted `auth.users` delete proven on a phone | S | owner: SIWA checkbox on key `2M6C6FQQCG` | planned |
+| R2-1 | **Account delete live** | `revoke-apple` deployed; RT-18 and the hosted `auth.users` delete proven on a phone | S | owner: SIWA checkbox on key `2M6C6FQQCG` | in progress: `revoke-apple` deployed 2026-12-13; app side in build 9, then RT-18 |
 | R2-2 | **Streak upload (ST-3)** | The app uploads `streak_counts` for paired users, so the partner sees real streaks. Stand-alone v1 bug fix | S | — | planned |
 | R2-3 | **App Store build path** | CI can archive the `Ungoon` (Release) scheme; TestFlight-only code and placeholders out of the store build; deprecated sign-in init fixed | S–M | — | planned |
 | R2-4 | **Schedules and allowances (F5, M5)** | Time windows and allowances that the Monitor enforces, **or** descope with honest copy | L (XS if descoped) | R2-0 | planned |
@@ -95,7 +95,7 @@ Same rules as [[07 Improvement Round 1]] "How this round works", with three addi
 - **Goal:** Apple token revocation on delete works on the hosted project, and the hosted `auth.users` delete is proven.
 - **Why:**
   - App Review Guideline 5.1.1(v), cited in [[04 PRD]] PR-4 status.
-  - `revoke-apple` was built 2026-12-13 (`483a8a1`) but is not deployed (README "Phase").
+  - `revoke-apple` was built 2026-12-13 (`483a8a1`) and deployed 2026-12-13 (PR #13, `20de4ba`); the app side ships in build 9 (README "Phase").
   - [[04 PRD]] PR-4: "not yet proven on the hosted project: the auth.users delete (two-phone test step 11)".
   - Build 8 was accepted without the second-phone re-test ([[07 Improvement Round 1]] row 2D).
 - **Size / host:** S. Owner (SIWA checkbox on key `2M6C6FQQCG`) → NUC deploy, owner approves (repo `CLAUDE.md` hard rules) → phone RT-18.

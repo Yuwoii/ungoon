@@ -13,6 +13,7 @@ Deployed: migrations 0100–0400 (`db push --remote`), all 7 functions, Vault `u
 Apple provider on (native only, Client ID `ch.phish.ungoon`, no secret). Local gate before deploy: pgTAP 618,
 Deno 57. Not yet proven on the hosted project: `delete_my_account` deleting from `auth.users` (two-phone test step 11).
 **2026-12-12 deploy (owner-approved, build 8):** `20261212000100` (module-state upload RPC `publish_module_states`, partner-back request, unlock-request gap rule) applied; all 7 functions redeployed. Local gate before deploy: pgTAP 709, Deno 60.
+**2026-12-13 deploy (owner-approved):** `revoke-apple` v1 only (PR #13, merge `20de4ba`); ACTIVE, `verify_jwt` on, no-token call gets 401. The other 7 functions were not redeployed (stay v6; the `_shared` changes are additive only). Local gate before deploy: Deno 82, pgTAP 709.
 The CLI uses `SUPABASE_ACCESS_TOKEN` from `~/ungoon/.env` (never print it).
 
 Contract: [`../api/openapi.yaml`](../api/openapi.yaml). PRD story IDs (PA-*, UR-*, TA-*, ST-*, PR-*) are in the
@@ -265,7 +266,7 @@ idempotent; anything else → `UG_NOT_FOUND`). Partners therefore get no Realtim
 | `heartbeat` | TA-2, TA-3, TA-7, TA-1, plan 09 §8 | upsert; "back online" / "protection back on" / revocation pushes; optional `web_blocker_state` (passed to the RPC only when the app sent it): `off` → `web_blocker_off` push, `on` → "protection back on" |
 | `tamper-report` | TA-1, TA-4, TA-5, LV-11, plan 09 §8 | store device-detected events (every `weaken_change`, weakening started/cancelled, `web_blocker_off` with the time only); push partner (not self-check) |
 | `sos` | SO-4 | one-tap ping, opt-in module kind, 1 per 10 min; pushes the partner |
-| `revoke-apple` | PR-4, App Store 5.1.1(v) | "Delete account" for Apple users: swaps the app's fresh one-time Apple code for a token at Apple, checks it is the caller's own Apple ID, revokes it; stores and logs nothing personal; never blocks deletion (**built, not deployed**) |
+| `revoke-apple` | PR-4, App Store 5.1.1(v) | "Delete account" for Apple users: swaps the app's fresh one-time Apple code for a token at Apple, checks it is the caller's own Apple ID, revokes it; stores and logs nothing personal; never blocks deletion (**deployed 2026-12-13**, v1) |
 | `tamper-watchdog` | TA-3, UR-4 | cron-only; silence episodes, request expiry, retention, outbox drain/retries |
 
 Each function = `index.ts` (wires real deps) + `handler.ts` (logic, tested with fakes). Shared modules in
@@ -384,9 +385,9 @@ header.
 ## Open items
 - PR-4 account deletion/export: built in build 6 (`delete_my_account`, `export_my_data`, migration `20261210000100`,
   deployed 2026-12-10). Not yet proven on the hosted project: `delete_my_account` removing the `auth.users` row.
-  Apple token revocation on account delete (App Store guideline 5.1.1(v)): `revoke-apple` built 2026-12-13, not
-  deployed yet. It needs no new key or secret: it reuses the APNs key and secrets. Left: check that Sign in with
-  Apple is ticked on key `2M6C6FQQCG`, the deploy (NUC, when the owner says deploy) and RT-18
+  Apple token revocation on account delete (App Store guideline 5.1.1(v)): `revoke-apple` deployed 2026-12-13
+  (v1). It needs no new key or secret: it reuses the APNs key and secrets. Left: check that Sign in with
+  Apple is ticked on key `2M6C6FQQCG`, TestFlight build 9 with the app side (owner uploads) and RT-18
   (docs/APPLE-ACCOUNT-DAY.md step 8.2).
 - PA-5 (owner decision 2026-12-04): unpairing is always allowed and immediate for either side at every level, with
   no LV-11 gate; `end_partnership` ends at once, cancels pending requests and queues the tamper-style
