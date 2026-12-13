@@ -56,6 +56,8 @@ final class ModuleDetailStore {
   let gamblingList: BundledGamblingList.Loaded
   /// M9, made once by `openWebBlocking()` (never inside a view body).
   private(set) var webBlocking: WebBlockingStore?
+  /// Step 7: the "Safari list" row of a Porn or Gambling module and its just-in-time setup sheet.
+  let safari: SafariListStore
 
   init(
     app: AppModel, slot: ModuleSlot,
@@ -65,6 +67,7 @@ final class ModuleDetailStore {
     self.slot = slot
     self.gamblingList = gamblingList
     gate = ScreenTimeAccessGate(app: app)
+    safari = SafariListStore(app: app)
   }
 
   var module: Module? { app.modules[slot] }
@@ -185,13 +188,37 @@ final class ModuleDetailStore {
       let count = gamblingList.summary?.count ?? WebFilterPlanner.gamblingDomainCap
       parts.append(String(localized: "Swiss + top foreign gambling sites (\(count))"))
     }
-    if !web.customDomains.isEmpty {
-      parts.append(String(localized: "\(web.customDomains.count) of your own sites"))
+    // Every own site of the module, as M9 lists them: `customDomains` is only the Screen Time part (the first 10),
+    // so the Safari-only sites were missing from the count.
+    let ownSites = app.ownSites(for: slot).count
+    if ownSites > 0 {
+      parts.append(String(localized: "\(ownSites) of your own sites"))
     }
     if parts.isEmpty {
       return slot.kind == .custom ? String(localized: "Add sites") : String(localized: "Off")
     }
     return parts.joined(separator: " · ")
+  }
+
+  // MARK: Safari list (Step 7, plan 09 §6.4, §13 answer 1)
+
+  /// Porn and Gambling are the modules whose filter fills the Safari list.
+  var showsSafariList: Bool { module != nil && (slot.kind == .porn || slot.kind == .gambling) }
+
+  /// What a tap on the "Safari list" row does: the setup sheet while it was never set up (just in time), M9 with
+  /// the full row otherwise.
+  var safariListHint: String {
+    safari.status == .notSetUp
+      ? String(localized: "Opens the setup") : String(localized: "Opens web blocking")
+  }
+
+  /// The optional one-line tip under Targets (owner answer 1, 2026-12-07): the Safari list does not reach other
+  /// browsers; the user can pick those apps in Apple's picker ({{APP}} cannot pick them).
+  var browserTip: String? {
+    guard showsSafariList else { return nil }
+    return String(
+      localized:
+        "The Safari list doesn't work in Chrome or other browsers. You can block those apps here.")
   }
 
   var pendingLine: String {
@@ -230,14 +257,21 @@ final class ModuleDetailStore {
   // MARK: Intents
 
   /// Re-opens M7 for the open request (M7-Sent, M7-Denied or M7-Expired).
+  /// Step 7: a request to remove a Safari-only own site was made for the module "holding" that site, so M7 is
+  /// opened for the same pair; for every other request `current` is the module itself.
   func viewRequest() {
-    guard let open = partnerRequest, let current = module else { return }
-    let gate = open.isDelete ? app.deleteGate(for: slot) : app.gate(for: open.proposed)
-    guard let gate else { return }
+    guard let open = partnerRequest,
+      let current = app.moduleHolding(slot, removedFrom: open.base, to: open.proposed),
+      let gate = open.isDelete
+        ? app.deleteGate(for: slot) : app.gate(from: current, to: open.proposed)
+    else { return }
+    let held = app.safariOnlySites(removedFrom: open.base, to: open.proposed)
+    let site = held.count == 1 ? held.first : nil
+    let removal = site.map(WeakeningRequest.Action.removeSafariOnlySite)
     showGate(
       WeakeningRequest(
         current: current, proposed: open.proposed, gate: gate,
-        action: open.isDelete ? .delete : .apply))
+        action: open.isDelete ? .delete : removal ?? .apply))
   }
 
   func withdrawRequest() async { await app.closeWeakeningRequest(slot) }
@@ -270,6 +304,15 @@ final class ModuleDetailStore {
   }
 
   func closeWebBlocking() { webBlocking = nil }
+
+  /// "Safari list ›": the setup sheet just in time, or M9.
+  func openSafariList() {
+    if safari.status == .notSetUp {
+      safari.startSetup()
+    } else {
+      openWebBlocking()
+    }
+  }
   func openLockPeriod(makesLockdown: Bool = false) {
     sheet = .lockPeriod(makesLockdown: makesLockdown)
   }
@@ -284,7 +327,9 @@ final class ModuleDetailStore {
     var proposed = current
     proposed.targets = ShieldTargetSet(opaque: selection.opaque, counts: selection.counts)
     sheet = nil
-    await route(proposed, gate: app.gate(for: proposed, targetsRemoved: selection.removed))
+    await route(
+      proposed, gate: app.gate(for: proposed, targetsRemoved: selection.removed),
+      targetsRemoved: selection.removed)
   }
 
   func turnOff() async {
@@ -305,6 +350,26 @@ final class ModuleDetailStore {
       return
     }
     await route(proposed, gate: gate)
+    await offerSafariSetupIfNeeded()
+  }
+
+  /// WB-7 (build 8): right after a module that wants the Safari list is turned on (and saved), the setup sheet
+  /// (`M9-SafariSetup`) opens while the list is "Not set up" or "Switched off in Settings". It runs after saving, so
+  /// it never blocks it; M2 is never part of onboarding. "Not now" closes it and the next turn-on offers it again.
+  func offerSafariSetupIfNeeded() async {
+    guard showsSafariList, module?.isEnabled == true, !safari.isSetupPresented else { return }
+    // The list's wanted state follows the module first (the sync was started by `commit`).
+    await app.safariBlocker.waitUntilIdle()
+    await safari.load()
+    guard safari.status == .notSetUp || safari.status == .switchedOff else { return }
+    safari.startSetup()
+  }
+
+  /// WB-7: the add-module flow saved this module and handed over to M2 (`AppModel.safariSetupOfferSlot`).
+  func takeSafariSetupOffer() async {
+    guard app.safariSetupOfferSlot == slot else { return }
+    app.safariSetupOfferSlot = nil
+    await offerSafariSetupIfNeeded()
   }
 
   /// MO-5: deleting an enabled module is gated like turning it off; from Off it is immediate. Inside a lock
@@ -342,12 +407,14 @@ final class ModuleDetailStore {
 
   func openHelp() { app.openHelp(.module(slot)) }
 
-  private func route(_ proposed: Module, gate: ChangeGate) async {
+  /// `targetsRemoved`: the picker's count of removed targets (M3), so an add-only edit is never reported as a
+  /// weakening; nil for every other edit.
+  private func route(_ proposed: Module, gate: ChangeGate, targetsRemoved: Int? = nil) async {
     guard let current = module else { return }
     switch gate {
     case .applyNow:
       let countsBefore = current.targets.counts
-      await app.commit(proposed)
+      await app.commit(proposed, targetsRemoved: targetsRemoved)
       if proposed.targets.counts != countsBefore { savedCounts = proposed.targets.counts }
       infoText = nil
     case .rejected(.lockPeriodActive), .nudgePause, .commitCooldown, .partnerApprovalOrDelay,

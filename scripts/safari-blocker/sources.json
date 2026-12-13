@@ -1,0 +1,27 @@
+{
+  "esbk": {
+    "page": "https://www.esbk.admin.ch/de/nicht-bewilligte-online-spiele",
+    "pdf_regex": "https://www\\.esbk\\.admin\\.ch/dam/[^\"]*/sperrliste-[0-9]{4}-[0-9]{2}-[0-9]{2}-dfi\\.pdf"
+  },
+  "gespa": {
+    "base": "https://blocklist.gespa.ch",
+    "key_der_sha256": "4955d7fad869e30d7157dd0c646729fa5243cac050b39438d7678ae90a7a754b"
+  },
+  "porn": {
+    "commit": "30ecf3ecd9396174674aaa968135c6168864ebf6",
+    "path": "extensions/porn/sinfonietta/hosts",
+    "repo": "StevenBlack/hosts",
+    "sha256": "d017cacf564e80382c5bc659b7998f4bc07c32bfa0d0a1d084f99292529203a4"
+  },
+  "psl": {
+    "commit": "46320cb23b6d1c992705ca025e47ff1ec3e2e3a5",
+    "path": "public_suffix_list.dat",
+    "repo": "publicsuffix/list",
+    "sha256": "4d0a367574d89792bf8f3ec4b6b7cc5676fb8f4af21e796bb391a00bcbcdc503"
+  },
+  "tranco": {
+    "id": "GQ5JK",
+    "sha256": "2d542cc8c9626d867a3f7be7e2a6c93fb192958c553b957b1ba484e602d0bd67",
+    "top": 20000
+  }
+}

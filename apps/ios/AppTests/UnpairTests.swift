@@ -112,7 +112,8 @@ struct UnpairTests {
   func unpairCancelsOpenWeakeningRequest() async throws {
     let model = PreviewData.model(.protected)
     let fake = try #require(model.env.partner as? FakePartnerService)
-    let id = try await fake.sendWeakeningRequest(slot: .porn, from: .lockdown, to: .commit)
+    let id = try await fake.sendWeakeningRequest(
+      slot: .porn, from: .lockdown, to: .commit, change: .lowerLevel)
     try await model.unpair()
     // A late "approve" from the former partner must not apply anything.
     fake.weakeningAnswer = .approved

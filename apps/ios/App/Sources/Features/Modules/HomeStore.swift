@@ -179,6 +179,56 @@ final class HomeStore {
 
   // MARK: Unpaired card (PA-5, M1-UnpairedCard)
 
+  // MARK: Unlock request banner (S9 "reached as an M1 banner while a request is active"; build 6)
+
+  /// One banner per own unlock request that is waiting, being applied or open now, the newest first. The copy is
+  /// S9's header and first timeline line; "Details" opens S9. Finished requests show no banner (S9 is reached from
+  /// X1 or a push for those).
+  var unlockBanners: [UnlockBanner] {
+    _ = clockTicks
+    let now = app.now
+    return app.unlockRequests.values
+      .filter { request in
+        switch request.phase(at: now) {
+        case .waiting, .approved, .active: true
+        default: false
+        }
+      }
+      .sorted { $0.sentAt > $1.sentAt }
+      .map { request in
+        let status = UnlockStatusStore(app: app, slot: request.slot, followsBackend: false)
+        let isOpen: Bool = if case .active = status.phase { true } else { false }
+        return UnlockBanner(
+          id: request.id, stateID: status.variantID, kind: isOpen ? .success : .info,
+          title: status.headline, message: status.detailLines.first)
+      }
+  }
+
+  /// When a banner changes by the clock alone (expiry, the end of an open, the 10-min apply window).
+  var unlockBannersChangeAt: Date? {
+    _ = clockTicks
+    let now = app.now
+    return app.unlockRequests.values.compactMap { request -> Date? in
+      switch request.phase(at: now) {
+      case .waiting(let expiresAt): expiresAt
+      case .approved(_, let applyBy): applyBy
+      case .active(let until, _): until
+      default: nil
+      }
+    }.min()
+  }
+
+  /// Counts clock-driven redraws (`clockDidPass`); read by the banners.
+  private var clockTicks = 0
+
+  /// Called by M1 when the time of `unlockBannersChangeAt` has passed.
+  func clockDidPass() { clockTicks += 1 }
+
+  /// "Details" → S9 for that request on Home's stack.
+  func openUnlockStatus(_ id: UUID) {
+    app.homePath.append(.unlockStatus(requestID: id))
+  }
+
   /// One card at a time, the newest first; nil when signed out or when there is nothing to tell.
   var unpairedCard: UnpairedCardModel? {
     guard let notice = app.unpairedNotice else { return nil }
@@ -309,6 +359,13 @@ final class HomeStore {
   /// After P6 closes: the decided request leaves the list.
   func requestSheetDismissed() { Task { await loadFriendOverviews() } }
 
+  /// A push tap's P6 request (`AppModel.openPush`): Home presents it in its request sheet.
+  func takePushedRequest() {
+    guard let request = app.pushedRequest else { return }
+    app.pushedRequest = nil
+    openRequest = request
+  }
+
   /// M1-NoAccess "Turn back on": only shown after a revoke, so it is always T6 (TA-7).
   func turnBackOn() { app.isTakeoverPresented = true }
 
@@ -319,8 +376,18 @@ final class HomeStore {
     guard let slot = repickItem?.slot, var module = app.modules[slot] else { return }
     module.targets = ShieldTargetSet(opaque: selection.opaque, counts: selection.counts)
     if case .applyNow = app.gate(for: module, targetsRemoved: selection.removed) {
-      await app.commit(module)
+      await app.commit(module, targetsRemoved: selection.removed)
     }
     repickItem = nil
   }
+}
+
+/// M1's banner for an own unlock request in flight or open (S9 · Unlock status, build 6).
+struct UnlockBanner: Identifiable, Hashable {
+  let id: UUID
+  /// The S9 state it mirrors ("S9-Waiting", "S9-Approved", "S9-Active").
+  let stateID: String
+  let kind: StatusBannerKind
+  let title: String
+  let message: String?
 }

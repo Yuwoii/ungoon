@@ -19,6 +19,13 @@ struct M1HomeView: View {
         GetHelpButton(style: store.getHelpStyle, action: store.openHelp)
           .listRowSeparator(.hidden)
         banner
+        // S9 "reached as an M1 banner while a request is active" (build 6).
+        ForEach(store.unlockBanners) { item in
+          StatusBanner(
+            kind: item.kind, title: item.title, message: item.message,
+            actionTitle: String(localized: "Details"),
+            action: { store.openUnlockStatus(item.id) })
+        }
         if store.resumeModule != nil {
           // O3-Resume on Home: access was turned on in Settings after O3 was closed (ON-3).
           StatusBanner(
@@ -109,6 +116,10 @@ struct M1HomeView: View {
         T5ProtectionStatusView(store: ProtectionStatusStore(app: store.app))
       case .friend(let friend):
         P5FriendOverviewView(store: FriendOverviewStore(app: store.app, friend: friend))
+      case .alerts(let friend):
+        P7AlertsView(store: AlertsStore(app: store.app, friend: friend))
+      case .unlockStatus(let requestID):
+        UnlockStatusView(store: UnlockStatusStore(app: store.app, requestID: requestID))
       }
     }
     .toolbar {
@@ -129,6 +140,12 @@ struct M1HomeView: View {
       }
     }
     .task { await store.load() }
+    // The unlock banners change by the clock alone (expiry, the end of an open): redraw then.
+    .task(id: store.unlockBannersChangeAt) {
+      guard let change = store.unlockBannersChangeAt else { return }
+      try? await Task.sleep(for: .seconds(max(change.timeIntervalSince(store.app.now), 1)))
+      store.clockDidPass()
+    }
     // FL-01b: one sheet for the whole add-module flow, the Screen Time gate included. It is presented once with a
     // stable identity and the step changes INSIDE it (`sheet(item:)` with a per-step id would dismiss and present
     // again on every step, overlapping the system prompt and M6's dialog). A swipe writes nil, which still answers
@@ -156,6 +173,8 @@ struct M1HomeView: View {
     .sheet(item: $store.openRequest, onDismiss: store.requestSheetDismissed) { request in
       P6RequestDecisionView(store: RequestDecisionStore(app: store.app, request: request))
     }
+    // A push tap on a friend's request (P6), also when it started the app.
+    .onChange(of: store.app.pushedRequest, initial: true) { store.takePushedRequest() }
   }
 
   @ViewBuilder private var banner: some View {
@@ -259,7 +278,10 @@ struct ModuleRow: View {
           // list were laid out differently. The name wraps instead of being cut ("Social Me…" at AX5).
           VStack(alignment: .leading, spacing: 4) {
             Text(row.name).font(.headline).fixedSize(horizontal: false, vertical: true)
-            if let level = row.badge.level { LevelBadge(level: level) }
+            if let level = row.badge.level {
+              LevelBadge(level: level)
+              LevelDescription(level: level)
+            }
           }
           if !isLarge { Spacer(minLength: 0) }
           VStack(alignment: isLarge ? .leading : .trailing, spacing: 4) {
@@ -286,7 +308,7 @@ struct ModuleRow: View {
     .accessibilityLabel(
       Text(
         """
-        \(row.name), \(ModuleText.levelName(row.level)), streak \(row.streakDays) days, \
+        \(row.name), \(ModuleText.levelSpoken(row.level)), streak \(row.streakDays) days, \
         \(ProtectionDot.text(row.status))
         """
       )
@@ -315,7 +337,10 @@ struct AddModuleSheet: View {
                 } label: {
                   ReflowRow {
                     Label {
-                      Text(ModuleText.kindName(slot.kind))
+                      VStack(alignment: .leading, spacing: 2) {
+                        Text(ModuleText.kindName(slot.kind))
+                        LevelDescription(level: slot.kind.defaultLevel)
+                      }
                     } icon: {
                       Image(systemName: ModuleText.symbol(slot.kind))
                     }
@@ -419,6 +444,18 @@ struct AddModuleFlowSheet: View {
 #if DEBUG
   #Preview("M1-Start") {
     NavigationStack { M1HomeView(store: HomeStore(app: PreviewData.model(.start))) }
+  }
+
+  #Preview("M1-Protected · unlock request waiting") {
+    NavigationStack { M1HomeView(store: PreviewData.homeStore(unlock: .waiting)) }
+  }
+
+  #Preview("M1-Protected · unlock approved, opening") {
+    NavigationStack { M1HomeView(store: PreviewData.homeStore(unlock: .approved)) }
+  }
+
+  #Preview("M1-Protected · unlock open") {
+    NavigationStack { M1HomeView(store: PreviewData.homeStore(unlock: .active)) }
   }
 
   #Preview("M1-Supporter") {

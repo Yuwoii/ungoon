@@ -2,21 +2,25 @@ import Foundation
 import Observation
 import UngoonCore
 
-/// M9 · Web blocking (WB-1 … WB-5, LV-9, LV-10; Improvement Round 1 Step 4): one module's web filter. Porn shows
-/// Apple's adult filter, Gambling the bundled list (version, checked date, count), every web module "Your own sites"
-/// (at most `WebFilterPlanner.customDomainCap` across all modules).
+/// M9 · Web blocking (WB-1 … WB-5, LV-9, LV-10; Improvement Round 1 Step 4; Step 7): one module's web filter. Porn
+/// shows Apple's adult filter, Gambling the bundled list (version, checked date, count), every web module the
+/// "Safari list" row (`SafariListStore`) and "Your own sites": at most `SafariBlockerRules.ownSiteCap` (500) across
+/// all modules, of which the first `WebFilterPlanner.customDomainCap` (10) are also blocked by Screen Time in every
+/// browser and app; the rest are in the Safari list only (plan 09 §6.4).
 ///
 /// Rules (all from UngoonCore, never decided here):
 /// - adding a valid own site or turning a filter on is a strengthening: it is committed at once and applied through
 ///   `AppModel` → the injected `ScreenTimeAdapter` (LV-9);
 /// - removing an own site (`.removeCustomDomain`) or turning a filter off (`.webFilterOff`) is a weakening: it goes
-///   to the M7 gate of the module's **current** level (LV-10, `ChangePolicy`);
+///   to the M7 gate of the module's **current** level (LV-10, `ChangePolicy`), also for a site that is in the Safari
+///   list only (`AppModel.ownSiteRemoval`);
 /// - without Screen Time access nothing can be blocked: M9-NoAccess routes to Step 2's FL-01b just-in-time gate when
 ///   access was never approved, or to T6 when it was approved and then revoked (TA-7).
 ///
-/// Privacy (D7, PR-2, WB-4): domain strings live only in the module (the app's own state file) and the real
-/// adapter's `ungoon.web` ledger in the app's own `UserDefaults.standard`; never the App Group, never a payload, never
-/// a log. Tamper events and partner requests carry only the weakening code.
+/// Privacy (D7, PR-2, WB-4): domain strings live only on this phone: in the app's own state file (the module and the
+/// ordered own-site list), the real adapter's `ungoon.web` ledger in the app's own `UserDefaults.standard`, and, since
+/// Step 7, the Safari rule file `blocker/rules.json` in the App Group, which Safari's content blocker extension reads.
+/// Never a payload, never a log. Tamper events and partner requests carry only the weakening code.
 @Observable
 final class WebBlockingStore {
   enum Variant: String {
@@ -77,10 +81,17 @@ final class WebBlockingStore {
   let gate: ScreenTimeAccessGate
   /// The bundled list as decoded for this process (`BundledGamblingList.bundled`); tests and previews inject one.
   let gamblingList: BundledGamblingList.Loaded
+  /// The "Safari list" row, its setup sheet and "Test now" (Step 7).
+  let safari: SafariListStore
   /// The add field ("Add a site, like example.com").
   var draft = "" {
-    didSet { if draft != oldValue, addError != .full { addError = nil } }
+    didSet {
+      if draft != oldValue, addError != .full { addError = nil }
+      if draft != oldValue { removeNotice = nil }
+    }
   }
+  /// Why the removal of a Safari-only site could not start (the rules refused it); plain words under the list.
+  private(set) var removeNotice: String?
   private(set) var addError: AddError?
   /// A swipe on the gate's sheet answers the gate (`.cancelled`).
   var sheet: Sheet? {
@@ -100,6 +111,7 @@ final class WebBlockingStore {
     self.draft = draft
     self.addError = addError
     gate = ScreenTimeAccessGate(app: app)
+    safari = SafariListStore(app: app)
   }
 
   var module: Module? { app.modules[slot] }
@@ -210,25 +222,27 @@ final class WebBlockingStore {
 
   // MARK: Own sites (WB-4)
 
-  /// This module's own sites, sorted naturally (site2 before site10) for a stable list.
+  /// This module's own sites: first the ones Screen Time blocks everywhere, then the Safari-only ones, each group
+  /// sorted naturally (site2 before site10) for a stable list.
   var ownSites: [String] {
-    (module?.webFilter.customDomains ?? []).sorted {
-      $0.localizedStandardCompare($1) == .orderedAscending
+    let all = app.ownSites(for: slot)
+    let screenTime = module?.webFilter.customDomains ?? []
+    func sorted(_ sites: [String]) -> [String] {
+      sites.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
     }
+    return sorted(all.filter(screenTime.contains)) + sorted(all.filter { !screenTime.contains($0) })
   }
 
   /// Distinct own sites across all modules (the cap is shared).
-  var ownSitesUsed: Int { WebFilterPlanner.customDomains(in: Array(app.modules.values)).count }
+  var ownSitesUsed: Int { app.ownSiteCount }
 
-  var isOwnSitesFull: Bool {
-    WebFilterPlanner.customDomainsLeft(in: Array(app.modules.values)) == 0
-  }
+  var isOwnSitesFull: Bool { app.ownSitesLeft == 0 }
 
   var ownSitesTitle: String { String(localized: "Your own sites") }
 
-  /// "3 of 10".
+  /// "3 of 500".
   var ownSitesCount: String {
-    String(localized: "\(ownSitesUsed) of \(WebFilterPlanner.customDomainCap)")
+    String(localized: "\(ownSitesUsed) of \(SafariBlockerRules.ownSiteCap)")
   }
 
   var addPlaceholder: String { String(localized: "Add a site, like example.com") }
@@ -278,14 +292,14 @@ final class WebBlockingStore {
   /// Names of the other modules that hold own sites, in Home order. Module names only: on-device text (D7).
   var otherModulesWithOwnSites: [String] {
     app.homeModules
-      .filter { $0.id != slot && !$0.webFilter.customDomains.isEmpty }
+      .filter { $0.id != slot && !app.ownSites(for: $0.id).isEmpty }
       .map(ModuleText.name)
   }
 
-  /// M9-OwnSitesFull. The cap is shared by all modules, so when this module lists none of the 10 the message says
+  /// M9-OwnSitesFull. The cap is shared by all modules, so when this module lists none of the 500 the message says
   /// where they are ("… Remove one in Gambling first."); otherwise the user could not tell what to remove.
   private var ownSitesFullText: String {
-    let cap = WebFilterPlanner.customDomainCap
+    let cap = SafariBlockerRules.ownSiteCap
     let others = otherModulesWithOwnSites
     guard ownSites.isEmpty, !others.isEmpty else {
       return String(localized: "You can add \(cap) sites. Remove one first.")
@@ -331,29 +345,25 @@ final class WebBlockingStore {
 
   // MARK: Intents
 
-  /// "Add": a valid site is a strengthening and applies at once; anything else shows the inline error.
+  /// "Add": a valid site is a strengthening and applies at once (`AppModel.addOwnSite`: Screen Time while it has
+  /// room, then the Safari list only); anything else shows the inline error.
   func addSite() async {
-    guard hasAccess, var proposed = module else { return }
-    guard let domain = DomainValidator.normalise(draft) else {
-      addError = .invalid(suggestion: DomainValidator.suggestion(for: draft))
-      return
-    }
-    guard !proposed.webFilter.customDomains.contains(domain) else {
-      addError = .duplicate
-      return
-    }
-    proposed.webFilter.customDomains.insert(domain)
-    var all = app.modules
-    all[slot] = proposed
-    do {
-      try WebFilterPlanner.validateCustomDomains(Array(all.values))
-    } catch {
-      addError = .full
-      return
-    }
-    if await route(proposed) {
+    guard hasAccess else { return }
+    removeNotice = nil
+    switch await app.addOwnSite(draft, to: slot) {
+    case .added:
       draft = ""
       addError = nil
+    case .invalid(let suggestion):
+      addError = .invalid(suggestion: suggestion)
+    case .duplicate:
+      addError = .duplicate
+    case .full, .rejected(.tooManyWebFilterDomains):
+      addError = .full
+    case .rejected(let error):
+      addError = .rejected(RuleErrorText.message(error, calendar: app.calendar))
+    case .noModule:
+      break
     }
   }
 
@@ -364,12 +374,41 @@ final class WebBlockingStore {
     addError = nil
   }
 
-  /// (−) / swipe: a weakening, so it goes to M7 (`.removeCustomDomain`).
+  /// (−) / swipe: a weakening, so it goes to M7 (`.removeCustomDomain`), whether the site is in Screen Time or in
+  /// the Safari list only.
   func removeSite(_ domain: String) async {
-    guard var proposed = module, proposed.webFilter.customDomains.contains(domain) else { return }
-    proposed.webFilter.customDomains.remove(domain)
+    guard let removal = app.ownSiteRemoval(domain, from: slot) else { return }
     if addError == .full { addError = nil }
-    await route(proposed)
+    removeNotice = nil
+    switch removal {
+    case .screenTime(let proposed, _):
+      await route(proposed)
+    case .safariOnly(let holding, let proposed, let gate):
+      await routeSafariOnly(domain, holding: holding, proposed: proposed, gate: gate)
+    }
+  }
+
+  /// A site that is in the Safari list only: the module itself does not change, so the gate is run on the module
+  /// "as if it held the site". Nudge and Commit: `AppModel.removeSafariOnlyOwnSite` once the gate is passed.
+  /// Lockdown (LV-11): M7 offers "Ask partner" / "Wait 24 hours" exactly as for a Screen Time site; the waiting
+  /// removal is kept by `AppModel` and applied when the partner said yes or the 24 h are over.
+  private func routeSafariOnly(
+    _ domain: String, holding: Module, proposed: Module, gate: ChangeGate
+  ) async {
+    switch gate {
+    case .applyNow:
+      await app.removeSafariOnlyOwnSite(domain, from: slot)
+    case .rejected(.lockPeriodActive), .nudgePause, .commitCooldown, .partnerApprovalOrDelay,
+      .delayOnly:
+      sheet = .gate(
+        WeakeningGateStore(
+          app: app,
+          request: WeakeningRequest(
+            current: holding, proposed: proposed, gate: gate,
+            action: .removeSafariOnlySite(domain))))
+    case .rejected(let error):
+      removeNotice = RuleErrorText.message(error, calendar: app.calendar)
+    }
   }
 
   /// The filter toggle: on applies at once; off goes to M7 (`.webFilterOff`). Never turns the Porn filter or the

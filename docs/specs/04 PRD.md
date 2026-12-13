@@ -2,7 +2,7 @@
 type: prd
 status: draft
 created: 2026-12-03
-updated: 2026-12-06
+updated: 2026-12-12
 project: Ungoon
 app_name_token: "{{APP}}"
 working_name: Ungoon
@@ -47,6 +47,10 @@ tags: [ungoon, prd, requirements, ios, v1]
 
 > [!important] Improvement Round 1, Step 5 prep (2026-12-05): new look, preparation only
 > Applied from [[07 Improvement Round 1#Step 5 — New look]] and [[research/round1/visual]]. **Open (owner question 5.1, not decided):** the visual direction (A "Harbour", B "Night Watch", C "Buddy" or a mix; brief D11); no direction is applied to the app (closed 2026-12-06: Hearth, see above). **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: decision 2 = **yes** (Lockdown not red, red only for faults, one ring-mark family for the level symbols) · decision 3 = **no mascot anywhere**. Changed: NFR-8 (contrast by text size, all appearances incl. Increase Contrast, colour never alone, red only for faults). New: **NFR-14** design tokens (one token set shared by the app and the block-screen extension, three candidate sets A/B/C, the TestFlight debug switch). New open question **Q16** (direction).
+
+> [!important] Build 7 two-phone test (2026-12-12): owner decisions and build 8 fixes
+> Evidence: repo `docs/log/2026-12-11-build7-phone-test.md`; brief callout "Owner decisions 2026-12-12". **✅ Decided 2026-12-12 (owner):** UR-4 (10-min gap only between **unlock** requests, across all modules; 6 per rolling 24 h unchanged) · WB-6 (iOS greys out the Safari extension switch while a Screen Time web filter is on) · new **WB-7** Safari extension setup prompt · new **UR-7** Requests list (screen P9) · new **PA-7** partner-back request (extends PA-3).
+> **Build 8 fixes** (the stories were right, the code was not, unless noted): PA-4 module states are uploaded on every change and right after pairing (build 7 never uploaded them, so the partner page was empty) · MO-2 / LV-9 / TA-4 adding apps is a strengthening and never alerts as "weakened" · UR-3 the requester's waiting screen (S9) refreshes on the result push · the block screen's second button label has enough contrast in light mode (NFR-8) · ON-5 sign-in from Settings › Account continues to "Invite a partner" · PA-1 P3 shows a real error instead of always "You're offline" · PA-5 the P8-Lockdown text as drawn in [[06 Wireframes]].
 
 ---
 
@@ -152,6 +156,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 #### ON-5 Create an account when pairing — v1 · iOS · backend
 *As a user who wants a partner, I want to sign in quickly, so that I can pair.*
 - **Given** I start pairing (PA-1/PA-2) without an account, **when** I choose "Continue with Apple" or "Email me a link", **then** a Supabase Auth account is created (brief D8) and I return to the pairing step.
+- **Given** I sign in from **Settings › Account** ("Sign in to pair", T2-SignedOut), **when** sign-in and the display name are done, **then** the app continues to "Invite a partner" (P3), as from the Partner tab; it never just closes. (Build 8 fix, 2026-12-12: build 7 closed after the name and never created an invite.)
 - **Given** sign-in, **then** the only profile fields collected are a **display name** (1–30 characters, shown to my partner) and the auth identifier; no phone number, contacts or location.
 - **Given** a magic link, **then** it expires after 1 h and is single-use (**Proposed — owner to confirm**; Supabase default to verify).
 
@@ -192,7 +197,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 - **Given** a module, **when** I tap "Choose apps and sites", **then** `FamilyActivityPicker` opens with that module's current selection, and on "Done" the `FamilyActivitySelection` is stored **on device only** (App Group container shared with the extensions).
 - **Given** a selection, **then** the app shows only counts ("12 apps, 2 categories, 3 sites") plus Apple's `Label(token)` rendering; {{APP}} code never reads or logs a name or bundle ID.
 - **Given** the Porn or Gambling module, **when** the picker opens, **then** its header line explains the Websites list: Porn "Pick apps here. Apple's filter already blocks most adult sites. The Websites list comes from this phone, not from {{APP}}. You can ignore it."; Gambling the same with "{{APP}}'s list already blocks the main Swiss and foreign gambling sites; add others in Web blocking." as its second sentence. Neither sentence claims every site is blocked: the list holds 40 sites (WB-2) and Apple's filter "catches most adult sites, not all" (WB-1) (review fix 2026-12-05). The "already blocks" sentence appears only while that module's adult filter or gambling list is on; with it switched off, only the Websites-list sentence is shown (review fix 2026-12-05). (`FamilyActivityPicker(headerText:footerText:selection:)`; **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**). The plan's draft said the list "only shows sites this phone has visited"; that origin is **UNVERIFIED** ([[research/round1/web-blocking]] claim 22), so the copy says only "comes from this phone".
-- **Given** changing targets removes any target, **then** it counts as a weakening (LV-10); adding targets applies immediately.
+- **Given** changing targets removes any target, **then** it counts as a weakening (LV-10); adding targets applies immediately, with **no** "weakened" alert (LV-9, TA-4). (Build 8 fix, 2026-12-12: build 7 re-classified an addition as `remove_targets` and the partner got "weakened" three times; the rule was right, the code was wrong.)
 
 #### MO-3 Token cap warning — v1 · UngoonCore · iOS
 *As a user, I want a warning before I hit Apple's limit, so that my shields do not fail silently.*
@@ -282,7 +287,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 
 #### LV-9 Strengthening is immediate — v1 · UngoonCore
 *As a user, I want stricter settings to apply at once, so that I can act in a strong moment.*
-- **Given** any change that is not a weakening (higher level, more targets, longer schedule, smaller allowance or cap, longer pause or cooldown, longer lock period), **then** it applies immediately with no delay, approval or alert.
+- **Given** any change that is not a weakening (higher level, more targets, longer schedule, smaller allowance or cap, longer pause or cooldown, longer lock period), **then** it applies immediately with no delay, approval or alert. A save that only adds targets is a strengthening and sends no partner alert (build 8 fix 2026-12-12, see MO-2).
 
 #### LV-10 Weakening follows the current level — v1 · UngoonCore · iOS
 *As a user, I want weakening a module to be at least as hard as using it, so that I cannot undo my plan on impulse (brief D5).*
@@ -342,17 +347,30 @@ Every story names the component that **owns the rule** (where the logic lives an
 - **Given** I type or paste a full address such as `https://example.com/poker`, **then** UngoonCore suggests the registrable domain ("Use example.com?") instead of only rejecting it; IP addresses and `localhost` are rejected.
 - **Given** custom domains, **then** at most **10** fit across all modules (the share of the 50-domain filter budget left after the 40 gambling domains; PF-13); adding an 11th is refused with "You can add 10 sites. Remove one first." (`M9-OwnSitesFull`). An own site that is already on the gambling list counts once. Sites picked with `FamilyActivityPicker` are tokens, not custom domains, and count against MO-3 instead.
 - **Given** adding an own site, **then** it is a strengthening and applies at once (LV-9); **given** removing one, **then** it is a weakening (LV-10, change kind `remove_custom_domain`).
+- **Given** Step 7 (build 5, built 2026-12-09; WB-6), **then** own sites also go into the Safari list, up to **500** across modules: the **first 10 added** stay in the Screen Time filter too (every browser and app) and say "Every browser and app"; the others say "Safari only". A new site never pushes one of the first 10 out. Removing a Safari-only site is a weakening like any other (LV-10 / LV-11; on a paired Lockdown module: wait 24 hours or ask the partner). *This replaces the "adding an 11th is refused" rule above for builds with the Safari list.* Own sites stay on the phone and in the Safari rule file in the App Group, never sent to {{APP}} (PR-1).
 
 #### WB-5 Web filter is hard; turning it off follows the level — v1 · UngoonCore
 *As a user, I want switching off web blocking to be as hard as weakening the module, so that it is not a loophole.*
 - **Given** a module's web filter, **then** turning it off counts as a weakening of that module and follows LV-10 / LV-11.
 - **Given** both Porn and Gambling are on and one is weakened, **then** only that module's domains or adult filter are removed; the other stays applied (test on the combined filter in UngoonCore).
 
-#### WB-6 Later: large-list URL filter — post-v1 · iOS · extension (**Proposed — owner to confirm**; added 2026-12-05)
-*As a user, I want the full official gambling lists and a large adult list blocked, so that the 50-site limit stops mattering.*
-- **Given** a later version, **then** large lists use Apple's URL filter (`NEURLFilterManager`, iOS 26; PF-16) with a private server that cannot learn which sites the phone checks, so the device never reveals visited sites to {{APP}} (D7, PR-1).
-- **Given** the user turns the URL filter off in Settings, **then** the app detects it on the next foreground and reports it only as a weakening count, never a site.
-- **Given** this needs a separate server and an Apple approval step, **then** a concrete proposal (cost, hosting; a D8 hosting decision) is brought to the owner only when this story is planned. Nothing is built in v1.
+#### WB-6 Big website list in Safari (Step 7) — v1 (build 5) · iOS · extension (✅ owner chose the Safari content blocker 2026-12-07; built 2026-12-09, not yet on a phone; was "Later: large-list URL filter", added 2026-12-05)
+*As a user, I want the full Swiss gambling lists and a large adult list blocked, so that the 50-site limit stops mattering, at least in Safari.*
+- **Given** an enabled Porn or Gambling module, **then** an on-device Safari content blocker blocks its bundled list (lists v1: gambling 4,817, porn 41,346 domains) plus the user's own sites (WB-4) in **Safari** and the in-app Safari sheet; not in other browsers or inside other apps' web views (PF-41). The Screen Time layer (WB-1, WB-2, the first 10 own sites) is unchanged and stays the hard layer. Detail: [[09 Step 7 Safari blocker]].
+- **Given** the Safari list, **then** it blocks **all day** for every enabled module that wants it; module schedules, open sessions and partner grants do not change it (the apps still follow them) (**✅ Decided 2026-12-09**, owner).
+- **Given** the porn list, **then** it ships with the build's automatic sort: about 386 big sites confirmed and kept, about 930 unclear names held back; no review by hand (**✅ Decided 2026-12-09**, owner).
+- **Given** M9, **then** a "Safari list" row shows Not set up · On · Switched off in Settings · Not working (and Off when no module wants it), a setup sheet opens Safari's extension settings, and "Test now" checks the rules in a visible Safari sheet (after setup and on tap only, never silently).
+- **Given** the user turns Safari's main "Allow Extension" switch off while the list is wanted (setup was done), **or** turns on a module that wants the list while that switch is off, **then** the partner is told once ("{name}'s Safari website list was switched off."; no list, site or category) and hears "restored" when it is on again (**✅ Decided 2026-12-09**, owner, for the second case). A fault (rules not loading, state call failed) is shown to the user only. The per-site, Private Browsing and per-profile switches cannot be seen (PF-42) and the copy says so.
+- **Given** a Screen Time web filter is active (any enabled module with a web filter, e.g. Gambling at any level, or the Porn adult filter), **then** iOS greys out the Safari extension switches and the user cannot turn the Safari list off (observed on the owner's iPhone in the build 7 test, 2026-12-12; [[09 Step 7 Safari blocker]] §1, §3; that this holds in every iOS version and state is **UNVERIFIED**). The switch-off alert above stays for the case when no web filter is active. **✅ Decided 2026-12-12 (owner):** spec corrected; copy never claims the switch is locked, because it is iOS behaviour {{APP}} does not control.
+- **Given** the backend, **then** only the state (`not_set_up` / `on` / `off` / `fault`) rides on the heartbeat (`heartbeats.web_blocker_state`); never a list, site, count or category (PR-1, D7).
+- *Later (deferred 2026-12-07):* Apple's URL filter (`NEURLFilterManager`, PF-16) for other browsers and apps, with a private server ([[08 Step 7 URL filter]]); a costed proposal only when it is planned.
+
+#### WB-7 Safari extension setup prompt — v1 (build 8) · iOS (**✅ Decided 2026-12-12**, owner; added 2026-12-12)
+*As a user who turns on Porn or Gambling, I want to be taken to the Safari setup right away, so that I do not have to find it inside the module.*
+- **Given** I turn on (enable or save for the first time) a module that wants the Safari list (WB-6), **when** the Safari list is "Not set up" or "Switched off in Settings", **then** the app shows the Safari extension setup sheet (`M9-SafariSetup`) **right after** the module is saved, without me opening the module first. (Build 7: the setup sheet was only reachable inside M9.)
+- **Given** the setup sheet, **then** "Not now" closes it; the M9 row keeps showing "Not set up" and the sheet is offered again the next time a module that wants the list is turned on. It never appears during onboarding and never blocks saving the module.
+- **Given** the Safari list section of M9, **then** it always has a button **"Open Safari extension settings"**, in every state (also "On"), that takes the user as close as iOS allows to {{APP}}'s Safari extension switches. The API is being researched; until then this is behaviour, not an API choice (build 7 uses `openExtensionsSettings`, rate-limited, [[09 Step 7 Safari blocker]] §9.1). When iOS refuses (rate limit), the button says "Try again in a few seconds" instead of doing nothing.
+- **Given** the user comes back from Settings, **then** the app re-reads the state, as FL-10 step 10.
 
 ---
 
@@ -400,6 +418,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 - **Given** I am signed in (ON-5), **when** I tap "Invite partner", **then** the backend creates an invite with an **8-character** code (no ambiguous characters) and a universal link, valid **24 h**, single-use (**Proposed**).
 - **Given** the share sheet, **then** the message contains only the code, link and my display name; no module or app information.
 - **Given** I create a new invite, **then** older unused invites from me are revoked.
+- **Given** creating the invite fails, **then** P3 says why: "You're offline" (`P3-Offline`) only when there is no connection, otherwise a real error with "Try again" (`P3-Error`). (Build 8 fix, 2026-12-12: build 7 always said "You're offline".)
 
 #### PA-2 Accept an invite — v1 · backend · iOS
 *As a partner, I want to accept with the code or link, so that pairing takes one minute.*
@@ -411,12 +430,14 @@ Every story names the component that **owns the rule** (where the logic lives an
 *As two friends, we want to be each other's partner, so that accountability goes both ways (brief D6).*
 - **Given** A is B's partner, **when** B accepts an invite from A, **then** the pairing is mutual and each sees the other in both roles ("My partner" and "I'm partner for").
 - **Given** mutual pairing, **then** each direction has its own rules, alerts and unpairing.
+- **Given** A and B are paired with A protected and B as partner, **then** B can make it mutual **without a second code** through a partner-back request (PA-7, ✅ Decided 2026-12-12, owner). The code path above keeps working.
 
 #### PA-4 Partner view: states only — v1 · iOS · backend
 *As a partner, I want to see how my friend is doing without spying, so that trust is kept (brief D6).*
 - **Given** I am someone's partner, **then** I see per module kind: enabled or not, level, lock-period end time if any, current streak and best streak, and the last check-in time with the fixed line "You're alerted if there's no check-in for 36 h" (information only, nothing to change, no timing promised, TA-3b; when the friend has no module on, the line is replaced by "{name} hasn't turned on any modules yet.", because no alert is sent then, TA-3; 2026-12-05); plus open unlock requests and recent tamper events.
 - **Given** any partner screen, **then** there is **no** app name, site, domain, category, Custom label, reason text, usage minutes per app or screenshot (PR-1).
 - **Given** v1, **then** the partner always sees the level **per module** (e.g. "Porn: Lockdown"); this is not a user setting (brief D6, ✅ Decided 2026-12-03; closes Q3). The partner reads module data only through backend functions. *Later privacy option, not v1:* an "overall state only" view. The backend already supports it (`profiles.partner_view = overall`: aggregates without module kinds or levels, neutral push wording), but v1 always writes `per_module` and the app shows no toggle for it.
+- **Given** a paired user, **then** the app uploads the module states (module kind, enabled, level, lock end; the same fields as above) **on every change** and **right after pairing**, so the partner page is never empty while modules are on; streak counts follow the same rule (ST-4). (Build 8 fix, 2026-12-12: build 7 never uploaded module states, so the partner saw nothing and the 36 h line was hidden.)
 - **Given** a new partner, **then** they see only events, requests and counts from the start of the **current** pairing, never an earlier partner's history, and are not pushed about events that happened before they paired.
 
 #### PA-5 Unpair — v1 · backend · UngoonCore · iOS
@@ -440,6 +461,15 @@ Every story names the component that **owns the rule** (where the logic lives an
 - **Given** I am a partner, **then** I can be partner for up to **5** users (**Proposed**).
 - *Later:* more partners per user is a candidate Pro feature (brief D10: free tier includes 1 partner).
 
+#### PA-7 Partner-back request ("be my partner too") — v1 (build 8) · backend · iOS (**✅ Decided 2026-12-12**, owner; added 2026-12-12; extends PA-3)
+*As a partner, I want to ask my friend to look out for me too, so that we can be mutual without a second code.*
+- **Given** A and B are paired with A protected and B as A's partner, and B has no partner yet, **when** B taps **"Ask {A} to be my partner too"** (on P1 or P5), **then** a partner-back request is created, A gets a push "{B} asks you to be their partner too" and the request appears in A's Requests list (UR-7, P9). No code is needed.
+- **Given** A taps **Accept**, **then** the pairing becomes mutual (P1-Mutual): B is now protected by A, and each direction keeps its own rules, alerts and unpairing (PA-3). B gets a push "{A} is now your partner". Unpairing one direction never ends the other (PA-5).
+- **Given** A taps **Decline**, or **7 days** pass with no answer, or B cancels, **then** the request ends; B sees "Declined" or "Expired" (no reason) and can ask again later. A gets no push when B cancels.
+- **Given** a pair, **then** at most **one** open partner-back request exists (either direction); asking again while one is open shows the open one.
+- **Given** the usual partner rules, **then** they still apply at Accept: B may have only one partner (PA-6) and A may be partner for at most 5 users; if either fails, Accept is refused with the same messages as `P4-AlreadyPaired` / `P4-PartnerCap`, and nothing changes. The request is also cancelled when A and B unpair.
+- **Given** the request, **then** it carries only the two user ids, status and timestamps; no module, level or app data (PR-1, PR-5). The push carries the display name only.
+
 ---
 
 ### F7 · Epic UR: Unlock requests
@@ -459,6 +489,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 #### UR-3 Apply an approval and re-shield on expiry — v1 · iOS · extension · UngoonCore
 *As a user, I want the target opened only for the approved time, so that an approval is not a permanent hole.*
 - **Given** an approval, **when** the app receives it (push tap, foreground or Realtime), **then** it verifies the approval **from the backend** (not from push content alone), lifts the shield for that module's targets and schedules a one-off `DeviceActivitySchedule` that re-applies the shield at expiry.
+- **Given** the result push (approved or denied) arrives while {{APP}} is in front, **then** the requester's waiting screen (S9) re-reads the request and changes at once, not at the next poll. (Build 8 fix, 2026-12-12: build 7 waited for a 20 s poll, 10–15 s after the push.)
 - **Given** the approved time ends, **then** the shield is back within **1 min** even if the app is not running (monitor extension; device test).
 - **Given** an approval older than **10 min** that was never applied, **then** it expires unused. *Proposed.*
 - **Given** an approval is applied, **then** the approved minutes run from the **trusted apply time** and the target is never open longer than approved; an approval whose timestamp is more than **2 min** ahead of trusted time is refused, and an approval for another module is ignored. *Proposed.*
@@ -467,7 +498,9 @@ Every story names the component that **owns the rule** (where the logic lives an
 *As a partner, I want not to be spammed, so that I keep answering.*
 - **Given** a module, **then** at most **1** pending request exists; a new one replaces it.
 - **Given** a request unanswered for **30 min**, **then** it expires and the user is told "No answer". (**Proposed**)
-- **Given** a user, **then** at most **6** requests in any **rolling 24 h** across all modules, with at least **10 min** between requests (**Proposed — owner to confirm**; a rolling window means the server never needs the user's time zone). Enforced by the backend (authoritative) and mirrored with the same window in UngoonCore for the UI, so both agree on when the limit is reached. The "limit reached" screen shows when the next request is possible (oldest request in the window + 24 h).
+- **Given** a user, **then** at most **6** requests in any **rolling 24 h** across all modules (unlock and weakening requests together; kept by the owner 2026-12-12; a rolling window means the server never needs the user's time zone).
+- **Given** an **unlock (access) request** (UR-1), **then** at least **10 min** must pass since my previous **unlock** request, across all modules (✅ Decided 2026-12-12, owner; was "between requests", Proposed). **Weakening requests** (LV-11 "Ask partner", changes within a module) have **no** 10-min gap and do not start one; they still count toward the 6 and the 1-pending-per-module rule. (Build 7 refused an unlock request for Gambling ~10 min after one for Social, as specced then.)
+- **Given** the limits, **then** they are enforced by the backend (authoritative) and mirrored with the same window in UngoonCore for the UI, so both agree on when the limit is reached. The "limit reached" screen shows when the next request is possible (oldest request in the window + 24 h, or for the unlock gap: my last unlock request + 10 min).
 
 #### UR-5 Partner unreachable — v1 · iOS
 *As a user, I want to know what to do when my partner does not answer, so that I am not left guessing.*
@@ -477,6 +510,15 @@ Every story names the component that **owns the rule** (where the logic lives an
 *As a user and partner, we want to see how often unlocks happen, so that we can talk about patterns.*
 - **Given** the partner view, **then** it shows per module kind the number of requests, approvals and denials for the last 7 and 30 days.
 - **Given** the user, **then** the app shows the same counts plus the on-device reasons (LV-5) that never leave the phone.
+
+#### UR-7 Requests list — v1 (build 8) · iOS · backend (**✅ Decided 2026-12-12**, owner; added 2026-12-12)
+*As a partner or a protected user, I want one place with everything that is waiting, so that no request is missed.*
+- **Given** the Partner tab, **then** it has a **"Requests"** entry (screen P9) and the tab shows a **badge** with the number of open items I must answer (incoming unlock, weakening and partner-back requests); my own waiting requests do not count toward the badge.
+- **Given** I am someone's partner, **then** P9 lists under **"To answer"** every pending incoming unlock request (UR-1) and weakening request (LV-11), newest first, as "{name} · {module kind} · {minutes or change} · expires {time}"; tapping one opens the existing decision screen (P6-Unlock / P6-Weakening). Incoming partner-back requests (PA-7) are listed there too, with Accept and Decline.
+- **Given** I am the protected user, **then** P9 lists under **"Mine"** my own open requests with their status (waiting, approved and not yet applied, expiring at …); tapping an unlock request opens S9, a weakening request opens M7-Sent, and a partner-back request I sent shows "Waiting for {A}" with Cancel.
+- **Given** nothing is open, **then** P9 shows the empty state "Nothing waiting. Requests from {partner} and your own show up here." (`P9-Empty`).
+- **Given** a push about a request, an answer or an expiry, **then** the list and the badge refresh at once; items that were answered on another device or expired disappear (P6-Answered / P6-Expired rules).
+- **Given** the list, **then** it shows only what the request already carries (display name, module kind, minutes, level change, times); never an app, site, Custom label or reason text beyond the preset reason (PR-1, PR-2).
 
 ---
 
@@ -518,6 +560,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 *As a partner, I want to know when my friend weakens a module, so that we can talk about it (brief D6).*
 - **Given** a weakening is applied (LV-10, LV-11, MO-5, WB-5), **then** the partner is pushed "{name} changed Gambling from Lockdown to Commit" (module kind and levels only). Every LV-10 weakening kind is reported (lower level, disable or delete module, remove targets, raise allowance or open cap, narrow schedule, shorten pause or cooldown, web filter off, remove custom domain), as the change **kind** only, never its target. A started 24 h delay and its cancellation are reported too. Pushes are queued durably with the change, so they also go out if the client never calls the push endpoint.
 - **Given** a 24 h weakening starts (LV-11), **then** the partner is told at start and again when it applies.
+- **Given** a change that is not a weakening (e.g. adding apps, categories or sites to a module), **then** no alert is sent (LV-9). (Build 8 fix, 2026-12-12: build 7 sent `module_weakened` for additions.)
 
 #### TA-5 Shield self-check on every launch — v1 · iOS · UngoonCore
 *As a user, I want the app to confirm my shields are really on, so that silent failures are caught (brief §3 risk 2).*
@@ -664,6 +707,9 @@ Every story names the component that **owns the rule** (where the logic lives an
 - **Given** Settings → Privacy (T7), **then** a separate destructive row **"Erase notes and photos on this phone"** with a confirmation (`T7-EraseNotes`) erases the same set at any time, signed in or not, and touches nothing on the server (decision 2, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**). Afterwards "Your why" is empty and has no photos.
 - **Given** deletion of a Lockdown user, **then** it is **not** blocked (a user can always leave), but the partner is told before the data is removed. *Proposed — owner to confirm.*
 
+> [!info] Status (build 6, 2026-12-10)
+> **Export and delete are live on the hosted backend** (caller-only RPCs `export_my_data` and `delete_my_account`, deployed 2026-12-10; T2 rows wired in the live app, Mac build pending). Delete ends open pairings through the PA-5 path (the partner gets the M1-UnpairedCard notice; the "{name} left" **push** is delivered only when the app unpairs through `pairing` first, see `api/openapi.yaml`) and then deletes the `auth.users` row by cascade, at once rather than within 24 h. The export excludes the APNs token, the invite-code hash and auth secrets. Not yet proven on the hosted project: the `auth.users` delete (two-phone test step 11). **Not built: Apple token revocation** (SIWA key + `revoke-apple` function) — **App Store blocker** (guideline 5.1.1(v)); TestFlight does not need it.
+
 #### PR-5 Push payloads carry no identity — v1 · backend
 *As a user, I want lock-screen notifications to be discreet, so that people near my partner's phone learn nothing.*
 - **Given** any push, **then** it contains only the display name, event type and module kind at most, and uses generic wording on the lock screen (e.g. "Gaming" never "Steam").
@@ -746,10 +792,10 @@ Every story names the component that **owns the rule** (where the logic lives an
 | F1 Onboarding + Screen Time authorisation | ON-1, ON-2, ON-3, ON-4, ON-5, ON-6, ON-7, ON-8 |
 | F2 Modules + FamilyActivityPicker | MO-1, MO-2, MO-3, MO-4, MO-5, MO-6, MO-7 |
 | F3 Levels Nudge / Commit / Lockdown | LV-1, LV-2, LV-3, LV-4, LV-5, LV-6, LV-7, LV-8, LV-9, LV-10, LV-11, LV-12 |
-| F4 Web blocking for Porn + Gambling | WB-1, WB-2, WB-3, WB-4, WB-5 (WB-6 later) |
+| F4 Web blocking for Porn + Gambling | WB-1, WB-2, WB-3, WB-4, WB-5, WB-6 (Safari list, build 5), WB-7 (setup prompt, build 8) |
 | F5 Schedules and allowances | SC-1, SC-2, SC-3, SC-4, SC-5, SC-6 |
-| F6 Partner pairing | PA-1, PA-2, PA-3, PA-4, PA-5, PA-6 |
-| F7 Unlock requests | UR-1, UR-2, UR-3, UR-4, UR-5, UR-6 |
+| F6 Partner pairing | PA-1, PA-2, PA-3, PA-4, PA-5, PA-6, PA-7 (partner-back, build 8) |
+| F7 Unlock requests | UR-1, UR-2, UR-3, UR-4, UR-5, UR-6, UR-7 (Requests list, build 8) |
 | F8 Tamper alerts | TA-1, TA-2, TA-3, TA-3a, TA-3b, TA-4, TA-5, TA-6, TA-7 |
 | F9 Get help / urge mode (was "SOS") | SO-1, SO-2, SO-3, SO-4, SO-5 |
 | F10 Streaks | ST-1, ST-2, ST-3, ST-4, ST-5, ST-6 |
@@ -778,7 +824,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 | **AI coach** (Claude Haiku, never sees browsing data) | v2 | Brief §2 Later |
 | **Pricing / StoreKit / Pro tier** | Pre-launch | Brief D10; friends beta is free |
 | Remote blocklist downloads | Later | WB-3 |
-| Large-list URL filter (`NEURLFilterManager` + private server) | Later | WB-6, PF-16; needs a hosting decision (D8) |
+| Large-list URL filter (`NEURLFilterManager` + private server) for other browsers and apps | Later (deferred 2026-12-07; the Safari list WB-6 ships in build 5) | PF-16, [[08 Step 7 URL filter]]; needs a hosting decision (D8) |
 | Local VPN filter (`NEPacketTunnelProvider` DNS / SNI filter) | **Open** (owner question 4.1) | The owner asked for it; the plan recommends against it (Apple's TN3120 says not to filter with a packet tunnel; Guideline 5.4 limits VPN apps to organization accounts; any other VPN switches it off; PF-32). Not built in Step 4 |
 | Widgets, Control Center control | Later | SO-1 |
 | Why photos or videos on the block screen; in-app camera; media in onboarding (O5) | Not in v1 | SO-3 (Step 6, 2026-12-05): the block screen shows no note or photo; library picker only; O5 stays text only |
@@ -802,7 +848,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 | Q8 | ~~Can the shield UI accept text input?~~ **Answered:** no; 2 buttons plus ≤ 3 submenu items since 26.4 (PF-12). The shield can open {{APP}} on 26.5+ (PF-10) | This PRD (LV-5) | Reason typed in the app (S6), opened directly through "Get help"; minimum iOS 26.5 (2026-12-05) |
 | Q9 | Cooldown curve, Nudge pause, open cap and allowance defaults | This PRD (LV-2…LV-6, SC-3) | 30 s doubling to 15 min; 8 s pause; 10 opens; 30 min |
 | Q10 | Does a partner-approved unlock break a Lockdown streak? | This PRD (ST-2) | No, shown as "assisted" |
-| Q11 | Unlock request limits | This PRD (UR-4) | 1 pending per module, 6 per rolling 24 h, 10 min apart, 30 min expiry |
+| Q11 | Unlock request limits | This PRD (UR-4) | 1 pending per module, 6 per rolling 24 h, 30 min expiry; **10 min apart only between unlock requests** (✅ Decided 2026-12-12, owner) |
 | Q12 | Is an account required before pairing, or at first launch? | This PRD (ON-4) | Only when pairing |
 | Q13 | Age policy: free option for under-18s (brief D10) vs minimum age | Brief D10 | Decide with pricing before store launch |
 | Q14 | ~~Show SOS-Spielsucht helplines in v1 although D9 is v1.1?~~ **Decided 2026-12-04** | This PRD (SO-5) | Yes, helplines only: 0800 040 080, sos-spielsucht.ch, sos-jeu.ch (PF-30) |

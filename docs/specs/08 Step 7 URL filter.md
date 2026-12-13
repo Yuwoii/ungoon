@@ -425,7 +425,7 @@ TestFlight (after onboarding): repeat 1, 3, 4, 5, 7, 7b; delete the app and conf
 
 ## 12. Risks
 
-- **Individual account:** eligibility for onboarding and review is undocumented. Guideline 5.4 (organisation-only) names VPN services and `NEVPNManager`, not URL filters, but mentions "content blocking" apps; a reviewer could apply it by analogy. Slice 0 asks in three places with a timebox; §8 has the "if refused" branch.
+- **Individual account:** eligibility for onboarding and review is undocumented. Guideline 5.4 (organisation-only) names VPN services and `NEVPNManager`, not URL filters, but mentions "content blocking" apps; a reviewer could apply it by analogy. Slice 0 asks in three places with a timebox; §8 has the "if refused" branch. **Update 2026-12-08:** Apple DTS on the forums knows of no such restriction and of Individual teams that were onboarded (§13), not a guarantee.
 - **Apple onboarding:** no SLA, 3 weeks to 2+ months per bundle ID in reports, holiday closure; "Approved" is not "Onboarded"; one onboarded team still failed in TestFlight (FB25196629, open).
 - **Start-up dependency (fail-open in practice):** if gateway, issuer or PIR server is down when a filter starts (reboot, re-enable, app or OS update, config save), developer reports say the session loops with `serverSetupIncomplete` and **filters nothing**, even with fail-closed set. Mitigated by the 99.5% target, two monitors, staging, patch windows, rebuild runbook, and the Screen Time layer underneath. Device tests 7/7b decide how bad it is.
 - **Deliberate bypass by causing a fault** (block Apple's relay with a DNS-blocker or VPN, airplane mode across a reboot): mitigated by the short grace period, repeat escalation and device-side fault wording (§6.2), not prevented.
@@ -447,7 +447,10 @@ TestFlight (after onboarding): repeat 1, 3, 4, 5, 7, 7b; delete the app and conf
 ## 13. Owner decisions (max 3)
 
 > [!warning] Owner decision 2026-12-07: URL filter deferred
-> The owner chose a **Safari content blocker** (on-device list, no server, no Apple onboarding, works inside Safari's engine so another VPN can't get around it) for now. The URL filter in this note moves to a **later update**. No server or domain is bought now. The forum question (O2) was posted anyway on 2026-12-07; its answer is still worth keeping for the later update. The decisions below stay on file for when the URL filter comes back.
+> The owner chose a **Safari content blocker** (on-device list, no server, no Apple onboarding, works inside Safari's engine so another VPN can't get around it) for now. The URL filter in this note moves to a **later update**. No server or domain is bought now. The forum question (O2) was posted anyway on 2026-12-07; its answer is still worth keeping for the later update.
+
+> [!info] Apple's forum answer (owner, 2026-12-08)
+> An Apple engineer (DTS) answered: they know of **no restriction** that stops Individual teams from using the URL filter, they know of **Individual teams that were onboarded**, and they cannot see how Guideline 5.4 (VPN apps) would apply to NE URL filters. They added that they are **not involved** in onboarding or App Review, so it is no guarantee. The second part of the question (do gateway key-config changes need re-onboarding, how long the relay caches it) was **not answered**; the "no key rotation" rule in §5 stays. The Individual account is no longer the blocker for the later URL filter update. The decisions below stay on file for when the URL filter comes back.
 
 > [!success] Owner answers 2026-12-07
 > Developer account: **Individual** (checked by the owner), so O2 (the Apple question) is now the critical path.
@@ -475,7 +478,7 @@ TestFlight (after onboarding): repeat 1, 3, 4, 5, 7, 7b; delete the app and conf
 
 | Fact | Status |
 |---|---|
-| Individual team can onboard and pass review | **UNVERIFIED** (forum thread 843546 could not be re-fetched; SuperBlocker = weak evidence) |
+| Individual team can onboard and pass review | **partly-true** (Apple DTS forum answer 2026-12-08: no known restriction for Individual teams, Individual teams have been onboarded, Guideline 5.4 does not seem to apply to NE URL filters; **not a guarantee**, the engineer is not part of onboarding or App Review) |
 | `prefilterFetchInterval` default: 86400 s (API page) vs 45 min (sample article) | **Disputed**; set explicitly |
 | PrefilterData cases are `.smallFilter` / `.temporaryFilepath` (not `.data`) | Verified |
 | `shouldFailClosed` scope: Bloom hits only vs all traffic on start-up/extension failure | **Disputed**; device tests 7/7b |

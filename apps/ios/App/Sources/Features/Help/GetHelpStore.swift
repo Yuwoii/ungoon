@@ -60,6 +60,10 @@ final class GetHelpStore {
     /// X4 · Your why, pushed inside X1 from X2's "Look at my why" (Round 1 Step 6). Block 2 pushes X4 by its own
     /// link.
     case why
+    /// S8 · Unlock request composer for the module (UR-1; build 6).
+    case unlockRequest(ModuleSlot)
+    /// S9 · Unlock status of the module's request in flight (build 6).
+    case unlockStatus(ModuleSlot)
   }
 
   /// What the top card's button does. nil on cards without a button.
@@ -68,7 +72,8 @@ final class GetHelpStore {
     case openAfterPause
     /// X1-Shield-Commit → starts the wait → S6.
     case startCommitWait
-    /// X1-Shield-Lockdown-Paired: shown **disabled** until Step 2D builds S8 / S9.
+    /// X1-Shield-Lockdown-Paired, and X1-Shield-CapReached with a partner (FL-03 row 8) → S8, or S9 while the
+    /// module's request is in flight (live since build 6, Step 2D).
     case askPartner
     /// X1-Shield-Lockdown-Solo and the M7 card → M2 for the module (lowering the level takes its gate, FL-06).
     case lowerLevel
@@ -237,7 +242,7 @@ final class GetHelpStore {
       wait > 0
         ? String(
           localized:
-            "Wait \(Fmt.duration(seconds: wait)), then write one sentence. Then it opens for \(commitOpenMinutes) min."
+            "Wait \(Fmt.duration(seconds: wait)) and write a reason. Then it opens for \(commitOpenMinutes) min."
         )
         : String(
           localized:
@@ -285,7 +290,9 @@ final class GetHelpStore {
       case .lockdownSolo: module == nil ? nil : .lowerLevel
       case .generic: .repick
       case .open: isOpenToo ? .openToo : nil
-      case .capReached, .lockActive: nil
+      // FL-03 row 8: "Ask partner" joins the cap card once S8 exists (UR-1).
+      case .capReached: canAskPartner ? .askPartner : nil
+      case .lockActive: nil
       }
     case .lowerLevel(.locked): nil
     case .lowerLevel: .lowerLevel
@@ -297,11 +304,11 @@ final class GetHelpStore {
     switch cardAction {
     case .openAfterPause: String(localized: "Pause, then open")
     case .startCommitWait:
-      isCommitWaitOver
-        ? String(localized: "Write one sentence") : String(localized: "Start the wait")
+      // Issue 11 §3: the button names the real wait ("Start 30 sec wait").
+      commitWaitSeconds.map { String(localized: "Start \(Fmt.duration(seconds: $0)) wait") }
+        ?? String(localized: "Write one sentence")
     case .askPartner:
-      app.partnerName.map { String(localized: "Ask \($0) to open it") }
-        ?? String(localized: "Ask your partner to open it")
+      askPartnerTitle
     case .lowerLevel:
       switch lowerLevelPath {
       case .gate: String(localized: "Lower the level")
@@ -317,10 +324,10 @@ final class GetHelpStore {
     }
   }
 
-  /// X1-Shield-Commit with the wait already done today (S6 asks for the sentence at once).
-  private var isCommitWaitOver: Bool {
-    if case .commit(let wait, _) = topCard { return wait == 0 }
-    return false
+  /// X1-Shield-Commit: the seconds of wait left. nil once the wait is done (S6 asks for the sentence at once).
+  private var commitWaitSeconds: Int? {
+    if case .commit(let wait, _) = topCard, wait > 0 { return wait }
+    return nil
   }
 
   private var openUntil: Date? {
@@ -328,22 +335,59 @@ final class GetHelpStore {
     return nil
   }
 
-  /// The Lockdown-Paired card is shown but disabled until partner requests exist (Step 2D).
-  var isCardActionEnabled: Bool { cardAction != nil && cardAction != .askPartner }
+  var isCardActionEnabled: Bool { cardAction != nil }
 
-  /// The M7 card's second button with a partner: "Ask {partner}", the gate's other path (LV-11). Always shown
-  /// **disabled** until Step 2D builds the partner requests (wireframes "X1 from M7 (block 0)"). nil otherwise.
-  var disabledAskTitle: String? {
+  // MARK: "Ask {partner}" (S8 / S9; UR-1, FL-05, FL table row 8; build 6)
+
+  /// UR-1 (UngoonCore `UnlockDecision.canRequestPartner`): the block offers "Ask partner": Lockdown with a partner,
+  /// or with a partner once the Nudge cap is reached or the Commit allowance is used. From a block screen only.
+  var canAskPartner: Bool {
+    guard handoff != nil, let module else { return false }
+    return app.decision(for: module).canRequestPartner
+  }
+
+  /// The module's own unlock request is still waiting or approved: the card leads to S9 instead of a new S8.
+  var hasRequestInFlight: Bool {
+    guard let slot = module?.id else { return false }
+    return app.unlockRequests[slot]?.phase(at: app.now).isInFlight ?? false
+  }
+
+  /// "Ask Sam to open it", or "See your request" while one is in flight.
+  var askPartnerTitle: String {
+    if hasRequestInFlight { return String(localized: "See your request") }
+    return app.partnerName.map { String(localized: "Ask \($0) to open it") }
+      ?? String(localized: "Ask your partner to open it")
+  }
+
+  /// X1-Shield-Commit with today's allowance used and a partner (FL table row 8): "Ask {partner} to open it" as a
+  /// second button under "Start the wait" (the 5-min extension stays the first way). nil otherwise.
+  var secondaryAskTitle: String? {
+    guard case .shield(.commit) = contextCard, canAskPartner else { return nil }
+    return askPartnerTitle
+  }
+
+  /// S8 for the module, or S9 while its request is in flight.
+  func askPartner() {
+    guard canAskPartner, let slot = module?.id else { return }
+    destination = hasRequestInFlight ? .unlockStatus(slot) : .unlockRequest(slot)
+  }
+
+  /// The M7 card's second button with a partner: "Ask {partner}", the gate's other path (LV-11; live since build 6,
+  /// Step 2D). nil otherwise.
+  var gateAskTitle: String? {
     guard case .waitOrAsk(canAsk: true) = lowerLevelPath else { return nil }
     return String(localized: "Ask \(partnerName)")
   }
 
+  /// "Ask {partner}" on the M7 card: Get help closes and M7, which knows the proposed level, sends the request
+  /// (`AppModel.requestGateAsk`; slot and levels only, PR-1).
+  func askPartnerFromGate() {
+    guard gateAskTitle != nil, case .weakeningGate(let slot) = origin else { return }
+    app.requestGateAsk(slot)
+  }
+
   /// Small print under the card's button.
   var cardNote: String? {
-    // The Lockdown-Paired card, and the M7 card's disabled "Ask {partner}": not built until Step 2D.
-    if cardAction == .askPartner || disabledAskTitle != nil {
-      return String(localized: "Partner requests arrive in a later build.")
-    }
     // X1-Shield-Nudge: "6 opens left today." under "Pause, then open" (wireframes X1-Shield-Nudge).
     if case .shield(.nudge(_, let remaining)) = contextCard {
       return String(localized: "\(remaining) opens left today.")
@@ -414,7 +458,8 @@ final class GetHelpStore {
     case .lowerLevel: lowerLevel()
     case .repick: repick()
     case .openToo: Task { await openToo() }
-    case .askPartner, nil: break
+    case .askPartner: askPartner()
+    case nil: break
     }
   }
 

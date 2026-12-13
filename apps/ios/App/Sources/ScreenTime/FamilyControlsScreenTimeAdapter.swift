@@ -34,6 +34,13 @@
       await Self.currentStatus()
     }
 
+    /// PF-06 (issue 10): `AuthorizationCenter`'s "initial value is always notDetermined", so the first read after a
+    /// cold start can be wrong. Reads again for about 3 s (`AuthorizationSettle.standard`) while the answer is not
+    /// approved. It only reads the status: no request, no prompt (TA-1). Device check: issue 10 criteria 3 and 4.
+    func settledAuthorizationStatus() async -> ScreenTimeAuthorization {
+      await AuthorizationSettle.standard.settled(read: { await Self.currentStatus() })
+    }
+
     func requestAuthorization() async throws(ScreenTimeError) -> ScreenTimeAuthorization {
       do {
         try await Self.requestIndividual()

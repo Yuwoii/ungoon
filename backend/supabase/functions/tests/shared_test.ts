@@ -63,6 +63,25 @@ Deno.test("TA-2 heartbeat: exactly the allowlisted fields", () => {
   assertEquals(fieldOf(() => parseHeartbeat({ ...hb, shields_applied_count: -1 })), "shields_applied_count");
   assertEquals(fieldOf(() => parseHeartbeat({ ...hb, auth_status: "revoked" })), "auth_status");
 });
+Deno.test("note 09 §8 heartbeat: web_blocker_state is optional and one of four state words", () => {
+  const hb = {
+    device_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", sent_at: "2026-12-03T10:00:00Z", auth_status: "approved",
+    shields_expected_count: 3, shields_applied_count: 3, app_version: "0.1.0 (12)",
+  };
+  assertEquals(parseHeartbeat(hb).web_blocker_state, null, "app versions before build 5 send nothing");
+  assertEquals(parseHeartbeat({ ...hb, web_blocker_state: null }).web_blocker_state, null);
+  for (const state of ["not_set_up", "on", "off", "fault"]) {
+    assertEquals(parseHeartbeat({ ...hb, web_blocker_state: state }).web_blocker_state, state);
+  }
+  // Anything that is not one of the four words is rejected: free text, booleans, objects, lists.
+  for (const bad of ["disabled", "On", "", "off: some list", true, 1, { state: "off" }, ["off"]]) {
+    assertEquals(fieldOf(() => parseHeartbeat({ ...hb, web_blocker_state: bad })), "web_blocker_state");
+  }
+  // No sibling field can ride along with it.
+  for (const k of ["web_blocker_list", "web_blocker_count", "blocked_sites"]) { // privacy-ok: negative test — proves the field is REJECTED
+    assertEquals(fieldOf(() => parseHeartbeat({ ...hb, web_blocker_state: "off", [k]: "x" })), k);
+  }
+});
 Deno.test("TA-1/4/5 tamper report shapes", () => {
   const at = "2026-12-03T10:00:00Z";
   assertEquals(parseTamperReport({ kind: "auth_revoked", detected_at: at }).module_kind, null);
@@ -75,6 +94,20 @@ Deno.test("TA-1/4/5 tamper report shapes", () => {
   assertEquals(fieldOf(() => parseTamperReport({ ...lw })), "level_from");
   assertEquals(selfcheck(at), 2);
   assertEquals(fieldOf(() => parseTamperReport({ kind: "selfcheck_mismatch", detected_at: at })), "mismatch_count");
+});
+Deno.test("note 09 §8 tamper report: web_blocker_off carries nothing but the time", () => {
+  const at = "2026-12-03T10:00:00Z";
+  assertEquals(parseTamperReport({ kind: "web_blocker_off", detected_at: at }), {
+    kind: "web_blocker_off", detected_at: "2026-12-03T10:00:00.000Z", module_kind: null, module_slot: null,
+    weaken_change: null, level_from: null, level_to: null, effective_at: null, mismatch_count: null,
+  });
+  for (const [k, v] of Object.entries({ module_kind: "porn", module_slot: 0, weaken_change: "web_filter_off",
+    level_from: "lockdown", level_to: "commit", effective_at: "2026-12-04T10:00:00Z", mismatch_count: 2 })) {
+    assertEquals(fieldOf(() => parseTamperReport({ kind: "web_blocker_off", detected_at: at, [k]: v })), k);
+  }
+  for (const k of ["list", "target", "note"]) { // privacy-ok: negative test — proves the field is REJECTED
+    assertEquals(fieldOf(() => parseTamperReport({ kind: "web_blocker_off", detected_at: at, [k]: "x" })), k);
+  }
 });
 function selfcheck(at: string) {
   return parseTamperReport({ kind: "selfcheck_mismatch", detected_at: at, mismatch_count: 2 }).mismatch_count;
@@ -153,8 +186,10 @@ const ALL: Message[] = [
   { type: "unlock_denied", requestId: "r1", moduleKind: "social" },
   { type: "unlock_expired", requestId: "r1", moduleKind: "custom" },
   { type: "partner_paired" },
+  { type: "partner_back_requested", requestId: "r1" },
   { type: "partner_unpaired" },
   { type: "auth_revoked", eventId: "e1" },
+  { type: "web_blocker_off", eventId: "e1" },
   { type: "heartbeat_missing", eventId: "e1", thresholdHours: 36 },
   { type: "module_weakened", eventId: "e1", moduleKind: "gambling", change: "lower_level", from: "lockdown", to: "commit" },
   { type: "module_weakened", eventId: "e1", moduleKind: "porn", change: "web_filter_off", from: null, to: null },
@@ -240,6 +275,31 @@ Deno.test("outbox rows map to messages; malformed rows map to nothing", () => {
   assertEquals(outboxMessage({ ...ROW, type: "module_weakened" }), null, "weakening without change kind");
   assertEquals(outboxMessage({ ...ROW, type: "sos", event_id: null }), { type: "sos", moduleKind: null });
 });
+Deno.test("note 09 §7.2: web_blocker_off is tamper-style like auth_revoked — name + event id, no list, no module", () => {
+  type P = { aps: Record<string, unknown>; ungoon: Record<string, string> };
+  const revoked = buildPayload({ type: "auth_revoked", eventId: "e1" }, { displayName: "Alice", discreet: false }) as P;
+  // The payload is the same whatever the owner's notification settings are: there is no module kind to hide.
+  for (const subject of [{ displayName: "Alice", discreet: false }, { displayName: "Alice", discreet: true },
+    { displayName: "Alice", discreet: false, overall: true }]) {
+    const off = buildPayload({ type: "web_blocker_off", eventId: "e1" }, subject) as P;
+    assertEquals(off.aps.alert, { "loc-key": "push.web_blocker_off", "loc-args": ["Alice"] });
+    assertEquals(off.ungoon, { type: "web_blocker_off", event_id: "e1" });
+    assertEquals(off.aps["thread-id"], revoked.aps["thread-id"]);
+    assertEquals(off.aps.category, revoked.aps.category); // privacy-ok: APNs notification category (action set)
+    assertEquals(off.aps.sound, revoked.aps.sound);
+    const text = JSON.stringify(off);
+    for (const k of MODULE_KINDS) assert(!text.includes(k), `web_blocker_off leaks ${k}`);
+  }
+  assertEquals(outboxMessage({ ...ROW, type: "web_blocker_off" }), { type: "web_blocker_off", eventId: "e" });
+  // PA-3 partner-back (build 8): name + request id only
+  assertEquals(outboxMessage({ ...ROW, type: "partner_back_requested", request_id: "p1" }),
+    { type: "partner_back_requested", requestId: "p1" });
+  assertEquals(outboxMessage({ ...ROW, type: "partner_back_requested", request_id: null }), null);
+  assertEquals(outboxMessage({ ...ROW, type: "web_blocker_off", event_id: null }), null);
+  // Even a malformed row with a module kind cannot put it into the push.
+  const withKind = outboxMessage({ ...ROW, type: "web_blocker_off", module_kind: "porn" });
+  assertEquals(withKind, { type: "web_blocker_off", eventId: "e" });
+});
 Deno.test("notify: fans out to every device and deletes unregistered tokens", async () => {
   const push = new FakePush("unregistered");
   const f = fakeDeps({ push });
@@ -264,4 +324,15 @@ Deno.test("PA-5: partner_unpaired is tamper-style like auth_revoked (name + time
   assertEquals(unpaired.aps["interruption-level"], revoked.aps["interruption-level"]);
   assertEquals(unpaired.aps.alert, { "loc-key": "push.partner_unpaired", "loc-args": ["Alice"] });
   assertEquals(unpaired.ungoon, { type: "partner_unpaired" });
+});
+
+Deno.test("PA-3 partner-back push: name only, request id deep link, partner thread, no category", () => {
+  const p = buildPayload({ type: "partner_back_requested", requestId: "r1" }, { displayName: "Bob", discreet: true }) as {
+    aps: { alert: Record<string, unknown>; "thread-id": string; category?: string }; // privacy-ok: APNs action category
+    ungoon: Record<string, string>;
+  };
+  assertEquals(p.aps.alert, { "loc-key": "push.partner_back_requested", "loc-args": ["Bob"] });
+  assertEquals(p.aps["thread-id"], "partner");
+  assertEquals(p.aps.category, undefined); // privacy-ok: APNs action category
+  assertEquals(p.ungoon, { type: "partner_back_requested", request_id: "r1" });
 });

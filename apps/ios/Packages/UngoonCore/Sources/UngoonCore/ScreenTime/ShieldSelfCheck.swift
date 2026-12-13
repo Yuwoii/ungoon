@@ -34,6 +34,17 @@ public enum ShieldDiscrepancy: Sendable, Hashable {
     case .authorizationNotApproved, .emptySelection: false
     }
   }
+
+  /// Whether fixing it puts protection **back** (M1-Repaired "… was missing and is back on"). `.unexpected` is
+  /// repairable but is a clear: a shield left over after its schedule window ended, or after a grant, is taken away,
+  /// so nothing is reported as repaired. A web filter that was on but should be off is the same.
+  public var restoresProtection: Bool {
+    switch self {
+    case .missing, .targetCountMismatch: true
+    case .webFilterMismatch(_, let expected, _): expected
+    case .unexpected, .authorizationNotApproved, .emptySelection: false
+    }
+  }
 }
 
 /// Result of a self-check; only `discrepancyCount` may ever be shared (TA-5, PR-1).

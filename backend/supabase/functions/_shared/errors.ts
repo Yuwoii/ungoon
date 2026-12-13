@@ -12,6 +12,8 @@ const DB_CODES: Record<string, [number, string]> = {
   UG_AUTH_REQUIRED: [401, "auth_required"],
   UG_PROFILE_REQUIRED: [409, "profile_required"],
   UG_ALREADY_HAS_PARTNER: [409, "already_has_partner"], // PA-6
+  UG_ALREADY_MUTUAL: [409, "already_mutual"], // PA-3 partner-back (build 8)
+  UG_PARTNER_LIMIT: [409, "partner_limit"], // PA-6 partner-back (build 8)
   UG_NOT_FOUND: [404, "not_found"],
   UG_NO_PARTNER: [409, "no_partner"], // UR-1
   UG_TOO_SOON: [429, "too_soon"], // UR-4

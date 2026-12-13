@@ -25,6 +25,12 @@ nonisolated enum PartnerError: Error, Sendable, Equatable {
   case notSignedIn
   /// `UG_NOT_FOUND`: the row is not the caller's, or no longer exists (the server never says which).
   case notFound
+  /// The user closed the system sheet (Sign in with Apple). Silent: the screen goes back, no error is shown.
+  case cancelled
+  /// PA-7 `already_mutual`: the person I support is already my partner too.
+  case alreadyMutual
+  /// PA-7 / PA-6 `already_has_partner` when I ask for a partner-back: I already have a partner of my own.
+  case ownPartnerExists
   case server
 }
 
@@ -96,16 +102,19 @@ nonisolated enum FriendSharing: Sendable, Hashable {
 }
 
 /// P6: what the partner is asked.
-nonisolated enum PartnerRequestKind: Sendable, Hashable {
+nonisolated enum PartnerRequestDetail: Sendable, Hashable {
   case unlock(minutes: Int, reason: UnlockPresetReason?)
-  case weakening(from: Level, to: Level)
+  /// LV-11 "Ask partner": the KIND of the change (`weaken_change`, never its target) and the module's current
+  /// level. `to` only for `lower_level` with a `level_to`; every other kind has no target level and is shown by its
+  /// kind alone. `change` is nil when the server sent no kind.
+  case weakening(change: WeakeningReason?, from: Level, to: Level?)
 }
 
 nonisolated struct PartnerRequest: Sendable, Hashable, Identifiable {
   var id: UUID
   var requesterName: String
   var slot: ModuleSlot
-  var kind: PartnerRequestKind
+  var kind: PartnerRequestDetail
   var sentAt: Date
   var expiresAt: Date
 }
@@ -145,9 +154,19 @@ nonisolated enum PartnerAlertKind: Sendable, Hashable {
   case silent(hours: Int)
   case backOnline
   case restored
+  /// `module_weakened` with `lower_level` and both levels (the only change kind that carries them).
   case weakened(slot: ModuleSlot, from: Level, to: Level)
+  /// `module_weakened` without levels: shown by the KIND of change only (`weaken_change`, LV-10), never with
+  /// made-up levels and never with the target. nil when the server sent no kind.
+  case weakenedChange(slot: ModuleSlot, change: WeakeningReason?)
   case weakeningStarted(slot: ModuleSlot, from: Level, to: Level, appliesAt: Date)
+  /// `weakening_started` without levels, like `weakenedChange`.
+  case weakeningStartedChange(slot: ModuleSlot, change: WeakeningReason?, appliesAt: Date)
   case sos
+  /// Step 7 (plan 09 §7.2): the friend's Safari website list was switched off in Settings (tamper kind
+  /// `web_blocker_off`). The name and the time only: never a site, a list or a category. Its end arrives as
+  /// `restored`.
+  case webBlockerOff
   /// PA-5 (owner decision 2026-12-04): the friend ended the pairing. A tamper-style alert like `revoked`: the name
   /// and the time, no module, no level, nothing else. This is the push; in the app it is delivered as the Home
   /// card (`PartnerNotice`, M1-UnpairedCard), never as a P7 feed row, and it offers no "Message".
@@ -246,6 +265,25 @@ nonisolated struct PartnerNotice: Sendable, Codable, Hashable, Identifiable {
         ? $0.id.uuidString < $1.id.uuidString : $0.occurredAt > $1.occurredAt
     }
   }
+}
+
+/// PA-7 · P9-PartnerBack / P1-AskedBack (`rpc/pending_partner_back`): an open "be my partner too" request between
+/// me and someone I support (outgoing) or someone who supports me (incoming). The other person's display name and
+/// times only; never a module, level or app (PR-1).
+nonisolated struct PartnerBackRequest: Sendable, Hashable, Identifiable {
+  nonisolated enum Direction: String, Sendable, Hashable, Decodable {
+    /// Someone who supports me asks me to support them too (I answer: Accept / Decline).
+    case incoming
+    /// I asked the person I support to be my partner too (I can cancel).
+    case outgoing
+  }
+
+  var id: UUID
+  var direction: Direction
+  /// incoming: who asked; outgoing: who was asked.
+  var displayName: String
+  var createdAt: Date
+  var expiresAt: Date
 }
 
 /// M7: lifecycle of the user's own "Ask partner" weakening request.

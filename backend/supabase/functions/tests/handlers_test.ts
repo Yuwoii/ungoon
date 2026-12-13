@@ -115,6 +115,39 @@ Deno.test("heartbeat: queued back_online + auth_revoked are delivered to the par
   assertEquals(f.push.sent.map((s) => locKey(s.payload)), ["push.back_online", "push.auth_revoked"]);
   assertEquals(finish(f.calls), { p_sent: [1, 2], p_retry: [] });
 });
+Deno.test("heartbeat: web_blocker_state goes to the RPC only when the app sent it (note 09 §8)", async () => {
+  const quiet = () => ({ data: { ok: true, user_id: ALICE, notifications: [] }, error: null });
+  const old = fakeDeps({ userRpc: quiet });
+  await heartbeat(post(HB), old.deps);
+  assert(!("p_web_blocker_state" in old.calls[0].args), "app before build 5: same RPC call as before");
+  for (const state of ["not_set_up", "on", "off", "fault"]) {
+    const f = fakeDeps({ userRpc: quiet });
+    const r = await heartbeat(post({ ...HB, web_blocker_state: state }), f.deps);
+    assertEquals(r.status, 200);
+    assertEquals(f.calls[0].args.p_web_blocker_state, state);
+  }
+  const bad = fakeDeps({ userRpc: quiet });
+  const r = await heartbeat(post({ ...HB, web_blocker_state: "some list" }), bad.deps);
+  assertEquals(r.status, 400);
+  assertEquals(bad.calls.length, 0);
+});
+Deno.test("heartbeat: queued web_blocker_off and its restore are delivered to the partner and settled", async () => {
+  const off = fakeDeps({
+    userRpc: () => ({ data: { ok: true, user_id: ALICE, notifications: [{ type: "web_blocker_off", event_id: "e3" }] }, error: null }),
+    outbox: [row("web_blocker_off", { id: 3, event_id: "e3" })],
+  });
+  const r = await heartbeat(post({ ...HB, web_blocker_state: "off" }), off.deps);
+  assertEquals(await r.json(), { ok: true, notifications: ["web_blocker_off"] });
+  assertEquals(off.push.sent.map((s) => locKey(s.payload)), ["push.web_blocker_off"]);
+  assertEquals(off.push.sent[0].payload.ungoon, { type: "web_blocker_off", event_id: "e3" });
+  assertEquals(finish(off.calls), { p_sent: [3], p_retry: [] });
+  const on = fakeDeps({
+    userRpc: () => ({ data: { ok: true, user_id: ALICE, notifications: [{ type: "protection_restored", event_id: "e3" }] }, error: null }),
+    outbox: [row("protection_restored", { id: 4, event_id: "e3" })],
+  });
+  await heartbeat(post({ ...HB, web_blocker_state: "on" }), on.deps);
+  assertEquals(on.push.sent.map((s) => locKey(s.payload)), ["push.protection_restored"]);
+});
 
 // ---------- tamper-report ----------
 const WEAKENED = { kind: "module_weakened", detected_at: "2026-12-03T10:00:00Z", module_kind: "gambling",
@@ -134,6 +167,18 @@ Deno.test("tamper-report: web filter off is reportable and pushed (TA-4, every w
   const r = await tamperReport(post({ kind: "module_weakened", detected_at: "2026-12-03T10:00:00Z", module_kind: "porn", weaken_change: "web_filter_off" }), f.deps);
   assertEquals(r.status, 201);
   assertEquals(locKey(f.push.sent[0].payload), "push.module_weakened.porn.web_filter_off");
+});
+Deno.test("tamper-report: web_blocker_off is reportable with the time only and pushed (note 09 §8)", async () => {
+  const f = fakeDeps({ userRpc: () => ({ data: { ok: true, user_id: ALICE, event_id: "e7", notify: true }, error: null }),
+    outbox: [row("web_blocker_off", { id: 7, event_id: "e7" })] });
+  const r = await tamperReport(post({ kind: "web_blocker_off", detected_at: "2026-12-03T10:00:00Z" }), f.deps);
+  assertEquals([r.status, (await r.json()).pushed], [201, 1]);
+  assertEquals(f.calls[0].args, { p_kind: "web_blocker_off", p_detected_at: "2026-12-03T10:00:00.000Z", p_module_kind: null,
+    p_module_slot: null, p_weaken_change: null, p_level_from: null, p_level_to: null, p_effective_at: null,
+    p_mismatch_count: null });
+  assertEquals(locKey(f.push.sent[0].payload), "push.web_blocker_off");
+  const bad = await tamperReport(post({ kind: "web_blocker_off", detected_at: "2026-12-03T10:00:00Z", module_kind: "porn" }), f.deps);
+  assertEquals(bad.status, 400);
 });
 Deno.test("tamper-report: a transient push failure leaves the row for the watchdog retry", async () => {
   const f = fakeDeps({ push: new FakePush("failed"), userRpc: () => ({ data: { ok: true, user_id: ALICE, event_id: "e9", notify: true }, error: null }), outbox: [WEAK_ROW] });
@@ -234,6 +279,37 @@ Deno.test("pairing: accept errors map without enumeration; success drains the in
   assertEquals(f.push.sent[0].target.token, "a".repeat(64));
   assertEquals((f.push.sent[0].payload as { aps: { alert: { "loc-args": string[] } } }).aps.alert["loc-args"], ["Bob"]);
 });
+Deno.test("pairing: lookup names the inviter (P4-Confirm), maps refusals like accept, never pushes", async () => {
+  const calls: Array<[string, Record<string, unknown>]> = [];
+  const f = fakeDeps({ userRpc: (fn, args) => {
+    calls.push([fn, args]);
+    return { data: { ok: true, status: "ok", display_name: "Alex", expires_at: "2026-12-11T10:00:00Z" }, error: null };
+  } });
+  const r = await pairing(post({ action: "lookup", code: "ABCDEFGH" }), f.deps);
+  assertEquals([r.status, await r.json()], [200, { status: "ok", display_name: "Alex", expires_at: "2026-12-11T10:00:00Z" }]);
+  assertEquals(calls, [["lookup_invite", { p_code: "ABCDEFGH" }]]);
+  assertEquals(f.push.sent.length, 0);
+  for (const st of ["self_pairing", "inviter_has_partner", "partner_limit"]) {
+    const g = fakeDeps({ userRpc: () => ({ data: { ok: true, status: st, display_name: "Alex", expires_at: "2026-12-11T10:00:00Z" }, error: null }) });
+    const rr = await pairing(post({ action: "lookup", code: "ABCDEFGH" }), g.deps);
+    assertEquals([rr.status, (await rr.json()).status], [200, st]);
+  }
+  for (const [err, status] of [["invalid_code", 404], ["unverified_account", 403]] as const) {
+    const g = fakeDeps({ userRpc: () => ({ data: { ok: false, error: err }, error: null }) });
+    const rr = await pairing(post({ action: "lookup", code: "ABCDEFGH" }), g.deps);
+    assertEquals([rr.status, await rr.json()], [status, { error: err }]);
+    // the refusal is logged under `error` (never `code`, which reads like the invite code)
+    const line = g.log.lines.find((l) => l.event === "pairing.lookup_refused");
+    assertEquals([line?.error, line && "code" in line], [err, false]);
+  }
+  const h = fakeDeps({ userRpc: () => ({ data: { ok: false, error: "rate_limited", retry_at: "2026-12-10T15:20:00Z" }, error: null }) });
+  const rl = await pairing(post({ action: "lookup", code: "ABCDEFGH" }), h.deps);
+  assertEquals([rl.status, await rl.json()], [429, { error: "rate_limited", retry_at: "2026-12-10T15:20:00Z" }]);
+  // shape: code required, no extra keys, no display name ever leaks into the logs
+  assertEquals((await pairing(post({ action: "lookup" }), f.deps)).status, 400);
+  assertEquals((await pairing(post({ action: "lookup", code: "ABCDEFGH", name: "x" }), f.deps)).status, 400);
+  assertEquals(JSON.stringify([...f.log.lines, ...h.log.lines]).includes("Alex"), false);
+});
 Deno.test("pairing: end drains the unpair push only when the pairing was active (PA-5)", async () => {
   const f = fakeDeps({
     userRpc: () => ({ data: { ok: true, was_active: true, ended_by_role: "partner", counterpart_id: ALICE, caller_id: BOB, requester_id: ALICE }, error: null }),
@@ -244,6 +320,59 @@ Deno.test("pairing: end drains the unpair push only when the pairing was active 
   const g = fakeDeps({ userRpc: () => ({ data: { ok: true, was_active: false, ended_by_role: "requester", counterpart_id: null, caller_id: ALICE, requester_id: ALICE }, error: null }) });
   await pairing(post({ action: "end", partnership_id: "0000000f-0000-4000-8000-00000000000f" }), g.deps);
   assertEquals(g.push.sent.length, 0);
+});
+
+Deno.test("pairing: partner-back request drains the push to the protected user only when created (PA-3, build 8)", async () => {
+  const calls: Array<[string, Record<string, unknown>]> = [];
+  const f = fakeDeps({
+    userRpc: (fn, args) => {
+      calls.push([fn, args]);
+      return { data: { ok: true, request_id: "0000000b-0000-4000-8000-00000000000b", created: true,
+        expires_at: "2026-12-19T10:00:00Z", caller_id: BOB }, error: null };
+    },
+    outbox: [row("partner_back_requested", { id: 3, recipient_id: ALICE, subject_id: BOB, module_owner_id: BOB,
+      request_id: "0000000b-0000-4000-8000-00000000000b" })],
+  });
+  const r = await pairing(post({ action: "request_back", partnership_id: "0000000f-0000-4000-8000-00000000000f" }), f.deps);
+  assertEquals([r.status, await r.json()], [201, { request_id: "0000000b-0000-4000-8000-00000000000b", created: true,
+    expires_at: "2026-12-19T10:00:00Z" }]);
+  assertEquals(calls, [["request_partner_back", { p_partnership_id: "0000000f-0000-4000-8000-00000000000f" }]]);
+  assertEquals(f.push.sent[0].target.token, "a".repeat(64), "sent to alice's device");
+  assertEquals(locKey(f.push.sent[0].payload), "push.partner_back_requested");
+  assertEquals(finish(f.calls), { p_sent: [3], p_retry: [] });
+  const g = fakeDeps({ userRpc: () => ({ data: { ok: true, request_id: "x", created: false, expires_at: "t", caller_id: BOB }, error: null }) });
+  const rr = await pairing(post({ action: "request_back", partnership_id: "0000000f-0000-4000-8000-00000000000f" }), g.deps);
+  assertEquals([rr.status, g.calls.some((c) => c.fn === "claim_notifications")], [200, false]);
+  for (const [msg, status, code] of [["UG_ALREADY_MUTUAL", 409, "already_mutual"], ["UG_PARTNER_LIMIT", 409, "partner_limit"],
+    ["UG_ALREADY_HAS_PARTNER", 409, "already_has_partner"], ["UG_NOT_FOUND", 404, "not_found"]] as const) {
+    const h = fakeDeps({ userRpc: () => ({ data: null, error: { message: msg } }) });
+    const e = await pairing(post({ action: "request_back", partnership_id: "0000000f-0000-4000-8000-00000000000f" }), h.deps);
+    assertEquals([e.status, (await e.json()).error], [status, code]);
+  }
+});
+Deno.test("pairing: partner-back respond / cancel (PA-3, build 8)", async () => {
+  const calls: Array<[string, Record<string, unknown>]> = [];
+  const f = fakeDeps({
+    userRpc: (fn, args) => {
+      calls.push([fn, args]);
+      return { data: { ok: true, accepted: true, request_id: "r", mutual: true, caller_id: ALICE }, error: null };
+    },
+    outbox: [row("partner_paired", { id: 4, recipient_id: BOB, subject_id: ALICE, module_owner_id: ALICE })],
+  });
+  const r = await pairing(post({ action: "respond_back", request_id: "0000000b-0000-4000-8000-00000000000b", accept: true }), f.deps);
+  assertEquals([r.status, await r.json()], [200, { request_id: "r", accepted: true, mutual: true }]);
+  assertEquals(calls[0], ["respond_partner_back", { p_request_id: "0000000b-0000-4000-8000-00000000000b", p_accept: true }]);
+  assertEquals(locKey(f.push.sent[0].payload), "push.partner_paired");
+  assertEquals(f.push.sent[0].target.token, "b".repeat(64), "sent to bob's device");
+  const d = fakeDeps({ userRpc: () => ({ data: { ok: true, accepted: false, request_id: "r", mutual: false, caller_id: ALICE }, error: null }) });
+  await pairing(post({ action: "respond_back", request_id: "0000000b-0000-4000-8000-00000000000b", accept: false }), d.deps);
+  assertEquals([d.push.sent.length, d.calls.some((c) => c.fn === "claim_notifications")], [0, false], "decline: no push");
+  assertEquals((await pairing(post({ action: "respond_back", request_id: "0000000b-0000-4000-8000-00000000000b" }), f.deps)).status, 400);
+  assertEquals((await pairing(post({ action: "respond_back", request_id: "0000000b-0000-4000-8000-00000000000b", accept: "yes" }), f.deps)).status, 400);
+  const c = fakeDeps({ userRpc: () => ({ data: { ok: true, request_id: "r", partner_push_withdrawn: true }, error: null }) });
+  const rc = await pairing(post({ action: "cancel_back", request_id: "0000000b-0000-4000-8000-00000000000b" }), c.deps);
+  assertEquals([rc.status, await rc.json()], [200, { request_id: "r", partner_push_withdrawn: true }]);
+  assertEquals((await pairing(post({ action: "cancel_back", request_id: "0000000b-0000-4000-8000-00000000000b", x: 1 }), c.deps)).status, 400);
 });
 
 // ---------- logs ----------

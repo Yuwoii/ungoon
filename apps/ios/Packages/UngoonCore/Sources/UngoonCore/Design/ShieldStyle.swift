@@ -132,6 +132,13 @@ public struct ShieldStyleSpec: Sendable, Equatable {
 }
 
 public enum ShieldStyle {
+  /// The "Get help" label on Hearth and Plain (build 8, phone test 2026-12-11). iOS draws the second button's pill
+  /// itself and it follows the appearance: light (about #FFFFFF / #F2F2F7) on an iPhone SE in light mode, dark grey
+  /// (about #3A3A3C) in dark mode. A fixed white label (issue 11) was invisible on the light pill. The system `label`
+  /// colour is near-black in light and white in dark, and as a NAMED system colour it archives by name across the
+  /// extension's process boundary (a `UIColor(dynamicProvider:)` would not, forums 734995 / 762306).
+  public static let secondaryButtonLabel: ShieldPaint = .system(.label)
+
   /// The block-screen style for `level` under `variant`. The palette does not depend on the level.
   public static func resolve(level: Level, variant: ShieldStyleVariant) -> ShieldStyleSpec {
     ShieldStyleSpec(variant: variant, palette: palette(variant), level: level)
@@ -147,7 +154,8 @@ public enum ShieldStyle {
         subtitle: .system(.secondaryLabel),
         button: .system(.systemBlue),
         buttonLabel: .system(.white),
-        secondaryLabel: .system(.systemBlue),
+        // Appearance-dependent, as Hearth (build 8, `secondaryButtonLabel`): iOS draws the pill itself.
+        secondaryLabel: ShieldStyle.secondaryButtonLabel,
         markDisk: BrandPalette.shieldValue(.shieldMarkDisk, direction: .hearth),
         markRing: BrandPalette.shieldValue(.shieldMarkRing, direction: .hearth))
     }
@@ -161,7 +169,8 @@ public enum ShieldStyle {
       subtitle: paint(.shieldSubtitle),
       button: paint(.shieldButton),
       buttonLabel: paint(.shieldButtonLabel),
-      secondaryLabel: paint(.shieldSecondaryLabel),
+      // Hearth: appearance-dependent (build 8); B / C (debug comparison only) keep their fixed token.
+      secondaryLabel: direction == .hearth ? secondaryButtonLabel : paint(.shieldSecondaryLabel),
       markDisk: BrandPalette.shieldValue(.shieldMarkDisk, direction: direction),
       markRing: BrandPalette.shieldValue(.shieldMarkRing, direction: direction))
   }

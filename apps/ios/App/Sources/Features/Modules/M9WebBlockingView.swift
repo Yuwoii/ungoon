@@ -6,18 +6,49 @@ import UngoonCore
 /// M9-InvalidDomain, M9-OwnSitesFull, M9-NoAccess. The view decides nothing: adding applies at once, removing a site
 /// or turning a filter off opens M7 through the store (LV-9, LV-10).
 ///
+/// Step 7 (plan 09 §6.4): the "Safari list" row with its limits block (`SafariListSection`), and own sites past the
+/// first 10, each marked with where it is blocked.
+///
 /// A blocked website shows Safari's own page, not a {{APP}} block screen (S4-Filter), so nothing here promises
 /// "Get help" for websites. Own sites are shown only in this on-device UI (D7, WB-4).
 struct M9WebBlockingView: View {
   @State private var store: WebBlockingStore
   @FocusState private var isFieldFocused: Bool
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   init(store: WebBlockingStore) {
     _store = State(initialValue: store)
   }
 
+  /// The add row's scroll anchor.
+  private static let addRowID = "m9.addField"
+
   var body: some View {
+    ScrollViewReader { proxy in
+      list
+        // With the keyboard up, a new row pushed the still-focused field and "Add" under the keyboard and the list
+        // did not follow: the next site was typed blind. Also on focus, when the field starts below the keyboard.
+        .onChange(of: store.ownSites.count) { _, _ in
+          if isFieldFocused { showAddRow(proxy) }
+        }
+        .onChange(of: isFieldFocused) { _, focused in
+          if focused { showAddRow(proxy) }
+        }
+    }
+  }
+
+  /// After the list has laid out the new row (and the keyboard inset), so the target is the row's new place.
+  private func showAddRow(_ proxy: ScrollViewProxy) {
+    Task {
+      try? await Task.sleep(for: .milliseconds(350))
+      withAnimation(reduceMotion ? nil : .default) {
+        proxy.scrollTo(Self.addRowID, anchor: .center)
+      }
+    }
+  }
+
+  private var list: some View {
     List {
       Group {
         if store.variant == .noAccess {
@@ -26,6 +57,7 @@ struct M9WebBlockingView: View {
           if store.showsFilterToggle {
             filterSection
           }
+          SafariListSection(store: store.safari)
           ownSitesSection
           Section {
             Text(store.footer)
@@ -39,6 +71,8 @@ struct M9WebBlockingView: View {
     .hearthGround()
     .navigationTitle(Text("Web blocking"))
     .navigationBarTitleDisplayMode(.inline)
+    // The Safari list's setup sheet, its first read and the read after the return from Settings.
+    .safariListFlow(store.safari)
     .sheet(item: $store.sheet) { sheet in
       switch sheet {
       case .access:
@@ -124,6 +158,13 @@ struct M9WebBlockingView: View {
         }
         .buttonStyle(.bordered)
       }
+      // Step 7: the rules refused the removal of a Safari-only site; and Safari-only sites while the list is off.
+      if let notice = store.removeNotice {
+        StatusBanner(kind: .info, title: notice)
+      }
+      if let warning = store.safariOnlyWarning {
+        StatusBanner(kind: .warning, title: warning)
+      }
     } header: {
       ReflowRow {
         Text(store.ownSitesTitle)
@@ -133,6 +174,12 @@ struct M9WebBlockingView: View {
       // Explicit: the system's header grey is 3.3:1 on the grouped background (as every header and footer here).
       .foregroundStyle(.secondaryText)
       .accessibilityElement(children: .combine)
+    } footer: {
+      // Step 7: which sites Screen Time blocks everywhere and which only Safari does.
+      Text(store.ownSitesRule)
+        .font(.footnote)
+        .foregroundStyle(.secondaryText)
+        .fixedSize(horizontal: false, vertical: true)
     }
   }
 
@@ -142,11 +189,19 @@ struct M9WebBlockingView: View {
       // largest text sizes): it may break only after a dot (`unhyphenated`), on at most one line per label. A label
       // too wide for its line would need an extra line, so the text shrinks instead of breaking inside it. Long
       // domains fill each line ("shop-example.verylongsubdomain. / co.uk"), not one label per line.
-      Text(verbatim: store.unhyphenated(domain))
-        .lineLimit(store.labelCount(domain))
-        .minimumScaleFactor(0.5)
-        .accessibilityLabel(Text(verbatim: domain))
-        .frame(maxWidth: .infinity, alignment: .leading)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(verbatim: store.unhyphenated(domain))
+          .lineLimit(store.labelCount(domain))
+          .minimumScaleFactor(0.5)
+          .accessibilityLabel(Text(verbatim: domain))
+        // Step 7: "Every browser and app" (one of the first 10, Screen Time) or "Safari only".
+        Text(store.coverage(domain))
+          .font(.caption)
+          .foregroundStyle(.secondaryText)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .accessibilityElement(children: .combine)
       Button {
         Task { await store.removeSite(domain) }
       } label: {
@@ -236,6 +291,7 @@ struct M9WebBlockingView: View {
     }
     // A `TextField` is no separator anchor: without this the line under the row started at "Add".
     .fullWidthListSeparator()
+    .id(Self.addRowID)
   }
 
   // MARK: M9-NoAccess
@@ -298,6 +354,19 @@ struct M9WebBlockingView: View {
   }
   #Preview("M9-OwnSitesFull · AX5") {
     PreviewData.webBlockingPreview(.ownSitesFull).dynamicTypeSize(.accessibility5)
+  }
+
+  #Preview("M9-OwnSites-PastTen") {
+    NavigationStack { M9WebBlockingView(store: PreviewData.manyOwnSitesStore()) }
+  }
+  #Preview("M9-OwnSites-PastTen · AX5") {
+    NavigationStack { M9WebBlockingView(store: PreviewData.manyOwnSitesStore()) }
+      .dynamicTypeSize(.accessibility5)
+  }
+  #Preview("M9-OwnSites-PastTen · Safari list off") {
+    NavigationStack {
+      M9WebBlockingView(store: PreviewData.manyOwnSitesStore(safari: .switchedOff))
+    }
   }
 
   #Preview("M9-NoAccess · revoked") { PreviewData.webBlockingPreview(.noAccessRevoked) }

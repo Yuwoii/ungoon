@@ -105,3 +105,7 @@ cd backend && supabase start && supabase db reset && supabase test db
 - Workflows: `review-changes`, `spec-gap`, `docs-sweep`, `fact-recheck`, `screen-build`.
 - Hooks: `repo-guard.sh` (generated project + spec mirror are read-only), `privacy-guard.sh` (D7 field names under
   `backend/`, `api/`, UngoonCore `Privacy/`, App `Services/`), `post-edit-swift.sh` (lint / regenerate).
+
+## Compact instructions
+When compacting, keep: current task + acceptance criteria, files changed, failing test output (last 30 lines), open owner questions. Drop file dumps and spec text (re-read via `spec-lookup`).
+Token rules and playbook: `docs/WORKING-EFFICIENTLY.md`. Quiet commands: `swift test 2>&1 | tail -20`; `scripts/verify.sh 2>&1 | tail -40`. Do not start Workflow/agent teams unless the owner asks.

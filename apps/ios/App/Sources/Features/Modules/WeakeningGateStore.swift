@@ -177,6 +177,9 @@ final class WeakeningGateStore {
     switch request.action {
     case .apply: await app.commit(request.proposed)
     case .delete: await app.deleteModule(request.current.id)
+    // Nudge and Commit only: at Lockdown the removal waits (`askPartner`, `waitInstead`) and `AppModel` applies it.
+    case .removeSafariOnlySite(let domain):
+      await app.removeSafariOnlyOwnSite(domain, from: request.current.id)
     }
   }
 
@@ -193,8 +196,19 @@ final class WeakeningGateStore {
       checkedAt = nil
       errorText = nil
     } catch {
-      errorText = PartnerErrorText.message(error, calendar: app.calendar)
+      errorText = Self.askErrorText(error, app: app)
     }
+  }
+
+  /// UR-4 (build 8): a weakening request is refused only by the 6-in-24-h cap, never by the 10-min gap between
+  /// unlock requests, so its limit line names the daily cap and the next allowed time.
+  static func askErrorText(_ error: PartnerError, app: AppModel) -> String {
+    guard case .rateLimited(let retryAt) = error else {
+      return PartnerErrorText.message(error, calendar: app.calendar)
+    }
+    let at = UnlockRequestStore.retryText(retryAt, now: app.now, calendar: app.calendar)
+    return String(
+      localized: "That's \(RuleConstants.unlockRequestsPerDay) in 24 hours. You can ask again at \(at).")
   }
 
   /// Re-reads the backend (never trusts a push alone, G10).
@@ -234,14 +248,28 @@ final class WeakeningGateStore {
   }
 
   /// "Wait 24 hours": a pending change (M8). For a delete, the module turns off after the wait. An open request
-  /// to the partner is withdrawn by `schedulePendingChange` ("instead").
+  /// to the partner is withdrawn by `schedulePendingChange` ("instead"). Step 7: for a Safari-only own site
+  /// `request.current` is the module "holding" the site; it becomes the change's base.
   func waitInstead() async {
-    let replaced = await app.schedulePendingChange(request.proposed)
+    let replaced = await app.schedulePendingChange(request.proposed, from: request.current)
     pendingStore = PendingChangeStore(app: app, slot: request.current.id, replaced: replaced)
     phase = .scheduled(replaced: replaced)
   }
 
   func askAgain() async { await askPartner() }
+
+  /// X1's "Ask {partner}" on the M7 card (LV-11): asks from here, where the proposed level is known. Only from the
+  /// choice (or after a denial / expiry: "Ask again"); a request already sent is not sent twice.
+  func takeAskFromHelp() async {
+    guard app.takeGateAsk(request.current.id) else { return }
+    switch phase {
+    case .lockdownChoice(canAsk: true, _), .denied, .expired:
+      guard app.hasPartner else { return }
+      await askPartner()
+    default:
+      return
+    }
+  }
 
   func openHelp() { app.openHelp(.weakeningGate(request.current.id)) }
 
@@ -299,7 +327,10 @@ final class PendingChangeStore {
       let to = ModuleText.levelName(change.proposed.level)
       return String(localized: "\(from) → \(to)")
     }
-    return WeakeningRequest(current: current, proposed: change.proposed, gate: .applyNow).summary
+    // From the change's own base: for a Safari-only own site that is the module "holding" the site, and the
+    // stored module would show no difference at all.
+    return WeakeningRequest(current: change.base, proposed: change.proposed, gate: .applyNow)
+      .summary
   }
 
   /// M8-Applied: the level the module is at now.

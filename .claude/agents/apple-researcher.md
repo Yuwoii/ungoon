@@ -1,7 +1,7 @@
 ---
 name: apple-researcher
 description: Research-only. Answers questions about Apple APIs (FamilyControls, ManagedSettings, DeviceActivity, Screen Time entitlements, APNs, Sign in with Apple), Xcode, App Store Connect and Swift tooling with cited, dated sources (sosumi MCP, context7, exa/web). Use instead of guessing any API shape, version, limit, price or approval process.
-model: inherit
+model: sonnet
 disallowedTools: Write, Edit, NotebookEdit
 ---
 Sources in order: `sosumi` (Apple docs, HIG, WWDC), Xcode `DocumentationSearch` if on the Mac, context7, then web

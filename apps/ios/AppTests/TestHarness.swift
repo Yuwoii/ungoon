@@ -85,6 +85,7 @@ func outboundKeys(_ partner: FakePartnerService) throws -> Set<String> {
     try partner.sentHeartbeats.map({ try encoder.encode($0) })
     + partner.sentTamperEvents.map({ try encoder.encode($0) })
     + partner.sentUnlockRequests.map({ try encoder.encode($0) })
+    + partner.unlocks.sentPayloads.map({ try encoder.encode($0) })
   for data in payloads {
     collect(try JSONSerialization.jsonObject(with: data))
   }
@@ -115,6 +116,10 @@ actor GatedScreenTimeAdapter: ScreenTimeAdapter {
   }
 
   func authorizationStatus() async -> ScreenTimeAuthorization { await fake.authorizationStatus() }
+
+  func settledAuthorizationStatus() async -> ScreenTimeAuthorization {
+    await fake.settledAuthorizationStatus()
+  }
 
   func requestAuthorization() async throws(ScreenTimeError) -> ScreenTimeAuthorization {
     try await fake.requestAuthorization()

@@ -49,6 +49,22 @@
         }
       }
     },
+    "Ask partner to open": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask partner to open"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partner um Öffnen bitten"
+          }
+        }
+      }
+    },
     "Blocked by %@": {
       "localizations": {
         "en": {
@@ -161,50 +177,18 @@
         }
       }
     },
-    "Get help": {
+    "Give a reason to open": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Get help"
+            "value": "Give a reason to open"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hilfe holen"
-          }
-        }
-      }
-    },
-    "Get help has tools for the urge.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Get help has tools for the urge."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unter «Hilfe holen» findest du Hilfe gegen den Drang."
-          }
-        }
-      }
-    },
-    "Get help starts the wait in %@.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Get help starts the wait in %@."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "«Hilfe holen» startet die Wartezeit in %@. Danach ein Satz, warum."
+            "value": "Grund angeben und öffnen"
           }
         }
       }
@@ -237,6 +221,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Heute keine Öffnungen mehr übrig."
+          }
+        }
+      }
+    },
+    "Only your partner can open it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only your partner can open it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur dein Partner kann es öffnen."
+          }
+        }
+      }
+    },
+    "Open %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ öffnen"
+          }
+        }
+      }
+    },
+    "Open %@ for help with the urge.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open %@ for help with the urge."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne %@ für Hilfe gegen den Drang."
+          }
+        }
+      }
+    },
+    "Open after %lld seconds": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open after %lld seconds"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach %lld Sekunden öffnen"
+          }
+        }
+      }
+    },
+    "Opens for %lld min after an %lld-second pause.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens for %1$lld min after an %2$lld-second pause."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet nach %2$lld Sekunden Pause für %1$lld Min."
           }
         }
       }
@@ -289,22 +353,6 @@
         }
       }
     },
-    "Take a moment. Get help opens a pause in %@.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Take a moment. Get help opens a pause in %@."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nimm dir einen Moment. «Hilfe holen» startet eine Pause in %@."
-          }
-        }
-      }
-    },
     "Today's minutes are used.": {
       "localizations": {
         "en": {
@@ -317,6 +365,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Minuten für heute sind aufgebraucht."
+          }
+        }
+      }
+    },
+    "Write a reason while you wait. Then it opens for %lld min.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write a reason while you wait. Then it opens for %lld min."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schreib einen Grund, während du wartest. Dann öffnet es für %lld Min."
           }
         }
       }

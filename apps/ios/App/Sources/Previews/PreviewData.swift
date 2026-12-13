@@ -100,7 +100,7 @@ import UngoonCore
 
     // MARK: Model
 
-    static func model(_ scenario: Scenario) -> AppModel {
+    static func model(_ scenario: Scenario, safari: SafariBlockerClients = .fake()) -> AppModel {
       let clock = FixedClock()
       var seed = PreviewSeed(now: clock.now, calendar: clock.calendar)
       seed.apply(scenario)
@@ -119,7 +119,7 @@ import UngoonCore
       let env = AppEnvironment.fake(
         screenTime: screenTime, partner: service,
         notifications: FakeNotificationPermissionClient(current: seed.notifications), clock: clock,
-        media: InMemoryWhyMediaStore(items: seed.media))
+        media: InMemoryWhyMediaStore(items: seed.media), safari: safari)
       let model = AppModel(environment: env, snapshot: seed.snapshot)
       model.setAccount(seed.account)
       model.setMyPartner(seed.partner)
@@ -283,7 +283,10 @@ import UngoonCore
       }
     }
 
-    enum CommitReasonState: Hashable { case cooling, entry, tooShort, done, allowanceUsed }
+    enum CommitReasonState: Hashable {
+      case cooling, coolingTyping, coolingReady, coolingTooShort, entry, tooShort, done,
+        allowanceUsed
+    }
 
     /// S6 for Gaming (Commit) in the protected scenario. The wait is started (and, past S6-Cooling, over).
     static func commitReasonStore(_ state: CommitReasonState) -> CommitReasonStore {
@@ -299,6 +302,20 @@ import UngoonCore
       case .cooling:
         clock?.advance(by: 12)
         return CommitReasonStore(app: model, handoff: handoff)
+      case .coolingTyping:
+        // Issue 11 §3: the field is editable while the wait runs.
+        clock?.advance(by: 12)
+        return CommitReasonStore(app: model, handoff: handoff, reason: "ranked")
+      case .coolingReady:
+        // The reason is long enough, only the wait is missing: the button is still off.
+        clock?.advance(by: 12)
+        return CommitReasonStore(
+          app: model, handoff: handoff, reason: "ranked match with Tim, then bed")
+      case .coolingTooShort:
+        clock?.advance(by: 12)
+        let store = CommitReasonStore(app: model, handoff: handoff, reason: "bored")
+        store.reasonFieldLostFocus()
+        return store
       case .entry:
         waitOut()
         return CommitReasonStore(
@@ -336,8 +353,16 @@ import UngoonCore
     static var weakeningRequest: PartnerRequest {
       PartnerRequest(
         id: UUID(uuidString: "0B5C6E7F-2222-4A2A-8C8B-1A2B3C4D5E11") ?? UUID(), requesterName: "Jo",
-        slot: .gambling, kind: .weakening(from: .lockdown, to: .commit), sentAt: clockNow - 600,
+        slot: .gambling, kind: .weakening(change: .lowerLevel, from: .lockdown, to: .commit),
+        sentAt: clockNow - 600,
         expiresAt: clockNow - 600 + RuleConstants.lockdownWeakeningDelaySeconds)
+    }
+
+    /// P6-Weakening without a target level: shown by the KIND of change only.
+    static var weakeningKindRequest: PartnerRequest {
+      var request = weakeningRequest
+      request.kind = .weakening(change: .removeTargets, from: .lockdown, to: nil)
+      return request
     }
 
     static func overview(_ variant: FriendOverviewStore.Variant) -> FriendOverview {
@@ -422,10 +447,12 @@ import UngoonCore
           app: model(.protected), slot: .porn, gamblingList: gamblingList(), draft: draft,
           addError: .invalid(suggestion: DomainValidator.suggestion(for: draft)))
       case .ownSitesFull:
+        // Step 7: the shared cap is 500 (the first 10 in Screen Time, the rest in the Safari list only).
         let app = model(.protected)
-        if var porn = app.modules[.porn] {
-          porn.webFilter.customDomains = Set((1...10).map { "site\($0).example" })
-          app.setUpModules([porn])
+        app.updateOwnSites { list in
+          for index in 1...SafariBlockerRules.ownSiteCap {
+            list.append("site\(index).example", to: .porn)
+          }
         }
         return WebBlockingStore(app: app, slot: .porn, gamblingList: gamblingList())
       case .noAccessRevoked:

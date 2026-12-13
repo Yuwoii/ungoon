@@ -1,17 +1,22 @@
 -- PR-1 / brief D7: schema-level privacy guarantees + default-deny grants. Runs on the seeded local DB.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(20);
 
 -- 1. No column anywhere in our schemas has a name that could carry app/site/domain/token identity,
---    browsing data, screenshots or free text. (apns_token is the APNs device token, explicitly allowed.)
-select is_empty($$
-  select table_schema || '.' || table_name || '.' || column_name
+--    browsing data, screenshots or free text. (apns_token is the APNs device token, explicitly allowed.
+--    heartbeats.web_blocker_state — note 09 §8, name fixed by the spec — is allowed ONLY as that one column with
+--    the enum type public.web_blocker_state (not_set_up / on / off / fault): a state, it cannot hold a web address.
+--    A type of the same name in another schema does not qualify.)
+create temp view d7_bad_columns as
+  select (table_schema || '.' || table_name || '.' || column_name)::text collate "C" as col
     from information_schema.columns
    where table_schema in ('public', 'ungoon_private')
      and column_name !~ '^apns_(token|env)$'
-     and column_name ~* '(bundle|app_?name|app_?id|applica|domain|url|uri|host|site|web|brows|history|visit|screenshot|screen_?(capture|record)|categor|activity|selection|family|token|label|reason_text|note|comment|message|text|title|description|payload|metadata|json|data$|usage|minutes_by|per_app)'
-$$, 'D7: no identity-carrying column names in public / ungoon_private');
+     and not (table_schema = 'public' and table_name = 'heartbeats' and column_name = 'web_blocker_state'
+              and data_type = 'USER-DEFINED' and udt_schema = 'public' and udt_name = 'web_blocker_state')
+     and column_name ~* '(bundle|app_?name|app_?id|applica|domain|url|uri|host|site|web|brows|history|visit|screenshot|screen_?(capture|record)|categor|activity|selection|family|token|label|reason_text|note|comment|message|text|title|description|payload|metadata|json|data$|usage|minutes_by|per_app)';
+select is_empty('select * from pg_temp.d7_bad_columns', 'D7: no identity-carrying column names in public / ungoon_private');
 
 -- 2. No free-form container types (json/jsonb/bytea/hstore/arrays/xml) in tables — nothing can hide a selection.
 select is_empty($$
@@ -41,13 +46,25 @@ select is_empty($$
         and u.table_name || '.' || u.column_name = c)
 $$, 'every allowlisted text column has a CHECK constraint');
 
--- 5. No function argument in our API schema is named like identity data either.
-select is_empty($$
-  select p.proname || '(' || a || ')'
-    from pg_proc p, unnest(coalesce(p.proargnames, '{}')) a
+-- 5. No function argument in our API schema is named like identity data either. The one reviewed exception is
+--    pinned HERE, on its own (tests/50_web_blocker.test.sql repeats the pin, but this test does not rely on it):
+--    the argument p_web_blocker_state of exactly public.record_heartbeat with the argument list below, and only
+--    where that argument's own type is the enum public.web_blocker_state. A second function, another schema, or the
+--    name on a text argument still fails. If record_heartbeat is dropped or its argument list changes, the
+--    ::regprocedure cast raises and this file fails loudly: update the pin together with the migration.
+--    (i = position in proargnames; proallargtypes is null = no OUT arguments, so proargtypes[i - 1] is the type of
+--    that same argument; proargtypes is 0-based. coalesce(…, false): an unknown never exempts.)
+create temp view d7_bad_args as
+  select (p.proname || '(' || n.a || ')')::text collate "C" as arg
+    from pg_proc p, unnest(coalesce(p.proargnames, '{}')) with ordinality as n(a, i)
    where p.pronamespace in ('public'::regnamespace, 'ungoon_private'::regnamespace)
-     and a ~* '(bundle|app_?name|domain|url|host|site|web|brows|history|screenshot|categor|selection|label|note|text$|payload|json)'
-$$, 'D7: no identity-carrying function argument names');
+     and not coalesce(
+           p.oid = 'public.record_heartbeat(uuid,timestamptz,public.auth_status,smallint,smallint,smallint,smallint,smallint,text,public.web_blocker_state)'::regprocedure::oid
+           and n.a = 'p_web_blocker_state'
+           and p.proallargtypes is null
+           and p.proargtypes[n.i::int - 1] = 'public.web_blocker_state'::regtype::oid, false)
+     and n.a ~* '(bundle|app_?name|domain|url|host|site|web|brows|history|screenshot|categor|selection|label|note|text$|payload|json)';
+select is_empty('select * from pg_temp.d7_bad_args', 'D7: no identity-carrying function argument names');
 
 -- 6. RLS enabled AND forced on every table in public.
 select is_empty($$
@@ -74,10 +91,10 @@ $$, 'anon cannot execute any Ungoon function');
 select is_empty($$
   select t || ':' || priv from unnest(array['partnerships', 'invite_attempts', 'unlock_requests', 'heartbeats',
                                             'tamper_events', 'sos_pings', 'notification_outbox', 'squads',
-                                            'squad_members', 'partner_notices']) t,
+                                            'squad_members', 'partner_notices', 'device_tokens']) t,
                                unnest(array['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE']) priv
    where has_table_privilege('authenticated', 'public.' || t, priv)
-$$, 'authenticated has no direct DML on state-machine tables');
+$$, 'authenticated has no direct DML on state-machine tables (device_tokens: RPCs only since build 6)');
 
 -- 10. authenticated cannot read invite_attempts at all.
 select ok(not has_table_privilege('authenticated', 'public.invite_attempts', 'SELECT')
@@ -110,7 +127,8 @@ $$, array[
   'heartbeats.enabled_lockdown_count:smallint', 'heartbeats.enabled_nudge_count:smallint',
   'heartbeats.received_at:timestamp with time zone', 'heartbeats.sent_at:timestamp with time zone',
   'heartbeats.shields_applied_count:smallint', 'heartbeats.shields_expected_count:smallint',
-  'heartbeats.user_id:uuid', 'invite_attempts.attempted_at:timestamp with time zone', 'invite_attempts.id:bigint',
+  'heartbeats.user_id:uuid', 'heartbeats.web_blocker_state:web_blocker_state',
+  'invite_attempts.attempted_at:timestamp with time zone', 'invite_attempts.id:bigint',
   'invite_attempts.succeeded:boolean', 'invite_attempts.user_id:uuid', 'module_states.enabled:boolean',
   'module_states.level:protection_level', 'module_states.lock_until:timestamp with time zone',
   'module_states.module_kind:module_kind', 'module_states.module_slot:smallint',
@@ -167,6 +185,38 @@ select is_empty($$ select table_name from information_schema.tables where table_
 
 -- 12. D7 is stated on the schema itself.
 select matches(obj_description('public'::regnamespace, 'pg_namespace'), 'D7', 'schema comment states brief D7');
+
+-- 15–20. B3: the two web_blocker_state exemptions are pinned to the TYPE, not to the name. Negative tests: the same
+--    names on other functions / tables, or with another type, are still flagged by checks 1 and 5 (the views above
+--    hold exactly those checks). Everything here is rolled back with the file.
+create function public.zz_d7_probe_text(p_web_blocker_state text) returns int language sql as 'select 1';
+create function public.zz_d7_probe_enum(p_web_blocker_state public.web_blocker_state) returns int language sql as 'select 1';
+create function ungoon_private.zz_d7_probe_private(p_web_blocker_state public.web_blocker_state) returns int language sql as 'select 1';
+select set_eq('select * from pg_temp.d7_bad_args',
+  array['zz_d7_probe_text(p_web_blocker_state)', 'zz_d7_probe_enum(p_web_blocker_state)', 'zz_d7_probe_private(p_web_blocker_state)'],
+  'B3: p_web_blocker_state is exempt on record_heartbeat only (text, other function, other schema all flagged)');
+drop function public.zz_d7_probe_text(text);
+drop function public.zz_d7_probe_enum(public.web_blocker_state);
+drop function ungoon_private.zz_d7_probe_private(public.web_blocker_state);
+select is_empty('select * from pg_temp.d7_bad_args', 'B3: the probes are gone again');
+
+create table public.zz_d7_text (web_blocker_state text);
+create table public.zz_d7_enum (web_blocker_state public.web_blocker_state);
+select set_eq('select * from pg_temp.d7_bad_columns',
+  array['public.zz_d7_text.web_blocker_state', 'public.zz_d7_enum.web_blocker_state'],
+  'B3: the column web_blocker_state is exempt on heartbeats only (text or another table flagged)');
+drop table public.zz_d7_text, public.zz_d7_enum;
+-- The real column, but as text: flagged (type-pinned, not name-only). Altered in place and back; rolled back anyway.
+alter table public.heartbeats alter column web_blocker_state type text using web_blocker_state::text;
+select set_eq('select * from pg_temp.d7_bad_columns', array['public.heartbeats.web_blocker_state'],
+  'B3: heartbeats.web_blocker_state as text is flagged');
+alter table public.heartbeats alter column web_blocker_state type public.web_blocker_state using web_blocker_state::public.web_blocker_state;
+select is_empty('select * from pg_temp.d7_bad_columns', 'B3: the real column (enum) is exempt again');
+-- A type of the same name in another schema does not qualify.
+create type ungoon_private.web_blocker_state as enum ('x');
+alter table public.heartbeats alter column web_blocker_state type ungoon_private.web_blocker_state using null;
+select set_eq('select * from pg_temp.d7_bad_columns', array['public.heartbeats.web_blocker_state'],
+  'B3: an enum of the same name in another schema is flagged');
 
 select * from finish();
 rollback;

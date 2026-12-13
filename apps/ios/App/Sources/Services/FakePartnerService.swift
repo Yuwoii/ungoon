@@ -36,6 +36,8 @@ final class FakePartnerService: PartnerService {
   var knownInvites: [String: String] = ["K7P2XQ9M": "Alex"]
   /// What `weakeningRequestStatus` reports for new requests.
   var weakeningAnswer: OutgoingRequestStatus = .pending
+  /// S8 / S9: the fake backend's unlock requests and their scripted answer (`FakePartnerService+Unlock.swift`).
+  let unlocks = FakeUnlockRequests()
   var clock: () -> Date = { Date() }
 
   // Recorded outbound traffic
@@ -49,14 +51,30 @@ final class FakePartnerService: PartnerService {
   private(set) var alertsToFormerPartner: [PartnerAlert] = []
   /// PR-5: the server-side discreet flag (nil = never written; the server then treats the owner as discreet).
   private(set) var discreetNotifications: Bool?
+  /// §8.3: the `device_tokens` rows of the signed-in account, by install ID (the server's upsert key is
+  /// `user_id, device_id`; the fake keeps one account).
+  private(set) var deviceTokens: [UUID: DeviceTokenRegistration] = [:]
+  /// Every token call, in order (`register` / `delete`), for tests.
+  private(set) var pushTokenCalls: [String] = []
+  /// Every `claimDevice` install ID, in order.
+  private(set) var claimedDevices: [UUID] = []
   private var outgoing: [UUID: OutgoingRequestStatus] = [:] { didSet { saveSession() } }
   /// PA-5: `partner_notices` rows for this user. Only the "other person unpaired" paths below add one.
   var noticeRows: [FakePartnerNoticeRow] = [] { didSet { saveSession() } }
+  /// PA-4 (build 8): every `publishModuleStates` list, oldest first (the server's set is the last one).
+  private(set) var publishedModuleStates: [[ModuleStatePayload]] = []
+  /// PA-7 (build 8): the open partner-back requests the fake backend holds (`FakePartnerService+Build8.swift`).
+  var partnerBackRows: [PartnerBackRequest] = []
+  /// PA-7: every Accept / Decline, in order.
+  private(set) var partnerBackAnswers: [(id: UUID, accept: Bool)] = []
+  /// P9 "To answer" beyond the overviews' open requests (scripted by tests and previews).
+  var extraIncomingRequests: [PartnerRequest] = []
 
   nonisolated struct WeakeningRequestRecord: Sendable, Hashable {
     var slot: ModuleSlot
     var from: Level
     var to: Level
+    var change: WeakeningReason = .lowerLevel
   }
 
   /// Backend rule mirrored here only for the fake: one SOS ping per 10 min (X5-Throttled, **Proposed**).
@@ -87,7 +105,7 @@ final class FakePartnerService: PartnerService {
         notices: noticeRows.isEmpty ? nil : noticeRows))
   }
 
-  private func gate() throws(PartnerError) {
+  func gate() throws(PartnerError) {
     if let error = nextError {
       nextError = nil
       throw error
@@ -95,7 +113,7 @@ final class FakePartnerService: PartnerService {
     if isOffline { throw .offline }
   }
 
-  private func requireAccount() throws(PartnerError) {
+  func requireAccount() throws(PartnerError) {
     guard account != nil else { throw .notSignedIn }
   }
 
@@ -149,6 +167,10 @@ final class FakePartnerService: PartnerService {
     try gate()
   }
 
+  var supportsEmailSignIn: Bool { true }
+  /// Tests: what P2-DisplayName is prefilled with after sign-in.
+  var signInNameSuggestion: String?
+
   func setDisplayName(_ name: String) async throws(PartnerError) -> Account {
     try gate()
     var value = account ?? Account(displayName: name, method: .email)
@@ -164,6 +186,27 @@ final class FakePartnerService: PartnerService {
   }
 
   func signOut() async { account = nil }
+
+  func registerPushToken(_ registration: DeviceTokenRegistration) async throws(PartnerError) {
+    try gate()
+    try requireAccount()
+    pushTokenCalls.append("register")
+    deviceTokens[registration.deviceID] = registration
+  }
+
+  func deletePushToken(deviceID: UUID) async throws(PartnerError) {
+    try gate()
+    try requireAccount()
+    pushTokenCalls.append("delete")
+    deviceTokens[deviceID] = nil
+  }
+
+  func claimDevice(deviceID: UUID) async throws(PartnerError) {
+    try gate()
+    try requireAccount()
+    pushTokenCalls.append("claim")
+    claimedDevices.append(deviceID)
+  }
 
   func exportData() async throws(PartnerError) -> Data {
     try gate()
@@ -251,6 +294,8 @@ final class FakePartnerService: PartnerService {
       }
     }
     for (id, status) in outgoing where status == .pending { outgoing[id] = .withdrawn }
+    // PA-7: unpairing ends an open partner-back request between the two.
+    partnerBackRows.removeAll { $0.displayName == link.displayName }
     alertsToFormerPartner.append(
       PartnerAlert(
         id: UUID(), friendName: account?.displayName ?? "", kind: .unpaired, at: clock()))
@@ -291,13 +336,14 @@ final class FakePartnerService: PartnerService {
   }
 
   func sendWeakeningRequest(
-    slot: ModuleSlot, from: Level, to: Level
+    slot: ModuleSlot, from: Level, to: Level, change: WeakeningReason
   ) async throws(PartnerError) -> UUID {
     try gate()
     guard partnerState.partner != nil else { throw .server }
     let id = UUID()
     outgoing[id] = .pending
-    sentWeakeningRequests.append(WeakeningRequestRecord(slot: slot, from: from, to: to))
+    sentWeakeningRequests.append(
+      WeakeningRequestRecord(slot: slot, from: from, to: to, change: change))
     return id
   }
 
@@ -330,6 +376,17 @@ final class FakePartnerService: PartnerService {
   func reportTamper(_ event: TamperEventPayload) async throws(PartnerError) {
     try gate()
     sentTamperEvents.append(event)
+  }
+
+  func publishModuleStates(_ states: [ModuleStatePayload]) async throws(PartnerError) {
+    try gate()
+    try requireAccount()
+    publishedModuleStates.append(states)
+  }
+
+  /// PA-7: the request's answer is recorded (the rest of Accept lives in `FakePartnerService+Build8.swift`).
+  func recordPartnerBackAnswer(_ id: UUID, accept: Bool) {
+    partnerBackAnswers.append((id, accept))
   }
 
   // MARK: Simulator scripting (T1 debug section)

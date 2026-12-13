@@ -2,7 +2,7 @@
 type: tech-architecture
 status: draft
 created: 2026-12-03
-updated: 2026-12-06
+updated: 2026-12-12
 project: Ungoon
 app_name_token: "{{APP}}"
 working_name: Ungoon
@@ -28,7 +28,7 @@ tags: [ungoon, architecture, ios, supabase, screen-time, privacy]
 > Applied from [[07 Improvement Round 1#Step 3 — One Get help everywhere]]. **✅ Decided 2026-12-05 (owner):** one "Get help" entry everywhere; "SOS" leaves the UI. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: urge outcome (yes/no + optional feeling) replaces the 1–5 rating · all listed helplines. **No schema, RLS or contract change**: `POST /functions/v1/sos` and `send_sos` keep their internal names and payload; only the partner-facing push title changes ("SOS" → "Hard moment"). Changed here: §6 "Never sent" (urge outcomes and feelings, help origin, helpline taps), the on-device data table, bundled `helplines.json` v2 (§13 PF-30), the module layout (`Features/Help/`).
 
 > [!important] Improvement Round 1, Step 4 (2026-12-05): website blocking, the parts that do not depend on the VPN question
-> Applied from [[07 Improvement Round 1#Step 4 — Website blocking]]. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: Swiss legal gambling sites first (decision 2 = A) · 40 list + 10 own sites. **Open (owner question 4.1, not decided):** a local VPN in v1 (A10, PF-32). The Step 4 build adds **no** Network Extension target, entitlement or `NEVPNManager`; every part below works with or without a later VPN. **No backend, schema or contract change**: domain strings live only in the app's own ledger and ManagedSettings, never in the App Group or the backend. Changed: AR-11, §4.4 (bundled list via `GamblingListLoader`, 50-entry check), §6.1, R-3 (Backlog B1 token refresh), new R-14, §13, §14 A7 + A10.
+> Applied from [[07 Improvement Round 1#Step 4 — Website blocking]]. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: Swiss legal gambling sites first (decision 2 = A) · 40 list + 10 own sites. **Open (owner question 4.1, not decided):** a local VPN in v1 (A10, PF-32). The Step 4 build adds **no** Network Extension target, entitlement or `NEVPNManager`; every part below works with or without a later VPN. **No backend, schema or contract change**: domain strings live only in the app's own ledger and ManagedSettings, never the backend; since Step 7 (build 5, 2026-12-09) also the Safari rule file in the App Group (§6.1 `blocker/` row). Changed: AR-11, §4.4 (bundled list via `GamblingListLoader`, 50-entry check), §6.1, R-3 (Backlog B1 token refresh), new R-14, §13, §14 A7 + A10.
 
 > [!important] Improvement Round 1, Step 6 (2026-12-05): photos and videos in your why
 > Applied from [[07 Improvement Round 1#Step 6 — Photos and videos in your why]] and [[research/round1/why-media]]. **✅ Decided 2026-12-05 (owner):** why media stays on the device. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: decision 1 = **(a)** `WhyMedia/` is **excluded from backup** · decision 2 = "Delete account" also runs the private-journal erase, plus a separate Settings erase (T7). **No backend, schema, API or contract change**; no new Info.plist key, entitlement or privacy-manifest reason; extensions untouched. Changed here: §6.1 (History row **corrected**: the app keeps one JSON snapshot, not SwiftData; new `WhyMedia/` row), §6.4 "Never sent" (media and anything derived from it), §13 (PF-34).
@@ -375,7 +375,7 @@ public enum RulesEngine {
 | Weakening | `classify` → `.weakening(kinds)`, `weakeningPath` | Nudge: pause; Commit: cooldown (counts as an open) + reason; Lockdown: partner approval or 24 h delay; active lock period: `.blocked(until:)` | LV-10, LV-11 |
 | Solo Lockdown | `validate(module:partnered:)` | Lockdown without a partner requires a lock period | LV-12 |
 | Schedules | `expectedShieldPlan` | ≤ 4 windows per module, midnight-crossing windows valid; default "Always" | SC-1, SC-2 |
-| Unlock limits (mirror) | `unlockAllowed` | 1 pending per module, 6 per day, ≥ 10 min apart; backend is authoritative | UR-4 |
+| Unlock limits (mirror) | `unlockAllowed` | 1 pending per module, 6 per rolling 24 h (unlock + weakening), ≥ 10 min since the last **unlock** request across modules (weakening requests: no gap; ✅ owner 2026-12-12); backend is authoritative | UR-4 |
 | Streaks | `closeDay` | clean / assisted / broken / frozen per ST-2; stricter level's rule wins on a mixed day; revocation breaks all | ST-1, ST-2, ST-5 |
 | Token cap | `validateTargets` | ≤ 50 apps, ≤ 50 categories, ≤ 50 web-domain tokens summed across modules; warn at 40 | MO-3, ⚑ PF-07 |
 | Unknown token | `decide` with `moduleID == nil` | generic shield at the strictest enabled level, offer "Re-pick apps" | MO-7, ⚑ PF-09 |
@@ -439,8 +439,9 @@ Extensions never write the snapshot, never open a network connection and never h
 | Open sessions `shield.session.<slot>` | App Group `UserDefaults` | `{until, target?: Data, kind}` per slot | app (`openSession`) | Monitor ext (clears at re-shield), app self-check (re-applies if expired) | **No** |
 | Block-screen subtitle state `shield.subtitleState.<slot>` | App Group `UserDefaults` | small enum + values ("No opens left today" and "Today's minutes are used", each with the end of its local day; lock end; request time). Self-expiring: the extension shows a day-bound state past its day, or a passed lock end, as plain (it cannot rewrite the key) | app | ShieldConfiguration ext (read only) | **No** |
 | Outbox (queued backend payloads with original timestamps, NFR-4) | App Group `outbox/` | allowlisted `Outbound*` types only | app; ShieldAction may enqueue an *intent* (e.g. "user wants to ask partner"), never a payload | app | Yes, **only allowlisted fields** (§7) |
-| History (reasons LV-5, part of the private on-device journal (PRD PR-4), "why" notes SO-3, **why-media references** (`WhyMediaRef`: id, kind, scope, date, duration, caption; **no bytes, file URLs or photo-library identifiers**; Step 6), urge outcomes and feelings SO-2 (old 1–5 ratings still decode, never written since 2026-12-05), Custom labels MO-4, custom domains WB-4, 90-day day log ST-6) | app sandbox `Application Support/ungoon-state.json` (not the App Group) | **one Codable JSON snapshot** (`DeviceSnapshot`), written `.atomic` + `.completeFileProtection`; an undecodable file is set aside as `ungoon-state.unreadable-<n>.json` (at most 3 copies). **Corrected 2026-12-05 (Step 6):** this row said "SwiftData store"; the app has never used SwiftData. In the normal iPhone backup (accepted 2026-12-06: picks, Custom labels and own sites are covered by the copy "never sent to {{APP}}", PRD PR-2) | app | app | **No** (PR-2) |
+| History (reasons LV-5, part of the private on-device journal (PRD PR-4), "why" notes SO-3, **why-media references** (`WhyMediaRef`: id, kind, scope, date, duration, caption; **no bytes, file URLs or photo-library identifiers**; Step 6), urge outcomes and feelings SO-2 (old 1–5 ratings still decode, never written since 2026-12-05), Custom labels MO-4, custom domains WB-4 (since Step 7 also copied into the Safari rule file, `blocker/` row below; never the backend), 90-day day log ST-6) | app sandbox `Application Support/ungoon-state.json` (not the App Group) | **one Codable JSON snapshot** (`DeviceSnapshot`), written `.atomic` + `.completeFileProtection`; an undecodable file is set aside as `ungoon-state.unreadable-<n>.json` (at most 3 copies). **Corrected 2026-12-05 (Step 6):** this row said "SwiftData store"; the app has never used SwiftData. In the normal iPhone backup (accepted 2026-12-06: picks, Custom labels and own sites are covered by the copy "never sent to {{APP}}", PRD PR-2) | app | app | **No** (PR-2) |
 | Why media (photos and videos of SO-3, Step 6) | app sandbox `Application Support/WhyMedia/` (originals) + `WhyMedia/thumbs/` (thumbnails); **not** the App Group | stills: JPEG ≤ 2048 px, re-encoded without EXIF / GPS; videos: re-encoded ≤ 1280 px `.mov` (sizes **UNVERIFIED**, PF-34); files `<uuid>.<ext>`; each write `[.atomic, .completeFileProtection]`, both folders and every moved file `.complete`; **`isExcludedFromBackup = true`** on the folder and again after every write (decision 1 = a; Apple: advisory and can be reset, PF-34) | app (`FileWhyMediaStore`) | **app only** (no extension can ever read it: `.complete` plus not in the App Group) | **No**, not even counts or sizes (PR-2) |
+| Safari blocker files `blocker/` (Step 7, build 5, 2026-12-09; [[09 Step 7 Safari blocker]], ADR-0003) | App Group `blocker/rules.json` + `blocker/meta.json` | `rules.json`: content-blocker JSON (shape A) **built on the device** from the bundled lists and the user's own sites (WB-4, up to 500), replaced atomically before each reload; `meta.json`: flags, list version, rules fingerprint. `completeUntilFirstUserAuthentication` (readable after first unlock); in the normal iPhone backup | app | SafariBlocker extension (`rules.json` only; bundled `fallback.json` when it is missing); app | **No**, never sent. Only the state enum `heartbeats.web_blocker_state` reaches the backend (§6.4) |
 | Auth session (access + refresh token) | Keychain, app-only access group | Supabase session | app | app | to Supabase only |
 | Bundled data (gambling domains: `gambling-domains.json` v1, 40 used, with a `checked` date; helplines: `helplines.json` v2 with a `checked` date, validated by UngoonCore `HelplineCatalog`; bundled, **never fetched**) | app bundle | JSON | release build | app → plan | **No** |
 
@@ -543,12 +544,13 @@ Retention (*Proposed*): the watchdog's pass deletes `tamper_events` (closed epis
 | `unlock_requests.requested_minutes`, `granted_minutes` | smallint in {5,15,30,60} | duration |
 | `weaken_change` (in `unlock_requests`, `tamper_events`, `notification_outbox`) | enum | the **kind** of change, e.g. `remove_targets` says that targets were removed, never which |
 | `heartbeats.auth_status` | enum | state |
+| `heartbeats.web_blocker_state` | enum `not_set_up` / `on` / `off` / `fault`, nullable (null = app version before build 5) | state of the Safari content blocker only (Step 7, migration `20261209000200`); it cannot name a list, a web address, a count or a kind of content. pgTAP exempts exactly this name with this type from the "web" name check |
 | `heartbeats.shields_expected_count`, `shields_applied_count` | smallint 0–1000 | TA-5 counts of the user's own shield entries (how many tokens are expected vs applied), never which ones |
 | `heartbeats.enabled_nudge_count`, `enabled_commit_count`, `enabled_lockdown_count` | smallint 0–50 | counts |
 | `heartbeats.app_version` | text, regex `1.2.3 (456)` | **Exception 4.** {{APP}}'s own version, not another app's; digits, dots and a build number only |
 | `streak_counts.current_streak`, `best_streak` | int | counts |
-| `tamper_events.kind`, `hours_from`, `hours_to`, `mismatch_count` | enum / smallint in set / smallint 1–1000 | state change kinds and counts |
-| `notification_outbox.type`, `minutes`, `hours_from`, `hours_to`, `attempts` | enum / bounded smallint | delivery bookkeeping |
+| `tamper_events.kind`, `hours_from`, `hours_to`, `mismatch_count` | enum / smallint in set / smallint 1–1000 | state change kinds and counts. Kind `web_blocker_off` (build 5) = Safari's switch for the list was turned off: kind and times only, CHECK constraints refuse a module, level or count on it |
+| `notification_outbox.type`, `minutes`, `hours_from`, `hours_to`, `attempts` | enum / bounded smallint | delivery bookkeeping (type `web_blocker_off` since build 5; its push names no list or site) |
 | `squad_members.role`, `share_struggling_signal` | enum / bool | state |
 
 **Never sent (enforced by type and test):** `ApplicationToken`, `ActivityCategoryToken`, `WebDomainToken`, `FamilyActivitySelection`, `TargetRef`, `TargetSetHandle`, bundle IDs of other apps, domains (bundled or custom), Custom labels, reasons, "why" notes, **why photos and videos, their thumbnails, captions and metadata, and anything derived from them (count, size, duration, a "has media" flag)** (Step 6, 2026-12-05; `PayloadPrivacyTests` and the allowlist test assert no outbound key matches media, photo, video, why, caption or thumb; no outbound payload has a `Data` or `URL` field), urge ratings and urge outcomes / feelings (SO-2), help origin (where Get help was opened from), helpline taps (no event exists for opening help, tapping a helpline or answering X3; added 2026-12-05), schedules, allowance minutes, per-target open counts, usage minutes, screenshots, browsing data.
@@ -676,10 +678,11 @@ The pending change sits in the snapshot with `applyAt = trustedNow + 24 h`; `wea
 
 ### 8.1 Auth
 
-- **Sign in with Apple** (native `ASAuthorizationAppleIDProvider` → Supabase `signInWithIdToken` with a hashed nonce). Needs the Apple account (services ID, key) → Phase 1; Phase 0 uses email.
-- **Email**: magic link needs a universal link on a domain {{APP}} does not own yet, so Phase 0 uses the **6-digit email OTP** variant against the local stack's mail catcher. *Proposed.*
+- **Sign in with Apple** (native `ASAuthorizationAppleIDProvider` → Supabase `signInWithIdToken` with a hashed nonce: a fresh 32-byte nonce per attempt, SHA-256 hex to Apple, raw value to Supabase). **Build 6 (2026-12-10): native only.** The hosted Apple provider lists Client ID `ch.phish.ungoon` and has **no** secret key and no Services ID, so there is no 6-monthly key rotation (Supabase auth-apple docs, accessed 2026-12-10). Display name comes from P2; Apple's `fullName` is only a prefill. Cancelling the Apple sheet returns silently.
+- **Email: off in the live build** (build 6, ✅ Decided 2026-12-10, owner: Sign in with Apple only). Supabase's built-in mailer is rate-limited and for testing only, and a magic link needs a domain {{APP}} does not own yet. The local stack still uses the 6-digit email OTP for tests. Revisit together with Android (no native Sign in with Apple).
 - Account only when pairing (ON-4, ON-5). Access token 1 h, rotating refresh token, stored in the Keychain with an app-only access group; extensions never see it.
-- Account deletion (PR-4) runs through an RPC that deletes the `auth.users` row (cascade) and, once Phase 1 exists, revokes the Sign in with Apple token.
+- The app talks to Supabase only with the public anon (publishable) key from Info.plist (`UngoonSupabaseURL`, `UngoonSupabaseAnonKey`); RLS is the protection. A `sb_secret_…` / service-role key is refused at launch. The live service sits behind the `PartnerTransport` seam and is switched on only by the `UNGOON_LIVE_BACKEND` flag in the device spec; the Simulator build stays on `FakePartnerService`.
+- Account deletion (PR-4) is the caller-only RPC `delete_my_account` (build 6, deployed 2026-12-10): it ends open pairings through the PA-5 path (partner gets the M1-UnpairedCard notice), then deletes the `auth.users` row (cascade). **Not yet:** revoking the Sign in with Apple token (needs the SIWA key + a `revoke-apple` function) — an **App Store blocker** (guideline 5.1.1(v)), not needed for TestFlight. Not yet proven on the hosted project: the `auth.users` delete (two-phone test step 11).
 
 ### 8.2 RLS model
 
@@ -698,16 +701,18 @@ Helpers (security definer, `search_path = ''`): `ungoon_private.is_active_partne
 | `heartbeats` | own | — (last check-in via `partner_overview()`) | `heartbeat` only |
 | `tamper_events` | own | — (via `partner_tamper_events()`) | `tamper-report`, heartbeat, watchdog, threshold trigger |
 | `sos_pings` | own | — (`partner_overview().last_sos_at` + push) | `sos` only |
-| `device_tokens` | read, insert, update, delete | — | direct |
+| `device_tokens` | read own rows only | — | **RPCs only** since build 6 (2026-12-10): `register_device_token`, `unregister_device_token`, `claim_device`; direct writes revoked |
 | `squads`, `squad_members` | read if member | — | none yet |
 
 Ending a pairing removes access at once because every partner check requires `status = 'active'` (PA-5 RLS test). Either side may end it at any time and at every level (✅ Decided 2026-12-04, no LV-11 gate); the other side gets the tamper-style `partner_unpaired` push (thread `partner`, category `TAMPER_ALERT`, name only). `anon` has no grants on any table. Partners therefore have no Realtime feed of tamper events; they get a push and refetch.
 
 ### 8.3 Push token handling
 
-- Registered after the just-in-time permission (ON-7); one row per app install (`device_id`); `apns_env` = sandbox for debug builds.
+- Registered after the just-in-time permission (ON-7) and only when signed in; one row per app install (`device_id` = a stable install UUID); token as lowercase hex; `apns_env` = sandbox for debug builds, production otherwise (TestFlight uses production APNs).
+- **Written only through RPCs** (build 6, 2026-12-10): `register_device_token` (also removes rows of *other* accounts with the same install or token: one install / one token belongs to one account), `unregister_device_token` (sign-out, unpair to none) and `claim_device` (after every sign-in, so a previous account on this phone stops getting pushes here even if it signed out offline). `authenticated` has no direct write privilege on the table any more; SELECT of own rows stays.
 - Never returned to other users; the shared push sender reads tokens with the service role.
-- `410 Unregistered` / `400 BadDeviceToken` → the token row is deleted; sign-out deletes the device's row.
+- `410 Unregistered` / `400 BadDeviceToken` → the token row is deleted (service role); sign-out deletes the device's row via `unregister_device_token`.
+- Push taps route by `type` / `request_id`: partner's unlock request → P6, `unlock_approved` / `denied` → S9, tamper kinds → P7. No Approve / Deny buttons on the notification itself yet.
 - APNs auth key (`.p8`), key ID and team ID live only in Supabase secrets (NFR-10). They are created by the owner in Phase 1 (`docs/APPLE-ACCOUNT-DAY.md` step 7); until then the push sender has a **log driver** that records the would-be payload in the local database for tests.
 - APNs topic = the app bundle ID `ch.phish.ungoon` (final, brief D1).
 - Lock-screen wording uses `loc-key` + `loc-args` so text is localised on the device; payload fields: `type`, `request_id` or `event_id`, `display_name`, `module_kind` (omitted when `discreet_notifications`). Nothing else (PR-5).
@@ -717,7 +722,7 @@ Ending a pairing removes access at once because every partner check requires `st
 
 | Action | Limit (Proposed) | Where |
 |---|---|---|
-| Unlock and weakening requests | 1 pending per module, 6 per rolling 24 h, ≥ 10 min apart, 30 min expiry | `create_request` + partial unique index |
+| Unlock and weakening requests | 1 pending per module, 6 per rolling 24 h, ≥ 10 min apart **between unlock requests only** (✅ owner 2026-12-12; weakening requests have no gap), 30 min expiry | `create_request` + partial unique index |
 | Invite accept | verified accounts only (confirmed email / Apple, not anonymous); 10 failures per account per hour → 1 h lock, serialised with an advisory lock; global brake: 300 failures per hour across all accounts; one generic error for expired/used/unknown | `accept_invite` + `invite_attempts` |
 | Invite create | a new invite revokes older ones; 24 h, single use | `create_invite` |
 | "Hard moment" message (internally SOS ping) | 1 per 10 min | `send_sos` |
@@ -738,8 +743,8 @@ Built (local Supabase stack, Phase 0). Edge Functions validate the body, call on
 
 | Endpoint | Caller | Purpose | DB function |
 |---|---|---|---|
-| `POST /functions/v1/pairing` (`action`: `create_invite` / `accept` / `end`) | app | PA-1 invite (8-char code, 24 h), PA-2 accept (rate-limited, verified accounts only), PA-3 mutual, PA-5 unpair, PA-6 limits | `create_invite`, `accept_invite`, `end_partnership` |
-| `POST /functions/v1/unlock-request` | requester app | UR-1 unlock request or LV-11 "Ask partner" weakening request; UR-4 limits (1 pending per module, ≥ 10 min apart, ≤ 6 per rolling 24 h) | `create_unlock_request`, `create_weakening_request` |
+| `POST /functions/v1/pairing` (`action`: `create_invite` / `lookup` / `accept` / `end`) | app | PA-1 invite (8-char code, 24 h), PA-2 lookup (build 6, P4-Confirm names the inviter; same failure budget as accept, writes nothing else) and accept (rate-limited, verified accounts only), PA-3 mutual, PA-5 unpair, PA-6 limits | `create_invite`, `lookup_invite`, `accept_invite`, `end_partnership` |
+| `POST /functions/v1/unlock-request` | requester app | UR-1 unlock request or LV-11 "Ask partner" weakening request; UR-4 limits (1 pending per module, ≥ 10 min since the last unlock request (unlock only, 2026-12-12), ≤ 6 per rolling 24 h) | `create_unlock_request`, `create_weakening_request` |
 | `POST /functions/v1/unlock-respond` | partner app | UR-2 approve / deny / approve for N min | `respond_unlock_request` |
 | `POST /functions/v1/heartbeat` | app | TA-2 check-in (one row per device); ends silence / revocation episodes; returns server time (SC-6) | `record_heartbeat` |
 | `POST /functions/v1/tamper-report` | app | TA-1 revocation, TA-4 / LV-11 weakening events, TA-5 self-check mismatch count | `report_tamper_event` |
@@ -747,17 +752,19 @@ Built (local Supabase stack, Phase 0). Edge Functions validate the body, call on
 | `POST /functions/v1/tamper-watchdog` | `pg_cron` via `pg_net`, every 15 min (cron secret) | TA-3 silence alerts, UR-4 expiry, outbox retries, 90-day retention | `watchdog_scan`, `claim_notifications`, `finish_notifications` (service role only) |
 | `POST /rest/v1/rpc/list_partner_notices`, `/rpc/dismiss_partner_notice` | app (whoever did not unpair) | PA-5 M1-UnpairedCard: undismissed notices newest first (`id`, `kind`, `counterpart_name`, `occurred_at`); "Got it" (own rows only, idempotent, else `UG_NOT_FOUND`) | `list_partner_notices`, `dismiss_partner_notice` |
 | `GET/POST/PATCH /rest/v1/profiles` | app | own profile: display name, discreet notifications, partner view; `heartbeat_threshold_hours` is **read-only, always 36** (no column grant since 2026-12-05) | RLS + column grants |
-| `GET/POST/DELETE /rest/v1/device_tokens` | app | own APNs tokens | RLS |
+| `GET /rest/v1/device_tokens`; `POST /rest/v1/rpc/register_device_token`, `/rpc/unregister_device_token`, `/rpc/claim_device` | app | own APNs tokens (ON-7, O7-Partner); writes only via the RPCs (build 6) | RLS + definer functions |
+| `POST /rest/v1/rpc/withdraw_request` | requester app | UR-2 / UR-4 S9-Waiting "Withdraw", LV-11 M2-RequestSent "Withdraw request" (build 6): cancels the caller's own pending request | `withdraw_request` |
+| `POST /rest/v1/rpc/export_my_data`, `/rpc/delete_my_account` | app | PR-4 T2 "Export my data" / "Delete account" (build 6): caller only; export excludes the APNs token, invite hash and auth secrets | definer functions |
 | `GET /rest/v1/partnerships`, `/unlock_requests`, `/tamper_events` | both apps | read own / counterpart rows (RLS; no direct writes) | RLS |
 | `GET/POST/PATCH /rest/v1/module_states`, `/streak_counts` | app | upserts of own module states and closed-day streaks (PA-4, ST-3) | RLS |
-| `POST /rest/v1/rpc/partner_overview`, `partner_modules`, `partner_tamper_events`, `unlock_request_counts` | partner app | PA-4 / ST-4 / UR-6 views: last check-in, authorisation state, per-module or overall states, recent alerts, 7/30-day counts | definer functions |
+| `POST /rest/v1/rpc/partner_overview`, `partner_modules`, `partner_tamper_events`, `unlock_request_counts` | partner app | PA-4 / ST-4 / UR-6 views: last check-in, authorisation state, per-module or overall states, recent alerts, 7/30-day counts; `partner_overview.sos_count_30d` (build 6, P5 "hard moments" count, SO-4) | definer functions |
 | Realtime `postgres_changes` on `unlock_requests`, `tamper_events` | both apps in foreground | live updates (RLS applies) | — |
 
 > [!todo] Planned (not in `api/openapi.yaml` yet)
-> - `delete_account` / `export_my_data` (PR-4).
+> - ~~`delete_account` / `export_my_data` (PR-4)~~ — built and deployed 2026-12-10 as `delete_my_account` / `export_my_data` (see table). Still planned: `revoke-apple` (Sign in with Apple token revocation on delete, App Store blocker).
 > - `mark_applied` for UR-3 apply tracking (§6.3 Planned).
 > - Squads endpoints (v1.1).
-> - Real APNs sending: `_shared/apns.ts` is written; Phase 0 uses a log driver until the Apple account and a `.p8` key exist.
+> - ~~Real APNs sending~~ **Live:** `_shared/apns.ts` sends for real on the hosted project (function secrets `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_TOPIC`, `APNS_PRIVATE_KEY` set; checked 2026-12-10). Without them it logs `push.skipped` / `apns_not_configured` (local stack).
 
 ---
 
@@ -778,7 +785,7 @@ Built (local Supabase stack, Phase 0). Edge Functions validate the body, call on
 | R-11 | Shield UI cannot take text or show a live countdown; shield text can be stale until iOS asks again (**UNVERIFIED**, forum 716340 / 766643) | ⚑ PF-12 | block screens show only "Close" + "Get help"; waits, reasons and unlock UI are in the app (X1, S6, S10), where the numbers the user relies on live; on-shield `.defer` pause parked (Step 1b) |
 | R-12 | Backend down or partner unreachable | NFR-2, UR-5 | blocking is local; requests expire, no auto-approve; Get help and the 24 h path remain |
 | R-13 | Supabase free tier pauses idle projects (**UNVERIFIED**, check before hosting) | D8 | a paused backend means no unlocks; budget for a paid plan or keep-alive before real users (owner decision) |
-| R-14 | Post-v1 large lists (PRD WB-6) need Apple's URL filter **plus a private PIR server** and Apple's relay onboarding; hosting it is a new D8 decision, and Apple's sample server "should not be run in production" | ⚑ PF-16 | nothing in v1; a costed proposal (hosting, onboarding steps) goes to the owner only when WB-6 is planned. Until then: adult filter + 40 + 10 + picker tokens, honest copy ("Catches most adult sites, not all.") |
+| R-14 | *Changed 2026-12-09:* the large list now ships in build 5 through an on-device Safari content blocker, no server ([[09 Step 7 Safari blocker]], PRD WB-6, PF-41, PF-42); this risk applies only to the deferred URL filter for other browsers and apps. Post-v1 URL-filter lists need Apple's URL filter **plus a private PIR server** and Apple's relay onboarding; hosting it is a new D8 decision, and Apple's sample server "should not be run in production" | ⚑ PF-16 | nothing in v1; a costed proposal (hosting, onboarding steps) goes to the owner only when WB-6 is planned. Until then: adult filter + 40 + 10 + picker tokens, honest copy ("Catches most adult sites, not all.") |
 
 The self-check (§5.3) is the general safety net for R-1 to R-5. Release gate NFR-7: no release if "Protection repaired" appears on more than 5 % of beta launches without a known cause.
 

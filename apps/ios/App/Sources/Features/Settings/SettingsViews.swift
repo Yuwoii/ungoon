@@ -142,7 +142,7 @@ struct T1SettingsView: View {
       } footer: {
         Text(
           verbatim:
-            "TestFlight only. \"Opens left today = 0\" uses up today's opens of every Nudge module. "
+            "TestFlight only. \"Opens left today = 0\" uses up today's opens of every Pause first module. "
             + "\"Check-in reminder after 2 min\" needs a partner and notifications; leave Ungoon closed until it "
             + "arrives (opening it checks in and moves the reminder back to 30 h). Pairing is simulated until the "
             + "partner service ships, so on a TestFlight build this row stays off. \"Token expiries\" counts "
@@ -202,7 +202,24 @@ struct T1SettingsView: View {
           Button {
             Task { await store.simulateShieldHandoff(level: .nudge) }
           } label: {
-            Text(verbatim: "Simulate: shield Get help (Nudge)")
+            Text(verbatim: "Simulate: shield second button (Pause first)")
+          }
+        }
+        if store.canSimulateSafariSwitch {
+          Button {
+            Task { await store.simulateSafariSwitch(on: false) }
+          } label: {
+            Text(verbatim: "Simulate: Safari list switched off in Settings")
+          }
+          Button {
+            Task { await store.simulateSafariSwitch(on: true) }
+          } label: {
+            Text(verbatim: "Simulate: Safari list switched on in Settings")
+          }
+          Button {
+            Task { await store.simulateSafariReloadFault() }
+          } label: {
+            Text(verbatim: "Simulate: Safari list fails to load")
           }
         }
         SwitchRow(isOn: $store.isFakeOffline, title: Text(verbatim: "Fake backend offline"))
@@ -254,9 +271,7 @@ struct T2AccountView: View {
               Text(
                 "No account. Nothing is sent to \(AppBrand.name). You only need one to pair with a partner."
               )
-              PrimaryButton(title: String(localized: "Sign in to pair")) {
-                store.isSignInPresented = true
-              }
+              PrimaryButton(title: String(localized: "Sign in to pair"), action: store.signInToPair)
             }
           }
         }
@@ -267,8 +282,14 @@ struct T2AccountView: View {
     .labeledContentStyle(.readable)
     .navigationTitle(Text("Account"))
     .navigationBarTitleDisplayMode(.inline)
-    .sheet(isPresented: $store.isSignInPresented) {
-      P2SignInView(store: SignInStore(app: store.app)) { store.isSignInPresented = false }
+    // ON-5 (build 8): "Sign in to pair" continues to P3 after the name, as from the Partner tab.
+    .sheet(item: $store.sheet, onDismiss: store.sheetDismissed) { sheet in
+      switch sheet {
+      case .signIn:
+        P2SignInView(store: SignInStore(app: store.app), onDone: store.signInFinished)
+      case .invite:
+        P3InviteView(store: InviteStore(app: store.app))
+      }
     }
     .sheet(isPresented: $store.isNameEditPresented) {
       P2SignInView(store: SignInStore(app: store.app, phase: .displayName)) {
@@ -641,8 +662,9 @@ struct T7PrivacyView: View {
           } label: {
             Text("Gambling list")
           }
-          LabeledContent {
-            Text("none (no third-party code)")
+          // The bundled website lists are third-party data with their own notices (MIT; ESBK / Gespa, PF-29).
+          NavigationLink {
+            LicencesView(store: LicencesStore(app: store.app))
           } label: {
             Text("Licences")
           }

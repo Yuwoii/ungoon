@@ -2,7 +2,7 @@
 type: product-brief
 status: decided
 created: 2026-12-03
-updated: 2026-12-06
+updated: 2026-12-12
 project: Ungoon
 working_name: Ungoon
 tags: [ungoon, product, brief, source-of-truth]
@@ -75,6 +75,7 @@ Changing a module to a *weaker* level is itself subject to that module's current
   - Receives **unlock requests** (push notification → approve or deny, with an optional timer such as "15 min").
   - Receives **tamper alerts**: Screen Time authorisation revoked, app deleted (the device stops checking in for longer than the **heartbeat threshold**), or a module weakened.
   - **Heartbeat threshold — ✅ Decided 2026-12-05 (owner; replaces the 2026-12-03 choice of 24 / 36 / 48 / 72 h):** **fixed at 36 h** (a daily check-in plus 12 h grace), **not user-changeable**; the server rejects changes. The partner sees it as information ("You're alerted if there's no check-in for 36 h"), not as a setting. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: no silence alert before the user has turned on any blocking, and the phone reminds the user about 6 h before the alert.
+  - **Partner-back request — ✅ Decided 2026-12-12 (owner):** once A is protected by B, B can ask "Ask {A} to be my partner too" with no second code; A accepts or declines, and on Accept the pairing is mutual (each direction keeps its own rules, alerts and unpairing). Detail: [[04 PRD]] PA-7.
   - **Partner-only path — ✅ Decided 2026-12-05 (owner):** someone who only supports a friend enters a code, signs in and confirms, and is never asked for Screen Time access.
   - Receives **"hard moment"** messages ("{name} is having a hard moment."; was "SOS" pings, renamed 2026-12-05).
   - **Sees each module's level — ✅ Decided 2026-12-03:** the partner sees the state **per module** (module kind, on/off, level, lock end, streaks), for example "Porn: Lockdown". This is the v1 behaviour, not a setting. An "overall state only" privacy option may come later; it is not part of v1.
@@ -104,6 +105,7 @@ Inside the Gambling module:
   - **v1:** Apple's adult filter, plus a curated **list of 40 gambling domains**, plus up to **10 of the user's own sites**, plus the gambling category and the sites and apps the user picks (tokens). Default level: Lockdown. The 50-domain filter budget is split **40 + 10** ([[04 PRD]] WB-2 / WB-4). The 40 are ordered: **licensed Swiss online casinos** first, then **Swisslos / Loterie Romande** betting and lottery domains (each checked on the operator's own site before it ships), then the **largest foreign brands** on the ESBK / Gespa lists, because Swiss internet providers already block the foreign ones but never the legal Swiss ones. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** (decision 2 = A; [[07 Improvement Round 1]] Step 4).
   - **Local VPN:** whether v1 adds a local VPN filter is **open** (owner question 4.1; the owner asked for one, the plan recommends against it; facts in [[research/platform-facts]] PF-32). Nothing built so far depends on the answer.
   - **Post-v1:** a research spike on the iOS 26 URL filter with its own PIR server, which could take the full lists ([[04 PRD]] WB-6, PF-16). It needs a small separate server (a D8 hosting decision) and Apple's onboarding; a costed proposal comes only when that step is planned.
+  - **Step 7 (build 5, built 2026-12-09, not yet on a phone):** the full ESBK + Gespa lists plus the licensed Swiss operators (gambling list v1: 4,817 domains) block in **Safari** through an on-device content blocker, with no server ([[09 Step 7 Safari blocker]]). Safari only; Screen Time keeps the 40 + 10 for every browser and app.
   - Note: the official lists cover only **unlicensed foreign** sites, so they miss licensed Swiss ones (PF-28).
 - **(c) Help:** SOS Spielsucht **0800 040 080** (24 h, free, anonymous; German, French, and Liechtenstein), with links to sos-spielsucht.ch and sos-jeu.ch (PF-30). Since 2026-12-05 it is shown in Get help for **every** module (first in the Gambling context), next to Die Dargebotene Hand 143, Pro Juventute 147, SafeZone.ch and the emergency line "144 or 112" (**Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**; [[04 PRD]] SO-5).
 
@@ -133,13 +135,42 @@ The look fixes the owner's TestFlight feedback #1 (block-screen icon barely visi
 | F1 | Onboarding + Screen Time authorisation (`.individual`) | **Home first** (✅ Decided 2026-12-05, owner): two intro pages, then Home; no module, Screen Time prompt or lock-period timer is forced. Screen Time is asked **just in time**, the first time the user protects something, with the *why* explained before Apple's system prompt; denial is handled. A short partner-only path for supporters (D6) |
 | F2 | Modules + FamilyActivityPicker per module | Tokens are opaque and capped at **50 per type** (apps, categories, web domains; documented). Assume the cap is shared across stores until tested; warn the user near the limit (PF-07). Tokens are **perishable**: they can expire (iOS 26.5+), are hit by a known rotation bug, and are voided when authorisation is revoked → the app needs a "re-pick apps" flow (PF-09) |
 | F3 | Levels Nudge / Commit / Lockdown | Shield extension + ShieldAction. The shield can show only an icon, a title, a subtitle, 2 buttons and ≤ 3 submenu items (since iOS 26.4; PF-12). Every block screen shows **"Close"** and **"Get help"**; "Get help" opens {{APP}} directly via `.openParentalControlsApp` (PF-10; minimum iOS **26.5**, no notification path). The **Nudge pause, the Commit wait and typed reason, and partner/unlock requests happen in the app**; "Get help" is also the way to open a Nudge or Commit target on purpose. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** ([[07 Improvement Round 1]] Step 1) |
-| F4 | Web blocking for Porn + Gambling | Strings work only in `webContent.blockedByFilter = .auto(≤ 50 domains, except: ≤ 50)`; `shield.webDomains` needs picker tokens (≤ 50) (PF-13). Adult filter ("catches most adult sites, not all") + the curated list of 40 gambling domains, Swiss legal sites first (D9b) + up to 10 own sites, on the "Web blocking" screen (M9). A blocked site shows Safari's own page, without "Get help". Large lists → URL filter after v1 (PF-16); local VPN **open** (owner question 4.1, PF-32). 40 + 10 and the order: **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** |
+| F4 | Web blocking for Porn + Gambling | Strings work only in `webContent.blockedByFilter = .auto(≤ 50 domains, except: ≤ 50)`; `shield.webDomains` needs picker tokens (≤ 50) (PF-13). Adult filter ("catches most adult sites, not all") + the curated list of 40 gambling domains, Swiss legal sites first (D9b) + up to 10 own sites, on the "Web blocking" screen (M9). A blocked site shows Safari's own page, without "Get help". **Large list (Step 7, build 5):** about 46,000 porn and gambling sites (lists v1: gambling 4,817, porn 41,346) in **Safari only**, through an on-device Safari content blocker ([[09 Step 7 Safari blocker]], PF-41, PF-42); not in other browsers or inside other apps, so the 40 + 10 stay in Screen Time. Apple's URL filter is deferred to a later update (PF-16); no local VPN (owner decided 2026-12-13, PF-32). 40 + 10 and the order: **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)** |
 | F5 | Schedules and allowances | DeviceActivity monitor extension. Callbacks can be dropped or arrive late (Apple-acknowledged FB13884981): reconcile on every foreground and never alert the partner on one missed event. The monitor extension has a memory limit of about 6 MB (field reports), so it stays minimal (PF-17, PF-18) |
 | F6 | Partner pairing (invite link/code) | Supabase |
 | F7 | Unlock requests | Push → approve → app removes the shield for a set time |
 | F8 | Tamper alerts | Detect authorisation revocation on launch and foreground via `requestAuthorization(for: .individual)` + a status read (the change publisher is unreliable; detection inside the monitor is unverified). The **server heartbeat is the primary tamper signal**: an Edge Function cron alerts the partner when a device is silent past the threshold (D6, **fixed 36 h**, not user-changeable) (PF-05, PF-06) |
 | F9 | Get help / urge mode (was "SOS"; renamed 2026-12-05) | One "Get help" screen from every entry: 10-minute urge guide with a yes/no outcome (on device only), the user's own "why" note with optional photos and short videos (on this phone only; Step 6, 2026-12-05), one-tap message to the partner, Swiss helplines for every module |
 | F10 | Streaks | Kept per module; only counts are shared |
+
+> [!success] Owner decision 2026-12-09: clear block-screen wording (build 5, issue 11)
+> - The second block-screen button says what happens, per level: Pause first "Open after 8 seconds", Commit "Give a reason to open", Lockdown "Ask partner to open" (paired) or "Open {{APP}}". "Close" stays. Its text is **white** (iOS draws it on a grey pill; Sage was unreadable on the device).
+> - No "opens left" count on the block screen.
+> - Commit: the reason is typed **during** the wait; it opens when the wait is over and the reason is written.
+> - **Nudge is renamed "Pause first"** in all user-facing text (code name `nudge` unchanged). Commit and Lockdown keep their names. Every level shows a one-line description where it is picked or shown.
+> - Full texts (EN + DE) in repo `docs/issues/11-clear-block-screen-wording.md`. F3, D5 and screens in 05/06 still say "Nudge" / "Get help" until the build 5 spec sweep.
+
+> [!success] Owner decisions 2026-12-09: Safari website list (F4, Step 7, build 5)
+> - **Porn list as sorted, no review by hand:** the list ships with the build's automatic sort: about 386 big sites confirmed and kept in the list (`confirmed-block.tsv`), about 930 unclear names held back (`allowlist.tsv`, 247 rows). Lists v1: gambling 4,817, porn 41,346 domains.
+> - **Blocks all day:** the Safari list blocks all day for every enabled Porn or Gambling module (its list and own sites). Module schedules, open sessions and partner grants do not change it; the apps (Screen Time) still follow them.
+> - **Partner told when a module comes back with Safari off:** if a module that wants the Safari list is turned on (again) while Safari's switch is off, the partner is told, as for a switch-off. A fault stays the user's only (unchanged).
+> - Detail: [[09 Step 7 Safari blocker]] §13; repo `docs/decisions/ADR-0003-safari-blocker-adapter-seam.md`.
+
+> [!success] Owner decisions 2026-12-10 (build 6, real partner connection)
+> - **Safari rule file keeps the shared App Group** `group.ch.phish.ungoon` (Q7); revisit only if App Review asks. **No own "back on" push wording** for the Safari list: the generic `protection_restored` sentence stays (Q6). Detail: [[09 Step 7 Safari blocker]] §13.
+> - **Build-4 screenshots dropped** (not taken).
+> - **Backend deploys approved:** migrations `20261205000100` … `20261210000200` and all 7 Edge Functions went to the hosted project on 2026-12-10.
+> - **Build 6 signs in with Apple only** (native, no secret key; email sign-in hidden in the live build). Apple token revocation on "Delete account" is an App Store blocker, not a TestFlight one ([[04 PRD]] PR-4).
+> - **The owner bought `loggout.de`, `.com`, `.store` and `.info`.** The app name is **not decided** ({{APP}} stays a token; §4).
+
+> [!success] Owner decisions 2026-12-12 (build 7 two-phone test)
+> Evidence: repo `docs/log/2026-12-11-build7-phone-test.md`. Detail in [[04 PRD]], [[05 User Flows]], [[06 Wireframes]], [[09 Step 7 Safari blocker]].
+> - **Request limits (UR-4):** at most **6 requests in any rolling 24 h** across all modules (unchanged). The **10 min gap applies only to unlock (access) requests**, across all modules; weakening requests (changes within a module) have no 10-min gap.
+> - **Safari switch is greyed out by iOS while a Screen Time web filter is on** (any enabled module with a web filter, e.g. Gambling at any level), seen on the phone 2026-12-12. The Safari list is therefore harder to switch off than [[09 Step 7 Safari blocker]] assumed; the partner alert stays for the case when no filter is on.
+> - **Safari extension setup right away (WB-7):** turning on a module that needs the Safari list opens the extension setup at once; the Safari list section gets an "Open Safari extension settings" button.
+> - **Requests list (UR-7, screen P9):** "Requests" in the Partner tab with a tab badge: incoming unlock, weakening and partner-back requests to answer, and my own open requests with their status.
+> - **Partner-back request (PA-7):** the partner can ask "Ask {A} to be my partner too"; Accept makes the pairing mutual (D6).
+> - **Build 8 fixes** (code was wrong, specs mostly right): module states upload on change and right after pairing (the partner page was empty); adding apps no longer alerts as "weakened"; the waiting screen refreshes on the result push; the block screen's second button label is readable in light mode; Settings › Account sign-in continues to "Invite a partner"; P3 shows a real error instead of always "offline"; the P8-Lockdown text as drawn.
 
 **Later:** Squads (v1.1), Spielsperre flow (v1.1), Android (v2), an AI coach on Claude Haiku that can never see browsing data (v2), pricing/StoreKit (pre-launch), and a possible "overall state only" partner privacy option (D6).
 
@@ -151,7 +182,7 @@ The look fixes the owner's TestFlight feedback #1 (block-screen icon barely visi
 5. **Licence of the ESBK/Gespa lists** is inferred from URG Art. 5, not granted. Attribute the source and list dates, and confirm by email before shipping them (PF-29).
 
 ## 4. Open questions
-- Final name, and a collision check before buying any domain.
+- Final name, and a collision check. The owner bought `loggout.de/.com/.store/.info` on 2026-12-10; whether "Loggout" is the app name is **not decided**.
 - Pricing (D10), before store launch.
 - ~~Visual direction (D11; owner question 5.1).~~ **Resolved 2026-12-06:** "Hearth" (D11).
 
@@ -161,6 +192,9 @@ Resolved on 2026-12-03: the heartbeat threshold (36 h default, D6) and whether t
 
 ## Changelog
 
+- **2026-12-12 (build 7 two-phone test):** owner decisions callout under §2: UR-4 10-min gap for unlock requests only (6 per rolling 24 h unchanged), Safari switch greyed out while a web filter is on (spec 09 corrected), Safari setup prompt when a module is turned on (WB-7), Requests list (UR-7, P9), partner-back request (PA-7, D6), build 8 fixes. **✅ Decided 2026-12-12 (owner)**.
+- **2026-12-10 (Improvement Round 1, Step 2D, build 6):** real partner connection built on the NUC and its backend deployed (Mac build, TestFlight and two-phone test pending; [[07 Improvement Round 1#Step 2D — Conditional: real partner connection]]). Owner decisions callout under F4/§2: shared App Group kept (Q7), no own restore push wording (Q6), build-4 screenshots dropped, backend deploys approved, Sign in with Apple only for build 6, `loggout.*` domains bought with the name still open (§4).
+- **2026-12-09 (Step 7, build 5):** F4 and D9(b) name the Safari content blocker (about 46,000 sites, Safari only; URL filter deferred). Owner decisions callout under F4 (porn list as sorted, Safari list all day, partner told when a module comes back with Safari off). Block-screen wording callout (issue 11) added the same day.
 - **2026-12-06 (Improvement Round 1, Step 5):** **D11 closed: ✅ the owner picked "Hearth"** (direction A on the picture board; replaces the plan's name "Harbour"). Levels become three dots filling up; the mark is an open ring with a dot; Ember only for "Get help". **Decided 2026-12-06 (orchestrator, from the Hearth board — owner may overturn)**: light Mist block screen with a Sage "Close", one mark for every level, a dark app set, the urge guide always dark, the app icon Sage on Oat. D7: copy for picks, own sites and Custom names says "never sent to {{APP}}" (backup accepted, option c). Source: [[07 Improvement Round 1#Step 5 — New look]].
 
 - **2026-12-05 (Improvement Round 1, Step 5 prep):** new **D11 Visual identity**. The direction (A / B / C / mix) and the tone words stay **open** (question 5.1). **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: red only for faults, Lockdown not red, one ring-mark family for the level symbols (question 5.2 = yes) and no mascot anywhere (question 5.3 = nowhere). The step's defaults (app follows light / dark, solid dark block screen, teal ring icon kept, no third-party UI libraries or custom fonts) are recorded as Proposed. Source: [[07 Improvement Round 1#Step 5 — New look]].

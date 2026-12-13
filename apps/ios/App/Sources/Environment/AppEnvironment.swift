@@ -8,7 +8,8 @@ struct AppEnvironment {
   /// Non-nil only in builds without `UNGOON_FAMILY_CONTROLS`; drives the O2-Fake debug sheet (NFR-6).
   var fakeScreenTime: FakeScreenTimeAdapter?
   var partner: any PartnerService
-  /// Non-nil while the backend is the fake (Phase 0): drives the T1 debug section.
+  /// Non-nil while the backend is the fake (Simulator build): drives the T1 debug section. Nil with the live
+  /// backend (`UNGOON_LIVE_BACKEND`, build 6).
   var fakePartner: FakePartnerService?
   var notifications: any NotificationPermissionClient
   /// TA-3a: the check-in reminder (local notifications).
@@ -36,9 +37,11 @@ struct AppEnvironment {
   var backgroundTime: any BackgroundTimeClient
   /// SO-3: the why viewer's audio session (muted = mixes with other audio; "Sound on" plays on silent).
   var audio: any WhyMediaAudioSession
+  /// Step 7 (ADR-0003): the Safari content blocker's clients (adapter, meta file, bundled lists, pacing).
+  var safari: SafariBlockerClients
 
-  /// The real app. Phase 0: fake Screen Time unless the build flag is set; the backend is always the fake until
-  /// the Supabase client lands (no network yet).
+  /// The real app: fake Screen Time unless `UNGOON_FAMILY_CONTROLS` is set; the fake backend unless
+  /// `UNGOON_LIVE_BACKEND` is set (build 6, `LivePartnerService` over `SupabasePartnerTransport`).
   static func live() -> AppEnvironment {
     #if UNGOON_FAMILY_CONTROLS
       let screenTime: any ScreenTimeAdapter = FamilyControlsScreenTimeAdapter()
@@ -63,18 +66,33 @@ struct AppEnvironment {
       let fakeSubtitles = FakeShieldSubtitleWriter()
       let subtitles: any ShieldSubtitleWriter = fakeSubtitles
     #endif
-    // The fakes' memory files exist only in the DEBUG build without Screen Time (the Simulator build). A Screen
-    // Time build or a Release build never reads or writes them: a fake pairing must not outlive the process there.
-    #if DEBUG && !UNGOON_FAMILY_CONTROLS
-      let partner = FakePartnerService(sessionFile: FakeStateFile(name: "phase0-fake-partner.json"))
+    // Build 6: the live backend only where `project.screentime.yml` sets `UNGOON_LIVE_BACKEND` (with the
+    // supabase-swift package and the two Info.plist keys). The Simulator build stays on the fake.
+    #if UNGOON_LIVE_BACKEND
+      guard let config = LiveBackendConfig.fromMainBundle() else {
+        preconditionFailure(
+          "UNGOON_LIVE_BACKEND needs UngoonSupabaseURL + UngoonSupabaseAnonKey in Info.plist")
+      }
+      let partner: any PartnerService = LivePartnerService(
+        transport: SupabasePartnerTransport(config: config), apple: AppleSignInCoordinator())
+      let fakePartner: FakePartnerService? = nil
     #else
-      let partner = FakePartnerService()
+      // The fakes' memory files exist only in the DEBUG build without Screen Time (the Simulator build). A Screen
+      // Time build or a Release build never reads or writes them: a fake pairing must not outlive the process there.
+      #if DEBUG && !UNGOON_FAMILY_CONTROLS
+        let fakeBackend = FakePartnerService(
+          sessionFile: FakeStateFile(name: "phase0-fake-partner.json"))
+      #else
+        let fakeBackend = FakePartnerService()
+      #endif
+      let partner: any PartnerService = fakeBackend
+      let fakePartner: FakePartnerService? = fakeBackend
     #endif
     return AppEnvironment(
       screenTime: screenTime,
       fakeScreenTime: fake,
       partner: partner,
-      fakePartner: partner,
+      fakePartner: fakePartner,
       notifications: SystemNotificationPermissionClient(),
       reminders: SystemLocalNotificationScheduler(),
       backgroundRefresh: SystemBackgroundRefreshScheduler(),
@@ -88,7 +106,8 @@ struct AppEnvironment {
       media: FileWhyMediaStore(),
       transcoder: SystemMediaTranscoder(),
       backgroundTime: SystemBackgroundTimeClient(),
-      audio: SystemWhyMediaAudioSession())
+      audio: SystemWhyMediaAudioSession(),
+      safari: .live())
   }
 
   /// Previews and tests: everything fake, nothing persisted.
@@ -105,7 +124,8 @@ struct AppEnvironment {
     media: InMemoryWhyMediaStore = InMemoryWhyMediaStore(),
     transcoder: FakeMediaTranscoder = FakeMediaTranscoder(),
     backgroundTime: FakeBackgroundTimeClient = FakeBackgroundTimeClient(),
-    audio: FakeWhyMediaAudioSession = FakeWhyMediaAudioSession()
+    audio: FakeWhyMediaAudioSession = FakeWhyMediaAudioSession(),
+    safari: SafariBlockerClients = .fake()
   ) -> AppEnvironment {
     partner.clock = { [clock] in clock.now }
     return AppEnvironment(
@@ -126,6 +146,7 @@ struct AppEnvironment {
       media: media,
       transcoder: transcoder,
       backgroundTime: backgroundTime,
-      audio: audio)
+      audio: audio,
+      safari: safari)
   }
 }

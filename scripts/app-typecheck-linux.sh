@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # NUC/Linux: type-check every app source file that does not import SwiftUI/UIKit/UserNotifications/BackgroundTasks/
-# FamilyControls/AVFoundation/AVKit/PhotosUI/ImageIO (stores, AppModel, services, PreviewData) against UngoonCore, with the app target's settings (Swift 6, MainActor
+# FamilyControls/AVFoundation/AVKit/PhotosUI/ImageIO/Supabase/AuthenticationServices (stores, AppModel, services, PreviewData) against UngoonCore, with the app target's settings (Swift 6, MainActor
 # default isolation, approachable concurrency), then run AppTests (store tests) with swift-testing.
 # Darwin-only Foundation API is shimmed in the generated harness only. Views still need the Mac (Xcode).
 # Build output goes to $UNGOON_TYPECHECK_DIR (default /mnt/data/ungoon/app-typecheck, NUC root-disk rule).
@@ -12,7 +12,7 @@ mkdir -p "$DIR"
 rm -rf "$DIR/Sources" "$DIR/Tests"
 mkdir -p "$DIR/Sources/Ungoon" "$DIR/Tests/UngoonTests"
 cd "$ROOT/apps/ios/App/Sources"
-grep -rL 'import SwiftUI\|import UIKit\|import UserNotifications\|import BackgroundTasks\|import FamilyControls\|import DeveloperToolsSupport\|import AVFoundation\|import AVKit\|import PhotosUI\|import ImageIO' --include='*.swift' . |
+grep -rL 'import SwiftUI\|import UIKit\|import UserNotifications\|import BackgroundTasks\|import FamilyControls\|import DeveloperToolsSupport\|import AVFoundation\|import AVKit\|import PhotosUI\|import ImageIO\|import Supabase\|import AuthenticationServices' --include='*.swift' . |
   while read -r f; do ln -s "$PWD/${f#./}" "$DIR/Sources/Ungoon/$(echo "${f#./}" | tr / _)"; done
 grep -L 'import SwiftUI\|import UIKit\|import DeveloperToolsSupport' "$ROOT"/apps/ios/AppTests/*.swift |
   while read -r f; do ln -s "$f" "$DIR/Tests/UngoonTests/"; done
@@ -36,6 +36,9 @@ struct SystemBackgroundRefreshScheduler: BackgroundRefreshScheduler {
 }
 extension String {
   nonisolated init(localized value: String) { self = value }
+  nonisolated init(localized key: String, defaultValue: String, comment: String? = nil) {
+    self = defaultValue
+  }
 }
 nonisolated final class RelativeDateTimeFormatter {
   enum UnitsStyle { case full, short }
@@ -99,4 +102,5 @@ let package = Package(
 SWIFT
 cd "$DIR"
 swift build --build-tests -Xswiftc -warnings-as-errors
-swift test 2>&1 | tail -3
+# The test result is the exit code (before, `| tail -3` hid a failing test behind exit 0).
+swift test 2>&1 | tail -3; exit "${PIPESTATUS[0]}"

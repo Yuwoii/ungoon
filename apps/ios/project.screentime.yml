@@ -11,22 +11,40 @@
 #   - Extensions/Shared (App Group state + selection coding) compiled into the app and all three extensions;
 #     Extensions/Shared/Localizable.xcstrings is the extensions' String Catalog (`String(localized:)` in an extension
 #     reads the extension's own bundle), excluded from the app target
+#   - the extension target SafariBlocker (Step 7, Safari content blocker: App Group only, no Family Controls, no
+#     Extensions/Shared); the app's real SafariContentBlockerAdapter is compiled by the same flag
 # Deployment target: iOS 26.5 for the app AND the three extensions, inherited from project.yml options.deploymentTarget
 # (no target here overrides it; ShieldAction relies on it for `.openParentalControlsApp`, PF-10).
 # All bundle IDs and the App Group are final (brief D1, 2026-12-03); each extension's App ID needs the Family Controls
 # (Distribution) capability enabled (brief D4).
 include:
   - path: project.yml
+# Build 6: supabase-swift for the live backend (auth + Keychain session only; LivePartnerService is pure Foundation).
+# App target only, never in project.yml (the Simulator build stays on the fake partner service).
+packages:
+  Supabase:
+    url: https://github.com/supabase/supabase-swift
+    exactVersion: 2.55.8
 # Build number, repeated from project.yml on purpose so the device spec states it too (XcodeGen merges the two
-# dictionaries; the values must match). Raise both for every TestFlight upload. Build 3 = Round 1 Step 5 (Hearth).
+# dictionaries; the values must match). Raise both for every TestFlight upload. Build 3 = Round 1 Step 5 (Hearth),
+# build 4 = issue 10 (false "Protection is off" after a cold start), build 5 = Safari content blocker,
+# build 6 = real partner connection (Round 1 Step 2D), build 7 = build 6 with a working Sign in with Apple button.
 settings:
   base:
-    CURRENT_PROJECT_VERSION: "3"
+    CURRENT_PROJECT_VERSION: "8"
 targets:
   Ungoon:
     settings:
       base:
-        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) UNGOON_FAMILY_CONTROLS"
+        # UNGOON_LIVE_BACKEND (build 6) switches AppEnvironment to LivePartnerService; never set it without the package.
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) UNGOON_FAMILY_CONTROLS UNGOON_LIVE_BACKEND"
+    info:
+      path: App/Info.plist
+      properties:
+        # Build 6: hosted Supabase project (brief D8). The publishable key is public by design; RLS protects the data.
+        # A secret or service-role key is refused at launch (LiveBackendConfig.isSecret).
+        UngoonSupabaseURL: https://hwgtpnseprzbciujfzaw.supabase.co  # privacy-ok: backend address
+        UngoonSupabaseAnonKey: sb_publishable_Kr_egtjsC7qVyZmFRp8xsQ_3cfqXu-R
     sources:
       - path: Extensions/Shared
         excludes: ["Localizable.xcstrings", "PrivacyInfo.xcprivacy"]   # the app has its own catalog and privacy manifest (App/Resources); two would collide
@@ -35,10 +53,42 @@ targets:
       properties:   # XcodeGen rewrites the file from these on every generate; without them it writes an empty dict
         com.apple.developer.family-controls: true
         com.apple.security.application-groups: [group.ch.phish.ungoon]
+        com.apple.developer.applesignin: [Default]   # build 6: Sign in with Apple (app only)
+        aps-environment: development                 # build 6: push; distribution signing sets production
     dependencies:
+      - package: Supabase
+        product: Supabase
       - target: ShieldConfiguration
       - target: ShieldAction
       - target: DeviceActivityMonitor
+      - target: SafariBlocker
+  # Step 7 (plan 09 §6.2 / §6.3, ADR-0003): Safari content blocker. It only hands Safari the rule file the app wrote
+  # to the App Group (or its bundled canary-only fallback.json). App Group only: NO Family Controls entitlement, no
+  # Network Extension, no UngoonCore, no Extensions/Shared, no compilation flag. Its own PrivacyInfo.xcprivacy
+  # (no required-reason API). The App ID ch.phish.ungoon.SafariBlocker needs the App Groups capability (owner).
+  SafariBlocker:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Extensions/SafariBlocker
+        excludes: ["README.md"]
+    entitlements:
+      path: Entitlements/SafariBlocker.entitlements
+      properties:   # XcodeGen rewrites the file from these on every generate; without them it writes an empty dict
+        com.apple.security.application-groups: [group.ch.phish.ungoon]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ch.phish.ungoon.SafariBlocker
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: Extensions/SafariBlocker/Info.plist
+      properties:
+        CFBundleDisplayName: Ungoon Web Blocker   # the name Safari's Extensions settings show
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.Safari.content-blocker
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ContentBlockerRequestHandler
   ShieldConfiguration:
     type: app-extension
     platform: iOS

@@ -1,7 +1,7 @@
 ---
 name: app-review-auditor
 description: Read-only. Audits a change, screen or the whole app against App Review Guidelines and Apple privacy rules that matter for a Screen Time accountability app (Family Controls entitlement use, 5.1 privacy + data minimisation, 4.8 Sign in with Apple, account deletion, privacy manifest + nutrition label, age rating, 1.4.1 health claims, 3.1 subscriptions later). Use before any TestFlight build and in review workflows.
-model: inherit
+model: sonnet
 disallowedTools: Write, Edit, NotebookEdit
 ---
 Read `docs/specs/00 Product Brief.md` (D2 store-ready rule, D4, D7, §3 risks) first; check the current guideline

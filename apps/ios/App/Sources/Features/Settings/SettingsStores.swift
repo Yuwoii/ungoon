@@ -54,6 +54,21 @@ final class SettingsStore {
     await app.refresh()
   }
 
+  /// Step 7: the fake Safari content blocker (Simulator). The user flips "Allow Extension" in Settings; the next
+  /// read of the switch sees it (plan 09 §7.2: off → the partner is told once, on → "restored").
+  var canSimulateSafariSwitch: Bool { app.env.safari.fake != nil }
+
+  func simulateSafariSwitch(on isOn: Bool) async {
+    await app.env.safari.fake?.setSwitch(on: isOn)
+    await app.checkSafariBlocker()
+  }
+
+  /// Step 7: the next reloads fail, so "Try again" ends in "Not working" (a fault: the partner is not told).
+  func simulateSafariReloadFault() async {
+    await app.env.safari.fake?.failNextApply(.reloadFailed, times: 4)
+    await app.retrySafariBlocker()
+  }
+
   /// P1: someone accepted the pending invite.
   func simulateInviteAccepted() async {
     app.env.fakePartner?.simulateInviteAccepted(by: "Sam")
@@ -101,14 +116,41 @@ final class AccountStore {
     case error(String)
   }
 
+  /// "Sign in to pair" (ON-5, build 8): P2, then P3 · Invite in the same sheet, as from the Partner tab. Build 7
+  /// closed the sheet after the name and never made an invite.
+  enum Sheet: String, Identifiable {
+    case signIn, invite
+    var id: String { rawValue }
+  }
+
   let app: AppModel
   var phase: Phase
-  var isSignInPresented = false
+  /// While a sheet is up (and until it has finished closing), O7 pre-prompts triggered inside it wait in `AppModel`.
+  var sheet: Sheet? {
+    didSet { if sheet != nil { app.holdPrePrompts() } }
+  }
   var isNameEditPresented = false
 
   init(app: AppModel, phase: Phase = .idle) {
     self.app = app
     self.phase = phase
+  }
+
+  /// T2-SignedOut "Sign in to pair".
+  func signInToPair() { sheet = .signIn }
+
+  /// P2 finished: with an account (and its name) and no partner yet, the sheet continues to P3 (ON-5); otherwise it
+  /// just closes.
+  func signInFinished() {
+    let named = app.isSignedIn && app.account?.displayName.isEmpty == false
+    sheet = named && !app.hasPartner ? .invite : nil
+  }
+
+  /// The sheet has finished closing: an O7 pre-prompt queued by P3 is offered now (ON-7). Also runs when P2 is
+  /// swapped for P3, where `sheet` is already set: then nothing happens.
+  func sheetDismissed() {
+    guard sheet == nil else { return }
+    app.presentQueuedPrePrompt()
   }
 
   var variantID: String {
@@ -129,28 +171,37 @@ final class AccountStore {
     }
   }
 
-  /// Two complete sentences (with / without a partner) so translators can reorder freely. T2-DeleteConfirm also
-  /// names what is erased on this phone (PR-4, decision 6.2: the private on-device journal).
+  /// T2-DeleteConfirm: complete sentences (each translatable on its own). The server deletes at once (no grace
+  /// period); my partner and the people I support are told; the on-device journal is erased too (PR-4, decision 6.2).
   var deleteMessage: String {
+    var sentences = [
+      String(
+        localized:
+          "Your account, pairing, requests and streak counts are deleted from our server right away."
+      )
+    ]
     if let partner = app.partnerName {
-      return String(
+      sentences.append(String(localized: "\(partner) is told you left."))
+      if app.isSupportingSomeone {
+        sentences.append(String(localized: "People you support are told too."))
+      }
+    } else if app.isSupportingSomeone {
+      sentences.append(String(localized: "People you support are told you left."))
+    }
+    sentences.append(
+      String(
         localized:
           """
-          Your account, pairing, requests and streak counts are deleted from our server within 24 \
-          h. \(partner) is told you left. Your why, its photos and videos, reasons and urge answers \
-          are erased from this phone now. Shields on this phone stay until you remove \
-          \(AppBrand.name).
+          Your why, its photos and videos, reasons and urge answers are erased from this phone now. \
+          Shields on this phone stay until you remove \(AppBrand.name).
           """
-      )
-    }
-    return String(
-      localized:
-        """
-        Your account, pairing, requests and streak counts are deleted from our server within 24 \
-        h. Your why, its photos and videos, reasons and urge answers are erased from this phone \
-        now. Shields on this phone stay until you remove \(AppBrand.name).
-        """
-    )
+      ))
+    return sentences.joined(separator: " ")
+  }
+
+  /// A failed delete (ending a pairing or the delete call): deleting is idempotent, so trying again is safe.
+  static var deleteFailedMessage: String {
+    String(localized: "Couldn't delete your account. Nothing was deleted yet. Try again.")
   }
 
   func export() async {
@@ -179,7 +230,7 @@ final class AccountStore {
       try await app.env.partner.deleteAccount()
       phase = await app.forgetAccountAndRecoveryCopies() ? .deleted : .eraseFailed
     } catch {
-      phase = .error(PartnerErrorText.message(error, calendar: app.calendar))
+      phase = .error(Self.deleteFailedMessage)
     }
   }
 
@@ -297,7 +348,7 @@ final class ProtectionStatusStore {
     guard let slot = repickItem?.slot, var module = app.modules[slot] else { return }
     module.targets = ShieldTargetSet(opaque: selection.opaque, counts: selection.counts)
     if case .applyNow = app.gate(for: module, targetsRemoved: selection.removed) {
-      await app.commit(module)
+      await app.commit(module, targetsRemoved: selection.removed)
     }
     repickItem = nil
   }

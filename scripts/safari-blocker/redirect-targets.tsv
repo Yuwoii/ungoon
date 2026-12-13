@@ -1,0 +1,3 @@
+# Known forward targets (note 09 §9.1): when a listed site forwards to an address that is not on the list, add it here.
+# Columns (tab-separated): list (gambling|porn)<TAB>listed source<TAB>forward target<TAB>reason (who checked, when).
+# The target is added only while the source is still on the list. Checked by hand; no mass probing.

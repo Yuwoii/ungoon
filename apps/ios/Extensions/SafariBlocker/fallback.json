@@ -1,0 +1,1 @@
+[{"trigger":{"url-filter":"^https?://example\\.com/.*check-e3a07c42"},"action":{"type":"block"}}]

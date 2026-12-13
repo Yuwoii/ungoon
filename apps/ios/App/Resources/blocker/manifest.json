@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-09",
+  "lists": {
+    "gambling": {
+      "count": 4817,
+      "file": "gambling.txt",
+      "sha256": "5e17d1c66428fd040b7d769b66bc0626d848f3129c26e8cff28ea5e17af0dc8c"
+    },
+    "porn": {
+      "count": 41346,
+      "file": "porn.txt",
+      "sha256": "24b9ba77a24c71263af2e31ebff2132843fdb9572a2f4acc6e6f8daa76d73e77"
+    }
+  },
+  "sources": [
+    "https://blocklist.gespa.ch/gespa_blocklist.txt",
+    "https://github.com/StevenBlack/hosts/blob/30ecf3ecd9396174674aaa968135c6168864ebf6/extensions/porn/sinfonietta/hosts",
+    "https://loro.ch/",
+    "https://www.esbk.admin.ch/dam/de/sd-web/YLAPjnaIcePw/sperrliste-2026-11-24-dfi.pdf",
+    "https://www.esbk.admin.ch/de/online-spielbanken",
+    "https://www.swisslos.ch/"
+  ],
+  "version": 1
+}

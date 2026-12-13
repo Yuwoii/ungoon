@@ -17,6 +17,23 @@ nonisolated enum HomeRoute: Sendable, Hashable {
   case protectionStatus
   /// P5 · Friend overview (M1-Supporter's friend row).
   case friend(FriendSummary)
+  /// P7 · Alerts feed of a friend (a tamper or hard-moment push tap, `AppModel.openPush`).
+  case alerts(FriendSummary)
+  /// S9 · Status of my own unlock request (an approved / denied / expired push tap). The view is WP-D's
+  /// (`Features/Unlock`).
+  case unlockStatus(requestID: UUID)
+}
+
+/// A page pushed on the Partner tab's stack by value (`AppModel.partnerPath`), so a push can open it.
+nonisolated enum PartnerRoute: Sendable, Hashable {
+  /// P9 · Requests (UR-7, PA-7).
+  case requests
+}
+
+/// P1-AskedBack after my partner-back request ended without becoming mutual (PA-7). No reason is ever given.
+nonisolated enum PartnerBackEnded: Sendable, Hashable {
+  case declined(name: String)
+  case expired(name: String)
 }
 
 /// T6 phases.
@@ -61,8 +78,28 @@ final class AppModel {
   private(set) var moduleWhy: [ModuleSlot: String] = [:]
   private(set) var urgeRecords: [UrgeRecord] = []
   private(set) var unlockHistory: [UnlockRequestRecord] = []
+  /// S8 / S9 (UR-1 … UR-5): the latest own unlock request per module (UR-4: one per module; a newer one replaces
+  /// it). Kept until the user has seen how it ended (`acknowledgeUnlockRequest`).
+  private(set) var unlockRequests: [ModuleSlot: OutgoingUnlockRequest] = [:]
+  /// UR-3: modules whose approval is being applied right now (one lift at a time per module).
+  @ObservationIgnored private var applyingUnlocks: Set<ModuleSlot> = []
+  /// PA-4 (build 8): the module set the server last accepted (`publish_module_states`); nil = nothing accepted in
+  /// this process yet (so the first chance after launch or pairing publishes). A failed call leaves it as it was, so
+  /// the next change, foreground or heartbeat tries again: a change is never dropped.
+  @ObservationIgnored private(set) var publishedModuleStates: [ModuleStatePayload]?
+  @ObservationIgnored private var isPublishingModuleStates = false
+  @ObservationIgnored private var moduleStatesChangedWhilePublishing = false
+  /// UR-7 / PA-7 (build 8): P9's lists and the Partner tab badge (`refreshRequests`).
+  private(set) var incomingRequests: [PartnerRequest] = []
+  private(set) var partnerBackRequests: [PartnerBackRequest] = []
+  /// The last `refreshRequests` failed (P9-Offline / error line); the lists keep what was loaded before.
+  private(set) var requestsSyncError: PartnerError?
+  /// PA-7: my last partner-back request ended as "declined" or "expired" (P1 says so until I ask again).
+  var partnerBackEnded: PartnerBackEnded?
   /// LV-5 / PR-4: Commit reasons typed in S6 (private on-device journal; never uploaded, PR-2).
   private(set) var commitReasons: [CommitReasonRecord] = []
+  /// Issue 11 §3: the reason being typed in S6, per module, kept as long as the wait (never sent, PR-2).
+  private(set) var commitReasonDrafts: [ModuleSlot: CommitReasonDraft] = [:]
   /// SO-3 / PR-4 (Round 1 Step 6): the why photos and videos, as references only (the bytes are in `env.media`).
   /// Private on-device journal: never sent, and nothing derived from them (count, size, "has media") leaves the
   /// device (PR-2).
@@ -93,11 +130,21 @@ final class AppModel {
   /// B1: the running listener for `ScreenTimeAdapter.tokenExpiries()` (one per process).
   private var tokenExpiryTask: Task<Void, Never>?
   private var revokedAt: Date?
+  /// The one running foreground authorisation check (issue 10). A second caller waits for it (`checkAuthorization`).
+  private var authorizationCheck: Task<Void, Never>?
+  /// Set by the first authorisation read of this process (`readAuthorization`): that read is the one PF-06 affects.
+  private var hasReadAuthorizationThisLaunch = false
   private var timeReference = TimeReference()
   /// TA-2: opaque per-install UUID for heartbeats (never a hardware identifier).
   private var deviceID = UUID()
+  /// Step 7 (plan 09 §6.4): every own site in the order it was added, with its module. All of them go into the
+  /// Safari list; the first 10 are also in their module's `webFilter.customDomains`. Edited through `updateOwnSites`.
+  private(set) var ownSites = OwnSiteList()
 
   // MARK: Live state
+  /// Step 7 (ADR-0003): the Safari content blocker's store (M9 row, setup, "Test now"). The wiring is in
+  /// `AppModel+SafariBlocker.swift`.
+  let safariBlocker: SafariBlockerCoordinator
   private(set) var authorization: ScreenTimeAuthorization = .notDetermined
   private(set) var lastCheck: SelfCheckResult?
   /// TA-2: the latest self-check's counts, kept in the snapshot so a heartbeat from a cold background launch (no
@@ -105,12 +152,15 @@ final class AppModel {
   private var storedShieldCounts: StoredShieldCounts?
   private(set) var isChecking = false
   private(set) var account: Account?
-  private(set) var myPartner: MyPartnerState = .none
+  private(set) var myPartner: MyPartnerState = .none {
+    // Issue 11: every assignment is a known pairing state (fetched, paired, unpaired, signed out).
+    didSet { env.shieldSubtitles.writePaired(hasPartner) }
+  }
   private(set) var friends: [FriendSummary] = []
   private(set) var partnerSyncError: PartnerError?
   /// True when the last `refreshPartner()` reached a verdict (signed out, or the backend answered). While it is
   /// false (offline launch) "no partner" may just mean "not loaded yet", so TA-3a / TA-3b requests are kept.
-  private var isPartnerStateKnown = false
+  private(set) var isPartnerStateKnown = false
   /// PA-5 · M1-UnpairedCard (see `PartnerNoticeState`).
   let notices = PartnerNoticeState()
   private(set) var notificationPermission: NotificationPermission = .notDetermined
@@ -137,6 +187,10 @@ final class AppModel {
   private var writtenHeartbeatContext: HeartbeatContext?
   /// PR-5: whether the server holds the current discreet flag (see `syncNotificationPrivacy`).
   private var notificationPrivacySynced = false
+  /// §8.3 / ON-7: this install's APNs token and its server row (`AppModel+Push.swift`). In-memory defaults and a
+  /// fake registrar until the app attaches the real ones (`attachPush`, `UngoonApp`).
+  @ObservationIgnored var pushTokens = PushTokenStore()
+  @ObservationIgnored var pushRegistrar: any RemotePushRegistrar = FakeRemotePushRegistrar()
 
   // MARK: Presentation
   var selectedTab: AppTab = .home
@@ -144,12 +198,21 @@ final class AppModel {
   /// is gone is popped (`deleteModule`) and "Go to Home" really lands on Home (`showHome`), whatever was pushed. A
   /// view-destination `NavigationLink` on M1 would not be in this path, and `showHome` could not pop it.
   var homePath: [HomeRoute] = []
+  /// The Partner tab's stack (P9 from a partner-back push).
+  var partnerPath: [PartnerRoute] = []
+  /// WB-7: M2 of this module offers the Safari setup when it appears (after the add-module flow).
+  var safariSetupOfferSlot: ModuleSlot?
   var isTakeoverPresented = false
   private(set) var takeoverPhase: TakeoverPhase = .revoked
   /// The root's one help cover (X1 · Get help, every entry). A shield hand-off is identified by its
   /// id, so a newer one replaces what is shown and the same module twice presents twice.
   var helpPresentation: HelpContext?
+  /// X1 from M7 "Ask {partner}" (LV-11, wireframes "X1 from M7 (block 0)"): Get help closes and M7, which holds
+  /// the proposed level, sends the weakening request (`WeakeningGateStore.takeAskFromHelp`). nil = none waiting.
+  private(set) var gateAskRequest: ModuleSlot?
   var prePrompt: PrePromptTrigger?
+  /// A push tap's open request (P6), presented by Home (`HomeStore.takePushedRequest`).
+  var pushedRequest: PartnerRequest?
   /// An O7 pre-prompt whose trigger fired inside a sheet (P3, P4). It is offered when that sheet has closed:
   /// the root presents O7, and it cannot present while another sheet of the same window is up or animating
   /// (UIKit drops the presentation, and SwiftUI then takes the other sheet down with it).
@@ -175,6 +238,7 @@ final class AppModel {
 
   init(environment: AppEnvironment, snapshot: DeviceSnapshot? = nil) {
     env = environment
+    safariBlocker = SafariBlockerCoordinator(environment: environment)
     if let snapshot {
       restore(snapshot)
     } else {
@@ -266,6 +330,7 @@ final class AppModel {
     takeShieldHandoffsNow()
     startObservingTokenExpiries()
     await refresh()
+    writeShieldPaired()
   }
 
   /// Every foreground: time, day rollover, authorisation (TA-1/TA-7), matured weakenings (LV-11), self-check
@@ -301,19 +366,36 @@ final class AppModel {
       await runSelfCheck(reportRepairs: true)
       writeShieldSubtitles()
     }
+    // Step 7: the Safari list follows the modules (launch, foreground, app update, a schedule that began or
+    // ended). Started here and not waited for, so a slow reload never delays the partner state or the heartbeat;
+    // what Ungoon expects is saved before this returns, so the state read below already knows it.
+    startSafariBlockerSync()
     await refreshPartner()
-    if onboardingComplete { await refreshWeakeningRequests() }
+    if onboardingComplete {
+      // LV-11: matured weakenings that waited for the partner state (the first foreground of this process).
+      await applyMaturedChanges()
+      await refreshWeakeningRequests()
+      await refreshUnlockRequests()
+    }
     await syncNotificationPrivacy()
+    // Step 7 (plan 09 §7.3): one read of Safari's switch, after the partner state is known (a switch-off is told
+    // to the partner at once) and before the heartbeat, which carries the settled state.
+    await checkSafariBlocker(heartbeatFollows: true)
     await sendHeartbeatIfPaired()
+    // UR-7: P9's lists and the Partner tab badge.
+    await refreshRequests()
     scheduleBackgroundCheckIn()
     persist()
+    await safariBlocker.waitUntilIdle()
   }
 
   /// TA-3b: the best-effort background check-in, run by `BGAppRefreshTask` `ch.phish.ungoon.heartbeat`
   /// (`UngoonApp`). Only what a heartbeat needs: the stored state (for the device ID), authorisation, notification
   /// permission and the partner state, then the heartbeat (which also moves the TA-3a reminder) and the next
-  /// request. No self-check, no takeover and no tamper report here: the next foreground does those (TA-1, TA-5);
-  /// the server derives a revocation from the heartbeat's `auth_status` (03 Tech §7.3).
+  /// request. No self-check, no takeover and no Screen Time tamper report here: the next foreground does those
+  /// (TA-1, TA-5); the server derives a revocation from the heartbeat's `auth_status` (03 Tech §7.3). The one
+  /// exception is Safari's switch (plan 09 §7.3): it is read here too, a switch-off is reported at this run, and the
+  /// heartbeat carries the state. The rules are not rebuilt in the background.
   func backgroundCheckIn() async {
     if isStoredStateUnreadable || isStoredStateDamaged { loadStoredState() }
     // Locked device: the snapshot has complete file protection and cannot be read, which is when iOS usually runs
@@ -325,12 +407,17 @@ final class AppModel {
     }
     timeReference.observe(
       deviceNow: env.clock.now, uptime: env.clock.uptime, bootID: env.clock.bootID)
-    authorization = await env.screenTime.authorizationStatus()
+    // The heartbeat carries this status and the server derives a revocation from it: never an unsettled read.
+    authorization = await readAuthorization()
     if authorization == .approved { everApprovedScreenTime = true }
     notificationPermission = await env.notifications.status()
     await refreshPartner()
-    await sendHeartbeatIfPaired()
+    // The next request is asked for as soon as the partner state is known, before the Safari read and the
+    // heartbeat: neither may cost the next background run when it is slow (the read is bounded as well,
+    // `SafariBlockerCoordinator.detect`).
     scheduleBackgroundCheckIn()
+    await checkSafariBlocker(heartbeatFollows: true)
+    await sendHeartbeatIfPaired()
     persist()
   }
 
@@ -340,17 +427,24 @@ final class AppModel {
   /// here: "no partner" read on a locked phone may only mean the session could not be read (Step 2D: the Keychain
   /// item needs `kSecAttrAccessibleAfterFirstUnlock`). The next readable run or foreground cancels what is stale.
   private func backgroundCheckInWhileLocked() async {
-    if let context = env.storage.loadHeartbeatContext(), context.hasPartner {
-      timeReference.observe(
-        deviceNow: env.clock.now, uptime: env.clock.uptime, bootID: env.clock.bootID)
-      authorization = await env.screenTime.authorizationStatus()
-      notificationPermission = await env.notifications.status()
-      await refreshPartner()
-      if hasPartner { await sendHeartbeat(context) }
-    }
+    // First, so nothing that follows (the Safari read, the network) can cost the next background run.
     env.backgroundRefresh.submit(
       identifier: BackgroundCheckIn.taskIdentifier,
       earliestBegin: env.clock.now.addingTimeInterval(BackgroundCheckIn.earliestDelay))
+    if let context = env.storage.loadHeartbeatContext(), context.hasPartner {
+      timeReference.observe(
+        deviceNow: env.clock.now, uptime: env.clock.uptime, bootID: env.clock.bootID)
+      // The snapshot is unreadable, so whether access was ever approved is unknown: always the settled answer
+      // (this is a cold background start, where the first read can be `.notDetermined`, PF-06).
+      authorization = await env.screenTime.settledAuthorizationStatus()
+      notificationPermission = await env.notifications.status()
+      await refreshPartner()
+      if hasPartner {
+        // Step 7: `blocker/meta.json` is readable on a locked phone (after the first unlock), the snapshot is not.
+        await checkSafariBlocker(heartbeatFollows: true)
+        await sendHeartbeat(context)
+      }
+    }
   }
 
   func noteBackgrounded() {
@@ -386,15 +480,54 @@ final class AppModel {
 
   // MARK: Screen Time authorisation (ON-2, TA-1, TA-7)
 
+  /// TA-1 on every foreground, and O3-Denied's re-check. One check runs at a time: `launch()` and the first
+  /// `.active` overlap on a cold start, and a second caller waits for the running check instead of starting its
+  /// own, so one switch-off is concluded, reported and shown once.
   func checkAuthorization() async {
-    let status = await env.screenTime.authorizationStatus()
+    if let running = authorizationCheck {
+      await running.value
+      return
+    }
+    let check = Task {
+      await concludeAuthorization()
+      authorizationCheck = nil
+    }
+    authorizationCheck = check
+    await check.value
+  }
+
+  /// Access is expected to be on: it was approved before and is not known to be off. Only then would a
+  /// non-approved answer be news (streaks restart, partner told, T6).
+  private var expectsScreenTimeAccess: Bool { everApprovedScreenTime && revokedAt == nil }
+
+  /// PF-06 (issue 10): right after a cold start the first read can be `.notDetermined` although access is on. The
+  /// adapter's settled answer (re-read for about 3 s, never a silent request) is used while access is expected to be
+  /// on, and for the first read of a launch on any phone that was approved before: after a known switch-off, access
+  /// may be back on in Settings, and one wrong read would show M1-NoAccess until the next foreground. Otherwise one
+  /// read is enough: nothing is concluded from it, and a phone without access (first run, supporter, already
+  /// revoked) does not wait 3 s on every foreground.
+  private func readAuthorization() async -> ScreenTimeAuthorization {
+    let firstOfLaunch = !hasReadAuthorizationThisLaunch
+    hasReadAuthorizationThisLaunch = true
+    if expectsScreenTimeAccess || (firstOfLaunch && everApprovedScreenTime) {
+      return await env.screenTime.settledAuthorizationStatus()
+    }
+    return await env.screenTime.authorizationStatus()
+  }
+
+  /// `authorization` keeps its last value until the answer has settled, so nothing on screen (M1-NoAccess, T1) and
+  /// no heartbeat shows an unsettled read.
+  private func concludeAuthorization() async {
+    let wasExpected = expectsScreenTimeAccess
+    let status = await readAuthorization()
     authorization = status
     if status == .approved {
       everApprovedScreenTime = true
       revokedAt = nil
       return
     }
-    guard everApprovedScreenTime, revokedAt == nil else { return }
+    // "Switched off" only from a settled answer (`wasExpected` chose the settled read), never from one read.
+    guard wasExpected, everApprovedScreenTime, revokedAt == nil else { return }
     revokedAt = now
     for slot in runtimes.keys { runtimes[slot]?.noteAuthorizationRevoked() }
     await report(.authRevoked(at: now))
@@ -579,27 +712,6 @@ final class AppModel {
     await handleTokenExpiry(TokenExpiryEvent(), dailyCheck: true)
   }
 
-  /// B1 / MO-7: the module's targets were just refreshed (`oldBase` → `newBase`). Its open weakening was computed
-  /// against `oldBase`; without this it would no longer match the module and be dropped as stale (LV-11). The pending
-  /// change keeps its request time; an "Ask partner" request keeps its id (the backend only knows the slot and the
-  /// two levels, PR-1). A proposal that kept the old selection gets the refreshed one; a proposal with its own
-  /// selection is kept, and applying it later marks the module "Needs re-picking" (`tokenRepickProposalSlots`).
-  private func rebaseOpenWeakenings(_ slot: ModuleSlot, oldBase: Module, newBase: Module) {
-    var ownSelection = false
-    if let outcome = pending.rebaseAfterTokenRefresh(slot, oldBase: oldBase, newBase: newBase) {
-      ownSelection = ownSelection || outcome.proposalHasOwnSelection
-    }
-    if var open = weakeningRequests[slot], open.base == oldBase {
-      let outcome = TokenRefreshRebase.rebase(
-        proposed: open.proposed, before: oldBase.targets, refreshed: newBase.targets)
-      open.base = newBase
-      open.proposed = outcome.proposed
-      weakeningRequests[slot] = open
-      ownSelection = ownSelection || (outcome.proposalHasOwnSelection && !open.isDelete)
-    }
-    if ownSelection { tokenRepickProposalSlots.insert(slot) }
-  }
-
   /// M1-Repaired: shown for 24 h or until tapped.
   var activeRepairNotice: RepairNotice? {
     guard let notice = repairNotice, now.timeIntervalSince(notice.at) < 24 * 3600 else {
@@ -649,14 +761,44 @@ extension AppModel {
   /// LV-10: the Commit weakening gate starts (or resumes) the module's real cooldown run.
   func startWeakeningCooldown(_ slot: ModuleSlot) { startCommitWait(slot) }
 
-  /// LV-4: X1-Shield-Commit "Start the wait" starts (or resumes) the cooldown for today's next Commit open (S6).
+  /// LV-4: X1-Shield-Commit "Start 30 sec wait" starts (or resumes) the cooldown for today's next Commit open (S6).
   /// The same run the weakening gate uses: one cooldown per module and step.
   func startCommitWait(_ slot: ModuleSlot) {
     guard let module = modules[slot], module.level == .commit else { return }
     var runtime = runtime(for: slot)
+    // Issue 11 §3: the typed reason lives exactly as long as the wait. Checked before the resume, which is what
+    // restarts a wait left for more than 10 min.
+    dropStaleCommitReasonDraft(slot, runtime: runtime)
     runtime.startCommitCooldown(module: module, now: now)
     runtimes[slot] = runtime
     persist()
+  }
+
+  /// Issue 11 §3: the reason typed so far in S6 for today's next open, if its wait is still the same one (back
+  /// within 10 min, same step, same day). nil otherwise.
+  func commitReasonDraft(for slot: ModuleSlot) -> String? {
+    guard let draft = commitReasonDrafts[slot],
+      runtime(for: slot).keepsCommitReasonDraft(forStep: draft.step, at: now)
+    else { return nil }
+    return draft.text
+  }
+
+  /// Issue 11 §3: S6 left the front (background, Back, Get help closed) with this text in the field. Kept in the
+  /// local snapshot only (PR-2): never a payload, a backend call or the App Group. Empty text removes the draft.
+  func saveCommitReasonDraft(_ text: String, for slot: ModuleSlot) {
+    let draft: CommitReasonDraft? =
+      text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+      ? nil : CommitReasonDraft(text: text, step: runtime(for: slot).usage.commitOpens)
+    guard commitReasonDrafts[slot] != draft else { return }
+    commitReasonDrafts[slot] = draft
+    persist()
+  }
+
+  private func dropStaleCommitReasonDraft(_ slot: ModuleSlot, runtime: ModuleRuntime) {
+    guard let draft = commitReasonDrafts[slot],
+      !runtime.keepsCommitReasonDraft(forStep: draft.step, at: now)
+    else { return }
+    commitReasonDrafts.removeValue(forKey: slot)
   }
 
   /// LV-10: passing the Commit weakening gate counts as an open (next cooldown step grows) without lifting the
@@ -677,11 +819,21 @@ extension AppModel {
   /// Applies a module version whose gate has been passed (or was `applyNow`). Reports a weakening to the partner
   /// (TA-4) with slot + levels only.
   /// `fromProposal`: the module is a matured pending change or an approved "Ask partner" request (LV-11).
-  func commit(_ module: Module, fromProposal: Bool = false) async {
+  /// `targetsRemoved`: how many apps/categories/sites the picker removed (an `applyNow` edit passes
+  /// `selection.removed`). The classifier needs it: without it a changed selection counts as a removal, and adding
+  /// apps was reported to the partner as "weakened" (build 7 phone test). Gated, proposal and matured paths keep nil.
+  func commit(_ module: Module, fromProposal: Bool = false, targetsRemoved: Int? = nil) async {
     // An open "Ask partner" request was computed against the old settings: it is closed, never applied later.
     await closeWeakeningRequest(module.id)
     let old = modules[module.id]
     modules[module.id] = module
+    // Step 7: the ordered own-site list follows the module's Screen Time sites (a removed one is gone from the
+    // Safari list too; a freed place among the first 10 is filled by the next oldest site).
+    updateOwnSites {
+      $0.reconcile(
+        slot: module.id, old: old?.webFilter.customDomains ?? [],
+        new: module.webFilter.customDomains)
+    }
     // MO-7: a new pick replaces the expired tokens, unless it is a proposal whose own selection was picked before
     // the module's tokens expired (`rebaseOpenWeakenings`): those tokens are just as old.
     let proposalTokensOld = tokenRepickProposalSlots.remove(module.id) != nil && fromProposal
@@ -697,7 +849,9 @@ extension AppModel {
     runtimes[module.id] = runtime
     let weakened = old.flatMap { old in
       TamperEventPayload.moduleWeakened(
-        from: old, to: module, classification: ModuleEditClassifier.classify(from: old, to: module),
+        from: old, to: module,
+        classification: ModuleEditClassifier.classify(
+          from: old, to: module, targetsRemoved: targetsRemoved),
         at: now)
     }
     if let event = weakened {
@@ -707,6 +861,11 @@ extension AppModel {
     await applyShields()
     await runSelfCheck(reportRepairs: false)
     writeShieldSubtitles()
+    // Step 7: every web-filter change (also one that passed its weakening gate) rebuilds the Safari rules; they are
+    // reloaded only when the bytes changed. Not waited for: `safariBlocker.isSyncing` shows it.
+    startSafariBlockerSync()
+    // PA-4: the partner's P5 follows every change.
+    await publishModuleStatesIfNeeded()
   }
 
   /// Adds/updates modules without gates (FL-01b: a new module is a strengthening; "needs access" saves it off).
@@ -718,6 +877,7 @@ extension AppModel {
         runtimes[module.id] = ModuleRuntime(module: module, now: now, calendar: calendar)
       }
     }
+    updateOwnSites()
     persist()
   }
 
@@ -738,12 +898,20 @@ extension AppModel {
   }
 
   /// LV-11 "Wait 24 hours". Returns true when it replaced an older pending change (M8-Replaced).
+  ///
+  /// - Parameter holding: Step 7: the module the change was computed against, when that is the module "holding" a
+  ///   Safari-only own site the change removes (`ownSiteRemoval`). It becomes the change's base only when it is
+  ///   exactly the stored module plus such sites; anything else is ignored and the stored module is the base.
   @discardableResult
-  func schedulePendingChange(_ proposed: Module) async -> Bool {
+  func schedulePendingChange(_ proposed: Module, from holding: Module? = nil) async -> Bool {
     // "Wait 24 hours instead": one weakening per module is in flight, so the request to the partner is withdrawn.
     await closeWeakeningRequest(proposed.id)
     let replaced = pending.bySlot[proposed.id] != nil
-    guard let base = modules[proposed.id] else { return replaced }
+    guard let live = modules[proposed.id] else { return replaced }
+    var base = live
+    if let holding, moduleHolding(proposed.id, removedFrom: holding, to: proposed) == holding {
+      base = holding
+    }
     let change = PendingChange(base: base, proposed: proposed, requestedAt: now)
     pending.submit(change)
     if let event = TamperEventPayload.weakeningEvent(
@@ -778,10 +946,15 @@ extension AppModel {
   private func applyMaturedChanges() async {
     // Stale changes (module edited or deleted since the request, or no longer valid) are dropped, never applied.
     // TODO(LV-11): tell the user about `resolution.dropped` (M8 copy).
-    let resolution = pending.takeMatured(current: modules, hasPartner: hasPartner, now: now)
+    // LV-12 is re-checked with the partner state. Until that was loaded in this process (a cold launch, offline)
+    // a change that needs it waits, instead of being dropped as "no partner" (`refresh` calls this again once the
+    // partner state is known).
+    let resolution = pending.takeMatured(
+      current: modules, safariOnlySites: safariOnlyOwnSitesBySlot, hasPartner: hasPartner,
+      isPartnerStateKnown: isPartnerStateKnown, now: now)
     for change in resolution.apply {
       appliedChanges[change.slot] = change
-      await commit(change.proposed, fromProposal: true)
+      await applyWaitedWeakening(from: change.base, to: change.proposed)
     }
     if !resolution.dropped.isEmpty { persist() }
   }
@@ -798,18 +971,42 @@ extension AppModel {
     return open
   }
 
-  /// "Ask partner": the backend gets the slot and the two levels only (PR-1). The request is remembered until
+  /// "Ask partner": the backend gets the slot, the two levels and the kind of change only (PR-1). The request is remembered until
   /// it is answered, withdrawn or expired. A newer request for the same module replaces the older one.
   @discardableResult
   func askPartner(
     current: Module, proposed: Module, isDelete: Bool = false
   ) async throws(PartnerError) -> OpenWeakeningRequest {
-    let id = try await env.partner.sendWeakeningRequest(
-      slot: current.id, from: current.level, to: proposed.level)
+    // `weaken_change` is the KIND of the change (LV-10), never its target; deleting a module is its own kind.
+    let change =
+      isDelete
+      ? WeakeningReason.deleteModule
+      : ModuleEditClassifier.classify(from: current, to: proposed).weakenings.first
+        ?? (proposed.level < current.level ? .lowerLevel : .removeTargets)
+    // UR-4 (build 8): weakening requests count toward the 6 per 24 h but never wait for the 10-min gap.
+    if let limit = weakeningRequestLimit { throw .rateLimited(retryAt: limit.retryAt) }
+    let id: UUID
+    do {
+      id = try await env.partner.sendWeakeningRequest(
+        slot: current.id, from: current.level, to: proposed.level, change: change)
+    } catch {
+      if case .rateLimited(let retryAt) = error {
+        throw .rateLimited(
+          retryAt: UnlockRequestPolicy.limit(
+            history: unlockHistory, now: now, serverRetryAt: retryAt, kind: .weakening
+          ).retryAt)
+      }
+      throw error
+    }
     await closeWeakeningRequest(current.id)
     let open = OpenWeakeningRequest(
       id: id, base: current, proposed: proposed, isDelete: isDelete, sentAt: now)
     weakeningRequests[current.id] = open
+    unlockHistory = UnlockRequestPolicy.replacing(
+      unlockHistory,
+      with: UnlockRequestRecord(
+        slot: current.id, requestedMinutes: 0, sentAt: now, kind: .weakening),
+      now: now)
     persist()
     return open
   }
@@ -861,14 +1058,15 @@ extension AppModel {
   /// request was made for.
   private func applyApproved(_ open: OpenWeakeningRequest) async -> WeakeningRequestOutcome {
     weakeningRequests[open.slot] = nil
-    guard modules[open.slot] == open.base else {
+    // Step 7: a request to remove a Safari-only own site was made for the module "holding" that site.
+    guard moduleHolding(open.slot, removedFrom: open.base, to: open.proposed) == open.base else {
       persist()
       return .none
     }
     if open.isDelete {
       await deleteModule(open.slot)
     } else {
-      await commit(open.proposed, fromProposal: true)
+      await applyWaitedWeakening(from: open.base, to: open.proposed)
     }
     return .applied
   }
@@ -901,6 +1099,223 @@ extension AppModel {
     }
   }
 
+  // MARK: Unlock requests (S8 / S9; UR-1 … UR-5)
+
+  /// S9 for a request id (a push tap, `HomeRoute.unlockStatus`): the module's request this phone knows, if any.
+  func unlockRequest(id: UUID) -> OutgoingUnlockRequest? {
+    unlockRequests.values.first { $0.id == id }
+  }
+
+  /// S8-LimitReached before anything is sent (UR-4 client mirror; the backend stays authoritative).
+  var unlockRequestLimit: UnlockRequestLimit? {
+    UnlockRequestPolicy.limit(history: unlockHistory, now: now, kind: .unlock)
+  }
+
+  /// UR-4 for an "Ask partner" weakening request (build 8): only the 6-in-24-h cap applies (no 10-min gap).
+  var weakeningRequestLimit: UnlockRequestLimit? {
+    UnlockRequestPolicy.limit(history: unlockHistory, now: now, kind: .weakening)
+  }
+
+  /// S8 Send (UR-1, UR-4): the backend gets the slot, the module's level, the minutes and the preset reason code
+  /// only (`UnlockRequestPayload`, PR-1, PR-2). Never queued when offline (a stale request is no use, FL-05 step 6).
+  /// The new request replaces the module's older one (UR-4) and the block screen says "Request sent at …".
+  @discardableResult
+  func sendUnlockRequest(
+    slot: ModuleSlot, minutes: Int, reason: UnlockPresetReason?
+  ) async throws(UnlockSendError) -> OutgoingUnlockRequest {
+    guard let module = modules[slot], hasPartner else { throw .notAvailable }
+    if let limit = unlockRequestLimit { throw .limitReached(limit) }
+    let payload: UnlockRequestPayload
+    do {
+      payload = try UnlockRequestPayload(
+        slot: slot, level: module.level, requestedMinutes: minutes, reason: reason)
+    } catch {
+      throw .notAvailable
+    }
+    let request: OutgoingUnlockRequest
+    do {
+      request = try await env.partner.createUnlockRequest(payload)
+    } catch {
+      switch error {
+      case .offline:
+        throw .offline
+      case .rateLimited(let retryAt):
+        throw .limitReached(
+          UnlockRequestPolicy.limit(
+            history: unlockHistory, now: now, serverRetryAt: retryAt, kind: .unlock))
+      default:
+        throw .failed
+      }
+    }
+    unlockHistory = UnlockRequestPolicy.replacing(
+      unlockHistory, with: request.historyRecord, now: now)
+    unlockRequests[slot] = request
+    persist()
+    writeShieldSubtitles()
+    return request
+  }
+
+  /// S9: re-reads the module's request from the backend while it waits for an answer (never trusts a push alone,
+  /// UR-3), and applies an approval at once (`applyUnlockApproval`). Returns the state to show; nil = no request.
+  /// A failed read throws and changes nothing; a request the backend no longer has counts as unanswered.
+  @discardableResult
+  func checkUnlockRequest(_ slot: ModuleSlot) async throws(PartnerError) -> UnlockRequestPhase? {
+    guard let local = unlockRequests[slot] else { return nil }
+    if local.status == .pending {
+      var server: OutgoingUnlockRequest
+      do {
+        server = try await env.partner.unlockRequest(local.id)
+      } catch {
+        guard error == .notFound || error == .requestClosed else { throw error }
+        server = local
+        server.status = .expired
+      }
+      // Replaced, withdrawn or acknowledged while the call was under way.
+      guard unlockRequests[slot]?.id == local.id else { return unlockRequests[slot]?.phase(at: now) }
+      unlockRequests[slot]?.update(from: server)
+      noteUnlockStatusChanged(slot)
+    }
+    if case .approved = unlockRequests[slot]?.phase(at: now) {
+      try? await applyUnlockApproval(slot)
+    }
+    return unlockRequests[slot]?.phase(at: now)
+  }
+
+  /// S9-Approved → S9-Active (UR-3): stores the approval in the module's runtime, applies it at trusted time and
+  /// lifts the whole module through the adapter until `apply time + approved minutes` (`SessionRequest` kind
+  /// `.partnerGrant`; the Monitor extension re-shields at the end, G11). Opens Lockdown too, also during a lock
+  /// period (brief D5); never changes the module. Nothing is counted when the lift fails (try again within the
+  /// 10 min).
+  func applyUnlockApproval(_ slot: ModuleSlot) async throws(UnlockApplyError) {
+    guard let request = unlockRequests[slot], let module = modules[slot],
+      let approval = request.pendingGrant
+    else { throw .notAvailable }
+    guard applyingUnlocks.insert(slot).inserted else { throw .notAvailable }
+    defer { applyingUnlocks.remove(slot) }
+    let appliedAt = now
+    var trial = runtime(for: slot)
+    do {
+      try trial.receiveGrant(approval, for: module)
+      try trial.applyGrant(module: module, now: appliedAt)
+    } catch {
+      throw error == .approvalTimeInFuture ? .notYetValid : .stale
+    }
+    guard let grant = trial.grant, case .active(let until) = grant.state(at: appliedAt) else {
+      throw .notAvailable
+    }
+    do {
+      try await env.screenTime.openSession(
+        SessionRequest(slot: slot, target: nil, until: until, kind: .partnerGrant))
+    } catch {
+      throw .liftFailed
+    }
+    // Applied on the current runtime (a refresh may have run during the platform call).
+    var current = runtime(for: slot)
+    do {
+      try current.receiveGrant(approval, for: module)
+      try current.applyGrant(module: module, now: appliedAt)
+    } catch {
+      current = trial
+    }
+    runtimes[slot] = current
+    if unlockRequests[slot]?.id == request.id {
+      try? unlockRequests[slot]?.recordApplied(current.grant ?? grant)
+    }
+    recordLift(nil, slot: slot, until: until)
+    persist()
+    writeShieldSubtitles()
+  }
+
+  /// S9-Waiting "Withdraw": the backend cancels the request. Already answered meanwhile → the answer is read instead.
+  func withdrawUnlockRequest(_ slot: ModuleSlot) async throws(PartnerError) {
+    guard let request = unlockRequests[slot], request.status == .pending else { return }
+    do {
+      try await env.partner.withdrawUnlockRequest(request.id)
+    } catch {
+      guard error == .requestClosed else { throw error }
+      try await checkUnlockRequest(slot)
+      return
+    }
+    guard unlockRequests[slot]?.id == request.id else { return }
+    unlockRequests[slot]?.status = .cancelled
+    noteUnlockStatusChanged(slot)
+  }
+
+  /// The user has seen how the request ended (S9-Ended, -Denied, -NoAnswer, -ApprovalStale, withdrawn): it is
+  /// forgotten. A request still waiting, approved or open stays.
+  func acknowledgeUnlockRequest(_ slot: ModuleSlot) {
+    guard let request = unlockRequests[slot], request.phase(at: now).isFinished else { return }
+    unlockRequests[slot] = nil
+    persist()
+  }
+
+  /// A push tap for a request this phone does not know (reinstall, or the state was reset): the backend's row is
+  /// taken over if its module exists here and no newer request of that module is known. Returns the module.
+  @discardableResult
+  func adoptUnlockRequest(id: UUID) async throws(PartnerError) -> ModuleSlot? {
+    if let known = unlockRequest(id: id) {
+      try await checkUnlockRequest(known.slot)
+      return known.slot
+    }
+    let server = try await env.partner.unlockRequest(id)
+    guard modules[server.slot] != nil else { return nil }
+    if let newer = unlockRequests[server.slot], newer.sentAt > server.sentAt { return nil }
+    unlockRequests[server.slot] = server
+    noteUnlockStatusChanged(server.slot)
+    if case .approved = server.phase(at: now) { try? await applyUnlockApproval(server.slot) }
+    return server.slot
+  }
+
+  /// Every foreground: answers that arrived while the app was closed, and approvals still to apply (UR-3: push tap,
+  /// foreground or Realtime). After the pairing ended the backend cancelled the open requests (PA-5).
+  private func refreshUnlockRequests() async {
+    guard !unlockRequests.isEmpty else { return }
+    guard hasPartner || partnerSyncError != nil else {
+      cancelPendingUnlockRequests()
+      return
+    }
+    for slot in unlockRequests.keys.sorted() {
+      _ = try? await checkUnlockRequest(slot)
+    }
+  }
+
+  /// PA-5: the pairing ended (either side) or the user signed out; the backend cancels pending requests. An approval
+  /// already given (applied or not) stays: it was given while paired.
+  private func cancelPendingUnlockRequests() {
+    var changed = false
+    for (slot, request) in unlockRequests where request.status == .pending {
+      unlockRequests[slot]?.status = .cancelled
+      changed = true
+    }
+    guard changed else { return }
+    for slot in unlockRequests.keys { syncUnlockHistory(slot) }
+    persist()
+    writeShieldSubtitles()
+  }
+
+  private func noteUnlockStatusChanged(_ slot: ModuleSlot) {
+    syncUnlockHistory(slot)
+    persist()
+    writeShieldSubtitles()
+  }
+
+  /// UR-6: the history entry of the module's request follows its status (counts of approvals and denials).
+  private func syncUnlockHistory(_ slot: ModuleSlot) {
+    guard let request = unlockRequests[slot] else { return }
+    for index in unlockHistory.indices
+    where unlockHistory[index].slot == slot && unlockHistory[index].sentAt == request.sentAt {
+      unlockHistory[index].status = request.status
+    }
+  }
+
+  /// WB-7 (build 8): the add-module flow saved a module that wants the Safari list: Home shows its M2, which
+  /// offers the setup sheet right away.
+  func offerSafariSetup(on slot: ModuleSlot) {
+    safariSetupOfferSlot = slot
+    selectedTab = .home
+    homePath = [.module(slot)]
+  }
+
   /// "Go to Home" / "Back to Home": the Home tab, on M1 itself (anything pushed there is popped).
   func showHome() {
     selectedTab = .home
@@ -921,12 +1336,18 @@ extension AppModel {
     moduleWhy.removeValue(forKey: slot)
     // PR-4: the module's Commit reasons (private journal) go with it; nothing else shows or keeps them.
     commitReasons.removeAll { $0.slot == slot }
+    commitReasonDrafts.removeValue(forKey: slot)
     // MO-5 / SO-3: the module's why photos and videos go with it (references and files).
     removeWhyMediaItems { $0.scope == .module(slot) }
     pending.moduleEdited(slot)
+    // Step 7: the module's own sites go with it; a place this frees among the first 10 goes to the next oldest.
+    let promoted = updateOwnSites()
     try? await env.screenTime.clearShield(for: slot)
     env.shieldSubtitles.write(.plain, for: slot)
     persist()
+    if !promoted.isEmpty { await applyShields() }
+    startSafariBlockerSync()
+    await publishModuleStatesIfNeeded()
   }
 
   /// Next free custom slot (MO-1: up to 3).
@@ -1053,6 +1474,7 @@ extension AppModel {
     // A failure leaves orphan files only (no reference points to them); the next launch sweep removes them.
     try? env.media.removeAll()
     commitReasons = []
+    commitReasonDrafts = [:]
     urgeRecords = []
     urgeOutcomePendingSince = nil
     env.storage.removeSetAsideCopies()
@@ -1068,6 +1490,7 @@ extension AppModel {
 
   func requestNotifications() async {
     notificationPermission = await env.notifications.request()
+    await syncPushRegistration()
   }
 
   /// Shows an O7 pre-prompt once per trigger, only while permission is undetermined.
@@ -1147,6 +1570,18 @@ extension AppModel {
   /// context each time, so a second tap presents again. The origin stays on the phone (D7).
   func openHelp(_ origin: HelpOrigin) {
     helpPresentation = HelpContext(origin: origin)
+  }
+
+  func requestGateAsk(_ slot: ModuleSlot) {
+    gateAskRequest = slot
+    closeHelp()
+  }
+
+  /// True once for the M7 of `slot` after X1 asked for it.
+  func takeGateAsk(_ slot: ModuleSlot) -> Bool {
+    guard gateAskRequest == slot else { return false }
+    gateAskRequest = nil
+    return true
   }
 
   /// Closes the help cover (X1 · Get help). A Commit wait started from X1 stops counting when Get
@@ -1240,12 +1675,15 @@ extension AppModel {
   // MARK: Partner cache (P1)
 
   func refreshPartner() async {
+    let wasPaired = hasPartner
     account = await env.partner.currentAccount()
     guard account != nil else {
       myPartner = .none
       friends = []
       notices.forget()
       isPartnerStateKnown = true
+      publishedModuleStates = nil
+      clearRequestLists()
       return
     }
     do {
@@ -1257,7 +1695,12 @@ extension AppModel {
       partnerSyncError = error
       isPartnerStateKnown = false
     }
+    if isPartnerStateKnown, !hasPartner { publishedModuleStates = nil }
     await loadPartnerNotices()
+    await syncPushRegistration()
+    // PA-4 (build 8): right after pairing (my invite was accepted, or a partner-back request), the partner's P5 gets
+    // the module states at once instead of at the next change.
+    if !wasPaired, hasPartner { await publishModuleStatesIfNeeded() }
   }
 
   func setAccount(_ value: Account?) { account = value }
@@ -1269,10 +1712,14 @@ extension AppModel {
     notificationPrivacySynced = false
     await syncNotificationPrivacy()
   }
-  func setMyPartner(_ value: MyPartnerState) { myPartner = value }
+  func setMyPartner(_ value: MyPartnerState) {
+    myPartner = value
+    schedulePushRegistrationSync()
+  }
   func addFriend(_ friend: FriendSummary) {
     friends.removeAll { $0.id == friend.id }
     friends.append(friend)
+    schedulePushRegistrationSync()
   }
 
   /// PA-5 / LV-12: the enabled Lockdown modules that have no active lock period. Once the user has no partner
@@ -1285,7 +1732,9 @@ extension AppModel {
   /// enabled Lockdown module without a lock period). Unpairing cancels them.
   var pendingSlotsCancelledByUnpair: [ModuleSlot] {
     pending.bySlot.values.filter { change in
-      guard let module = modules[change.slot] else { return false }
+      guard
+        let module = moduleHolding(change.slot, removedFrom: change.base, to: change.proposed)
+      else { return false }
       do throws(RuleError) {
         try change.validateForApply(
           current: module, hasPartner: false, now: max(now, change.appliesAt))
@@ -1307,18 +1756,26 @@ extension AppModel {
     let cancelled = pendingSlotsCancelledByUnpair
     try await env.partner.unpair()
     myPartner = .none
+    publishedModuleStates = nil
     await stopCheckIns()
     weakeningRequests = [:]
+    cancelPendingUnlockRequests()
     for slot in cancelled { try? pending.cancel(slot) }
     // A mutual pairing is no longer mutual in the other direction.
     if let list = try? await env.partner.friends() { friends = list }
     persist()
+    // §8.3: no partner, no invite and nobody I support → this install's token row goes.
+    await syncPushRegistration()
   }
 
   func signOutAndForget() async {
+    // §8.3: the token row is deleted while the session still exists (afterwards RLS would refuse it).
+    await unregisterPushToken()
     await env.partner.signOut()
     account = nil
     myPartner = .none
+    publishedModuleStates = nil
+    clearRequestLists()
     await stopCheckIns()
     friends = []
     notices.forget()
@@ -1327,6 +1784,7 @@ extension AppModel {
       weakeningRequests = [:]
       persist()
     }
+    cancelPendingUnlockRequests()
   }
 
   /// "Delete account" (PR-4), device side: the session is forgotten, the private on-device journal is erased from
@@ -1445,6 +1903,7 @@ extension AppModel {
     runtimes[slot] = current
     recordLift(route.target, slot: slot, until: current.sessionUntil ?? until)
     let isExtension = current.usage.commitExtensions > extensionsBefore
+    commitReasonDrafts.removeValue(forKey: slot)
     commitReasons.append(
       CommitReasonRecord(
         slot: slot, text: reason.trimmingCharacters(in: .whitespacesAndNewlines), at: openedAt,
@@ -1516,17 +1975,31 @@ extension AppModel {
   /// at the same step (LV-4). Starts the wait if none runs for today's step.
   func resumeCommitWait(_ slot: ModuleSlot) { startCommitWait(slot) }
 
-  /// S1 / S3 subtitles: writes `shield.subtitleState.<slot>` for every slot ("No opens left today", "Locked until …";
-  /// "Request sent at …" once S8 exists in Step 2D). Slots without a module get `.plain` (the key is removed).
+  /// Issue 11: `shield.paired` for the Lockdown block screen ("Ask partner to open" vs "Open {app}"). One boolean,
+  /// App Group only, never uploaded. While the pairing state is not known (offline launch, unreadable stored state)
+  /// the key is removed, so the block screen falls back to "Open {app}". Later changes go through `myPartner`.
+  func writeShieldPaired() {
+    env.shieldSubtitles.writePaired(isPartnerStateKnown ? hasPartner : nil)
+  }
+
+  /// S1 / S3 subtitles: writes `shield.subtitleState.<slot>` for every slot ("No opens left today", "Locked until …",
+  /// "Request sent at …" while the module's unlock request waits for an answer, S3-RequestPending). Slots without a
+  /// module get `.plain` (the key is removed).
   func writeShieldSubtitles() {
+    let now = self.now
     let context = DecisionContext(now: now, calendar: calendar, hasPartner: hasPartner)
     for slot in ModuleSlot.allCases {
       guard let module = modules[slot] else {
         env.shieldSubtitles.write(.plain, for: slot)
         continue
       }
+      let waiting = unlockRequests[slot].flatMap { request -> Date? in
+        if case .waiting = request.phase(at: now) { return request.sentAt }
+        return nil
+      }
       env.shieldSubtitles.write(
-        ShieldSubtitleState.current(module: module, runtime: runtime(for: slot), context: context),
+        ShieldSubtitleState.current(
+          module: module, runtime: runtime(for: slot), context: context, requestSentAt: waiting),
         for: slot)
     }
   }
@@ -1542,7 +2015,7 @@ extension AppModel {
   /// TA-2: only people with a partner of their own check in; supporters (ON-8) never do. A successful heartbeat
   /// moves the TA-3a reminder to last heartbeat + 30 h; a failed one leaves the earlier reminder in place (it is
   /// still counted from the last heartbeat the server has).
-  private func sendHeartbeatIfPaired() async {
+  func sendHeartbeatIfPaired() async {
     guard hasPartner else {
       // Unpaired on the other phone, or signed out: no reminder may stay behind. Not while the partner state
       // could not be loaded (offline launch): the reminder is most useful exactly then.
@@ -1550,6 +2023,35 @@ extension AppModel {
       return
     }
     await sendHeartbeat(heartbeatContext)
+    // PA-4 (build 8): the backstop. Publishes when the set differs from what the server last accepted (a lock
+    // period that ended, a change whose publish failed, the first heartbeat of this process).
+    await publishModuleStatesIfNeeded()
+  }
+
+  /// PA-4 / ST-4 (build 8): the partner's P5 reads `module_states`, which only this call writes (build 7 never
+  /// wrote it, so the partner page was empty). The whole set goes (`publish_module_states` replaces it, so a
+  /// deleted module disappears), built from typed payloads only: kind + slot, on/off, level, active lock end (D7).
+  /// Only while I have a partner of my own. Nothing is sent when the set equals what the server last accepted.
+  func publishModuleStatesIfNeeded() async {
+    guard hasPartner else { return }
+    guard !isPublishingModuleStates else {
+      moduleStatesChangedWhilePublishing = true
+      return
+    }
+    isPublishingModuleStates = true
+    defer { isPublishingModuleStates = false }
+    repeat {
+      moduleStatesChangedWhilePublishing = false
+      let list = ModuleStatePayload.list(from: moduleList, now: now)
+      guard list != publishedModuleStates else { continue }
+      do {
+        try await env.partner.publishModuleStates(list)
+        publishedModuleStates = list
+      } catch {
+        // Kept for the next change, foreground or heartbeat (never dropped).
+        return
+      }
+    } while moduleStatesChangedWhilePublishing && hasPartner
   }
 
   /// TA-3b: what a heartbeat needs, from the live state (see `HeartbeatContext`).
@@ -1565,7 +2067,9 @@ extension AppModel {
     guard
       let payload = try? HeartbeatPayload.make(
         deviceID: context.deviceID, enabled: context.enabled, authorization: authorization,
-        selfCheck: context.shieldCounts?.report, appVersion: version, now: now)
+        selfCheck: context.shieldCounts?.report, appVersion: version, now: now,
+        // Step 7 (plan 09 §8): one state word from the last read, never a site, list or category (D7).
+        webBlockerState: safariBlocker.heartbeatState)
     else { return }
     do {
       try await env.partner.sendHeartbeat(payload)
@@ -1611,7 +2115,7 @@ extension AppModel {
   }
 
   /// Tamper events go out only while paired (TA-6). Offline queueing (NFR-4) is a TODO for the Supabase client.
-  private func report(_ event: TamperEventPayload) async {
+  func report(_ event: TamperEventPayload) async {
     guard hasPartner else { return }
     try? await env.partner.reportTamper(event)
   }
@@ -1635,13 +2139,19 @@ extension AppModel {
     urgeRecords = snapshot.urgeRecords
     urgeOutcomePendingSince = snapshot.urgeOutcomePendingSince
     unlockHistory = snapshot.unlockHistory
+    unlockRequests = (snapshot.unlockRequests ?? [:]).filter { modules[$0.key] != nil }
     commitReasons = snapshot.commitReasons ?? []
+    commitReasonDrafts = snapshot.commitReasonDrafts ?? [:]
     whyMedia = snapshot.whyMedia ?? []
     shownPrePrompts = Set(snapshot.shownPrePrompts.compactMap(PrePromptTrigger.init(rawValue:)))
     settings = snapshot.settings
     repairNotice = snapshot.repairNotice
     repairsThisMonth = snapshot.repairsThisMonth
     revokedAt = snapshot.revokedAt
+    // PF-06 (issue 10): until the first settled check of this launch, a phone whose access was approved and is not
+    // known to be off counts as approved (the last settled answer), so Home does not show M1-NoAccess while the
+    // status settles. Every restore is followed by a check (`refresh`, `backgroundCheckIn`).
+    if expectsScreenTimeAccess { authorization = .approved }
     storedShieldCounts = snapshot.lastShieldCounts
     awaitingAccess = (snapshot.awaitingAccessSlots ?? []).filter { modules[$0] != nil }
     tokenRepickSlots = (snapshot.tokenRepickSlots ?? []).filter { modules[$0] != nil }
@@ -1650,6 +2160,10 @@ extension AppModel {
       modules[$0] != nil
     }
     lastDailyTokenRefresh = snapshot.lastDailyTokenRefresh
+    // Step 7: a snapshot from before the ordered list (nil) is migrated here: every own site a module holds gets
+    // its entry, so nobody loses a site.
+    ownSites = snapshot.ownSites ?? OwnSiteList()
+    updateOwnSites()
   }
 
   /// FL-01 step 3: a build-1 install closed somewhere in the old O2–O6 funnel stored `onboardingComplete = false`
@@ -1676,6 +2190,7 @@ extension AppModel {
       revokedAt: revokedAt,
       weakeningRequests: weakeningRequests.isEmpty ? nil : weakeningRequests,
       commitReasons: commitReasons.isEmpty ? nil : commitReasons,
+      commitReasonDrafts: commitReasonDrafts.isEmpty ? nil : commitReasonDrafts,
       whyMedia: whyMedia.isEmpty ? nil : whyMedia,
       lastShieldCounts: storedShieldCounts,
       awaitingAccessSlots: awaitingAccess.isEmpty ? nil : awaitingAccess,
@@ -1683,7 +2198,9 @@ extension AppModel {
       tokenRepickSlots: tokenRepickSlots.isEmpty ? nil : tokenRepickSlots,
       tokenExpiryLog: tokenExpiryLog.isEmpty ? nil : tokenExpiryLog,
       tokenRepickProposalSlots: tokenRepickProposalSlots.isEmpty ? nil : tokenRepickProposalSlots,
-      lastDailyTokenRefresh: lastDailyTokenRefresh)
+      lastDailyTokenRefresh: lastDailyTokenRefresh,
+      ownSites: ownSites.isEmpty ? nil : ownSites,
+      unlockRequests: unlockRequests.isEmpty ? nil : unlockRequests)
   }
 
   /// Reads the stored state. A file that exists but cannot be read is not a fresh install.
@@ -1711,7 +2228,7 @@ extension AppModel {
 
   /// Never saves over stored state that was not read (or of which no copy could be kept): that would replace
   /// it with an empty one.
-  private func persist() {
+  func persist() {
     guard !isStoredStateUnreadable, !isStoredStateDamaged else { return }
     env.storage.save(snapshot)
     writeHeartbeatContext()
@@ -1729,6 +2246,245 @@ extension AppModel {
     }
     guard context != writtenHeartbeatContext else { return }
     if env.storage.saveHeartbeatContext(context) { writtenHeartbeatContext = context }
+  }
+}
+
+// MARK: - Own sites (Step 7, plan 09 §6.4): the one place that edits the ordered list
+extension AppModel {
+  /// Applies `change` to the ordered own-site list, then brings list and modules in line: entries of deleted modules
+  /// go, every Screen Time site has an entry, and a free place among the first 10 is filled with the oldest site not
+  /// yet in Screen Time (it is added to its module's `webFilter.customDomains`: a strengthening, never gated).
+  /// Nothing is ever taken out of Screen Time here.
+  ///
+  /// Returns the modules whose Screen Time sites grew; the caller applies shields and saves. Their open weakening
+  /// (24 h change or "Ask partner" request) is re-based, so it is not dropped as stale by an edit the user did not
+  /// make in that module.
+  @discardableResult
+  func updateOwnSites(_ change: (inout OwnSiteList) -> Void = { _ in }) -> Set<ModuleSlot> {
+    change(&ownSites)
+    let held = modules.mapValues(\.webFilter.customDomains)
+    ownSites.keep(slots: Set(modules.keys))
+    ownSites.adopt(screenTime: held)
+    var promoted = Set<ModuleSlot>()
+    for (slot, domains) in ownSites.screenTimeShare(current: held) {
+      guard var module = modules[slot], module.webFilter.customDomains != domains else { continue }
+      let old = module
+      module.webFilter.customDomains = domains
+      modules[slot] = module
+      rebaseOpenWeakeningsAfterPromotion(
+        slot, promoted: domains.subtracting(old.webFilter.customDomains), oldBase: old,
+        newBase: module)
+      promoted.insert(slot)
+    }
+    return promoted
+  }
+
+  /// B1 / MO-7: the module's targets were just refreshed (`oldBase` → `newBase`). Its open weakening was computed
+  /// against `oldBase`; without this it would no longer match the module and be dropped as stale (LV-11). The pending
+  /// change keeps its request time; an "Ask partner" request keeps its id (the backend only knows the slot and the
+  /// two levels, PR-1). A proposal that kept the old selection gets the refreshed one; a proposal with its own
+  /// selection is kept, and applying it later marks the module "Needs re-picking" (`tokenRepickProposalSlots`).
+  ///
+  /// Step 7: a weakening that removes a Safari-only own site was computed against the module "holding" that site
+  /// (`SafariOnlySiteRemoval`), so both bases are compared and stored holding it.
+  private func rebaseOpenWeakenings(_ slot: ModuleSlot, oldBase: Module, newBase: Module) {
+    var ownSelection = false
+    if let change = pending.bySlot[slot] {
+      let held = safariOnlySites(removedFrom: change.base, to: change.proposed)
+      let outcome = pending.rebaseAfterTokenRefresh(
+        slot, oldBase: SafariOnlySiteRemoval.holding(oldBase, sites: held),
+        newBase: SafariOnlySiteRemoval.holding(newBase, sites: held))
+      ownSelection = ownSelection || outcome?.proposalHasOwnSelection == true
+    }
+    if var open = weakeningRequests[slot] {
+      let held = safariOnlySites(removedFrom: open.base, to: open.proposed)
+      if open.base == SafariOnlySiteRemoval.holding(oldBase, sites: held) {
+        let outcome = TokenRefreshRebase.rebase(
+          proposed: open.proposed, before: oldBase.targets, refreshed: newBase.targets)
+        open.base = SafariOnlySiteRemoval.holding(newBase, sites: held)
+        open.proposed = outcome.proposed
+        weakeningRequests[slot] = open
+        ownSelection = ownSelection || (outcome.proposalHasOwnSelection && !open.isDelete)
+      }
+    }
+    if ownSelection { tokenRepickProposalSlots.insert(slot) }
+  }
+
+  /// The module's Screen Time sites grew by `promoted` (`oldBase` → the stored module). Its open weakening keeps
+  /// its request time and its own edit, and gains the promoted sites, so applying it later does not remove them
+  /// (`SafariOnlySiteRemoval.rebasedAfterPromotion`). A weakening that removes a Safari-only own site keeps
+  /// removing it, also when that very site was promoted: it is then an ordinary removal from Screen Time.
+  private func rebaseOpenWeakeningsAfterPromotion(
+    _ slot: ModuleSlot, promoted: Set<String>, oldBase: Module, newBase: Module
+  ) {
+    // What was in the Safari list only before this promotion.
+    let safariOnlyBefore = safariOnlyOwnSites(for: slot).union(promoted)
+    func rebased(_ base: Module, _ proposed: Module) -> (base: Module, proposed: Module)? {
+      let seen = SafariOnlySiteRemoval.comparable(
+        oldBase, base: base, proposed: proposed, safariOnly: safariOnlyBefore)
+      guard base == seen else { return nil }
+      return SafariOnlySiteRemoval.rebasedAfterPromotion(
+        base: base, proposed: proposed, promoted: promoted)
+    }
+    if let change = pending.bySlot[slot], let next = rebased(change.base, change.proposed) {
+      pending.submit(
+        PendingChange(base: next.base, proposed: next.proposed, requestedAt: change.requestedAt))
+    }
+    if var open = weakeningRequests[slot], let next = rebased(open.base, open.proposed) {
+      open.base = next.base
+      open.proposed = next.proposed
+      weakeningRequests[slot] = open
+    }
+  }
+}
+
+// MARK: - Requests list (UR-7, P9), partner-back (PA-7) and foreground pushes (UR-3, build 8)
+
+extension AppModel {
+  /// The Partner tab badge (UR-7): open items I must answer (incoming unlock, weakening and partner-back
+  /// requests). My own waiting requests do not count.
+  var requestsToAnswerCount: Int {
+    incomingRequests.count + partnerBackRequests.filter { $0.direction == .incoming }.count
+  }
+
+  /// P9 "Mine": my own unlock requests that wait for an answer or an approval still to use, newest first.
+  var myOpenUnlockRequests: [OutgoingUnlockRequest] {
+    unlockRequests.values.filter { request in
+      switch request.phase(at: now) {
+      case .waiting, .approved: true
+      default: false
+      }
+    }
+    .sorted { $0.sentAt > $1.sentAt }
+  }
+
+  /// P9 "Mine": my own "Ask partner" weakening requests still waiting, newest first.
+  var myOpenWeakeningRequests: [OpenWeakeningRequest] {
+    weakeningRequests.values.filter { $0.state == .pending }.sorted { $0.sentAt > $1.sentAt }
+  }
+
+  /// P1-AskedBack: my open partner-back request (at most one: I support at most one person without a partner of
+  /// my own asking back at a time, the server keeps one per pair).
+  var outgoingPartnerBack: PartnerBackRequest? {
+    partnerBackRequests.first { $0.direction == .outgoing }
+  }
+
+  /// P1 "Requests (n)": everything open, to answer and mine.
+  var openRequestsCount: Int {
+    requestsToAnswerCount + myOpenUnlockRequests.count + myOpenWeakeningRequests.count
+      + (outgoingPartnerBack == nil ? 0 : 1)
+  }
+
+  /// P1 shows the Requests row whenever a request can exist: I have a partner or I support someone.
+  var showsRequestsEntry: Bool { isSignedIn && (hasPartner || !friends.isEmpty) }
+
+  /// PA-7: B (me) may ask the friend to be my partner too when we are not mutual, I have no partner of my own and
+  /// no request of mine is open (`partner_overview.mutual == false` and no outgoing `pending_partner_back` row).
+  func offersPartnerBack(to friend: FriendSummary) -> Bool {
+    isPartnerStateKnown && !friend.isMutual && myPartner == .none && outgoingPartnerBack == nil
+  }
+
+  /// Re-reads P9's lists (UR-7). A push about a request, an answer or an expiry calls this at once. A failed read
+  /// keeps what was loaded before (P9-Offline).
+  func refreshRequests() async {
+    guard showsRequestsEntry else {
+      clearRequestLists()
+      return
+    }
+    let previousOutgoing = outgoingPartnerBack
+    do {
+      let back = try await env.partner.pendingPartnerBack()
+      let incoming = friends.isEmpty ? [] : try await env.partner.incomingRequests()
+      partnerBackRequests = back
+      incomingRequests = incoming
+      requestsSyncError = nil
+    } catch {
+      requestsSyncError = error
+      return
+    }
+    noteOutgoingPartnerBackEnded(previousOutgoing)
+  }
+
+  func clearRequestLists() {
+    incomingRequests = []
+    partnerBackRequests = []
+    requestsSyncError = nil
+  }
+
+  /// P1-AskedBack after the request left the server's list: accepted (the friend is mutual now: nothing to say),
+  /// declined, or expired. The server does not say which of the last two, so the expiry time decides.
+  private func noteOutgoingPartnerBackEnded(_ previous: PartnerBackRequest?) {
+    guard let previous, outgoingPartnerBack == nil,
+      let friend = friends.first(where: { $0.displayName == previous.displayName }),
+      !friend.isMutual
+    else { return }
+    partnerBackEnded =
+      now >= previous.expiresAt
+      ? .expired(name: previous.displayName) : .declined(name: previous.displayName)
+  }
+
+  /// P1 / P5 "Ask {name} to be my partner too" (PA-7).
+  func askPartnerBack(_ friend: FriendSummary) async throws(PartnerError) {
+    let request = try await env.partner.requestPartnerBack(friend: friend.id)
+    partnerBackRequests.removeAll { $0.id == request.id || $0.direction == .outgoing }
+    partnerBackRequests.insert(request, at: 0)
+    partnerBackEnded = nil
+  }
+
+  /// P1-AskedBack "Cancel request". Already gone on the server → it is gone here too.
+  func cancelPartnerBack() async throws(PartnerError) {
+    guard let request = outgoingPartnerBack else { return }
+    do {
+      try await env.partner.cancelPartnerBack(request.id)
+    } catch {
+      guard error == .requestClosed || error == .notFound else { throw error }
+    }
+    partnerBackRequests.removeAll { $0.id == request.id }
+  }
+
+  /// P9-PartnerBack Accept / Decline. Accept makes the pairing mutual: the partner state is re-read (P1-Mutual).
+  /// A refusal at Accept (the asker got a partner, I support 5) changes nothing and names the asker.
+  func answerPartnerBack(_ id: UUID, accept: Bool) async throws(PartnerError) {
+    let name = partnerBackRequests.first { $0.id == id }?.displayName ?? ""
+    do {
+      try await env.partner.respondPartnerBack(id, accept: accept)
+    } catch {
+      if error == .requestClosed { partnerBackRequests.removeAll { $0.id == id } }
+      if case .alreadyPaired(let known) = error, known.isEmpty { throw .alreadyPaired(name: name) }
+      throw error
+    }
+    partnerBackRequests.removeAll { $0.id == id }
+    if accept { await refreshPartner() }
+  }
+
+  /// UR-3 / UR-7 (build 8): a remote push that arrives while Ungoon is in front. Its content is never trusted
+  /// alone: the matching state is re-read from the backend at once, so S9, M7, P1 and P9 change without waiting for
+  /// their poll (build 7: S9 changed 10–15 s after the push).
+  func handleForegroundPush(_ payload: PushPayload) async {
+    guard account != nil else { return }
+    switch payload.type {
+    case "unlock_approved", "unlock_denied", "unlock_expired":
+      if let id = payload.requestID, let known = unlockRequest(id: id) {
+        _ = try? await checkUnlockRequest(known.slot)
+      } else {
+        await refreshUnlockRequests()
+      }
+    case "weakening_approved", "weakening_denied", "weakening_expired":
+      if let id = payload.requestID,
+        let slot = weakeningRequests.first(where: { $0.value.id == id })?.key
+      {
+        _ = try? await checkWeakeningRequest(slot)
+      } else {
+        await refreshWeakeningRequests()
+      }
+    case "unlock_requested", "weakening_requested", "partner_back_requested":
+      await refreshRequests()
+    case "partner_paired", "partner_unpaired":
+      await refreshPartner()
+      await refreshRequests()
+    default:
+      return
+    }
   }
 }
 
@@ -1802,6 +2558,17 @@ extension AppModel {
       self.isChecking = isChecking
       if let weakeningRequest { weakeningRequests[weakeningRequest.slot] = weakeningRequest }
       if let partnerNotices { notices.seed(partnerNotices) }
+    }
+
+    /// P9 / P1-AskedBack previews (UR-7, PA-7): the request lists as a refresh would leave them.
+    func debugSeedRequests(
+      incoming: [PartnerRequest] = [], partnerBack: [PartnerBackRequest] = [],
+      error: PartnerError? = nil, ended: PartnerBackEnded? = nil
+    ) {
+      incomingRequests = incoming
+      partnerBackRequests = partnerBack
+      requestsSyncError = error
+      partnerBackEnded = ended
     }
 
     /// X1-Shield-Open / X1-Shield-OpenToo previews: a live Nudge open of `slot` that lifted `target` (no adapter call).

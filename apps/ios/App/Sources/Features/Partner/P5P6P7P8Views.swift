@@ -83,6 +83,19 @@ struct P5FriendOverviewView: View {
         }
       }
     }
+    // PA-7: "Ask {name} to be my partner too" (also on P1), or the waiting line once asked.
+    if store.offersPartnerBack || store.askedBackDetail != nil || store.askBackError != nil {
+      Section {
+        if let waiting = store.askedBackDetail {
+          Text(waiting).foregroundStyle(.secondaryText)
+        } else if store.offersPartnerBack {
+          SecondaryButton(title: store.askBackTitle) { Task { await store.askBack() } }
+        }
+        if let error = store.askBackError {
+          StatusBanner(kind: .error, title: error)
+        }
+      }
+    }
     if let request = overview.openRequest {
       Section {
         Button {
@@ -143,6 +156,7 @@ struct FriendModuleRow: View {
             Text("off").foregroundStyle(.secondaryText)
           }
         }
+        if row.isEnabled { LevelDescription(level: row.level) }
         if let until = row.lockedUntil {
           Text("until \(Fmt.day(until, calendar))").font(.subheadline).foregroundStyle(
             .secondaryText)
@@ -232,12 +246,20 @@ struct P6RequestDecisionView: View {
           Task { await store.deny() }
         }
         Text("You'll never see which app.").font(.footnote).foregroundStyle(.secondaryText)
-      case .weakening(let from, let to):
-        Text("\(name) wants to make \(store.moduleName) less strict:").font(.headline)
-        ReflowStack {
+      case .weakening(let change, let from, let to):
+        if let to {
+          Text("\(name) wants to make \(store.moduleName) less strict:").font(.headline)
+          ReflowStack {
+            LevelBadge(level: from)
+            Image(systemName: "arrow.right").accessibilityLabel(Text("to"))
+            LevelBadge(level: to)
+          }
+          // Issue 11 §4: what the level they are asking for means, under its name.
+          LevelDescription(level: to)
+        } else {
+          // No target level (every kind but `lower_level`): the kind of change only, never its target.
+          Text(store.weakeningSentence(change: change)).font(.headline)
           LevelBadge(level: from)
-          Image(systemName: "arrow.right").accessibilityLabel(Text("to"))
-          LevelBadge(level: to)
         }
         PrimaryButton(title: String(localized: "Approve"), isLoading: store.phase == .sending) {
           Task { await store.approve() }
@@ -404,21 +426,14 @@ struct P8UnpairView: View {
     }
   }
 
-  /// LV-12: what unpairing leaves as it is. Information, not a gate.
+  /// LV-12: what unpairing leaves as it is. Information, not a gate. As drawn in P8-Lockdown (build 8): the
+  /// Lockdown notice with its full explanation first, then the pending-change line.
   @ViewBuilder private var lockdownNotice: some View {
+    if let notice = store.lockdownNotice {
+      StatusBanner(kind: .info, title: notice, message: store.lockdownExplanation)
+    }
     if let pending = store.pendingNotice {
       StatusBanner(kind: .info, title: pending)
-    }
-    if let notice = store.lockdownNotice {
-      StatusBanner(
-        kind: .info, title: notice,
-        message: String(
-          localized:
-            """
-            Without a partner nobody can approve an unlock, and the next change needs a lock period or a \
-            lower level.
-            """
-        ))
     }
   }
 }
@@ -453,6 +468,12 @@ struct P8UnpairView: View {
         app: PreviewData.model(.partnerFor), request: PreviewData.weakeningRequest))
   }
 
+  #Preview("P6-Weakening-Kind") {
+    P6RequestDecisionView(
+      store: RequestDecisionStore(
+        app: PreviewData.model(.partnerFor), request: PreviewData.weakeningKindRequest))
+  }
+
   #Preview("P6-Answered") {
     P6RequestDecisionView(
       store: RequestDecisionStore(
@@ -469,6 +490,7 @@ struct P8UnpairView: View {
   #Preview("P7-Revoked") { PreviewData.alertsPreview(.revoked) }
   #Preview("P7-Silent") { PreviewData.alertsPreview(.silent(hours: 36)) }
   #Preview("P7-BackOnline") { PreviewData.alertsPreview(.backOnline) }
+  #Preview("P7-WebBlockerOff") { PreviewData.alertsPreview(.webBlockerOff) }
   #Preview("P7-Restored") { PreviewData.alertsPreview(.restored) }
   #Preview("P7-Weakened") {
     PreviewData.alertsPreview(.weakened(slot: .gambling, from: .lockdown, to: .commit))

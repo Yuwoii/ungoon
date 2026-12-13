@@ -49,6 +49,8 @@ tags:
     description: One-tap "hard moment" message to the partner from Get help (F9, SO-4).
   - name: data
     description: PostgREST tables and read RPCs the app uses directly (RLS-protected).
+  - name: account
+    description: Export my data, delete my account (T2, PR-4) and register this install's push token (ON-7). Caller only.
 
 paths:
   # ------------------------------------------------------------------ Edge Functions
@@ -56,10 +58,17 @@ paths:
     post:
       tags: [pairing]
       operationId: pairing
-      summary: Create an invite, accept one, or end a pairing (PA-1, PA-2, PA-3, PA-5, PA-6)
+      summary: Create an invite, look one up, accept one, or end a pairing (PA-1, PA-2, PA-3, PA-5, PA-6)
       description: |
         - `create_invite`: 8-character code (no ambiguous characters), valid 24 h (*Proposed*), single use. Older
           unused invites of the caller are revoked. Refused while the caller already has a partner (PA-6).
+        - `lookup` (P4-Confirm "Be Alex's partner?", build 6): returns the inviter's display name for a code
+          without accepting it (`200 PairingLookup`). Nothing is written except failed attempts: lookup shares
+          accept's guards and failure budget (verified accounts only; an expired, used, unknown or malformed code is
+          the same generic `404 invalid_code` and counts as a failed attempt; 10 failures per account per hour
+          across lookup and accept → `429 rate_limited` with `retry_at`). A found code returns `status`: `ok`, or
+          `self_pairing` (P4-Self), `inviter_has_partner` (P4-AlreadyPaired) or `partner_limit` (P4-PartnerCap),
+          each with the name, so the app can show the right P4 state before the user confirms. No push.
         - `accept`: case- and dash-insensitive. Expired, used and unknown codes all return `invalid_code`.
           10 failed attempts in 1 h → `rate_limited` for 1 h (*Proposed*); attempts are serialised per account, and a
           global brake returns `rate_limited` to everyone after 300 failures in 1 h across all accounts (*Proposed*).
@@ -70,7 +79,19 @@ paths:
           at every level (PA-5, owner decision 2026-12-04: no LV-11 gate, not a weakening). Pending unlock and
           weakening requests are cancelled and the ex-partner loses all access at once. The other side gets a
           tamper-style `partner_unpaired` push (name and time only) and one `PartnerNotice` for the Home card
-          (`list_partner_notices`).
+          (`list_partner_notices`). Since build 8 it also ends any open partner-back request between the two people
+          (either direction) and drops its unsent push.
+        - `request_back` (PA-3, build 8): the caller is the ACTIVE partner B of `partnership_id` (requester A) and asks
+          A to be B's partner too, without a code. Same as `rpc/request_partner_back`, plus the
+          `partner_back_requested` push to A is sent at once. `201` = created, `200` = an open request already existed
+          (idempotent, `created: false`, no new push). Errors `404 not_found`, `409 already_mutual`,
+          `409 already_has_partner` (B has a partner of their own, PA-6), `409 partner_limit` (A supports 5).
+          B's own pending code invite, if any, is ended (one open invite or request per user, like `create_invite`).
+        - `respond_back` (PA-3, build 8): A accepts (`accept: true`: pairing B→A active, both rows `mutual`, push
+          `partner_paired` to B at once) or declines (`false`: request ended, no push). Errors `404 not_found`,
+          `409 not_pending`, `410 expired`, `409 already_has_partner`, `409 partner_limit`.
+        - `cancel_back` (PA-3, build 8): B withdraws the open request; an unsent push to A is dropped.
+          Errors `404 not_found`, `409 not_pending`.
       requestBody:
         required: true
         content:
@@ -79,46 +100,69 @@ paths:
               oneOf:
                 - $ref: '#/components/schemas/PairingCreateInvite'
                 - $ref: '#/components/schemas/PairingAccept'
+                - $ref: '#/components/schemas/PairingLookupRequest'
                 - $ref: '#/components/schemas/PairingEnd'
+                - $ref: '#/components/schemas/PairingRequestBack'
+                - $ref: '#/components/schemas/PairingRespondBack'
+                - $ref: '#/components/schemas/PairingCancelBack'
               discriminator:
                 propertyName: action
                 mapping:
                   create_invite: '#/components/schemas/PairingCreateInvite'
                   accept: '#/components/schemas/PairingAccept'
+                  lookup: '#/components/schemas/PairingLookupRequest'
                   end: '#/components/schemas/PairingEnd'
+                  request_back: '#/components/schemas/PairingRequestBack'
+                  respond_back: '#/components/schemas/PairingRespondBack'
+                  cancel_back: '#/components/schemas/PairingCancelBack'
       responses:
         '200':
-          description: Accepted (`accept`) or ended (`end`).
+          description: Looked up (`lookup`), accepted (`accept`), ended (`end`), partner-back already open (`request_back`), answered (`respond_back`) or cancelled (`cancel_back`).
           content:
             application/json:
               schema:
                 oneOf:
+                  - $ref: '#/components/schemas/PairingLookup'
                   - $ref: '#/components/schemas/PairingAccepted'
                   - $ref: '#/components/schemas/PairingEnded'
+                  - $ref: '#/components/schemas/PartnerBackRequested'
+                  - $ref: '#/components/schemas/PartnerBackAnswered'
+                  - $ref: '#/components/schemas/PartnerBackCancelled'
         '201':
-          description: Invite created. The plain code is returned once and never stored (only its SHA-256).
+          description: Invite created (`create_invite`; the plain code is returned once and never stored, only its SHA-256) or partner-back request created (`request_back`).
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Invite'
+                oneOf:
+                  - $ref: '#/components/schemas/Invite'
+                  - $ref: '#/components/schemas/PartnerBackRequested'
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403':
-          description: '`unverified_account` (accept).'
+          description: '`unverified_account` (accept, lookup).'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '404':
-          description: '`invalid_code` (accept) or `not_found` (end).'
+          description: '`invalid_code` (accept, lookup) or `not_found` (end, request_back, respond_back, cancel_back).'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '409':
-          description: '`already_has_partner`, `self_pairing`, `inviter_has_partner`, `partner_limit` or `profile_required`.'
+          description: '`already_has_partner`, `self_pairing`, `inviter_has_partner`, `partner_limit`, `profile_required`, `already_mutual` (request_back) or `not_pending` (respond_back, cancel_back).'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-        '429': { $ref: '#/components/responses/RateLimited' }
+        '429':
+          description: '`rate_limited` (accept, lookup). `lookup` adds `retry_at` (P4-RateLimited "Try again at 15:20"; null for the global brake).'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PairingRateLimited' }
+        '410':
+          description: '`expired` (respond_back: the partner-back request is past its 7-day expiry).'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 
   /functions/v1/unlock-request:
     post:
@@ -128,9 +172,11 @@ paths:
       description: |
         Payload is only module kind/slot, level, minutes and an optional preset reason code — no target, app,
         site or free text (PR-1, PR-2). Limits enforced by the backend (*Proposed*): one pending request per module
-        (a new one cancels it), at least 10 min between requests, at most 6 per rolling 24 h. Requests expire
-        unanswered after 30 min (the watchdog marks them `expired` and tells the user "No answer"). Unlock and
-        weakening requests share these limits. Errors: `invalid_change`, `invalid_level` (weakening shape).
+        (a new one cancels it); at least 10 min between **unlock** requests (counting only earlier unlock requests,
+        across all modules; weakening requests are never gap-limited and do not start a gap — owner decision
+        2026-12-12, build 8); at most 6 requests per rolling 24 h (unlock and weakening together, all modules).
+        `429 too_soon` / `429 daily_limit`. Requests expire unanswered after 30 min (the watchdog marks them
+        `expired` and tells the user "No answer"). Errors: `invalid_change`, `invalid_level` (weakening shape).
         Pushes the partner with actions Approve / Deny / Approve for… (UR-2) or Approve / Deny (weakening).
       requestBody:
         required: true
@@ -214,6 +260,11 @@ paths:
         already sent ends (an alert still queued is withdrawn instead), `protection_restored` when authorisation
         returns after a revocation the partner was or will be told about, `auth_revoked` on the first non-approved
         state after an approved one (backstop for TA-1).
+        Since build 5 the optional `web_blocker_state` reports the Safari content blocker: `off` opens one
+        `web_blocker_off` episode (the partner is told once), `on` ends it (`protection_restored` if the partner was
+        or will be told), `not_set_up` ends it without any push (the list is no longer wanted), `fault` / a missing
+        field do nothing. `on` / `not_set_up` end the episode only while no other device of the user still reports
+        `off`. It is a state only: never which list, which web address or which kind of content.
       requestBody:
         required: true
         content:
@@ -235,7 +286,7 @@ paths:
                     description: Partner notifications this check-in triggered.
                     items:
                       type: string
-                      enum: [back_online, protection_restored, auth_revoked]
+                      enum: [back_online, protection_restored, auth_revoked, web_blocker_off]
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '409':
@@ -255,7 +306,10 @@ paths:
         event type, module kind, change kind, level change and time only). `selfcheck_mismatch` is stored as a
         count and never pushed (TA-5). Events queued offline keep their original `detected_at` (up to 30 days old);
         an event from before the current pairing is stored but not pushed to the new partner. A second
-        `auth_revoked` while one is open returns the open event and sends nothing. A failed push is retried by
+        `auth_revoked` while one is open returns the open event and sends nothing. `web_blocker_off` (build 5: the
+        Safari content blocker was switched off in Settings) is an episode like `auth_revoked`: it carries only the
+        time, pushes the partner once, and a second report (or a heartbeat with `web_blocker_state: off`) while one
+        is open returns the open event and sends nothing. A failed push is retried by
         the watchdog. `heartbeat_missing` is server-only; `threshold_raised` is dormant since 2026-12-05 (the
         threshold is fixed at 36 h, nothing writes it).
       requestBody:
@@ -424,6 +478,9 @@ paths:
       tags: [data]
       operationId: listDeviceTokens
       summary: The caller's own APNs tokens (never visible to the partner)
+      description: |
+        Read-only for clients since build 6: `authenticated` has no INSERT, UPDATE or DELETE on this table. Writes
+        go through `rpc/register_device_token`, `rpc/unregister_device_token` and `rpc/claim_device`.
       responses:
         '200':
           description: Own tokens.
@@ -432,38 +489,6 @@ paths:
               schema:
                 type: array
                 items: { $ref: '#/components/schemas/DeviceToken' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-    post:
-      tags: [data]
-      operationId: upsertDeviceToken
-      summary: Register or refresh this install's APNs token (ON-7)
-      description: 'Use `Prefer: resolution=merge-duplicates` with `on_conflict=user_id,device_id`.'
-      parameters:
-        - name: on_conflict
-          in: query
-          required: false
-          schema: { type: string, const: 'user_id,device_id' }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/DeviceTokenUpsert' }
-      responses:
-        '201': { description: Stored. }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-    delete:
-      tags: [data]
-      operationId: deleteDeviceToken
-      summary: Remove this install's token (sign-out)
-      parameters:
-        - name: device_id
-          in: query
-          required: true
-          description: PostgREST filter, e.g. `eq.<uuid>`.
-          schema: { type: string }
-      responses:
-        '204': { description: Deleted. }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
   /rest/v1/partnerships:
@@ -520,8 +545,12 @@ paths:
     post:
       tags: [data]
       operationId: upsertModuleStates
-      summary: Publish per-module enabled / level / lock end (PA-4, ST-4)
-      description: 'Use `Prefer: resolution=merge-duplicates` with `on_conflict=user_id,module_kind,module_slot`.'
+      summary: 'Deprecated (build 8): use rpc/publish_module_states'
+      deprecated: true
+      description: |
+        Do not use. A PostgREST upsert (`Prefer: resolution=merge-duplicates`) needs UPDATE on every column it
+        writes, and `user_id`, `module_kind` and `module_slot` have no UPDATE grant, so upserting an existing row
+        fails. Plain inserts of new rows still work under RLS. Use `rpc/publish_module_states`.
       parameters:
         - name: on_conflict
           in: query
@@ -767,6 +796,379 @@ paths:
           description: '`UG_NOT_FOUND` (PostgREST error object with `message: UG_NOT_FOUND`): not the caller''s notice.'
         '401': { $ref: '#/components/responses/Unauthorized' }
 
+  /rest/v1/rpc/withdraw_request:
+    post:
+      tags: [unlock]
+      operationId: withdrawRequest
+      summary: Withdraw my own pending unlock or "Ask partner" weakening request (S9-Waiting, M2-RequestSent)
+      description: |
+        UR-2/UR-4 S9-Waiting "Withdraw" and LV-11 M2-RequestSent "Withdraw request" / "Wait 24 hours instead"
+        (decided 2026-12-04). Caller = the requester; only a `pending`, unexpired request. The row becomes
+        `cancelled` (never answered). The partner's request push is dropped if it has not gone out yet
+        (`partner_push_withdrawn: true`); if it was delivered, the partner no longer sees the request (partner RLS
+        shows pending rows only) and P6 shows P6-Expired. No new push. The UR-4 limits still count the withdrawn
+        request (10 min gap between unlock requests, 6 per 24 h, *Proposed*).
+        Errors (PostgREST 400 error object, SQLSTATE P0001, `message`): `UG_NOT_FOUND` (unknown id or not the
+        caller's request, no existence leak), `UG_NOT_PENDING` (answered, expired or already cancelled),
+        `UG_AUTH_REQUIRED`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [p_request_id]
+              properties:
+                p_request_id: { type: string, format: uuid, description: '`unlock_requests.id` returned by /functions/v1/unlock-request (unlock or weakening).' }
+      responses:
+        '200':
+          description: Withdrawn.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, id, request_kind, status, partner_push_withdrawn]
+                properties:
+                  ok: { type: boolean, const: true }
+                  id: { type: string, format: uuid }
+                  request_kind: { type: string, enum: [unlock, weakening] }
+                  status: { type: string, const: cancelled }
+                  partner_push_withdrawn: { type: boolean }
+        '400':
+          description: '`UG_NOT_FOUND`, `UG_NOT_PENDING` or `UG_AUTH_REQUIRED` (PostgREST error object).'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/rpc/publish_module_states:
+    post:
+      tags: [data]
+      operationId: publishModuleStates
+      summary: Publish my full module set (enabled / level / lock end) for the partner's P5 (PA-4, ST-4, build 8)
+      description: |
+        Replaces the caller's `module_states`: every element is upserted for `auth.uid()` (`updated_at = now()`), and
+        the caller's rows whose (`module_kind`, `module_slot`) is not in the list are deleted (`[]` deletes all).
+        Each element has exactly the keys below (D7 allowlist; any other key is refused). The active partner reads the
+        result through `rpc/partner_modules` (per-module rows with levels, or the overall aggregate whose `enabled`
+        is "has enabled modules"). Call it after every module change and on app start. Returns nothing (204).
+        Errors (PostgREST 400 error object, SQLSTATE P0001, `message`): `UG_INVALID_INPUT` (not an array, more than
+        15 elements, not an object, unknown/missing key, wrong JSON type, duplicate kind+slot, bad timestamp),
+        `UG_INVALID_MODULE` (unknown kind, or slot not 0 / custom not 1–3, MO-1), `UG_INVALID_LEVEL`,
+        `UG_PROFILE_REQUIRED`, `UG_AUTH_REQUIRED`. Atomic: a refused call changes nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [p_modules]
+              properties:
+                p_modules:
+                  type: array
+                  maxItems: 15
+                  items: { $ref: '#/components/schemas/ModuleStatePublish' }
+      responses:
+        '204': { description: Stored (the set now equals `p_modules`). }
+        '400':
+          description: '`UG_INVALID_INPUT`, `UG_INVALID_MODULE`, `UG_INVALID_LEVEL`, `UG_PROFILE_REQUIRED` or `UG_AUTH_REQUIRED` (PostgREST error object).'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/rpc/request_partner_back:
+    post:
+      tags: [pairing]
+      operationId: requestPartnerBack
+      summary: Ask the person I support to be my partner too, without a code (PA-3, build 8)
+      description: |
+        Caller = B, the active partner in `p_partnership_id` (requester A). Creates a pending request (valid 7 days,
+        *Proposed*) and queues the push `partner_back_requested` to A (sent by the next drain; the `pairing`
+        Edge Function action `request_back` sends it at once — prefer that). Idempotent: an open request to A is
+        returned with `created: false`. B's own pending code invite or expired request is ended (one open invite or
+        request per user). Push to A: `aps.alert = {loc-key: push.partner_back_requested, loc-args: [B's display
+        name]}`, `thread-id: partner`, no category; `ungoon = {type: partner_back_requested, request_id}` (the id to
+        pass to `respond_partner_back`). Errors (PostgREST 400, `message`): `UG_NOT_FOUND` (not an active pairing where the caller
+        is the partner), `UG_ALREADY_MUTUAL` (B→A already active), `UG_ALREADY_HAS_PARTNER` (B has an active partner
+        of their own, PA-6), `UG_PARTNER_LIMIT` (A already supports 5, *Proposed*), `UG_PROFILE_REQUIRED`,
+        `UG_AUTH_REQUIRED`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [p_partnership_id]
+              properties:
+                p_partnership_id: { type: string, format: uuid, description: '`partnership_id` from partner_overview (the pairing where I am the partner).' }
+      responses:
+        '200':
+          description: Created or already open.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, request_id, created, expires_at, caller_id]
+                properties:
+                  ok: { type: boolean, const: true }
+                  request_id: { type: string, format: uuid }
+                  created: { type: boolean }
+                  expires_at: { $ref: '#/components/schemas/Timestamp' }
+                  caller_id: { type: string, format: uuid }
+        '400':
+          description: '`UG_NOT_FOUND`, `UG_ALREADY_MUTUAL`, `UG_ALREADY_HAS_PARTNER`, `UG_PARTNER_LIMIT`, `UG_PROFILE_REQUIRED` or `UG_AUTH_REQUIRED`.'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/rpc/respond_partner_back:
+    post:
+      tags: [pairing]
+      operationId: respondPartnerBack
+      summary: Accept or decline a partner-back request addressed to me (PA-3, build 8)
+      description: |
+        Caller = A, the person asked. Accept → the pairing B→A becomes active and both pairings (A→B, B→A) are
+        `mutual`; push `partner_paired` to B (queued; the `pairing` action `respond_back` sends it at once).
+        Decline → the request is ended, no push. Errors (PostgREST 400, `message`): `UG_NOT_FOUND` (not addressed to
+        the caller, or A's own pairing with B is gone), `UG_NOT_PENDING`, `UG_EXPIRED`, `UG_ALREADY_HAS_PARTNER` (B
+        got a partner meanwhile), `UG_PARTNER_LIMIT`, `UG_INVALID_DECISION` (null), `UG_AUTH_REQUIRED`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [p_request_id, p_accept]
+              properties:
+                p_request_id: { type: string, format: uuid, description: '`request_id` from pending_partner_back or the push.' }
+                p_accept: { type: boolean }
+      responses:
+        '200':
+          description: Answered.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, accepted, request_id, mutual, caller_id]
+                properties:
+                  ok: { type: boolean, const: true }
+                  accepted: { type: boolean }
+                  request_id: { type: string, format: uuid, description: 'Also the id of the new active pairing B→A when accepted.' }
+                  mutual: { type: boolean }
+                  caller_id: { type: string, format: uuid }
+        '400':
+          description: '`UG_NOT_FOUND`, `UG_NOT_PENDING`, `UG_EXPIRED`, `UG_ALREADY_HAS_PARTNER`, `UG_PARTNER_LIMIT`, `UG_INVALID_DECISION` or `UG_AUTH_REQUIRED`.'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/rpc/cancel_partner_back:
+    post:
+      tags: [pairing]
+      operationId: cancelPartnerBack
+      summary: Withdraw my own open partner-back request (PA-3, build 8)
+      description: |
+        Caller = B. The request is ended; A's push is dropped if it has not gone out yet. Errors (PostgREST 400,
+        `message`): `UG_NOT_FOUND`, `UG_NOT_PENDING`, `UG_AUTH_REQUIRED`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [p_request_id]
+              properties:
+                p_request_id: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Withdrawn.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, request_id, partner_push_withdrawn]
+                properties:
+                  ok: { type: boolean, const: true }
+                  request_id: { type: string, format: uuid }
+                  partner_push_withdrawn: { type: boolean }
+        '400':
+          description: '`UG_NOT_FOUND`, `UG_NOT_PENDING` or `UG_AUTH_REQUIRED`.'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/rpc/pending_partner_back:
+    post:
+      tags: [pairing]
+      operationId: pendingPartnerBack
+      summary: My open partner-back requests, incoming (asked of me) and outgoing (asked by me) (PA-3, build 8)
+      description: |
+        Pending and unexpired requests only, whose underlying active pairing still exists. Names only. A's app shows
+        an incoming one as an accept/decline card; B's app shows its outgoing one as "Request sent" (with Withdraw).
+        B decides whether to offer "Ask to be your partner too" from `partner_overview.mutual == false` plus no
+        outgoing row here. Note: B's own row is also visible in `GET /rest/v1/partnerships` as a `pending` row WITH
+        `partner_id` (a code invite has `partner_id: null`).
+      responses:
+        '200':
+          description: Open requests, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PartnerBackRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/rpc/register_device_token:
+    post:
+      tags: [account]
+      operationId: registerDeviceToken
+      summary: Register or refresh this install's APNs token (ON-7, §8.3)
+      description: |
+        Caller only (`auth.uid()`); `anon` cannot execute it; needs a profile. In one transaction:
+        1. deletes every row of OTHER accounts with the same `p_device_id` or the same `p_apns_token` (account
+           switch or offline sign-out on the same phone: the old account's pushes must not reach this phone);
+        2. upserts the caller's `(user_id, device_id)` row with the token and environment;
+        3. deletes the caller's other installs that still hold the same token (reinstall), so a push is never
+           delivered twice.
+        Call it whenever iOS hands out a token (and after sign-in once a token exists); call `rpc/claim_device`
+        after EVERY sign-in. The token is never returned or logged. Clients have no direct write access to
+        `device_tokens`.
+        Errors (PostgREST 400, SQLSTATE P0001, `message`): `UG_INVALID_INPUT` (null id, token not 64–200 lower-case
+        hex, null env), `UG_PROFILE_REQUIRED`, `UG_AUTH_REQUIRED`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [p_device_id, p_apns_token]
+              properties:
+                p_device_id: { type: string, format: uuid, description: 'Opaque per-install UUID generated by the app.' }
+                p_apns_token: { type: string, pattern: '^[0-9a-f]{64,200}$', description: 'APNs device token, lower-case hex.' }
+                p_apns_env: { type: string, enum: [sandbox, production], default: sandbox }
+      responses:
+        '204':
+          description: Stored. No body.
+        '400':
+          description: '`UG_INVALID_INPUT` / `UG_PROFILE_REQUIRED` / `UG_AUTH_REQUIRED` (PostgREST error object).'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/rpc/claim_device:
+    post:
+      tags: [account]
+      operationId: claimDevice
+      summary: After every sign-in, remove other accounts' push rows for this install
+      description: |
+        Call after EVERY sign-in, whatever the partner or notification-permission state. Deletes the
+        `device_tokens` rows of OTHER accounts with this `p_device_id` (an account that signed out offline or was
+        switched away on this phone stops getting pushes here, even if the new account never registers a token).
+        Never touches the caller's own rows; an unknown id is a success. Caller only; `anon` cannot execute it.
+        Errors (PostgREST 400 error object, `message`): `UG_INVALID_INPUT` (null id), `UG_AUTH_REQUIRED`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [p_device_id]
+              properties:
+                p_device_id: { type: string, format: uuid, description: 'Opaque per-install UUID generated by the app.' }
+      responses:
+        '204':
+          description: Done. No body.
+        '400':
+          description: '`UG_INVALID_INPUT` / `UG_AUTH_REQUIRED` (PostgREST error object).'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/rpc/unregister_device_token:
+    post:
+      tags: [account]
+      operationId: unregisterDeviceToken
+      summary: "Sign-out: remove this install's APNs token row"
+      description: |
+        Deletes the caller's row for `p_device_id`. No such row (already removed, or another account's install)
+        is still a success and changes nothing; another account's row is never touched. Call it before signing
+        out; if the phone is offline, the next `register_device_token` on this phone removes the stale row anyway.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [p_device_id]
+              properties:
+                p_device_id: { type: string, format: uuid }
+      responses:
+        '204':
+          description: Removed (or nothing to remove). No body.
+        '400':
+          description: '`UG_INVALID_INPUT` / `UG_AUTH_REQUIRED` (PostgREST error object).'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/rpc/export_my_data:
+    post:
+      tags: [account]
+      operationId: exportMyData
+      summary: 'T2 "Export my data": every row the server holds about me, as one JSON object (PR-4)'
+      description: |
+        Caller only (`auth.uid()`; there is no argument that could name another user); `anon` cannot execute it.
+        The app passes the response body unchanged to the share sheet. Every section is always present (empty
+        array when there is nothing; `account` / `profile` null only for a deleted or profile-less account).
+        Deliberately left out: the APNs token, the invite-code hash and every auth secret (password hash, refresh
+        tokens, identity-provider tokens). `answered_requests` are requests the caller could answer as partner and
+        carry only the caller's own part (state, granted minutes, times), never the other user's module kind,
+        level or reason code. Brief D7: counts, levels, states, timestamps, ids and the display name only.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        '200':
+          description: The export.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountExport' }
+        '400':
+          description: '`UG_AUTH_REQUIRED` (PostgREST error object): the JWT has no subject.'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/rpc/delete_my_account:
+    post:
+      tags: [account]
+      operationId: deleteMyAccount
+      summary: 'T2 "Delete account": end my pairings and delete my account and all my data (PR-4)'
+      description: |
+        Caller only (`auth.uid()`, no arguments); `anon` cannot execute it. In one transaction:
+        1. every open pairing of the caller (active in either role, or a pending invite) is ended through the PA-5
+           path of `end_partnership`: pending requests of that pairing are cancelled and the counterpart gets one
+           `partner_unpaired` notice (M1-UnpairedCard, display-name snapshot), also for a mutual pairing;
+        2. the auth user is deleted, and every Ungoon row of the caller goes with it (ON DELETE CASCADE).
+
+        **Push:** the `partner_unpaired` push queued in step 1 is removed by the cascade in step 2 (it needs the
+        deleted display name). To deliver the push as well, the client first calls `/functions/v1/pairing` with
+        `action: end` for its active pairing(s) (the function sends the push at once, with the name), then calls
+        this RPC; the RPC then finds nothing left to end and writes no second notice.
+
+        Idempotent: calling it again with the same (now stale) JWT succeeds and does nothing. The client signs out
+        and erases local data afterwards. Apple token revocation (App Store 5.1.1(v)) is not part of this call yet.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        '204':
+          description: Deleted (or already gone). No body.
+        '400':
+          description: '`UG_AUTH_REQUIRED` (PostgREST error object): the JWT has no subject.'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
 components:
   securitySchemes:
     userJwt:
@@ -850,6 +1252,15 @@ components:
     AuthStatus:
       type: string
       enum: [approved, denied, not_determined]
+    WebBlockerState:
+      type: string
+      enum: [not_set_up, 'on', 'off', fault]
+      description: |
+        State of the Safari content blocker (build 5). `not_set_up`: never set up, or not wanted (any open
+        `web_blocker_off` episode is closed silently). `on`: set up and enabled in
+        Safari. `off`: set up, but switched off in Settings (the partner is told). `fault`: not working (only the
+        user is told). A state only: never which list, which web address or which kind of content.
+        iOS wire type: UngoonCore `WireWebBlockerState`.
     WeakenChange:
       type: string
       enum: [lower_level, disable_module, delete_module, remove_targets, raise_allowance, raise_open_cap, narrow_schedule, shorten_pause, shorten_cooldown, web_filter_off, remove_custom_domain]
@@ -887,6 +1298,32 @@ components:
           type: string
           pattern: '^[A-Za-z0-9 -]{8,12}$'
           description: The 8-character invite code; spaces and dashes are ignored.
+    PairingLookupRequest:
+      type: object
+      additionalProperties: false
+      required: [action, code]
+      properties:
+        action: { type: string, const: lookup }
+        code:
+          type: string
+          pattern: '^[A-Za-z0-9 -]{8,12}$'
+          description: The 8-character invite code; spaces and dashes are ignored.
+    PairingLookup:
+      type: object
+      additionalProperties: false
+      required: [status, display_name, expires_at]
+      description: P4-Confirm. The inviter's display name only (PR-2), never an id.
+      properties:
+        status: { type: string, enum: [ok, self_pairing, inviter_has_partner, partner_limit] }
+        display_name: { type: string, minLength: 1, maxLength: 30 }
+        expires_at: { $ref: '#/components/schemas/Timestamp' }
+    PairingRateLimited:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: { type: string, const: rate_limited }
+        retry_at: { type: [string, 'null'], format: date-time, description: 'lookup only.' }
     PairingEnd:
       type: object
       additionalProperties: false
@@ -894,6 +1331,61 @@ components:
       properties:
         action: { type: string, const: end }
         partnership_id: { type: string, format: uuid }
+    PairingRequestBack:
+      type: object
+      additionalProperties: false
+      required: [action, partnership_id]
+      properties:
+        action: { type: string, const: request_back }
+        partnership_id: { type: string, format: uuid, description: 'The active pairing where the caller is the partner.' }
+    PairingRespondBack:
+      type: object
+      additionalProperties: false
+      required: [action, request_id, accept]
+      properties:
+        action: { type: string, const: respond_back }
+        request_id: { type: string, format: uuid }
+        accept: { type: boolean }
+    PairingCancelBack:
+      type: object
+      additionalProperties: false
+      required: [action, request_id]
+      properties:
+        action: { type: string, const: cancel_back }
+        request_id: { type: string, format: uuid }
+    PartnerBackRequested:
+      type: object
+      additionalProperties: false
+      required: [request_id, created, expires_at]
+      properties:
+        request_id: { type: string, format: uuid }
+        created: { type: boolean, description: 'false = an open request already existed (200, no new push).' }
+        expires_at: { $ref: '#/components/schemas/Timestamp' }
+    PartnerBackAnswered:
+      type: object
+      additionalProperties: false
+      required: [request_id, accepted, mutual]
+      properties:
+        request_id: { type: string, format: uuid }
+        accepted: { type: boolean }
+        mutual: { type: boolean }
+    PartnerBackCancelled:
+      type: object
+      additionalProperties: false
+      required: [request_id, partner_push_withdrawn]
+      properties:
+        request_id: { type: string, format: uuid }
+        partner_push_withdrawn: { type: boolean }
+    PartnerBackRequest:
+      type: object
+      additionalProperties: false
+      required: [request_id, direction, display_name, created_at, expires_at]
+      properties:
+        request_id: { type: string, format: uuid }
+        direction: { type: string, enum: [incoming, outgoing] }
+        display_name: { type: string, description: 'The other person (incoming: who asked; outgoing: who was asked).' }
+        created_at: { $ref: '#/components/schemas/Timestamp' }
+        expires_at: { $ref: '#/components/schemas/Timestamp' }
     Invite:
       type: object
       additionalProperties: false
@@ -1005,6 +1497,7 @@ components:
       required: [device_id, sent_at, auth_status, shields_expected_count, shields_applied_count, app_version]
       examples: # the iOS client decodes and re-encodes these in PayloadContractTests (keep them exact)
         - {"device_id": "0b7c1e1a-3f7d-4c2e-9a51-6f2d8e4b1c90", "sent_at": "2026-12-03T09:00:00Z", "auth_status": "not_determined", "shields_expected_count": 3, "shields_applied_count": 2, "enabled_nudge_count": 1, "enabled_commit_count": 1, "enabled_lockdown_count": 1, "app_version": "1.0.3 (42)"}
+        - {"device_id": "0b7c1e1a-3f7d-4c2e-9a51-6f2d8e4b1c90", "sent_at": "2026-12-09T09:00:00Z", "auth_status": "approved", "shields_expected_count": 3, "shields_applied_count": 3, "enabled_nudge_count": 1, "enabled_commit_count": 1, "enabled_lockdown_count": 1, "app_version": "1.0.5 (5)", "web_blocker_state": "off"}
       properties:
         device_id: { type: string, format: uuid, description: 'Opaque per-install UUID generated by the app.' }
         sent_at: { $ref: '#/components/schemas/Timestamp' }
@@ -1015,6 +1508,7 @@ components:
         enabled_commit_count: { type: integer, minimum: 0, maximum: 50, default: 0 }
         enabled_lockdown_count: { type: integer, minimum: 0, maximum: 50, default: 0 }
         app_version: { type: string, pattern: '^[0-9]{1,4}(\.[0-9]{1,4}){0,3}( \([0-9]{1,8}\))?$' }
+        web_blocker_state: { $ref: '#/components/schemas/WebBlockerState' }
 
     TamperReport:
       type: object
@@ -1026,15 +1520,16 @@ components:
         - {"kind": "weakening_started", "detected_at": "2026-12-03T09:00:00Z", "module_kind": "custom", "module_slot": 1, "weaken_change": "remove_targets", "effective_at": "2026-12-04T09:00:00Z"}
         - {"kind": "weakening_cancelled", "detected_at": "2026-12-03T10:00:00Z", "module_kind": "porn", "module_slot": 0, "weaken_change": "disable_module"}
         - {"kind": "selfcheck_mismatch", "detected_at": "2026-12-03T09:00:00Z", "mismatch_count": 2}
+        - {"kind": "web_blocker_off", "detected_at": "2026-12-09T09:00:00Z"}
       description: |
         Weakening kinds (`module_weakened`, `weakening_started`, `weakening_cancelled`) require `weaken_change` and the
         module (`module_kind`, `module_slot`), `level_from` and a weaker `level_to` only for `lower_level`, and
         `effective_at` only for `weakening_started`. Unpairing is not a weakening and is never reported here (PA-5:
         `end_partnership` tells the other person with a `partner_unpaired` push).
-        `selfcheck_mismatch` requires `mismatch_count`; `auth_revoked` takes nothing else.
+        `selfcheck_mismatch` requires `mismatch_count`; `auth_revoked` and `web_blocker_off` take nothing else.
         iOS wire type: UngoonCore `TamperEventPayload`.
       properties:
-        kind: { type: string, enum: [auth_revoked, module_weakened, weakening_started, weakening_cancelled, selfcheck_mismatch] }
+        kind: { type: string, enum: [auth_revoked, module_weakened, weakening_started, weakening_cancelled, selfcheck_mismatch, web_blocker_off] }
         detected_at: { $ref: '#/components/schemas/Timestamp' }
         module_kind: { $ref: '#/components/schemas/ModuleKind' }
         module_slot: { $ref: '#/components/schemas/ModuleSlot' }
@@ -1077,8 +1572,8 @@ components:
         resolved_at: { type: [string, 'null'], format: date-time }
     TamperKind:
       type: string
-      enum: [auth_revoked, heartbeat_missing, module_weakened, weakening_started, weakening_cancelled, threshold_raised, selfcheck_mismatch]
-      description: '`threshold_raised` is dormant since 2026-12-05 (fixed 36 h threshold); kept because Postgres enum values cannot be dropped.'
+      enum: [auth_revoked, heartbeat_missing, module_weakened, weakening_started, weakening_cancelled, threshold_raised, selfcheck_mismatch, web_blocker_off]
+      description: '`threshold_raised` is dormant since 2026-12-05 (fixed 36 h threshold); kept because Postgres enum values cannot be dropped. `web_blocker_off` (build 5): the Safari content blocker was switched off in Settings; an episode like `auth_revoked` (`resolved_at` is set when it is back on).'
     PartnerTamperEvent:
       type: object
       additionalProperties: false
@@ -1141,15 +1636,6 @@ components:
         apns_token: { type: string, pattern: '^[0-9a-f]{64,200}$' }
         apns_env: { type: string, enum: [sandbox, production] }
         updated_at: { $ref: '#/components/schemas/Timestamp' }
-    DeviceTokenUpsert:
-      type: object
-      additionalProperties: false
-      required: [device_id, apns_token]
-      properties:
-        device_id: { type: string, format: uuid }
-        apns_token: { type: string, pattern: '^[0-9a-f]{64,200}$' }
-        apns_env: { type: string, enum: [sandbox, production], default: sandbox }
-
     Partnership:
       type: object
       additionalProperties: false
@@ -1157,7 +1643,7 @@ components:
       properties:
         id: { type: string, format: uuid }
         requester_id: { type: string, format: uuid, description: 'The protected user who invited.' }
-        partner_id: { type: [string, 'null'], format: uuid, description: 'The accountability partner; null while pending.' }
+        partner_id: { type: [string, 'null'], format: uuid, description: 'The accountability partner; null while a code invite is pending. A pending row WITH partner_id is a partner-back request (build 8, PA-3): the person asked.' }
         status: { type: string, enum: [pending, active, ended] }
         invite_code_sha256: { type: [string, 'null'], description: 'Hash only; useless to clients.' }
         invite_expires_at: { type: [string, 'null'], format: date-time }
@@ -1196,7 +1682,7 @@ components:
     PartnerOverviewRow:
       type: object
       additionalProperties: false
-      required: [partnership_id, user_id, display_name, mutual, accepted_at, heartbeat_threshold_hours, silent]
+      required: [partnership_id, user_id, display_name, mutual, accepted_at, heartbeat_threshold_hours, silent, sos_count_30d]
       properties:
         partnership_id: { type: string, format: uuid }
         user_id: { type: string, format: uuid }
@@ -1212,6 +1698,10 @@ components:
         silent: { type: boolean, description: 'Last check-in older than 36 h.' }
         partner_view: { $ref: '#/components/schemas/PartnerView' }
         last_sos_at: { type: [string, 'null'], format: date-time, description: 'Last SO-4 ping in this pairing.' }
+        sos_count_30d:
+          type: integer
+          minimum: 0
+          description: 'P5 counts card "hard moments {n}" (build 6): SO-4 messages in the last 30 days, counted only from this pairing''s accepted_at. A count only.'
     UnlockCountRow:
       type: object
       additionalProperties: false
@@ -1249,6 +1739,16 @@ components:
         enabled: { type: boolean }
         level: { $ref: '#/components/schemas/Level' }
         lock_until: { type: [string, 'null'], format: date-time }
+    ModuleStatePublish:
+      type: object
+      additionalProperties: false
+      required: [module_kind, module_slot, enabled, level]
+      properties:
+        module_kind: { $ref: '#/components/schemas/ModuleKind' }
+        module_slot: { $ref: '#/components/schemas/ModuleSlot' }
+        enabled: { type: boolean }
+        level: { $ref: '#/components/schemas/Level' }
+        lock_until: { type: [string, 'null'], format: date-time, description: 'LV-8 lock period end; omit or null for none.' }
     PartnerModuleRow:
       type: object
       additionalProperties: false
@@ -1264,6 +1764,89 @@ components:
         streak_as_of: { type: [string, 'null'], format: date }
         updated_at: { type: [string, 'null'], format: date-time }
         modules_on: { type: integer, minimum: 0 }
+    AccountExport:
+      type: object
+      additionalProperties: false
+      description: |
+        PR-4 export (`format: ungoon-export-1`). The caller's own rows only; no APNs token, no invite-code hash, no
+        auth secrets. Row objects mirror the table columns listed in backend/privacy-allowlist.json.
+      required: [format, exported_at, account, profile, devices, partnerships, invite_attempts, unlock_requests,
+                 answered_requests, heartbeats, module_states, streak_counts, tamper_events, sos_pings,
+                 partner_notices, squads, notifications]
+      properties:
+        format: { type: string, const: ungoon-export-1 }
+        exported_at: { $ref: '#/components/schemas/Timestamp' }
+        account:
+          type: [object, 'null']
+          additionalProperties: false
+          properties:
+            id: { type: string, format: uuid }
+            email: { type: [string, 'null'], description: 'Sign-in email (Apple relay address with Sign in with Apple).' }
+            created_at: { $ref: '#/components/schemas/Timestamp' }
+            last_sign_in_at: { type: [string, 'null'], format: date-time }
+        profile:
+          type: [object, 'null']
+          additionalProperties: false
+          properties:
+            display_name: { type: string }
+            heartbeat_threshold_hours: { type: integer }
+            discreet_notifications: { type: boolean }
+            partner_view: { $ref: '#/components/schemas/PartnerView' }
+            created_at: { $ref: '#/components/schemas/Timestamp' }
+            updated_at: { $ref: '#/components/schemas/Timestamp' }
+        devices:
+          type: array
+          description: One per install; the APNs token is never exported.
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              device_id: { type: string, format: uuid }
+              apns_env: { type: string, enum: [sandbox, production] }
+              updated_at: { $ref: '#/components/schemas/Timestamp' }
+        partnerships:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              id: { type: string, format: uuid }
+              role: { type: string, enum: [requester, partner] }
+              counterpart_id: { type: [string, 'null'], format: uuid }
+              status: { type: string, enum: [pending, active, ended] }
+              mutual: { type: boolean }
+              created_at: { $ref: '#/components/schemas/Timestamp' }
+              invite_expires_at: { type: [string, 'null'], format: date-time }
+              accepted_at: { type: [string, 'null'], format: date-time }
+              ended_at: { type: [string, 'null'], format: date-time }
+              ended_by_me: { type: boolean }
+        invite_attempts: { type: array, items: { type: object } }
+        unlock_requests:
+          type: array
+          description: The caller's own unlock and weakening requests (columns of unlock_requests minus the partner id).
+          items: { type: object }
+        answered_requests:
+          type: array
+          description: Requests the caller could answer as partner; id, partnership_id, request_kind, status, granted_minutes, created_at, responded_at only.
+          items: { type: object }
+        heartbeats: { type: array, items: { type: object } }
+        module_states: { type: array, items: { type: object } }
+        streak_counts: { type: array, items: { type: object } }
+        tamper_events: { type: array, items: { type: object } }
+        sos_pings: { type: array, items: { type: object } }
+        partner_notices: { type: array, items: { $ref: '#/components/schemas/PartnerNotice' } }
+        squads: { type: array, items: { type: object } }
+        notifications:
+          type: array
+          description: Push queue rows to or about the caller (kept at most 7 days); type, direction and times only.
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              type: { type: string }
+              direction: { type: string, enum: [received, about_me] }
+              created_at: { $ref: '#/components/schemas/Timestamp' }
+              sent_at: { type: [string, 'null'], format: date-time }
     PartnerNotice:
       type: object
       additionalProperties: false

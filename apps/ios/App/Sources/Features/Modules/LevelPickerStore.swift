@@ -107,7 +107,7 @@ final class LevelPickerStore {
   /// "At Commit that means a wait and a typed reason first." (the current level's price, LV-10).
   var weakeningPrice: String {
     switch current.level {
-    case .nudge: String(localized: "At Nudge that means a short pause first.")
+    case .nudge: String(localized: "At Pause first that means a short pause.")
     case .commit: String(localized: "At Commit that means a wait and a typed reason first.")
     case .lockdown:
       if app.hasPartner {

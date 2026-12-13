@@ -17,8 +17,10 @@ struct PayloadPrivacyTests {
     "description", "comment", "opaque", "data", "blob",
   ]
   /// Keys that contain a forbidden word but are reviewed and safe: `app_version` is **Ungoon's own** version,
-  /// validated as digits/dots only (TA-2).
-  static let reviewedKeys: Set<String> = ["app_version"]
+  /// validated as digits/dots only (TA-2). `web_blocker_state` (note 09 §8, name fixed by the spec) is the state of
+  /// the Safari content blocker: its value is one of the four `WireWebBlockerState` words and nothing else
+  /// (`PayloadWebBlockerTests` pins that).
+  static let reviewedKeys: Set<String> = ["app_version", "web_blocker_state"]
 
   static let device = UUID(uuidString: "0B7C1E1A-3F7D-4C2E-9A51-6F2D8E4B1C90")!
   static let user = UUID(uuidString: "5D0F7A52-8A3E-4F0E-B7A4-2A9C3E1D6B11")!
@@ -28,7 +30,7 @@ struct PayloadPrivacyTests {
     custom.customLabel = "Reddit"
     custom.webFilter.customDomains = ["reddit.com"]
     let modules = [TS.module(.social), TS.module(.gaming), TS.module(.porn), custom]
-    return [
+    let payloads: [(String, any Encodable)] = [
       (
         "heartbeat",
         try HeartbeatPayload.make(
@@ -71,6 +73,29 @@ struct PayloadPrivacyTests {
       ),
       ("tamper-revoked", TamperEventPayload.authRevoked(at: TS.now)),
       ("tamper-selfcheck", try TamperEventPayload.selfcheckMismatch(count: 2, at: TS.now)),
+    ]
+    return try payloads + webBlockerSamples(modules: modules) + moduleStateSamples(modules: modules)
+  }
+
+  /// Build 8 (PA-4, ST-4): one `publish_module_states` element per module. A Lockdown module with an active lock
+  /// period (`lock_until` set) and the Custom module with a label and own sites (`lock_until` null).
+  static func moduleStateSamples(modules: [Module]) -> [(String, any Encodable)] {
+    let locked = TS.module(.porn, level: .lockdown, lock: TS.lock(days: 7))
+    let states = ModuleStatePayload.list(from: [locked] + modules, now: TS.now)
+    return states.enumerated().map { ("module-state-\($0.offset)", $0.element) }
+  }
+
+  /// Note 09 §8 (build 5): the heartbeat with the Safari blocker's state and the `web_blocker_off` tamper report.
+  /// Part of `samplePayloads()`, so every privacy and contract test above and below covers them too.
+  static func webBlockerSamples(modules: [Module]) throws -> [(String, any Encodable)] {
+    [
+      (
+        "heartbeat-web-blocker",
+        try HeartbeatPayload.make(
+          deviceID: device, modules: modules, authorization: .approved, selfCheck: nil,
+          appVersion: "1.0.5 (5)", now: TS.now, webBlockerState: .off)
+      ),
+      ("tamper-web-blocker-off", TamperEventPayload.webBlockerOff(at: TS.now)),
     ]
   }
 
@@ -123,6 +148,7 @@ struct PayloadPrivacyTests {
     let enums = Set(ModuleKind.allCases.map(\.rawValue))
       .union(Level.allCases.map(\.rawValue))
       .union(WireAuthStatus.allCases.map(\.rawValue))
+      .union(WireWebBlockerState.allCases.map(\.rawValue))
       .union(UnlockPresetReason.allCases.map(\.rawValue))
       .union(TamperEventKind.allCases.map(\.rawValue))
       .union(WeakeningReason.allCases.map(\.wireCode))
@@ -293,9 +319,63 @@ struct PayloadPrivacyTests {
       unlock
         == #"{"level":"commit","module_kind":"gaming","module_slot":0,"reason_code":"talking","requested_minutes":30}"#
     )
+    let (_, locked) = try Self.json(
+      ModuleStatePayload(
+        TS.module(.custom3, level: .lockdown, lock: TS.lock(days: 7)), now: TS.now))
+    #expect(
+      locked
+        == #"{"enabled":true,"level":"lockdown","lock_until":"2026-12-10T09:00:00Z","module_kind":"custom","module_slot":3}"#
+    )
+    var off = TS.module(.gaming)
+    off.isEnabled = false
+    let (_, unlocked) = try Self.json(ModuleStatePayload(off, now: TS.now))
+    #expect(
+      unlocked
+        == #"{"enabled":false,"level":"commit","lock_until":null,"module_kind":"gaming","module_slot":0}"#
+    )
     let (_, tamper) = try Self.json(
       TamperEventPayload.authRevoked(at: TS.date(2026, 12, 3, 9, tz: "UTC")))
     #expect(tamper == #"{"detected_at":"2026-12-03T09:00:00Z","kind":"auth_revoked"}"#)
+  }
+
+  /// Build 8 (PA-4, ST-4): `publish_module_states(p_modules jsonb)` elements carry exactly these five keys.
+  static let moduleStateKeys: Set<String> = [
+    "module_kind", "module_slot", "enabled", "level", "lock_until",
+  ]
+
+  @Test func moduleStateHasExactlyFiveKeys() throws {
+    let samples = Self.moduleStateSamples(modules: [TS.module(.social), TS.module(.custom1)])
+    #expect(samples.count == 3)
+    for (name, payload) in samples {
+      let dict = try #require(try Self.json(payload).0 as? [String: Any])
+      #expect(Set(dict.keys) == Self.moduleStateKeys, "\(name)")
+    }
+  }
+
+  /// `lock_until` is the end of an ACTIVE lock period only (LV-8): an ended period, or a stored period on a module
+  /// that is no longer at Lockdown, sends null.
+  @Test func moduleStateLockUntilOnlyWhileLocked() {
+    let lock = TS.lock(days: 7)
+    let locked = TS.module(.porn, level: .lockdown, lock: lock)
+    #expect(ModuleStatePayload(locked, now: TS.now).lockUntil == lock.end)
+    #expect(ModuleStatePayload(locked, now: lock.end).lockUntil == nil)
+    var lowered = locked
+    lowered.level = .commit
+    #expect(ModuleStatePayload(lowered, now: TS.now).lockUntil == nil)
+    #expect(ModuleStatePayload(TS.module(.social), now: TS.now).lockUntil == nil)
+  }
+
+  @Test func moduleStateListKeepsSlotOrderAndOneEntryPerSlot() {
+    // A duplicate slot (corrupt state) sends its first entry only: the RPC upserts one row per slot.
+    let list = ModuleStatePayload.list(
+      from: [
+        TS.module(.custom2), TS.module(.porn), TS.module(.social),
+        TS.module(.porn, level: .nudge),
+      ],
+      now: TS.now)
+    #expect(list.map(\.module) == [WireModule(.social), WireModule(.porn), WireModule(.custom2)])
+    #expect(list.map(\.level) == [.nudge, .lockdown, .nudge])
+    #expect(list.allSatisfy { $0.enabled })
   }
 
   @Test func wireModuleSplitsSlots() {
@@ -396,6 +476,7 @@ struct PayloadPrivacyTests {
         case is StreakCountPayload: try decoder.decode(StreakCountPayload.self, from: data)
         case is WeakeningRequestPayload:
           try decoder.decode(WeakeningRequestPayload.self, from: data)
+        case is ModuleStatePayload: try decoder.decode(ModuleStatePayload.self, from: data)
         default: try decoder.decode(TamperEventPayload.self, from: data)
         }
       #expect(try OutboundPayloadKeys.encoder().encode(again) == data, "\(name)")
@@ -485,8 +566,15 @@ struct PayloadContractTests {
   }
 
   @Test func specExamplesDecodeAndReEncodeExactly() throws {
-    #expect(try Self.roundTrip(HeartbeatPayload.self, schemaName: "Heartbeat") >= 1)
+    // Heartbeat: one example without and one with `web_blocker_state` (note 09 §8).
+    #expect(try Self.roundTrip(HeartbeatPayload.self, schemaName: "Heartbeat") >= 2)
+    let heartbeat = try Self.schema("Heartbeat")
+    #expect(heartbeat.examples.contains { $0.contains(#""web_blocker_state""#) })
+    #expect(heartbeat.examples.contains { !$0.contains(#""web_blocker_state""#) })
+    #expect(!heartbeat.required.contains("web_blocker_state"))
     #expect(try Self.roundTrip(TamperEventPayload.self, schemaName: "TamperReport") >= 3)
+    let reports = try Self.schema("TamperReport")
+    #expect(reports.examples.contains { $0.contains(#""web_blocker_off""#) })
     // UnlockRequestCreate holds both request kinds: decode each example with the matching type.
     let unlock = try Self.schema("UnlockRequestCreate")
     #expect(unlock.examples.count >= 2)
@@ -511,14 +599,37 @@ struct PayloadContractTests {
       "tamper": "TamperReport", "tamper-revoked": "TamperReport",
       "tamper-selfcheck": "TamperReport", "tamper-started": "TamperReport",
       "tamper-unpair": "TamperReport", "weakening-request": "UnlockRequestCreate",
+      "heartbeat-web-blocker": "Heartbeat", "tamper-web-blocker-off": "TamperReport",
     ]
     for (name, payload) in try PayloadPrivacyTests.samplePayloads() {
+      // Checked in `moduleStatesFitTheUpsertSchema`: the RPC element has no user_id.
+      if name.hasPrefix("module-state-") { continue }
       try Self.checkKeys(payload, against: try Self.schema(try #require(names[name])), name)
     }
   }
 
+  /// Build 8: a `publish_module_states` element is `ModuleStateUpsert` without `user_id` (the RPC takes the caller's
+  /// `auth.uid()`), so its keys are a subset of that schema and exactly the five the RPC reads.
+  @Test func moduleStatesFitTheUpsertSchema() throws {
+    let schema = try Self.schema("ModuleStateUpsert")
+    #expect(schema.properties == PayloadPrivacyTests.moduleStateKeys.union(["user_id"]))
+    let samples = try PayloadPrivacyTests.samplePayloads().filter {
+      $0.0.hasPrefix("module-state-")
+    }
+    #expect(!samples.isEmpty)
+    for (name, payload) in samples {
+      let data = try OutboundPayloadKeys.encoder().encode(payload)
+      let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+      let keys = Set(object.keys)
+      #expect(keys == PayloadPrivacyTests.moduleStateKeys, "\(name)")
+      #expect(keys.isSubset(of: OutboundPayloadKeys.allowlist), "\(name)")
+    }
+  }
+
   @Test func allowlistIsExactlyTheRequestProperties() throws {
-    let all = try ["Heartbeat", "UnlockRequestCreate", "TamperReport", "StreakCountUpsert"].reduce(
+    let all = try [
+      "Heartbeat", "UnlockRequestCreate", "TamperReport", "StreakCountUpsert", "ModuleStateUpsert",
+    ].reduce(
       into: Set<String>()
     ) { $0.formUnion(try Self.schema($1).properties) }
     #expect(all == OutboundPayloadKeys.allowlist)
@@ -537,6 +648,12 @@ struct PayloadContractTests {
     #expect(
       changes.contains(
         "enum: [\(WeakeningReason.allCases.map(\.wireCode).joined(separator: ", "))]"))
+    // YAML reads a bare `on` / `off` as a boolean in some parsers, so the spec quotes those two.
+    let blocker = try Self.schema("WebBlockerState").text.replacingOccurrences(of: "'", with: "")
+    #expect(
+      blocker.contains(
+        "enum: [\(WireWebBlockerState.allCases.map(\.rawValue).joined(separator: ", "))]"))
+    #expect(try Self.schema("Heartbeat").text.contains("#/components/schemas/WebBlockerState"))
     let auth = try Self.schema("AuthStatus").text
     #expect(
       auth.contains("enum: [\(WireAuthStatus.allCases.map(\.rawValue).joined(separator: ", "))]"))
@@ -558,6 +675,10 @@ struct PayloadContractTests {
       #"{"kind":"level_weakened","detected_at":"2026-12-03T09:00:00Z"}"#,
       #"{"kind":"auth_revoked","detected_at":"2026-12-03T09:00:00Z","module_kind":"porn"}"#,
       #"{"kind":"selfcheck_mismatch","detected_at":"2026-12-03T09:00:00Z"}"#,
+      #"{"kind":"web_blocker_off","detected_at":"2026-12-03T09:00:00Z","module_kind":"porn"}"#,
+      #"{"kind":"web_blocker_off","detected_at":"2026-12-03T09:00:00Z","weaken_change":"web_filter_off"}"#,
+      #"{"kind":"web_blocker_off","detected_at":"2026-12-03T09:00:00Z","mismatch_count":2}"#,
+      #"{"kind":"web_blocker_on","detected_at":"2026-12-03T09:00:00Z"}"#,
     ]
     for json in bad {
       #expect(throws: (any Error).self) {

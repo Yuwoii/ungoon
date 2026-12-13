@@ -8,14 +8,19 @@ import UngoonCore
 /// The wait is the module's `CooldownRun` (step from `CommitCooldown.cooldown(forOpenIndex:)`), persisted per slot
 /// in the local state. It counts **only while Ungoon is in front**: the view reports scene changes
 /// (`sceneBecameInactive` / `sceneBecameActive`); back within 10 min the wait continues, after more than 10 min it
-/// restarts at the same step. Then a reason of at least 15 trimmed characters opens the target for 10 min, or for
-/// the 5-min extension once today's allowance is used (S6-AllowanceUsed).
+/// restarts at the same step.
+///
+/// Issue 11 §3: the reason field is there and editable **while the wait runs**. "Open for 10 min" is enabled only
+/// when the wait has ended **and** the reason has at least 15 trimmed characters
+/// (`ModuleRuntime.canCompleteCommitOpen`); it opens the target for 10 min, or for the 5-min extension once today's
+/// allowance is used (S6-AllowanceUsed). What was typed is kept as long as the wait is: leaving and coming back
+/// within 10 min brings the text back (`AppModel.commitReasonDraft`), after that both start again.
 ///
 /// The reason is part of the private on-device journal: it stays in the local snapshot only (D7, PR-2).
 @Observable
 final class CommitReasonStore {
   enum Phase: Equatable {
-    /// S6-Cooling / S6-Entry / S6-TooShort: which one is decided by the wait and the typed text.
+    /// S6-Cooling / S6-Cooling-Ready / S6-Entry / S6-TooShort: which one is decided by the wait and the typed text.
     case waiting
     /// The open is being lifted (button busy).
     case opening
@@ -36,6 +41,8 @@ final class CommitReasonStore {
   /// "Couldn't open Gaming. Try again." after a failed lift (nothing was counted).
   private(set) var errorText: String?
   @ObservationIgnored private var didAppear = false
+  /// The typed text was handed to `AppModel` when S6 left the front; it is taken back on return.
+  @ObservationIgnored private var isDraftParked = false
 
   /// `phase` and `reason` are for previews (S6-Done, S6-Entry); a real store starts waiting with an empty field.
   init(app: AppModel, handoff: ShieldHandoff, phase: Phase = .waiting, reason: String = "") {
@@ -107,17 +114,21 @@ final class CommitReasonStore {
       ? min(left, RuleConstants.commitSessionMaxMinutes) : RuleConstants.commitExtensionMinutes
   }
 
-  /// The submit button is enabled once the wait is over and the reason is long enough.
+  /// The submit button is enabled only when the wait is over **and** the reason is long enough (issue 11 §3; the
+  /// rule is `ModuleRuntime.canCompleteCommitOpen`).
   func canSubmit(at date: Date) -> Bool {
-    phase == .waiting && isWaitOver(at: date) && isReasonLongEnough
+    guard phase == .waiting, let slot else { return false }
+    return app.runtime(for: slot).canCompleteCommitOpen(reason: reason, now: date)
   }
 
-  /// The 05 User Flows state ID.
+  /// The 05 User Flows state ID. While the wait runs: S6-Cooling, S6-Cooling-Ready once the reason is long enough
+  /// (only the wait is missing), S6-TooShort when the too-short note shows (during the wait or after it).
   func variantID(at date: Date) -> String {
     switch phase {
     case .waiting, .opening:
-      if !isWaitOver(at: date) { return "S6-Cooling" }
-      return isTooShort ? "S6-TooShort" : "S6-Entry"
+      if isTooShort { return "S6-TooShort" }
+      if !isWaitOver(at: date) { return isReasonLongEnough ? "S6-Cooling-Ready" : "S6-Cooling" }
+      return "S6-Entry"
     case .done(let session):
       return session.isExtension ? "S6-AllowanceUsed" : "S6-Done"
     }
@@ -157,8 +168,19 @@ final class CommitReasonStore {
     String(localized: "\(Fmt.duration(seconds: minutes * 60)) left")
   }
 
-  /// VoiceOver, posted once when the wait ends (S6-Cooling → S6-Entry).
-  var waitOverAnnouncement: String { String(localized: "The wait is over. Write your reason.") }
+  /// VoiceOver, posted once when the wait ends (S6-Cooling → S6-Entry). With the reason already written during the
+  /// wait, it says that the button works now.
+  var waitOverAnnouncement: String {
+    isReasonLongEnough
+      ? String(localized: "The wait is over. You can open it now.")
+      : String(localized: "The wait is over. Write your reason.")
+  }
+
+  /// S6-Cooling, under the button: why it is still off although the reason is long enough.
+  func openHint(at date: Date) -> String? {
+    guard phase == .waiting, !isWaitOver(at: date), isReasonLongEnough else { return nil }
+    return String(localized: "The button works when the wait is over.")
+  }
 
   func readyAtText(at date: Date) -> String {
     String(localized: "Ready at \(Fmt.time(readyAt(at: date), app.calendar)).")
@@ -195,13 +217,21 @@ final class CommitReasonStore {
   func appear() {
     guard !didAppear, let slot else { return }
     didAppear = true
+    // Stale text (away for more than 10 min, step used, new day) is dropped by the resume; what is left is this
+    // wait's draft.
     app.resumeCommitWait(slot)
+    if reason.isEmpty, let draft = app.commitReasonDraft(for: slot) { reason = draft }
   }
 
-  /// Ungoon went to the background (or another app is in front), or S6 left the screen: the wait stops counting.
+  /// Ungoon went to the background (or another app is in front), or S6 left the screen: the wait stops counting,
+  /// and the typed text is kept with it (on this device only).
   func sceneBecameInactive() {
     guard let slot, phase != .opening else { return }
     if case .done = phase { return }
+    if didAppear {
+      app.saveCommitReasonDraft(reason, for: slot)
+      isDraftParked = true
+    }
     app.pauseCommitWait(slot)
   }
 
@@ -221,11 +251,20 @@ final class CommitReasonStore {
     return endsTyping
   }
 
-  /// Ungoon is in front again: within 10 min the wait continues, after that it restarts at the same step.
+  /// Ungoon is in front again: within 10 min the wait continues and the typed text is still there; after that the
+  /// wait restarts at the same step with an empty field.
   func sceneBecameActive() {
     guard let slot, didAppear else { return }
     if case .done = phase { return }
     app.resumeCommitWait(slot)
+    guard isDraftParked else { return }
+    isDraftParked = false
+    let kept = app.commitReasonDraft(for: slot) ?? ""
+    if kept != reason {
+      reason = kept
+      submitRefused = false
+      fieldLeft = false
+    }
   }
 
   /// "Open for 10 min". Too short → S6-TooShort and nothing happens; wait not over → nothing happens.

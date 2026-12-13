@@ -7,8 +7,11 @@ export const LEVELS = ["nudge", "commit", "lockdown"] as const; // LV-1
 export const UNLOCK_MINUTES = [5, 15, 30, 60] as const; // UR-1 (Proposed)
 export const REASON_CODES = ["work", "talking", "other"] as const; // UR-1 preset codes
 export const AUTH_STATUSES = ["approved", "denied", "not_determined"] as const; // TA-2
+/** Note 09 §8: state of the Safari content blocker. A state only — never which list or what it blocks. */
+export const WEB_BLOCKER_STATES = ["not_set_up", "on", "off", "fault"] as const;
 export const CLIENT_TAMPER_KINDS = [
   "auth_revoked", "module_weakened", "weakening_started", "weakening_cancelled", "selfcheck_mismatch",
+  "web_blocker_off", // note 09 §8: Safari content blocker switched off in Settings; carries nothing but the time
 ] as const; // TA-1/4/5, LV-11 (heartbeat_missing is server-only; threshold_raised is dormant since 2026-12-05, never client-sent)
 export const WEAKENING_TAMPER_KINDS = ["module_weakened", "weakening_started", "weakening_cancelled"] as const;
 /** LV-10 / LV-11 / TA-4: the KIND of a weakening (mirrors UngoonCore `WeakeningReason`), never its target. */
@@ -23,6 +26,7 @@ export type ModuleKind = typeof MODULE_KINDS[number];
 export type Level = typeof LEVELS[number];
 export type ReasonCode = typeof REASON_CODES[number];
 export type AuthStatus = typeof AUTH_STATUSES[number];
+export type WebBlockerState = typeof WEB_BLOCKER_STATES[number];
 export type ClientTamperKind = typeof CLIENT_TAMPER_KINDS[number];
 export type WeakenChange = typeof WEAKEN_CHANGES[number];
 export type RequestKind = typeof REQUEST_KINDS[number];
@@ -172,12 +176,17 @@ export interface HeartbeatInput {
   enabled_commit_count: number;
   enabled_lockdown_count: number;
   app_version: string;
+  /** Note 09 §8; null = not sent (app versions before build 5). */
+  web_blocker_state: WebBlockerState | null;
 }
-/** TA-2: exactly timestamp, authorisation state, counts and app version. */
+/**
+ * TA-2: exactly timestamp, authorisation state, counts and app version, plus (note 09 §8, optional) the Safari
+ * content blocker's state as one of four enum words.
+ */
 export function parseHeartbeat(body: Record<string, unknown>): HeartbeatInput {
   onlyKeys(body, [
     "device_id", "sent_at", "auth_status", "shields_expected_count", "shields_applied_count",
-    "enabled_nudge_count", "enabled_commit_count", "enabled_lockdown_count", "app_version",
+    "enabled_nudge_count", "enabled_commit_count", "enabled_lockdown_count", "app_version", "web_blocker_state",
   ]);
   const v = body.app_version;
   if (typeof v !== "string" || !APP_VERSION.test(v)) bad("app_version");
@@ -191,6 +200,7 @@ export function parseHeartbeat(body: Record<string, unknown>): HeartbeatInput {
     enabled_commit_count: optInt(body, "enabled_commit_count", 0, 50, 0) as number,
     enabled_lockdown_count: optInt(body, "enabled_lockdown_count", 0, 50, 0) as number,
     app_version: v,
+    web_blocker_state: optOneOf(body, "web_blocker_state", WEB_BLOCKER_STATES),
   };
 }
 
@@ -207,7 +217,8 @@ export interface TamperReportInput {
 }
 /**
  * TA-1 / TA-4 / TA-5 / LV-11. Weakening kinds carry the change KIND (every WeakeningReason), plus the module,
- * levels only for lower_level, and effective_at only for weakening_started.
+ * levels only for lower_level, and effective_at only for weakening_started. auth_revoked and web_blocker_off
+ * (note 09 §8) carry nothing but the time.
  */
 export function parseTamperReport(body: Record<string, unknown>): TamperReportInput {
   onlyKeys(body, ["kind", "detected_at", "module_kind", "module_slot", "weaken_change", "level_from", "level_to",
@@ -253,19 +264,33 @@ export function parseSos(body: Record<string, unknown>): SosInput {
 export type PairingInput =
   | { action: "create_invite" }
   | { action: "accept"; code: string }
-  | { action: "end"; partnership_id: string };
-/** PA-1 / PA-2 / PA-5. */
+  | { action: "lookup"; code: string }
+  | { action: "end"; partnership_id: string }
+  | { action: "request_back"; partnership_id: string }
+  | { action: "respond_back"; request_id: string; accept: boolean }
+  | { action: "cancel_back"; request_id: string };
+/** PA-1 / PA-2 (accept, lookup for P4-Confirm) / PA-5. */
 export function parsePairing(body: Record<string, unknown>): PairingInput {
-  const action = oneOf(body, "action", ["create_invite", "accept", "end"] as const);
+  const action = oneOf(body, "action",
+    ["create_invite", "accept", "lookup", "end", "request_back", "respond_back", "cancel_back"] as const);
   if (action === "create_invite") {
     onlyKeys(body, ["action"]);
     return { action };
   }
-  if (action === "accept") {
+  if (action === "accept" || action === "lookup") {
     onlyKeys(body, ["action", "code"]);
     const c = body.code;
     if (typeof c !== "string" || !INVITE_CODE.test(c)) bad("code");
     return { action, code: c };
+  }
+  if (action === "respond_back") { // PA-3 partner-back (build 8)
+    onlyKeys(body, ["action", "request_id", "accept"]);
+    if (typeof body.accept !== "boolean") bad("accept");
+    return { action, request_id: uuid(body, "request_id"), accept: body.accept as boolean };
+  }
+  if (action === "cancel_back") {
+    onlyKeys(body, ["action", "request_id"]);
+    return { action, request_id: uuid(body, "request_id") };
   }
   onlyKeys(body, ["action", "partnership_id"]);
   return { action, partnership_id: uuid(body, "partnership_id") };

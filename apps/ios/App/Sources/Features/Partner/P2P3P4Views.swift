@@ -1,12 +1,13 @@
+import AuthenticationServices
 import SwiftUI
 import UIKit
 import UngoonCore
 
-/// P2 · Sign in at pairing. Phase 0: "Continue with Apple" calls the fake service; the system
-/// `SignInWithAppleButton` + the Sign in with Apple capability arrive with the Apple Developer account.
+/// P2 · Sign in at pairing.
 struct P2SignInView: View {
   @State private var store: SignInStore
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.colorScheme) private var colorScheme
   let onDone: () -> Void
 
   init(store: SignInStore, onDone: @escaping () -> Void) {
@@ -44,38 +45,55 @@ struct P2SignInView: View {
     Text(verbatim: String(localized: "you@example.com")).fieldPrompt()
   }
 
+  /// Apple's own button (HIG: system artwork, white in dark mode). It is drawn only: the tap goes to
+  /// `store.continueWithApple()`, which runs the request through the service (`AppleSignInCoordinator` live) with
+  /// its nonce, so the button's own request handlers stay empty.
+  /// Build 7: the label is a clear, hit-testable shape with Apple's artwork as a non-interactive overlay. Build 6 used
+  /// the artwork itself as the label with hit testing off, so the label had no hit area and taps did nothing
+  /// (VoiceOver still worked). Checked with real taps in the Simulator: old 0 of 3, this 3 of 3.
+  private var appleButton: some View {
+    Button {
+      Task { await store.continueWithApple() }
+    } label: {
+      Color.clear
+        .frame(maxWidth: .infinity, minHeight: 50, maxHeight: 50)
+        .contentShape(Rectangle())
+        .overlay {
+          SignInWithAppleButton(.continue, onRequest: { _ in }, onCompletion: { _ in })
+            .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+            .allowsHitTesting(false)
+        }
+    }
+    .buttonStyle(.plain)
+    .disabled(store.phase == .working)
+    .opacity(store.phase == .working ? 0.6 : 1)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(Text("Continue with Apple"))
+    .accessibilityAddTraits(.isButton)
+  }
+
   @ViewBuilder private var content: some View {
     switch store.phase {
     case .choose, .working:
       Text(
         "Pairing needs an account so your partner can reach you. We store a name and a login. Nothing else."
       )
-      Button {
-        Task { await store.continueWithApple() }
-      } label: {
-        Label {
-          Text("Continue with Apple")
-        } icon: {
-          Image(systemName: "apple.logo")
+      appleButton
+      if store.supportsEmailSignIn {
+        Text("or").foregroundStyle(.secondaryText).frame(maxWidth: .infinity)
+        TextField(text: $store.email, prompt: emailPrompt) { Text("Email") }
+          .textContentType(.emailAddress)
+          .keyboardType(.emailAddress)
+          .textInputAutocapitalization(.never)
+          .autocorrectionDisabled()
+          .hearthField()
+          .fieldTapTarget()
+          .accessibilityLabel(Text("Email"))
+        SecondaryButton(
+          title: String(localized: "Email me a link"), isEnabled: store.isEmailValid
+        ) {
+          Task { await store.sendLink() }
         }
-        // The fill is the primary colour (black in light, white in dark), so the label takes the opposite one.
-        .foregroundStyle(Color(uiColor: .systemBackground))
-        .frame(maxWidth: .infinity, minHeight: 44)
-      }
-      .buttonStyle(.borderedProminent)
-      .tint(.primary)
-      .disabled(store.phase == .working)
-      Text("or").foregroundStyle(.secondaryText).frame(maxWidth: .infinity)
-      TextField(text: $store.email, prompt: emailPrompt) { Text("Email") }
-        .textContentType(.emailAddress)
-        .keyboardType(.emailAddress)
-        .textInputAutocapitalization(.never)
-        .autocorrectionDisabled()
-        .hearthField()
-        .fieldTapTarget()
-        .accessibilityLabel(Text("Email"))
-      SecondaryButton(title: String(localized: "Email me a link"), isEnabled: store.isEmailValid) {
-        Task { await store.sendLink() }
       }
     case .emailSent(let email):
       // The address without automatic hyphens (it broke as "example.-com" at AX5); VoiceOver reads the plain one.
@@ -209,8 +227,7 @@ struct P3InviteView: View {
       Text("This invite expired.")
       PrimaryButton(title: String(localized: "Make a new invite")) { Task { await store.create() } }
     case .offline, .error:
-      StatusBanner(
-        kind: .error, title: String(localized: "You're offline. Invites need a connection."))
+      StatusBanner(kind: .error, title: store.errorTitle ?? "")
       PrimaryButton(title: String(localized: "Try again")) { Task { await store.create() } }
     }
   }
@@ -365,6 +382,10 @@ struct P4AcceptInviteView: View {
   #Preview("P3-Ready") {
     P3InviteView(
       store: InviteStore(app: PreviewData.model(.soloSocial), phase: .ready(PreviewData.invite)))
+  }
+
+  #Preview("P3-Error") {
+    P3InviteView(store: InviteStore(app: PreviewData.model(.soloSocial), phase: .error))
   }
 
   #Preview("P3-Expired") {

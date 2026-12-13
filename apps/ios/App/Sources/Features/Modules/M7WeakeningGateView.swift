@@ -51,6 +51,8 @@ struct M7WeakeningGateView: View {
       }
     }
     .task { store.start() }
+    // X1 from M7 "Ask {partner}": Get help closed and asks here (LV-11).
+    .onChange(of: store.app.gateAskRequest) { _, _ in Task { await store.takeAskFromHelp() } }
     .onChange(of: scenePhase) { _, phase in
       // LV-4: the Commit cooldown paused while Ungoon was in the background; it resumes here.
       if phase == .active { store.sceneBecameActive() }

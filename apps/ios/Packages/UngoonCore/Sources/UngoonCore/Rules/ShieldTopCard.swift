@@ -12,7 +12,7 @@ public enum ShieldTopCard: Sendable, Hashable {
   /// `waitSeconds` 0 = the wait is done and S6 asks for the reason (S6-Entry). `allowanceRemainingMinutes` 0 = the
   /// open is a 5-min extension (LV-6, S6-AllowanceUsed).
   case commit(waitSeconds: Int, allowanceRemainingMinutes: Int)
-  /// X1-Shield-Lockdown-Paired: "Ask {partner} to open it", **disabled** until Step 2D builds S8/S9.
+  /// X1-Shield-Lockdown-Paired: "Ask {partner} to open it" → S8 (live since build 6, Step 2D).
   /// `lockedUntil` = end of an active lock period, if any.
   case lockdownPaired(lockedUntil: Date?)
   /// X1-Shield-Lockdown-Solo: no partner and no lock period. No way to open; "Lower the level: 24 h wait" (FL-06).

@@ -1,7 +1,7 @@
 ---
 type: log
 created: 2026-12-03
-updated: 2026-12-06
+updated: 2026-12-12
 project: Ungoon
 tags: [ungoon, log]
 ---
@@ -147,3 +147,84 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
   1. Owner: build 3 phone checks (Mac log "On the phone"), register App ID `ch.phish.ungoon.SafariBlocker`.
   2. Mac + owner: Safari blocker spike, 12 device tests.
   3. NUC: slice 1 (UngoonCore seam, rule builder, classifier) in parallel, if the owner agrees.
+
+## 2026-12-08 — NUC: build 4 uploaded, Safari spike done, Apple forum answer
+- Finished:
+  - Mac: issue 10 bug A fixed (settled Screen Time read at launch, PF-06), build 4 archived; owner uploaded it 2026-12-08 22:59. UngoonCore 406 tests (re-run on the NUC), app 590 tests pass. `round1` fast-forwarded to `39c1968` and pushed.
+  - Mac + owner: Safari blocker spike, all 12 device tests on iOS 27.2.1 (TestFlight 3.1/3.2). Pick: shape A, 100k loads 20/20. Three bypasses invisible to `isEnabled`; owner accepted all three recommendations. Folded into note 09. Spike branch pushed to GitHub as `mac/2026-12-07-safari-spike` (never merged).
+  - Apple DTS forum answer: no known restriction for Individual teams on NE URL filters, Individual teams have been onboarded, 5.4 does not seem to apply; no guarantee. Key-config/relay question unanswered. Note 08 §13/§14.
+  - The Safari blocker ships in build 5 (note 09 §9).
+- Open owner questions:
+  - Build 4 phone checklist (Mac log `docs/log/2026-12-08-mac-build4.md`), incl. 20 cold starts and Get help 10/10.
+  - Build 3 checklist results still unrecorded; block-screen default style (Hearth vs Off).
+  - Two spike screenshots (blocked page, extension Settings page).
+- Next 3 tasks:
+  1. Owner: build 4 phone checks.
+  2. NUC: Safari blocker slices 1, 2, 4 (UngoonCore rule builder shape A, list pipeline incl. redirect targets).
+  3. Mac: slice 3 (extension + app wiring) from the spike code, then build 5.
+
+## 2026-12-09 — NUC: build 4 checks pass, block-screen wording decided
+- Finished: owner ran the build 4 phone checks: **all pass** (no false "Protection is off" after cold starts, real switch-off and both T6 buttons work, Get help opens the app). Extension Settings screenshot added; the content-blocker page screenshot is dropped (build 4 has no extension; redo on build 5 if wanted).
+- Owner decisions: block-screen second button per level with white text, no opens-left count, Commit reason typed during the wait, Nudge renamed "Pause first", one-line level descriptions. Repo issue 11 (Mac, build 5); brief callout under F3.
+- Build 5 = Safari blocker (slices 1–4) + issue 11.
+- Owner 2026-12-09: **order = Safari first** (build 5), **real partner connection (Step 2D) = build 6**. A second tester with an iPhone is already invited to TestFlight.
+- Next 3 tasks:
+  1. NUC: Safari blocker slices 1, 2, 4.
+  2. Mac: issue 11, then slice 3 and build 5.
+  3. NUC: spec sweep for the level rename and the new block-screen texts (05, 06, brief F3/D5).
+
+## 2026-12-09 (later) — NUC — build 5 Safari blocker: built twice, Mac version kept, NUC fix round on top
+- Finished:
+  - **Duplicate build.** Slices 1–4 of [[09 Step 7 Safari blocker]] were built twice by mistake: on the Mac (branch `mac/2026-12-09-build5`, compiled in Xcode; log `docs/log/2026-12-09-mac-build5.md`) and on the NUC. The **Mac's version is kept**; the NUC's parallel version is discarded (merged away in `0b4f62c`, branch `build5-merge`).
+  - **NUC fix round on the Mac's version** (`ca6dd96`): distinct canary in the fallback rules ("backup only" detection → one reload), reload fingerprint cleared before each reload, setup test waits ~4 s, retries once and expires after 10 min, Safari list all day, partner told when a module comes back with the switch off, `not_set_up` closes the episode silently, multi-device guard, privacy negative tests, Linux type-check fixes. Checked on the NUC: UngoonCore 526, AppTests 656 (Linux type-check), pgTAP 435 on the local Supabase stack, deno 56, list pipeline byte-identical on Linux.
+  - Shipped lists v1: gambling **4,817**, porn **41,346** domains (11 rules, ~859 KB).
+  - Slice 3 = written and compiled on the Mac, **not yet on a phone**. Slice 4 = **local only, not deployed**. **No deploy needed for build 5** (the app still uses the fake partner service). Before build 6: migrations `20261205000100`, `20261209000100`, `20261209000200`, then the functions.
+  - Vault: note 09 (§9 slices, build-5 callout, §7.2, §8, §13 decisions, §15 applied), 00 brief (F4, D9(b), decisions callout), 04 PRD (WB-4, WB-6), 05 FL-10 (steps 10–11), 03 Tech (§6.1 `blocker/` row + App Group sentences, §6.4 rows, R-14), 07 Step 7 row, platform facts PF-41 / PF-42 (+ PF-07, PF-16 notes).
+- Owner decisions 2026-12-09: (1) porn list ships as sorted (~386 big sites kept, ~930 unclear names held back), no review by hand; (2) Safari list blocks all day for every enabled Porn / Gambling module (schedules, sessions, partner grants don't change it; apps still follow them); (3) module turned on again while the Safari switch is off → partner told (a fault stays user-only). Orchestrator: `not_set_up` closes an open episode quietly; several devices → closes only when none is still `off`; distinct fallback canary.
+- Mac log owner questions: Q1 answered (decision 1), Q2 answered (decision 3), Q3 answered (decision 2), Q4 answered (decision 2: a session or grant doesn't lift the Safari list), Q5 answered (orchestrator: close quietly).
+- Open questions for the owner:
+  1. Own wording for the Safari list's "restored" push, or keep the generic `protection_restored`? (Q6)
+  2. Own App Group for the rule file, or keep the shared one? (Q7)
+  3. Small items (Q8): tip placement, two "List v1" lines on Gambling, German switch names / extension name, non-ASCII own sites, `example.com` as own site, 2 s reload spacing.
+- Next 3 tasks:
+  1. Mac: issue 11, build number 5, archive build 5 (`docs/MAC-HANDOFF-BUILD5.md`).
+  2. Owner: upload build 5, run the device checklist (handoff), paste any "HEARTBEAT-BG" lines.
+  3. NUC: backend deploy before build 6 (migrations, then functions), when the owner says yes; `push.auth_revoked` / `push.protection_restored` into the String Catalog.
+
+## 2026-12-10 — NUC — build 6: real partner connection (Step 2D) built, backend deployed
+- Finished:
+  - **Build 6 written on the NUC** (commit `3d77b73`, build 5 merged in `77aa859`; branches `round1` and `nuc/build6`): live partner service over a `PartnerTransport` seam, Sign in with Apple (native, no secret), push token registration + tap routing, S8 / S9 unlock screens, live X1 ask cards, M1 request banner, M7 ask, delete-account copy, privacy manifest data types; 431 push loc-keys + 79 UI strings (en + de). Gates: UngoonCore 542, app (Linux) 785, pgTAP 618, Deno 57, `verify.sh` exit 0; privacy review PASS, app-review findings fixed.
+  - **Hosted backend deployed** (owner-approved): migrations `20261205000100` … `20261210000200`, all 7 functions; Apple provider on (Client ID `ch.phish.ungoon`, no secret). New beyond "no new endpoints", each tied to a wireframe: delete / export (T2, PR-4), device-token RPCs + `claim_device` (O7-Partner, ON-7), invite `lookup` (P4-Confirm), `withdraw_request` (S9-Waiting, M2-RequestSent), `sos_count_30d` (P5).
+  - Owner decisions: shared App Group kept (Q7); no own restore push wording (Q6); build-4 screenshots dropped; backend deploys approved; Sign in with Apple only for build 6; `loggout.de/.com/.store/.info` bought, app name not decided.
+  - Vault: 07 Step 2D row + status, 03 Tech §8.1 / §8.2 / §8.3 / §9, 04 PRD PR-4 status, 00 brief decisions callout + changelog.
+- Open questions for the owner:
+  1. App Store privacy label: declare **Health / Sensitive info** for the module kinds?
+  2. Should the M1 banner for a **denied** request be dismissable?
+  3. German wording, check on the phone: "Nie, welche App es ist.", "bleibt auf Lockdown", "„Erst Pause“" in push texts.
+  4. Is "Loggout" the app name?
+- Next 3 tasks:
+  1. Mac: compile the never-compiled files, build and archive build 6 (`docs/MAC-HANDOFF-BUILD6.md`); NUC checks the `profiles` row after the first sign-in.
+  2. Owner + friend: two-phone test (`docs/PLAN-BUILD6-NUC.md` §4); results into UR-1 / FL-07.
+  3. App Store blockers: Sign in with Apple token revocation on delete (SIWA key + `revoke-apple` function) and the privacy label.
+
+## 2026-12-10 — NUC — build 6 compiled and tested on GitHub's Macs (steps 1–3)
+- Finished: manual `ios-macos` job on `nuc/build6` (Xcode 27.2, replaces the broken MacBook). Device build compiles with all four extensions; Simulator 825 of 825 tests; `verify.sh` green. Three small fixes: P6 level line, Supabase file only in the device build, German quotes in 40 push texts. About 17 of 100 Mac minutes. Nothing sent to Apple. Details: repo `docs/log/2026-12-10-github-build6.md`.
+- Open for the owner: create the App Store Connect key and store it as GitHub secrets.
+- Next 3 tasks: (1) owner: upload key; (2) agent: signed export check without upload; (3) owner: upload, then the two-phone test.
+
+## 2026-12-11 — NUC — build 6 signing check passed on GitHub's Macs (step 5)
+- Finished: the owner added the App Store Connect key to GitHub; signed export without upload passed first time (app + 4 extensions, entitlements exact, push = production). Details: repo `docs/log/2026-12-10-github-build6.md`. Nothing sent to TestFlight yet.
+- Open questions for the owner: none; the upload (step 6) is theirs.
+- Next 3 tasks: owner uploads build 6; sign-in test on a phone; two-phone checklist (`docs/PLAN-BUILD6-NUC.md` §4).
+
+## 2026-12-11 (later) — NUC — build 7 uploaded (Sign in with Apple fix)
+- Finished: build 6 uploaded by the owner; its "Continue with Apple" button did nothing (no tap area). Fixed, proven with Simulator taps, tests 825/825, signing check ok; the owner uploaded **build 7**. Log `docs/log/2026-12-10-github-build6.md`.
+- Open questions for the owner: does sign-in work on build 7?
+- Next 3 tasks: confirm the `profiles` row on hosted; two-phone checklist; merge `nuc/build6` after a green test. Hand-off `docs/NUC-HANDOFF-BUILD7-PHONE-TEST.md`.
+
+## 2026-12-12 — NUC — build 7 two-phone test: results, owner decisions, build 8 in progress
+- Finished: two-phone test of build 7 (~19:28–19:48 UTC; log repo `docs/log/2026-12-11-build7-phone-test.md`). **Pass:** Sign in with Apple, pairing by code + paired push, unlock approve, unpair warning + alert, reinstall alert. **Fail / not run:** partner page empty (the app never uploaded module states), "weakened" pushed when apps were added, waiting screen updated 10–15 s after the push, a second unlock request within 10 min refused (as specced), Safari extension switch greyed out (step 9 not possible), Settings › Account sign-in never reached the invite, P3 always said "offline", block-screen second button blank in light mode on an SE.
+- Owner decisions recorded (✅ 2026-12-12) in the brief, [[04 PRD]], [[05 User Flows]], [[06 Wireframes]], [[09 Step 7 Safari blocker]], [[research/platform-facts]] PF-42, [[03 Tech Architecture]]: UR-4 10-min gap only between unlock requests (6 per rolling 24 h kept); spec 09 corrected (iOS greys out the switch while a web filter is on; alternate step 9 test); new **WB-7** Safari setup prompt + "Open Safari extension settings"; new **UR-7** Requests list (screen **P9**, tab badge); new **PA-7** partner-back request (7-day expiry, `P1-AskedBack`); build 8 fixes noted (module-state upload, no "weakened" for additions, S9 refresh on push, button contrast, T2 → P3, `P3-Error`, P8-Lockdown text).
+- Build 8 in progress (backend + iOS agents in parallel).
+- Open questions for the owner: which API opens the Safari extension settings best (research running); does the greyed switch also lock the per-site and per-profile switches (check on the phone).
+- Next 3 tasks: 1. build 8 (module-state upload RPC, partner-back + Requests list, UR-4 gap change, the fixes) with tests; 2. rerun the two-phone checklist with the alternate step 9; 3. merge `nuc/build6` after a green run.

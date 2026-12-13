@@ -66,6 +66,10 @@ struct M2ModuleDetailView: View {
     .sheet(item: $store.sheet) { sheet in
       sheetContent(sheet)
     }
+    // Step 7: the Safari list's setup sheet (just in time) and the read after the return from Settings.
+    .safariListFlow(store.safari)
+    // WB-7: after the add-module flow, the setup is offered here at once.
+    .task { await store.takeSafariSetupOffer() }
     // M9 · Web blocking: one store per visit, made by `openWebBlocking()`; "Back" clears it.
     .navigationDestination(isPresented: isWebBlockingShown) {
       if let webBlocking = store.webBlocking {
@@ -233,6 +237,10 @@ struct M2ModuleDetailView: View {
           if store.variant == .locked { Text("Add") } else { Text("Edit") }
         }
       }
+      // Step 7: the other-browser tip (optional; "Pick browsers" opens the same picker as the row above).
+      if let tip = store.browserTip {
+        M2BrowserTip(tip: tip) { Task { await store.openPicker() } }
+      }
     } header: {
       Text("Targets").foregroundStyle(.secondaryText)
     }
@@ -288,6 +296,10 @@ struct M2ModuleDetailView: View {
         .accessibilityLabel(Text("Web blocking"))
         .accessibilityValue(Text(store.webLine))
         .accessibilityHint(Text("Opens web blocking"))
+      }
+      // Step 7: "Safari list  Not set up ›" opens the setup sheet just in time; in every other state M9.
+      if store.showsSafariList {
+        M2SafariListRow(store: store)
       }
     }
   }
@@ -365,26 +377,33 @@ struct M2LevelRow: View {
   let module: Module
 
   var body: some View {
-    let levelName = ModuleText.levelName(store.levelRowBadge?.level ?? module.level)
+    let level = store.levelRowBadge?.level ?? module.level
+    let levelName = ModuleText.levelName(level)
     if let end = store.lockEnd {
-      ReflowRow {
-        Text("Level")
-      } trailing: {
-        Text(levelName).foregroundStyle(.secondaryText)
+      VStack(alignment: .leading, spacing: 2) {
+        ReflowRow {
+          Text("Level")
+        } trailing: {
+          Text(levelName).foregroundStyle(.secondaryText)
+        }
+        LevelDescription(level: level)
       }
       .frame(minHeight: 44)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(Text("Level"))
-      .accessibilityValue(Text(levelName))
+      .accessibilityValue(Text(verbatim: ModuleText.levelSpoken(level)))
       .accessibilityHint(
         Text(verbatim: ModuleBadgeContent.lockedUntilSpoken(end, store.app.calendar)))
     } else {
       Button(action: store.openLevel) {
-        DisclosureRow(title: String(localized: "Level")) { Text(levelName) }
+        VStack(alignment: .leading, spacing: 2) {
+          DisclosureRow(title: String(localized: "Level")) { Text(levelName) }
+          LevelDescription(level: level)
+        }
       }
       // One label and one value: the badge's own label ("Level Commit") made the row read "Level, Level Commit".
       .accessibilityLabel(Text("Level"))
-      .accessibilityValue(Text(levelName))
+      .accessibilityValue(Text(verbatim: ModuleText.levelSpoken(level)))
       .accessibilityHint(Text("Opens the level picker"))
     }
   }

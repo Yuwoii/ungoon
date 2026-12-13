@@ -61,8 +61,17 @@ actor PersistingFakeScreenTimeAdapter: ScreenTimeAdapter {
 
   func authorizationStatus() async -> ScreenTimeAuthorization {
     await restoreShields()
+    let status = await fake.authorizationStatus()
     await remember()
-    return memory.status
+    return status
+  }
+
+  /// The fake settles without waiting (`FakeScreenTimeAdapter.settledAuthorizationStatus`).
+  func settledAuthorizationStatus() async -> ScreenTimeAuthorization {
+    await restoreShields()
+    let status = await fake.settledAuthorizationStatus()
+    await remember()
+    return status
   }
 
   func requestAuthorization() async throws(ScreenTimeError) -> ScreenTimeAuthorization {
@@ -147,7 +156,8 @@ actor PersistingFakeScreenTimeAdapter: ScreenTimeAdapter {
   /// Writes down what the fake reports now. Shields the fake no longer holds (revocation, a silent drop, a clear)
   /// are forgotten.
   private func remember(force: Bool = false) async {
-    let status = await fake.authorizationStatus()
+    // The fake's real status, not a read: a read would use up a scripted unsettled answer (PF-06).
+    let status = await fake.status
     let applied = await fake.appliedShields()
     var next = memory
     next.status = status
