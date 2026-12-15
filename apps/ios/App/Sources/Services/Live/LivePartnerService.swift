@@ -614,6 +614,19 @@ final class LivePartnerService: PartnerService {
     _ = try await rpc("publish_module_states", LiveWire.ModuleStatesParams(pModules: states))
   }
 
+  /// R2-2 / ST-3: `rpc/publish_streak_counts {p_counts}` → 204; replaces the whole set. The elements carry my own
+  /// user id (`StreakCountUpsert`); the server checks it against the session and writes for `auth.uid()` only.
+  func publishStreakCounts(_ snapshot: StreakCountSnapshot) async throws(PartnerError) {
+    let userID = try await requireUser()
+    let counts: [StreakCountPayload]
+    do {
+      counts = try snapshot.payloads(userID: userID)
+    } catch {
+      throw .server  // out-of-range counts: the server would refuse the whole call
+    }
+    _ = try await rpc("publish_streak_counts", LiveWire.StreakCountsParams(pCounts: counts))
+  }
+
   // MARK: Mapping
 
   private var account: Account? {

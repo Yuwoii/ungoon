@@ -249,10 +249,11 @@ struct M2ModuleDetailView: View {
   private func settingsSection(_ module: Module) -> some View {
     Section {
       M2LevelRow(store: store, module: module)
+      // R2-4: read-only, all day (no schedule editor in v1.0; F5 / M5 after release).
       LabeledContent {
         Text(store.scheduleLine)
       } label: {
-        Text("Schedule")
+        Text("Blocks")
       }
       switch module.level {
       case .nudge:
@@ -265,7 +266,7 @@ struct M2ModuleDetailView: View {
         LabeledContent {
           Text(store.allowanceLine)
         } label: {
-          Text("Allowance")
+          Text("Open time")
         }
         LabeledContent {
           Text(store.cooldownLine)
@@ -300,6 +301,14 @@ struct M2ModuleDetailView: View {
       // Step 7: "Safari list  Not set up ›" opens the setup sheet just in time; in every other state M9.
       if store.showsSafariList {
         M2SafariListRow(store: store)
+      }
+    } footer: {
+      // R2-4: Commit only. How the open time is counted (charged when an open starts; no usage tracking in v1.0).
+      if let footer = store.allowanceFooter {
+        Text(footer)
+          .font(.footnote)
+          .foregroundStyle(.secondaryText)
+          .fixedSize(horizontal: false, vertical: true)
       }
     }
   }

@@ -63,6 +63,8 @@ final class FakePartnerService: PartnerService {
   var noticeRows: [FakePartnerNoticeRow] = [] { didSet { saveSession() } }
   /// PA-4 (build 8): every `publishModuleStates` list, oldest first (the server's set is the last one).
   private(set) var publishedModuleStates: [[ModuleStatePayload]] = []
+  /// R2-2 (ST-3): every `publishStreakCounts` snapshot, oldest first (the server's set is the last one).
+  private(set) var publishedStreakCounts: [StreakCountSnapshot] = []
   /// PA-7 (build 8): the open partner-back requests the fake backend holds (`FakePartnerService+Build8.swift`).
   var partnerBackRows: [PartnerBackRequest] = []
   /// PA-7: every Accept / Decline, in order.
@@ -394,6 +396,14 @@ final class FakePartnerService: PartnerService {
     try gate()
     try requireAccount()
     publishedModuleStates.append(states)
+  }
+
+  /// Like the server (`UG_NO_PARTNER` → `.server`): only with an active partner of my own.
+  func publishStreakCounts(_ snapshot: StreakCountSnapshot) async throws(PartnerError) {
+    try gate()
+    try requireAccount()
+    guard partnerState.partner != nil else { throw .server }
+    publishedStreakCounts.append(snapshot)
   }
 
   /// PA-7: the request's answer is recorded (the rest of Accept lives in `FakePartnerService+Build8.swift`).

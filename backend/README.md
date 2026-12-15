@@ -13,6 +13,7 @@ Deployed: migrations 0100–0400 (`db push --remote`), all 7 functions, Vault `u
 Apple provider on (native only, Client ID `ch.phish.ungoon`, no secret). Local gate before deploy: pgTAP 618,
 Deno 57. Not yet proven on the hosted project: `delete_my_account` deleting from `auth.users` (two-phone test step 11).
 **2026-12-12 deploy (owner-approved, build 8):** `20261212000100` (module-state upload RPC `publish_module_states`, partner-back request, unlock-request gap rule) applied; all 7 functions redeployed. Local gate before deploy: pgTAP 709, Deno 60.
+**2026-12-15 deploy (owner-approved, build 9):** `20261213000100_streak_upload.sql` (`publish_streak_counts`, `end_partnership` deletes the requester's streak rows) applied via `db push`; no functions redeployed. Local gate before deploy: pgTAP 760, Deno 82; GitHub Mac run 49509002854 green (871 app tests).
 **2026-12-13 deploy (owner-approved):** `revoke-apple` v1 only (PR #13, merge `20de4ba`); ACTIVE, `verify_jwt` on, no-token call gets 401. The other 7 functions were not redeployed (stay v6; the `_shared` changes are additive only). Local gate before deploy: Deno 82, pgTAP 709.
 The CLI uses `SUPABASE_ACCESS_TOKEN` from `~/ungoon/.env` (never print it).
 
@@ -192,6 +193,7 @@ Enforcement:
 | `20261210000100_account_rpcs.sql` | Build 6: `delete_my_account()` / `export_my_data()` (PR-4, T2), `register_device_token` / `unregister_device_token` / `claim_device` (ON-7); direct `device_tokens` writes revoked |
 | `20261210000200_contract_gaps.sql` | Build 6: `lookup_invite(p_code)` (PA-2, P4-Confirm), `withdraw_request(p_request_id)` (S9-Waiting, M2-RequestSent), `partner_overview` gains `sos_count_30d` (P5). No new table or column |
 | `20261212000100_build8.sql` | Build 8: `notification_type` += `partner_back_requested` (only used inside plpgsql bodies, so it stays in this file); `publish_module_states(p_modules jsonb)` (replace-the-set, D7 key allowlist); `create_request` gap rule = 10 min between **unlock** requests only (weakening never gap-limited), 6 / 24 h unchanged; partner-back (PA-3): `partnerships_pending_shape` allows a pending row with `partner_id` and no code, index `partnerships_partner_pending`, `request_partner_back`, `respond_partner_back`, `cancel_partner_back`, `pending_partner_back`; `end_partnership` also ends open partner-back rows between the pair. **Local only until a deploy is approved** |
+| `20261213000100_streak_upload.sql` | R2-2 (ST-3, ST-4): `publish_streak_counts(p_counts jsonb)` mirrors `publish_module_states` (replace-the-set, one `updated_at`, D7 key allowlist: kind, slot, current, best, `as_of_date`, optional `user_id` that must be the caller), plus a server-side gate: a non-empty list needs an ACTIVE partner of the caller's own (`UG_NO_PARTNER`); `[]` (clear) needs none. Also redefines `end_partnership` so an ended active pairing deletes the requester's `streak_counts` (D7 retention). Ranges 0–36600, best ≥ current, `as_of_date` a plain day at most one day after the server's UTC day. No new table or column. **Local only until a deploy is approved** |
 
 Tables: `profiles`, `device_tokens`, `partnerships`, `invite_attempts` (server-internal), `squads` +
 `squad_members` (v1.1 stub), `unlock_requests` (unlock + LV-11 weakening requests), `heartbeats`, `module_states`,
@@ -203,8 +205,9 @@ no code is a partner-back request (build 8): the active partner asks the protect
 (7-day expiry, one open invite **or** request per user).
 
 **Write model.** Clients write directly (PostgREST, column-scoped grants) only to `profiles`, `module_states`
-and `streak_counts`, own rows. `module_states` is published with `rpc/publish_module_states` since build 8 (a PostgREST
-upsert cannot work: the key columns have no UPDATE grant). `device_tokens` is read-only for clients since build 6: writes go through
+and `streak_counts`, own rows. `module_states` is published with `rpc/publish_module_states` since build 8 and
+`streak_counts` with `rpc/publish_streak_counts` since R2-2 (a PostgREST upsert cannot work: the key columns have no
+UPDATE grant; the streak RPC also refuses callers without an active partner of their own, ST-3). `device_tokens` is read-only for clients since build 6: writes go through
 `register_device_token`, `unregister_device_token` and `claim_device` (one account per install and per token). Everything else goes through SECURITY DEFINER functions (called by
 the Edge Functions with the user's JWT), so rate limits and state machines cannot be bypassed.
 
@@ -360,7 +363,9 @@ header.
 
 ## Tests
 
-- pgTAP (`supabase test db`): 11 files, **709 assertions** at build 8 (2026-12-12). The breakdown below covers the
+- pgTAP (`supabase test db`): 12 files, **760 assertions** at R2-2 (2026-12-13; `71_streak_upload` adds 50, `10_rls` 1 (no stale streaks for a new partner):
+  grants/definer, replace-the-set with one `updated_at`, D7 key and shape refusals, `UG_NO_PARTNER` for non-empty lists from supporter-only,
+  unpaired and ex-paired callers, `[]` accepted without a partner, `end_partnership` (either side) deletes the requester's rows, partner read via `partner_modules`, RLS, column count). 709 at build 8 (2026-12-12). The breakdown below covers the
   first 7 files (410 assertions); files `60_account_and_pairing`, `61_device_tokens`, `62_contract_gaps` (build 6)
   and `70_build8` (build 8) are not broken down yet — privacy/grants scan incl. the pinned column allowlist
   (14), constraints (39), RLS matrix positive + negative incl. other user, anon, ex-partner after unpairing, the

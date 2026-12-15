@@ -5,21 +5,28 @@ on:
   workflow_dispatch:
     inputs:
       ios: { description: "Also build + test the iOS app on a macOS runner (billed per minute)", type: boolean, default: false }
-      sign_check: { description: "Sign the TestFlight build on a macOS runner and check it; never uploads", type: boolean, default: false }
-      upload: { description: "OWNER ONLY: sign, check and UPLOAD to TestFlight", type: boolean, default: false }
+      sign_check: { description: "Archive, sign and check the build chosen by `scheme` on a macOS runner; never uploads", type: boolean, default: false }
+      scheme:   # R2-3: which archive sign_check / upload builds
+        description: "testflight = 'Ungoon TestFlight' scheme (Debug section); store = 'Ungoon' scheme (Release, App Store build)"
+        type: choice
+        options: [testflight, store]
+        default: testflight
+      upload: { description: "OWNER ONLY: sign, check and UPLOAD the chosen archive to App Store Connect", type: boolean, default: false }
 jobs:
   core-linux:
     if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.ios || inputs.sign_check || inputs.upload)) }}   # a Mac run skips the Linux jobs
     runs-on: ubuntu-24.04
     container: swift:6.4.2-noble
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: cd apps/ios/Packages/UngoonCore && swift test
       - name: Privacy scan (brief D7) of backend/ and api/
-        run: apt-get update -qq && apt-get install -y -qq python3 >/dev/null && .claude/hooks/privacy-guard.sh --scan
+        run: apt-get update -qq && apt-get install -y -qq python3 python3-yaml >/dev/null && .claude/hooks/privacy-guard.sh --scan
+      - name: Store build has no TestFlight-only code or placeholder (R2-3)
+        run: scripts/check-store-build.sh && python3 -I scripts/store-check/check-store-archive.py --self-test
       - name: Column allowlist (privacy-allowlist.json == pgTAP list)
         run: scripts/check-privacy-allowlist.sh
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - name: Lint API contract (api/openapi.yaml)
         run: npx -y @redocly/cli@2.72.0 lint api/openapi.yaml
@@ -31,7 +38,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: supabase/setup-cli@v1
         with: { version: 3.5.0 }
       - uses: denoland/setup-deno@v2
@@ -62,7 +69,7 @@ jobs:
     defaults:
       run: { shell: bash, working-directory: apps/ios }   # shell: bash = -eo pipefail, so a piped failure still fails
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Tools
         run: |
           xcodebuild -version
@@ -100,16 +107,19 @@ jobs:
             grep -E '(error|warning: unre|fatal error):|✘|Test run with|Executed [0-9]+ tests|\*\* ' "$f" | sort -u | head -150 || true
             tail -5 "$f"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: ios-logs
           path: ${{ runner.temp }}/logs/*.log
           retention-days: 7
           if-no-files-found: ignore
-  # Build 6 step 5, manual only: gh workflow run ci.yml --ref <branch> -f sign_check=true
-  # Archives unsigned, then signs an export with the App Store Connect key and checks the entitlements.
-  # Uploads to TestFlight only with the `upload` box ticked, which is the owner's step (hand-off step 6); agents never set it.
+  # Build 6 step 5, manual only: gh workflow run ci.yml --ref <branch> -f sign_check=true [-f scheme=store]
+  # Archives unsigned, checks the archive (R2-3, scripts/store-check/check-store-archive.py), then signs an export with
+  # the App Store Connect key and checks the entitlements. scheme=testflight (default) archives "Ungoon TestFlight"
+  # (TestFlight config, Debug section); scheme=store archives "Ungoon" (Release: the App Store build, no
+  # DEBUG_TESTFLIGHT code, no placeholder). Uploads only with the `upload` box ticked, which is the owner's step
+  # (hand-off step 6); agents never set it.
   ios-sign-check:
     if: github.event_name == 'workflow_dispatch' && (inputs.sign_check || inputs.upload)
     runs-on: xcode-27
@@ -121,7 +131,7 @@ jobs:
     defaults:
       run: { shell: bash, working-directory: apps/ios }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { persist-credentials: false }
       - name: Secrets are set
         env:
@@ -129,18 +139,22 @@ jobs:
         run: |
           [ "$HAVE" = true ] || { echo "::error::one of the four signing secrets is missing"; exit 1; }
       - name: Archive (unsigned, no secrets)
+        env:
+          SCHEME: ${{ inputs.scheme == 'store' && 'Ungoon' || 'Ungoon TestFlight' }}
         run: |
           command -v xcodegen >/dev/null || brew install --quiet xcodegen
           xcodegen generate --quiet --spec project.screentime.yml
-          xcodebuild -project Ungoon.xcodeproj -scheme "Ungoon TestFlight" -destination generic/platform=iOS \
+          echo "archiving scheme: $SCHEME"
+          xcodebuild -project Ungoon.xcodeproj -scheme "$SCHEME" -destination generic/platform=iOS \
             -archivePath "$RUNNER_TEMP/Ungoon.xcarchive" CODE_SIGNING_ALLOWED=NO archive \
             > "$RUNNER_TEMP/archive.log" 2>&1 \
             || { grep -E 'error:' "$RUNNER_TEMP/archive.log" | sort -u | head -50; tail -5 "$RUNNER_TEMP/archive.log"; exit 1; }
-      - name: Signed export, entitlement check (upload only if ticked)
+      - name: Archive check (R2-3), signed export, entitlement check (upload only if ticked)
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           UNGOON_UPLOAD: ${{ inputs.upload }}
-        run: ../../scripts/ci-sign-check.sh "$RUNNER_TEMP/Ungoon.xcarchive"
+          UNGOON_SCHEME: ${{ inputs.scheme == 'store' && 'store' || 'testflight' }}
+        run: ../../scripts/ci-sign-check.sh "$RUNNER_TEMP/Ungoon.xcarchive" "$UNGOON_SCHEME"

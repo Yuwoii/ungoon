@@ -4,8 +4,24 @@
 # Runs on the GitHub Mac only, from apps/ios, after `xcodegen generate --spec project.screentime.yml`
 # (which writes Entitlements/*.entitlements). Needs ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, APPLE_TEAM_ID.
 # Never prints the key.
+# R2-3: second argument = which archive this is, `testflight` (default, "Ungoon TestFlight" scheme, keeps the Debug
+# section) or `store` ("Ungoon" scheme, Release: the App Store build). Before anything is signed,
+# store-check/check-store-archive.py checks the archive: store = no TestFlight-only string and no placeholder;
+# testflight = the TestFlight markers ARE found (proves the search works). Upload is the owner's step for both.
 set -euo pipefail
 archive=$1
+scheme=${2:-testflight}
+case "$scheme" in store|testflight) ;; *) echo "::error::scheme must be store or testflight"; exit 1;; esac
+# An uploaded store build must carry the privacy policy link (T7, App Review 5.1.1(i)): empty URL = error then;
+# a sign-only run keeps the warning until R2-12 sets UNGOON_PRIVACY_POLICY_URL.
+# (No bash array: macOS /bin/bash 3.2 fails on an empty "${a[@]}" under set -u.)
+check_py="$(dirname "$0")/store-check/check-store-archive.py"
+if [ "$scheme" = store ] && [ "${UNGOON_UPLOAD:-false}" = true ]; then
+  python3 -I "$check_py" "$archive" "$scheme" --require-policy
+else
+  python3 -I "$check_py" "$archive" "$scheme"
+fi \
+  || { echo "::error::$scheme archive check failed (R2-3), nothing signed"; exit 1; }
 for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID; do
   [ -n "${!v:-}" ] || { echo "::error::GitHub secret $v is missing"; exit 1; }
 done
@@ -98,7 +114,7 @@ for name, (path, bid, ents) in want.items():
     bad += bool(errs)
 sys.exit(1 if bad else 0)
 PY
-if [ "${UNGOON_UPLOAD:-false}" != true ]; then echo "Signed export OK. Nothing was uploaded."; exit 0; fi
+if [ "${UNGOON_UPLOAD:-false}" != true ]; then echo "Signed export OK ($scheme archive). Nothing was uploaded."; exit 0; fi
 
 # 4. Owner's upload: same archive and options, destination upload (the command used for builds 3-5).
 /usr/libexec/PlistBuddy -c 'Set :destination upload' "$work/options.plist"
@@ -109,4 +125,4 @@ if ! xcodebuild -exportArchive -archivePath "$archive" -exportPath "$work/up" \
   grep -iE 'error|fail|upload' "$work/upload.log" | sort -u | head -40 || true
   echo "::error::upload failed"; exit 1
 fi
-echo "Uploaded to App Store Connect."
+echo "Uploaded to App Store Connect ($scheme archive)."

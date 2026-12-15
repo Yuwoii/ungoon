@@ -71,7 +71,7 @@ enum ModuleText {
       return String(localized: "A pause, then you choose. Up to \(cap) opens a day.")
     case .commit:
       let minutes = String(module.commit.allowanceMinutes)
-      return String(localized: "A wait that grows, a typed reason, \(minutes) min a day.")
+      return String(localized: "A wait that grows, a typed reason, \(minutes) min of opens a day.")
     case .lockdown:
       return String(localized: "No way in except your partner or the end of a lock period.")
     }

@@ -132,18 +132,21 @@
     // "Debug switch"): Hearth · B · C · Plain. The app writes (`"B"`, `"C"`, `"off"`; Hearth removes the key),
     // ShieldConfiguration reads only (and only in DEBUG / DEBUG_TESTFLIGHT builds). A missing key, `"A"` (the old prep
     // value) or any unknown value is Hearth; `"off"` is Plain. Removed with the other debug rows before the first App
-    // Store build.
+    // Store build. Compiled only into DEBUG and TestFlight (`DEBUG_TESTFLIGHT`) builds (R2-3): the App Store build
+    // (Release) has no reader and no writer of the key.
 
-    static func writeDebugShieldStyleVariant(_ variant: ShieldStyleVariant) {
-      guard let defaults else { return }
-      variant.store(in: defaults)
-    }
+    #if DEBUG || DEBUG_TESTFLIGHT
+      static func writeDebugShieldStyleVariant(_ variant: ShieldStyleVariant) {
+        guard let defaults else { return }
+        variant.store(in: defaults)
+      }
 
-    static func debugShieldStyleVariant() -> ShieldStyleVariant {
-      // No App Group container (misconfigured entitlement): the default look, never a comparison style.
-      guard let defaults else { return .hearth }
-      return ShieldStyleVariant.stored(in: defaults)
-    }
+      static func debugShieldStyleVariant() -> ShieldStyleVariant {
+        // No App Group container (misconfigured entitlement): the default look, never a comparison style.
+        guard let defaults else { return .hearth }
+        return ShieldStyleVariant.stored(in: defaults)
+      }
+    #endif
 
     // MARK: Heartbeat (TA-2): the monitor writes, the app relays.
 

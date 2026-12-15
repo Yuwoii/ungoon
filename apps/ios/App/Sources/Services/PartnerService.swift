@@ -5,7 +5,7 @@ import UngoonCore
 /// `FakePartnerService` (no network yet).
 ///
 /// PRIVACY (brief D7): every outbound argument is a typed UngoonCore payload (`HeartbeatPayload`,
-/// `UnlockRequestPayload`, `TamperEventPayload`, `StreakCountPayload`) or a slot/level enum. There is deliberately no
+/// `UnlockRequestPayload`, `TamperEventPayload`, `StreakCountPayload` / `StreakCountSnapshot`) or a slot/level enum. There is deliberately no
 /// method that accepts free text, a selection, a token or a domain.
 protocol PartnerService: AnyObject {
   // Account (P2, T2; ON-5, PR-4)
@@ -94,6 +94,10 @@ protocol PartnerService: AnyObject {
   /// PA-4 / ST-4 (build 8): replaces my whole module set on the server (`rpc/publish_module_states`, `p_modules`;
   /// `[]` deletes all), so the partner's P5 shows kind, on/off, level and lock end. Typed payloads only (D7).
   func publishModuleStates(_ states: [ModuleStatePayload]) async throws(PartnerError)
+  /// R2-2 / ST-3 (ST-4): replaces my whole set of streak counts on the server (`rpc/publish_streak_counts`,
+  /// `p_counts`; `[]` deletes all): per module kind + slot, current and best streak and the last closed day. Counts
+  /// only (D7). The server refuses it (`UG_NO_PARTNER` → `.server`) unless I have an active partner of my own.
+  func publishStreakCounts(_ snapshot: StreakCountSnapshot) async throws(PartnerError)
 
   // S8 / S9 (UR-1 … UR-5; build 6 WP-D)
   /// S8 Send: `createUnlockRequest` (POST /functions/v1/unlock-request, body `UnlockRequestCreate` =
