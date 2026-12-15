@@ -312,3 +312,12 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
 1. Owner: upload build 9, RT-18, contact address.
 2. R2-13 consent step, after the owner confirms.
 3. K6: owner approval to deploy the Squads backend, then the 3-phone test.
+
+## 2026-12-15 — NUC — `nuc/build10` integration branch
+
+**Finished**
+- Squads Mac run 49553504863 green (943 tests).
+- `nuc/build10` = `nuc/squads` + `nuc/url-filter` + `nuc/r2-5-history`, pushed. `scripts/verify.sh` green (core 732, pgTAP 947, Deno 96), Mac run 49556991403 green (962 tests). Build number still 9; raise it in both project specs after build 9 is uploaded.
+
+**Waiting on the owner**
+- Upload build 9; approve the hosted deploy of the Squads backend (4 migrations + functions); confirm PA-8 / R2-13; contact address.
