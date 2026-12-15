@@ -37,6 +37,20 @@ struct P5FriendOverviewView: View {
     .refreshable { await store.load() }
     .sheet(item: $store.openRequest) { request in
       P6RequestDecisionView(store: RequestDecisionStore(app: store.app, request: request))
+        .holdsPartnerConsent()
+    }
+    .background {
+      // P10-Ask before the PA-7 request goes out (its own anchor: two sheets on one view).
+      Color.clear.sheet(isPresented: $store.isAskingKinds) {
+        ModuleKindsAskView(
+          store: ModuleKindsAskStore(
+            app: store.app, context: .askBack(name: store.friend.displayName))
+        ) {
+          store.isAskingKinds = false
+          Task { await store.askBack() }
+        }
+        .holdsPartnerConsent()
+      }
     }
   }
 
@@ -89,7 +103,7 @@ struct P5FriendOverviewView: View {
         if let waiting = store.askedBackDetail {
           Text(waiting).foregroundStyle(.secondaryText)
         } else if store.offersPartnerBack {
-          SecondaryButton(title: store.askBackTitle) { Task { await store.askBack() } }
+          SecondaryButton(title: store.askBackTitle, action: store.askBackTapped)
         }
         if let error = store.askBackError {
           StatusBanner(kind: .error, title: error)
@@ -102,7 +116,7 @@ struct P5FriendOverviewView: View {
           store.openRequest = request
         } label: {
           Label {
-            Text(requestLine(request))
+            Text(PartnerRequestText.line(request))
           } icon: {
             Image(systemName: "hourglass")
           }
@@ -126,16 +140,6 @@ struct P5FriendOverviewView: View {
       ShareLink(item: store.messageText) {
         Text("Message \(name)").frame(minHeight: 44)
       }
-    }
-  }
-
-  private func requestLine(_ request: PartnerRequest) -> String {
-    let module = ModuleText.partnerFacingName(request.slot)
-    switch request.kind {
-    case .unlock(let minutes, _):
-      return String(localized: "Request: \(module) \(String(minutes)) min")
-    case .weakening:
-      return String(localized: "Request: make \(module) less strict")
     }
   }
 }
@@ -202,6 +206,12 @@ struct P6RequestDecisionView: View {
     }
   }
 
+  /// PA-8: the friend doesn't share module kinds. The whole request as one sentence, and what that means.
+  @ViewBuilder private func undisclosed(_ sentence: String) -> some View {
+    Text(sentence).font(.title3.bold())
+    Text(store.undisclosedNote).foregroundStyle(.secondaryText)
+  }
+
   private var title: Text {
     store.isWeakening ? Text("Change request") : Text("Unlock request")
   }
@@ -212,11 +222,15 @@ struct P6RequestDecisionView: View {
     case .open, .sending, .error:
       switch store.request.kind {
       case .unlock(let minutes, _):
-        Text("\(name) asks to unlock").font(.headline)
-        if let reason = store.reasonText {
-          Text("\(store.moduleName) for \(String(minutes)) min · \(reason)").font(.title3.bold())
+        if let sentence = store.undisclosedSentence {
+          undisclosed(sentence)
         } else {
-          Text("\(store.moduleName) for \(String(minutes)) min").font(.title3.bold())
+          Text("\(name) asks to unlock").font(.headline)
+          if let reason = store.reasonText {
+            Text("\(store.moduleName) for \(String(minutes)) min · \(reason)").font(.title3.bold())
+          } else {
+            Text("\(store.moduleName) for \(String(minutes)) min").font(.title3.bold())
+          }
         }
         Text(store.sentText).foregroundStyle(.secondaryText)
         TimelineView(.periodic(from: .now, by: 60)) { _ in
@@ -247,7 +261,9 @@ struct P6RequestDecisionView: View {
         }
         Text("You'll never see which app.").font(.footnote).foregroundStyle(.secondaryText)
       case .weakening(let change, let from, let to):
-        if let to {
+        if let sentence = store.undisclosedSentence {
+          undisclosed(sentence)
+        } else if let from, let to {
           Text("\(name) wants to make \(store.moduleName) less strict:").font(.headline)
           ReflowStack {
             LevelBadge(level: from)
@@ -259,7 +275,7 @@ struct P6RequestDecisionView: View {
         } else {
           // No target level (every kind but `lower_level`): the kind of change only, never its target.
           Text(store.weakeningSentence(change: change)).font(.headline)
-          LevelBadge(level: from)
+          if let from { LevelBadge(level: from) }
         }
         PrimaryButton(title: String(localized: "Approve"), isLoading: store.phase == .sending) {
           Task { await store.approve() }
@@ -474,6 +490,20 @@ struct P8UnpairView: View {
         app: PreviewData.model(.partnerFor), request: PreviewData.weakeningKindRequest))
   }
 
+  #Preview("P6-Unlock · no consent") {
+    P6RequestDecisionView(
+      store: RequestDecisionStore(
+        app: PreviewData.model(.partnerFor),
+        request: PreviewData.undisclosed(PreviewData.unlockRequest)))
+  }
+
+  #Preview("P6-Weakening · no consent") {
+    P6RequestDecisionView(
+      store: RequestDecisionStore(
+        app: PreviewData.model(.partnerFor),
+        request: PreviewData.undisclosed(PreviewData.weakeningRequest)))
+  }
+
   #Preview("P6-Answered") {
     P6RequestDecisionView(
       store: RequestDecisionStore(
@@ -500,6 +530,7 @@ struct P8UnpairView: View {
       .weakeningStarted(
         slot: .porn, from: .lockdown, to: .commit, appliesAt: FixedClock.reference + 86_400))
   }
+  #Preview("P7-Weakened · no consent") { PreviewData.alertsPreview(.weakenedUndisclosed) }
   #Preview("P7-SOS") { PreviewData.alertsPreview(.sos) }
   #Preview("P7-Unpaired") { PreviewData.alertsPreview(.unpaired) }
   #Preview("P7-Empty") { PreviewData.alertsPreview(nil) }

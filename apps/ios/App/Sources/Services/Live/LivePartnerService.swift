@@ -33,8 +33,11 @@ nonisolated struct AppleIDCredential: Sendable, Hashable {
 ///   `friends` → `rpc/partner_overview` (+ `partner_modules`, `partner_tamper_events` per friend);
 ///   `listPartnerNotices` / `dismissPartnerNotice` → the RPCs of the same name.
 /// - partner side: `overview` → `partner_overview`, `partner_modules`, `unlock_request_counts` and the friend's
-///   pending `unlock_requests` row; `alerts` → `partner_tamper_events` (+ `last_sos_at`); `answer` →
+///   newest row of `rpc/partner_requests` (never the table: the RPC leaves the module out without consent, PA-8);
+///   `incomingRequests` → the same RPC; `alerts` → `partner_tamper_events` (+ `last_sos_at`); `answer` →
 ///   `functions/v1/unlock-respond`.
+/// - consent (PA-8): `setPartnerView` → `PATCH /rest/v1/profiles` (`partner_view`); `partnerSharing` →
+///   `rpc/my_partner_sharing`.
 /// - push (§8.3): `registerPushToken` / `deletePushToken` → `rpc/register_device_token` /
 ///   `rpc/unregister_device_token`.
 /// - user side: `sendUnlockRequest` / `createUnlockRequest` / `sendWeakeningRequest` → `functions/v1/unlock-request`;
@@ -165,6 +168,27 @@ final class LivePartnerService: PartnerService {
     // No profile yet (P2 name still open): the value goes into the profile when it is created.
     guard profile != .missing else { return }
     try await patchProfile(user, LiveWire.ProfileUpdate(discreetNotifications: discreet))
+  }
+
+  /// PA-8. Without a profile the server default (`overall`) holds already; kinds can only be opened on a real row.
+  func setPartnerView(_ view: PartnerView) async throws(PartnerError) {
+    let user = try await requireUser()
+    if profile == .unknown { try await loadProfile(user) }
+    guard profile != .missing else {
+      if view == .overall { return }
+      throw .server
+    }
+    try await patchProfile(user, LiveWire.ProfileUpdate(partnerView: view))
+  }
+
+  /// PA-8. No row = no profile yet: the server default, nothing sent.
+  func partnerSharing() async throws(PartnerError) -> PartnerSharing {
+    _ = try await requireUser()
+    let rows: [LiveWire.SharingRow] = try await decode(rpc("my_partner_sharing", LiveWire.Empty()))
+    guard let row = rows.first else { return PartnerSharing(view: .overall) }
+    return PartnerSharing(
+      view: row.partnerView, publishedKinds: Set(row.publishedKinds),
+      earlierKinds: Set(row.earlierKinds))
   }
 
   func signOut() async {
@@ -438,24 +462,20 @@ final class LivePartnerService: PartnerService {
     _ = try await requireUser()
     let friends = try await overviewRows()
     guard !friends.isEmpty else { return [] }
-    let names = Dictionary(
-      friends.map { ($0.userId, $0.displayName) }, uniquingKeysWith: { first, _ in first })
-    let list = friends.map { LiveWire.id($0.userId) }.joined(separator: ",")
-    let rows: [LiveWire.UnlockRequestRow] = try await decode(
-      rest(
-        .get, "unlock_requests",
-        [
-          item("select", "*"),
-          item("requester_id", "in.(\(list))"),
-          item("status", "eq.pending"),
-          item("order", "created_at.desc"),
-        ]))
-    let now = clock()
-    return rows.compactMap { row in
-      guard row.expiresAt > now, let requester = row.requesterId, let name = names[requester]
-      else { return nil }
-      return request(row, from: name)
+    let overviews = Dictionary(
+      friends.map { ($0.userId, $0) }, uniquingKeysWith: { first, _ in first })
+    return try await partnerRequestRows().compactMap { row in
+      row.requesterId.flatMap { overviews[$0] }.map { request(row, from: $0) }
     }
+  }
+
+  /// `rpc/partner_requests`: the open requests of the people I support, newest first, without the module while the
+  /// requester does not share module kinds (PA-8).
+  private func partnerRequestRows() async throws(PartnerError) -> [LiveWire.UnlockRequestRow] {
+    let rows: [LiveWire.UnlockRequestRow] = try await decode(
+      rpc("partner_requests", LiveWire.Empty()))
+    let now = clock()
+    return rows.filter { $0.status == "pending" && $0.expiresAt > now }
   }
 
   // MARK: Partner side (P5, P6, P7)
@@ -469,23 +489,14 @@ final class LivePartnerService: PartnerService {
     let events = try await tamperRows(friend)
     let counts: [LiveWire.CountRow] = try await decode(
       rpc("unlock_request_counts", LiveWire.UserParams(pUser: LiveWire.id(friend))))
-    let pending: [LiveWire.UnlockRequestRow] = try await decode(
-      rest(
-        .get, "unlock_requests",
-        [
-          item("select", "*"),
-          item("requester_id", "eq.\(LiveWire.id(friend))"),
-          item("status", "eq.pending"),
-          item("order", "created_at.desc"),
-          item("limit", "1"),
-        ]))
+    let pending = try await partnerRequestRows().first { $0.requesterId == friend }
     let month = counts.filter { $0.windowDays == 30 }
     return FriendOverview(
       friend: summary(row, modules: modules, events: events),
       lastCheckIn: row.lastCheckInAt,
       thresholdHours: row.heartbeatThresholdHours,
       sharing: sharing(row, modules),
-      openRequest: pending.first.flatMap { request($0, from: row.displayName) },
+      openRequest: pending.map { request($0, from: row) },
       counts30Days: UnlockCounts(
         requests: month.reduce(0) { $0 + $1.requested },
         approvals: month.reduce(0) { $0 + $1.approved },
@@ -655,7 +666,8 @@ final class LivePartnerService: PartnerService {
   private func sharing(_ row: LiveWire.OverviewRow, _ modules: [LiveWire.ModuleRow])
     -> FriendSharing
   {
-    if row.partnerView == "overall" {
+    // PA-8: kinds only on an explicit `per_module`; anything else (missing, unknown) is the overall state.
+    guard Self.sharesKinds(row) else {
       let total = modules.first
       return .overallOnly(
         isProtected: total?.enabled ?? false, modulesOn: total?.modulesOn ?? 0,
@@ -672,17 +684,31 @@ final class LivePartnerService: PartnerService {
       })
   }
 
-  private func request(_ row: LiveWire.UnlockRequestRow, from name: String) -> PartnerRequest? {
-    guard let slot = LiveWire.slot(kind: row.moduleKind, number: row.moduleSlot) else { return nil }
-    let kind: PartnerRequestDetail =
-      row.requestKind == "weakening"
-      ? .weakening(
+  static func sharesKinds(_ friend: LiveWire.OverviewRow) -> Bool {
+    friend.partnerView == PartnerView.perModule.rawValue
+  }
+
+  /// PA-8: a request without a module is never dropped; it is shown as "a module" (no level, no kind of change). A
+  /// module this build does not know is treated the same way.
+  private func request(_ row: LiveWire.UnlockRequestRow, from friend: LiveWire.OverviewRow)
+    -> PartnerRequest
+  {
+    let slot =
+      Self.sharesKinds(friend)
+      ? LiveWire.slot(kind: row.moduleKind, number: row.moduleSlot) : nil
+    let kind: PartnerRequestDetail
+    if row.requestKind != "weakening" {
+      kind = .unlock(minutes: row.requestedMinutes ?? 15, reason: row.reasonCode)
+    } else if slot == nil {
+      kind = .weakening(change: nil, from: nil, to: nil)
+    } else {
+      kind = .weakening(
         change: row.weakenChange.flatMap(WeakeningReason.init(wireCode:)), from: row.level,
         to: row.levelTo)
-      : .unlock(minutes: row.requestedMinutes ?? 15, reason: row.reasonCode)
+    }
     return PartnerRequest(
-      id: row.id, requesterName: name, slot: slot, kind: kind, sentAt: row.createdAt,
-      expiresAt: row.expiresAt)
+      id: row.id, requesterName: friend.displayName, slot: slot, kind: kind,
+      sentAt: row.createdAt, expiresAt: row.expiresAt)
   }
 
   /// A row of my own unlock requests → the S8 / S9 model; nil for a weakening or an unknown module.
@@ -709,17 +735,31 @@ final class LivePartnerService: PartnerService {
     func ended(_ kind: PartnerAlertKind) -> [PartnerAlert] {
       event.resolvedAt.map { [alert(kind, $0, salt: 0x01)] } ?? []
     }
-    let slot = LiveWire.slot(kind: event.moduleKind, number: event.moduleSlot)
+    let slot =
+      sharesKinds(row) ? LiveWire.slot(kind: event.moduleKind, number: event.moduleSlot) : nil
     switch event.kind {
     case "auth_revoked":
       return [alert(.revoked, event.detectedAt)] + ended(.restored)
     case "web_blocker_off":
+      // PA-8: the Safari list hints at the kind. The server already sends `module_weakened` instead.
+      guard sharesKinds(row) else { return [alert(.weakenedUndisclosed, event.detectedAt)] }
       return [alert(.webBlockerOff, event.detectedAt)] + ended(.restored)
     case "heartbeat_missing":
       return [alert(.silent(hours: row.heartbeatThresholdHours), event.detectedAt)]
         + ended(.backOnline)
     case "module_weakened", "weakening_started":
-      guard let slot else { return [] }
+      let applies =
+        event.effectiveAt
+        ?? event.detectedAt.addingTimeInterval(RuleConstants.lockdownWeakeningDelaySeconds)
+      // PA-8: without a module the alert still shows, as "a module".
+      guard let slot else {
+        return [
+          alert(
+            event.kind == "module_weakened"
+              ? .weakenedUndisclosed : .weakeningStartedUndisclosed(appliesAt: applies),
+            event.detectedAt)
+        ]
+      }
       // Only `lower_level` carries levels; every other kind is shown by its `weaken_change` alone (no made-up
       // levels).
       let change = event.weakenChange.flatMap(WeakeningReason.init(wireCode:))
@@ -733,9 +773,6 @@ final class LivePartnerService: PartnerService {
           }
         return [alert(kind, event.detectedAt)]
       }
-      let applies =
-        event.effectiveAt
-        ?? event.detectedAt.addingTimeInterval(RuleConstants.lockdownWeakeningDelaySeconds)
       let kind: PartnerAlertKind =
         if case (let from, let to)? = pair {
           .weakeningStarted(slot: slot, from: from, to: to, appliesAt: applies)

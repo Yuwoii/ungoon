@@ -171,9 +171,10 @@ struct M1HomeView: View {
     .sheet(
       isPresented: Binding(
         get: { flow.screen != nil },
-        set: { if !$0 { flow.screen = nil } })
+        set: { if !$0 { flow.screen = nil } }),
+      onDismiss: flow.sheetDismissed
     ) {
-      AddModuleFlowSheet(flow: flow)
+      AddModuleFlowSheet(flow: flow).holdsPartnerConsent()
     }
     .sheet(item: $store.repickItem) { item in
       let module = store.app.modules[item.slot] ?? .withDefaults(item.slot)
@@ -183,13 +184,15 @@ struct M1HomeView: View {
           targets: module.targets),
         onCancel: { store.repickItem = nil },
         onDone: { selection in Task { await store.saveRepick(selection) } })
+        .holdsPartnerConsent()
     }
     // FL-09b: one sheet for the whole supporter path (P4 → P2 → P4-Confirm); O7-Partner follows once it closed.
     .sheet(item: $store.supporterFlow, onDismiss: store.supporterFlowDismissed) { flow in
-      SupporterOnboardingView(store: flow)
+      SupporterOnboardingView(store: flow).holdsPartnerConsent()
     }
     .sheet(item: $store.openRequest, onDismiss: store.requestSheetDismissed) { request in
       P6RequestDecisionView(store: RequestDecisionStore(app: store.app, request: request))
+        .holdsPartnerConsent()
     }
     // A push tap on a friend's request (P6), also when it started the app.
     .onChange(of: store.app.pushedRequest, initial: true) { store.takePushedRequest() }
@@ -387,10 +390,7 @@ struct AddModuleSheet: View {
               Text("Custom").foregroundStyle(.secondaryText)
             } footer: {
               // The slot this module will get ("Custom 2" when Custom 1 is taken), not always "Custom 1" (PA-4).
-              Text(
-                "The name is never sent to \(AppBrand.name). Your partner sees “\(flow.nextCustomPartnerName)”."
-              )
-              .foregroundStyle(.secondaryText)
+              Text(flow.customNameNote).foregroundStyle(.secondaryText)
             }
           }
         }

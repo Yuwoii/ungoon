@@ -3,8 +3,9 @@
 // Payloads carry ONLY: a localisation key, the subject's display name, minutes/hours numbers, the squad streak
 // count (squad_week_complete), and opaque ids for
 // the in-app deep link. The module kind is encoded in the loc-key (so the app's String Catalog words it), and is
-// replaced by `discreet` when the module owner turned on discreet notifications (PR-5) or chose the overall
-// partner view (PA-4 / Q3; then the change kind and levels are dropped too). Never an app, site,
+// replaced by `discreet` when the module owner turned on discreet notifications (PR-5) or did not
+// agree to share kinds with the partner (PA-8, partner_view overall; then the change kind and levels are dropped too
+// and web_blocker_off goes out as module_weakened). Never an app, site,
 // domain, token, reason text or Custom label (PR-1, PR-2). The app's catalog must define every key built here
 // (pattern documented in backend/README.md "Push catalogue").
 import type { DeviceTarget, PushSender } from "./apns.ts";
@@ -54,7 +55,7 @@ export interface Subject {
   displayName: string;
   /** PR-5: the module owner's discreet setting → module kind replaced by `discreet`. */
   discreet: boolean;
-  /** PA-4 / Q3: the module owner chose "overall state only" → also no module kind, change kind or levels. */
+  /** PA-8: the module owner did not agree to share kinds → also no module kind, change kind or levels. */
   overall?: boolean;
 }
 
@@ -99,6 +100,14 @@ export function isSquadType(type: string): boolean {
 
 /** Build the APNs payload for one message. Pure; unit-tested for the privacy allowlist. */
 export function buildPayload(msg: Message, subject: Subject): Record<string, unknown> {
+  // PA-8: only modules with a Safari list can cause web_blocker_off, so without consent it goes out as the neutral
+  // weakening (same event id, no list, no kind). The app words it "{name} made a module less strict."
+  if (msg.type === "web_blocker_off" && subject.overall) {
+    return buildPayload(
+      { type: "module_weakened", eventId: msg.eventId, moduleKind: null, change: "web_filter_off", from: null, to: null },
+      subject,
+    );
+  }
   const name = subject.displayName;
   let locKey: string;
   let args: string[] = [name];
@@ -232,7 +241,7 @@ export async function notify(
   const named = await deps.store.subject(nameOf);
   const owner = moduleOwner === nameOf ? named : await deps.store.subject(moduleOwner);
   const subject: Subject = { displayName: named?.displayName ?? "", discreet: owner?.discreet ?? true,
-    overall: owner?.overall ?? false };
+    overall: owner?.overall ?? true }; // PA-8: unknown consent never names a module
   const payload = buildPayload(msg, subject);
   const targets = await deps.store.deviceTokens(recipients);
   summary.targets = targets.length;

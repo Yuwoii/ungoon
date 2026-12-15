@@ -150,6 +150,37 @@ final class AppModel {
   /// progress and its failure are global and two imports never share the scratch folder. Holds this model strongly;
   /// both live as long as the process.
   @ObservationIgnored private(set) lazy var whyMediaImporter = WhyMediaImportStore(app: self)
+  /// PA-8: may my partner see module kinds? Changed only through `updatePartnerConsent` (rules and server writes in
+  /// `AppModel+PartnerConsent.swift`).
+  private(set) var partnerConsent = PartnerKindConsent()
+  /// PA-8: the server confirmed `overall` in this process. Kinds I did not agree to are sent only while this holds.
+  @ObservationIgnored var isOverallViewConfirmed = false
+  /// PA-8: the one running write of `partner_view`.
+  @ObservationIgnored var partnerViewWrite: PartnerViewWrite?
+  /// PA-8: how many writes were started, so a slower read of the server never overrules a newer write.
+  @ObservationIgnored var partnerViewWriteCount = 0
+  /// PA-8: when an answer that could not be saved is tried again before the next refresh (tests: none).
+  @ObservationIgnored var partnerViewRetryDelays: [Duration] = [
+    .seconds(2), .seconds(6), .seconds(20),
+  ]
+  /// PA-8: raised when the answer is dropped (unpaired, signed out), so a write that started before counts for nothing.
+  @ObservationIgnored var partnerConsentGeneration = 0
+  /// PA-8: the running save of an answer given outside an invite (tests await it; screens never do).
+  @ObservationIgnored var partnerConsentSave: Task<Void, Never>?
+  /// P10 over the whole app: the question after the update, or a new kind.
+  var partnerConsentPrompt: PartnerConsentPrompt?
+  /// P10 over the whole app is on screen (until it has finished closing).
+  @ObservationIgnored var isPartnerConsentOnScreen = false
+  /// X1 / T6 waiting until P10 has closed (`presentHelp`, `presentTakeover`).
+  @ObservationIgnored var waitingHelp: HelpContext?
+  @ObservationIgnored var isTakeoverWaiting = false
+  @ObservationIgnored var waitingRequest: PartnerRequest?
+  /// Every other sheet, cover or dialog that is up (`holdsPartnerConsent`): P10 waits until there is none.
+  @ObservationIgnored var openSheets: Set<UUID> = []
+  /// PA-8: weakening alerts that name a kind the server does not hide yet; sent once it does. Kept on the phone.
+  private(set) var heldTamperEvents: [TamperEventPayload] = []
+  /// The add-module sheet is up: P10-NewKind waits until it has closed.
+  @ObservationIgnored var isAddModuleFlowOpen = false
   private(set) var shownPrePrompts: Set<PrePromptTrigger> = []
   private(set) var settings = UserSettings()
   private(set) var repairNotice: RepairNotice?
@@ -419,6 +450,7 @@ final class AppModel {
     // A damaged file that could not be set aside is tried again as well; meanwhile the app works, unsaved.
     if isStoredStateUnreadable || isStoredStateDamaged { loadStoredState() }
     guard !isStoredStateUnreadable else { return }
+    dropUnseenPartnerConsentPrompt()
     // TODO(SC-6): when `needsTimeConfirmation`, fetch server time / an HTTPS Date header → `recordTrustedTime`.
     timeReference.observe(
       deviceNow: env.clock.now, uptime: env.clock.uptime, bootID: env.clock.bootID)
@@ -427,7 +459,7 @@ final class AppModel {
     takeShieldHandoffsNow()
     // An open X1 keeps its guide and its X3-Ask: dropping either under it would freeze X2 at 10:00 or lose the
     // answer (`GetHelpStore.timerDropped()` covers the rest).
-    if helpPresentation == nil {
+    if helpPresentation == nil, waitingHelp == nil {
       if sosTimerStart != nil, !hasFreshUrgeTimer { endUrgeTimer() }
       settleStaleUrgeOutcome()
     }
@@ -467,6 +499,7 @@ final class AppModel {
     await refreshRequests()
     scheduleBackgroundCheckIn()
     persist()
+    offerPartnerConsent()
     await safariBlocker.waitUntilIdle()
   }
 
@@ -623,7 +656,7 @@ final class AppModel {
     for slot in runtimes.keys { runtimes[slot]?.noteAuthorizationRevoked() }
     await report(.authRevoked(at: now))
     takeoverPhase = .revoked
-    isTakeoverPresented = onboardingComplete
+    if onboardingComplete { presentTakeover() }
   }
 
   /// O2 / T6 / M1-NoAccess: Apple's `.individual` prompt via the adapter. The status is read again after the
@@ -1076,6 +1109,8 @@ extension AppModel {
         ?? (proposed.level < current.level ? .lowerLevel : .removeTargets)
     // UR-4 (build 8): weakening requests count toward the 6 per 24 h but never wait for the 10-min gap.
     if let limit = weakeningRequestLimit { throw .rateLimited(retryAt: limit.retryAt) }
+    // PA-8: a kind I did not agree to goes out only once the server hides it.
+    try await clearKindsForSending([current.kind])
     let id: UUID
     do {
       id = try await env.partner.sendWeakeningRequest(
@@ -1225,6 +1260,8 @@ extension AppModel {
     }
     let request: OutgoingUnlockRequest
     do {
+      // PA-8: a kind I did not agree to goes out only once the server hides it.
+      try await clearKindsForSending([slot.kind])
       request = try await env.partner.createUnlockRequest(payload)
     } catch {
       switch error {
@@ -1542,8 +1579,9 @@ extension AppModel {
 
   /// PR-4: the **one** erase function for the private on-device journal: why text (general and per module), why
   /// photos and videos (references and every file in `env.media`), Commit reasons and urge answers (including a
-  /// still unanswered X3-Ask time), and my weekly squad answer. Also the set-aside recovery copies of earlier unreadable state files, which may
-  /// hold old why notes. Modules, levels, shields, streaks and the account stay; nothing is sent to the server.
+  /// still unanswered X3-Ask time), and my weekly squad answer. Also the set-aside recovery copies of earlier
+  /// unreadable state files, which may hold old why notes. Modules, levels, shields, streaks and the account stay;
+  /// nothing is sent to the server.
   /// T7 "Erase notes and photos on this phone" and "Delete account" both call it.
   ///
   /// Returns false, and changes nothing, when the stored state cannot be written (unreadable while the phone is
@@ -1626,9 +1664,11 @@ extension AppModel {
   /// Called once the sheet that queued the pre-prompt has finished closing.
   func presentQueuedPrePrompt() {
     isSheetHoldingPrePrompts = false
-    guard let trigger = queuedPrePrompt else { return }
-    queuedPrePrompt = nil
-    offerPrePrompt(trigger)
+    if let trigger = queuedPrePrompt {
+      queuedPrePrompt = nil
+      offerPrePrompt(trigger)
+    }
+    offerPartnerConsent()
   }
 
   // MARK: Settings (T4)
@@ -1674,7 +1714,7 @@ extension AppModel {
   /// X1 · Get help from M1, M2, M7, T1 or a block screen: the one root cover (`helpPresentation`, Step 1). A fresh
   /// context each time, so a second tap presents again. The origin stays on the phone (D7).
   func openHelp(_ origin: HelpOrigin) {
-    helpPresentation = HelpContext(origin: origin)
+    presentHelp(HelpContext(origin: origin))
   }
 
   func requestGateAsk(_ slot: ModuleSlot) {
@@ -1803,6 +1843,13 @@ extension AppModel {
       isPartnerStateKnown = false
     }
     if isPartnerStateKnown, !hasPartner { forgetPublishedSharedState() }
+    // PA-8: before anything is uploaded. An answer that could not be stored earlier is tried again here.
+    bindPartnerConsent()
+    if isPartnerStateKnown, hasPartner {
+      try? await storePartnerView()
+      await checkPartnerSharing()
+      await sendHeldTamperEvents()
+    }
     await loadPartnerNotices()
     // Squads K4: whether I am in a squad (push token for a squad-only user; SQ-16 once per launch).
     await refreshSquadMembership()
@@ -1829,10 +1876,22 @@ extension AppModel {
     persist()
   }
 
+  /// PA-8: changes the stored consent and saves it at once (before any call that depends on it). Nothing while the
+  /// stored state could not be read: the real answer is not known then.
+  func updatePartnerConsent(_ change: (inout PartnerKindConsent) -> Void) {
+    guard !isStoredStateUnreadable else { return }
+    var updated = partnerConsent
+    change(&updated)
+    guard updated != partnerConsent else { return }
+    partnerConsent = updated
+    persist()
+  }
+
   /// ON-5 / P2: an account now exists. The PR-5 flag is written before the first pairing, so the partner's very
   /// first push already follows the user's choice.
   func accountCreated(_ value: Account) async {
     account = value
+    partnerConsentSignedIn()
     notificationPrivacySynced = false
     await syncNotificationPrivacy()
   }
@@ -1880,6 +1939,7 @@ extension AppModel {
     let cancelled = pendingSlotsCancelledByUnpair
     try await env.partner.unpair()
     myPartner = .none
+    forgetPartnerConsent()
     forgetPublishedSharedState()
     await stopCheckIns()
     weakeningRequests = [:]
@@ -1898,6 +1958,7 @@ extension AppModel {
     await env.partner.signOut()
     account = nil
     myPartner = .none
+    forgetPartnerConsent()
     forgetPublishedSharedState()
     clearRequestLists()
     // Squads K4: the next account starts with no membership and publishes its own stats (SQ-16).
@@ -1951,7 +2012,7 @@ extension AppModel {
     guard onboardingComplete, let handoff = heldHandoff else { return }
     heldHandoff = nil
     guard isFresh(handoff) else { return }
-    helpPresentation = HelpContext(origin: .shield(handoff))
+    presentHelp(HelpContext(origin: .shield(handoff)))
   }
 
   // MARK: Opens from Get help (S10 / S6; LV-2 … LV-6, G11)
@@ -2178,7 +2239,7 @@ extension AppModel {
   }
 
   /// Unpaired, signed out or no account: the next eligible chance publishes everything again.
-  private func forgetPublishedSharedState() {
+  func forgetPublishedSharedState() {
     publishedModuleStates = nil
     streakCountPublisher.forget()
   }
@@ -2187,8 +2248,12 @@ extension AppModel {
   /// opens, reasons, targets or minutes (D7). Only while I have a partner of my own (the server refuses it
   /// otherwise). The whole set goes, so a deleted module's counts disappear.
   func publishStreakCountsIfNeeded() async {
+    guard hasPartner, streakCountPublisher.published != streakCountSnapshot,
+      await canSendKinds(moduleKinds)
+    else { return }
     await streakCountPublisher.publishIfNeeded(
-      eligible: { hasPartner }, current: { streakCountSnapshot },
+      // PA-8: checked again before every pass (a module of a new kind may have been added meanwhile).
+      eligible: { hasPartner && areKindsCleared(moduleKinds) }, current: { streakCountSnapshot },
       send: { try await env.partner.publishStreakCounts($0) })
   }
 
@@ -2218,8 +2283,16 @@ extension AppModel {
     defer { isPublishingModuleStates = false }
     repeat {
       moduleStatesChangedWhilePublishing = false
+      guard ModuleStatePayload.list(from: moduleList, now: now) != publishedModuleStates else {
+        continue
+      }
+      // PA-8: a kind I did not agree to goes out only once the server hides it; until then nothing is sent.
+      guard await canSendKinds(moduleKinds) else { return }
+      guard areKindsCleared(moduleKinds) else {
+        moduleStatesChangedWhilePublishing = true  // a new kind was added while the server answered
+        continue
+      }
       let list = ModuleStatePayload.list(from: moduleList, now: now)
-      guard list != publishedModuleStates else { continue }
       do {
         try await env.partner.publishModuleStates(list)
         publishedModuleStates = list
@@ -2234,18 +2307,23 @@ extension AppModel {
   var heartbeatContext: HeartbeatContext {
     HeartbeatContext(
       deviceID: deviceID, hasPartner: hasPartner, enabled: .enabled(in: moduleList),
-      shieldCounts: lastCheck.map { StoredShieldCounts($0.after) } ?? storedShieldCounts)
+      shieldCounts: lastCheck.map { StoredShieldCounts($0.after) } ?? storedShieldCounts,
+      isPartnerViewUnsaved: hasPartner
+        && partnerConsent.view(for: moduleKinds) != partnerConsent.storedView ? true : nil)
   }
 
   /// Sends one heartbeat built from `context` (paired is checked by the caller) and moves the TA-3a reminder.
   private func sendHeartbeat(_ context: HeartbeatContext) async {
+    // PA-8: left out while my partner might read it without my consent; the next heartbeat carries it then.
+    var safariState = safariBlocker.heartbeatState
+    if safariState != nil, !(await canTellSafariState()) { safariState = nil }
     let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1"
     guard
       let payload = try? HeartbeatPayload.make(
         deviceID: context.deviceID, enabled: context.enabled, authorization: authorization,
         selfCheck: context.shieldCounts?.report, appVersion: version, now: now,
         // Step 7 (plan 09 §8): one state word from the last read, never a site, list or category (D7).
-        webBlockerState: safariBlocker.heartbeatState)
+        webBlockerState: safariState)
     else { return }
     do {
       try await env.partner.sendHeartbeat(payload)
@@ -2293,7 +2371,44 @@ extension AppModel {
   /// Tamper events go out only while paired (TA-6). Offline queueing (NFR-4) is a TODO for the Supabase client.
   func report(_ event: TamperEventPayload) async {
     guard hasPartner else { return }
+    // PA-8: an event that names a module waits for the server to hide a kind I did not agree to. It is kept and sent
+    // after the next stored view. Protection off and the like name none and always go.
+    if let module = event.module, !(await canSendKinds([module.kind])) {
+      heldTamperEvents = Array((heldTamperEvents + [event]).suffix(Self.heldTamperEventLimit))
+      persist()
+      return
+    }
+    // The Safari list hints at the kind. Not kept: the next heartbeat carries "off" and opens the same alert.
+    if event.kind == .webBlockerOff, !(await canTellSafariState()) { return }
     try? await env.partner.reportTamper(event)
+  }
+
+  static let heldTamperEventLimit = 50
+
+  /// PA-8: the alerts that waited for the server, oldest first. Offline again: the rest keeps waiting.
+  func sendHeldTamperEvents() async {
+    while hasPartner, let event = heldTamperEvents.first {
+      if let module = event.module, !(await canSendKinds([module.kind])) { return }
+      // Two callers at once: only the one that still finds it sends it.
+      guard heldTamperEvents.first == event else { continue }
+      heldTamperEvents.removeFirst()
+      persist()
+      do throws(PartnerError) {
+        try await env.partner.reportTamper(event)
+      } catch {
+        guard error == .offline, hasPartner else { continue }
+        heldTamperEvents.insert(event, at: 0)
+        persist()
+        return
+      }
+    }
+  }
+
+  /// The pairing they were for is over.
+  func dropHeldTamperEvents() {
+    guard !heldTamperEvents.isEmpty else { return }
+    heldTamperEvents = []
+    persist()
   }
 
   // MARK: Persistence
@@ -2305,6 +2420,8 @@ extension AppModel {
     weakeningRequests = snapshot.weakeningRequests ?? [:]
     streakDays = snapshot.streakDays
     streakBaselines = snapshot.streakBaselines ?? [:]
+    partnerConsent = snapshot.partnerConsent ?? PartnerKindConsent()
+    heldTamperEvents = snapshot.heldTamperEvents ?? []
     onboardingComplete =
       snapshot.onboardingComplete || Self.leftBuild1OnboardingMidway(snapshot)
     everApprovedScreenTime = snapshot.everApproved
@@ -2380,7 +2497,9 @@ extension AppModel {
       ownSites: ownSites.isEmpty ? nil : ownSites,
       unlockRequests: unlockRequests.isEmpty ? nil : unlockRequests,
       squad: squadLocal == SquadLocalState() ? nil : squadLocal,
-      streakBaselines: streakBaselines.isEmpty ? nil : streakBaselines)
+      streakBaselines: streakBaselines.isEmpty ? nil : streakBaselines,
+      partnerConsent: partnerConsent == PartnerKindConsent() ? nil : partnerConsent,
+      heldTamperEvents: heldTamperEvents.isEmpty ? nil : heldTamperEvents)
   }
 
   /// Reads the stored state. A file that exists but cannot be read is not a fresh install.

@@ -16,6 +16,8 @@ struct InFlightStoreTests {
     await model.refresh()
     let hub = PartnerHubStore(app: model)
     hub.invite()
+    #expect(hub.sheet == .askKinds)
+    await hub.kindsAnswered()
     #expect(hub.sheet == .invite)
     // P3 is open and its `createInvite()` is still on its way; the user taps "Done" and the sheet closes.
     let invite = InviteStore(app: model)

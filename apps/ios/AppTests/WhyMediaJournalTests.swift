@@ -228,6 +228,44 @@ struct WhyMediaJournalTests {
     #expect(media.storedIDs().isEmpty)
   }
 
+  @Test("Erase takes my weekly squad answer too; that the week is answered stays")
+  func eraseTakesTheSquadAnswer() async throws {
+    let harness = Harness()
+    harness.partner.account = PreviewData.alex
+    await harness.model.refresh()
+    let squad = SquadStore(app: harness.model)
+    #expect(await squad.create())
+    #expect(await squad.checkIn(.rough))
+    let week = try #require(harness.model.squadLocal.answer?.week)
+    #expect(try Self.snapshotText(harness.model).contains("rough"))
+    #expect(harness.model.erasePrivateJournal())
+    #expect(harness.model.squadLocal.answer == nil)
+    #expect(harness.model.squadLocal.answeredWeeks == [week])
+    #expect(try !Self.snapshotText(harness.model).contains("rough"))
+  }
+
+  @Test("The erase confirmation names everything that goes, in EN and DE")
+  func eraseNamesWhatGoes() throws {
+    let project = URL(fileURLWithPath: #filePath).resolvingSymlinksInPath()
+      .deletingLastPathComponent().deletingLastPathComponent()
+    let catalog = try Data(contentsOf: project.appending(path: "App/Resources/Localizable.xcstrings"))
+    let root = try #require(JSONSerialization.jsonObject(with: catalog) as? [String: Any])
+    let strings = try #require(root["strings"] as? [String: Any])
+    let key =
+      "This erases from this phone: your why notes, why photos and videos, Commit reasons, urge answers and your weekly squad answer."
+    let entry = try #require(strings[key] as? [String: Any])
+    let localizations = try #require(entry["localizations"] as? [String: Any])
+    func text(_ language: String) throws -> String {
+      let unit = (localizations[language] as? [String: Any])?["stringUnit"] as? [String: Any]
+      return try #require(unit?["value"] as? String)
+    }
+    #expect(try text("en") == key)
+    let german = try text("de")
+    for word in ["Warum", "Fotos", "Videos", "Commit", "Squad"] {
+      #expect(german.contains(word), "\(word) missing in: \(german)")
+    }
+  }
+
   @Test("Delete account erases the private journal on this phone (decision 6.2)")
   func deleteAccountErases() async throws {
     let (harness, refs) = try await Self.journal(paired: true)

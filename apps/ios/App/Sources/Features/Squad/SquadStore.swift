@@ -48,7 +48,10 @@ final class SquadStore {
 
   let app: AppModel
   private(set) var phase: Phase = .loading
-  var sheet: Sheet?
+  /// While a sheet is up (and until it has finished closing, see `sheetDismissed()`), O7-Squad waits in `AppModel`.
+  var sheet: Sheet? {
+    didSet { if sheet != nil { app.holdPrePrompts() } }
+  }
   /// The last loaded squad (kept while a later refresh fails, so K1 can show it with an offline line).
   private(set) var overview: SquadOverview?
   /// The week `overview` calls "this week": the server's (Zurich), when it was loaded.
@@ -315,11 +318,18 @@ final class SquadStore {
     phase = .none
   }
 
+  /// The K1 sheet has finished closing and K1 shows again: O7-Squad is offered now (`AppModel.presentQueuedPrePrompt`).
+  /// Nothing when one sheet was swapped for the next.
+  func sheetDismissed() {
+    guard sheet == nil else { return }
+    app.presentQueuedPrePrompt()
+  }
+
   // MARK: Membership (K2, P4-Squad, K6)
 
   /// K2 "Start a squad" (SQ-1).
   func create() async -> Bool {
-    await run { () async throws(SquadError) in
+    let done = await run { () async throws(SquadError) in
       do throws(SquadRefusal) {
         try SquadRules.canCreateSquad(isInSquad: isInSquad)
       } catch {
@@ -328,6 +338,9 @@ final class SquadStore {
       try await service.create()
       app.squadMembershipStarted()
     }
+    // O7-Squad (✅ owner 2026-12-15): once, only if iOS was never asked. Squad pushes and the Sunday reminder need it.
+    if done { app.queuePrePrompt(.squad) }
+    return done
   }
 
   /// P4: what a typed or pasted code leads to (P4-Squad / P4-InSquad, or the partner path).
@@ -346,7 +359,7 @@ final class SquadStore {
 
   /// P4-Squad "Join" (SQ-3). P4-InSquad is decided on the phone first (no server call).
   func join(code: String) async -> Bool {
-    await run { () async throws(SquadError) in
+    let done = await run { () async throws(SquadError) in
       do throws(SquadRefusal) {
         try SquadRules.canStartJoin(isInSquad: isInSquad)
       } catch {
@@ -355,6 +368,8 @@ final class SquadStore {
       try await service.join(code: code)
       app.squadMembershipStarted()
     }
+    if done { app.queuePrePrompt(.squad) }
+    return done
   }
 
   /// K6 "Leave the squad" (SQ-10): silent and immediate.

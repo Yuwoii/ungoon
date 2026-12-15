@@ -428,7 +428,7 @@ final class WebBlockingStore {
   func resolveAccess() async {
     switch accessRoute {
     case .turnBackOn:
-      app.isTakeoverPresented = true
+      app.presentTakeover()
     case .allowAccess:
       if gate.needsPrompt { sheet = .access }
       _ = await gate.requestJustInTime(moduleName: name)

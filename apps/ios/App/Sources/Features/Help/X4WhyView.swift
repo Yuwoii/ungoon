@@ -53,12 +53,12 @@ struct X4WhyView: View {
         }
       }
     }
-    .sheet(isPresented: isEditing) { WhyEditor(store: store) }
+    .sheet(isPresented: isEditing) { WhyEditor(store: store).holdsPartnerConsent() }
     .sheet(item: $store.captionItem, onDismiss: store.cancelCaption) { _ in
-      WhyMediaCaptionEditor(store: store)
+      WhyMediaCaptionEditor(store: store).holdsPartnerConsent()
     }
     .fullScreenCover(item: $store.viewer, onDismiss: store.closeViewer) { _ in
-      WhyMediaViewer(store: store)
+      WhyMediaViewer(store: store).holdsPartnerConsent()
     }
     .privateContentShield()
   }

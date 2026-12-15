@@ -15,7 +15,8 @@ final class PartnerHubStore {
   }
 
   enum Sheet: String, Identifiable {
-    case signInThenInvite, signInThenCode, invite, enterCode, unpair
+    /// `askKinds` is P10-Ask before P3, `askKindsBack` before a partner-back request (PA-8).
+    case signInThenInvite, signInThenCode, askKinds, askKindsBack, invite, enterCode, unpair
     var id: String { rawValue }
   }
 
@@ -138,6 +139,29 @@ final class PartnerHubStore {
   private(set) var askBackError: String?
   private(set) var isAskingBack = false
 
+  /// The friend P10-Ask is about (`askKindsBack`).
+  private(set) var askBackFriend: FriendSummary?
+
+  /// "Ask Jo to be my partner too": P10-Ask first (PA-8); either answer then sends the request.
+  func askBackTapped(_ friend: FriendSummary) {
+    guard !isAskingBack else { return }
+    askBackFriend = friend
+    sheet = .askKindsBack
+  }
+
+  /// P10-Ask was answered and the answer is stored: on to P3, or the partner-back request goes out.
+  func kindsAnswered() async {
+    switch sheet {
+    case .askKinds:
+      sheet = .invite
+    case .askKindsBack:
+      sheet = nil
+      if let friend = askBackFriend { await askBack(friend) }
+    default:
+      return
+    }
+  }
+
   func askBack(_ friend: FriendSummary) async {
     guard !isAskingBack else { return }
     isAskingBack = true
@@ -163,9 +187,17 @@ final class PartnerHubStore {
     }
   }
 
-  func invite() { sheet = app.isSignedIn ? .invite : .signInThenInvite }
+  /// Every tap asks P10-Ask again (PA-8 rule 5); swiping it away makes no invite.
+  func invite() { sheet = app.isSignedIn ? .askKinds : .signInThenInvite }
   func enterCode() { sheet = app.isSignedIn ? .enterCode : .signInThenCode }
   func unpair() { sheet = .unpair }
+
+  /// P1-Paired, under the name: what my partner sees (PA-8 rule 11).
+  var partnerSeesLine: String {
+    app.showsKindsToPartner
+      ? String(localized: "Sees: levels, streaks, states")
+      : String(localized: "Sees: only an overall state")
+  }
 
   func cancelInvite() async {
     try? await app.env.partner.cancelInvite()
@@ -183,7 +215,7 @@ final class PartnerHubStore {
   /// After P2 finishes, continue where the user wanted to go.
   func signInFinished() {
     switch sheet {
-    case .signInThenInvite: sheet = .invite
+    case .signInThenInvite: sheet = .askKinds
     case .signInThenCode: sheet = .enterCode
     default: sheet = nil
     }
@@ -614,6 +646,10 @@ final class FriendOverviewStore {
   }
 
   private(set) var askBackError: String?
+  /// P10-Ask before the request goes out (PA-8).
+  var isAskingKinds = false
+
+  func askBackTapped() { isAskingKinds = true }
 
   func askBack() async {
     do {
@@ -669,6 +705,26 @@ final class RequestDecisionStore {
   var reasonText: String? {
     guard case .unlock(_, let reason?) = request.kind else { return nil }
     return PresetReasonText.name(reason)
+  }
+
+  /// PA-8: the friend does not share module kinds, so the request is one sentence about "a module". nil otherwise.
+  var undisclosedSentence: String? {
+    guard request.slot == nil else { return nil }
+    let name = request.requesterName
+    guard let minutes = requestedMinutes else {
+      return String(localized: "\(name) asks to make a module less strict.")
+    }
+    guard let reasonText else {
+      return String(localized: "\(name) asks to unlock a module for \(String(minutes)) min")
+    }
+    return String(
+      localized: "\(name) asks to unlock a module for \(String(minutes)) min · \(reasonText)")
+  }
+
+  var undisclosedNote: String {
+    String(
+      localized:
+        "\(request.requesterName) doesn't share which module. Message them if you're unsure.")
   }
 
   /// P6-Weakening without a target level (every kind but `lower_level`).
@@ -805,6 +861,11 @@ final class AlertsStore {
       let module = ModuleText.partnerFacingName(slot)
       guard let change else { return String(localized: "\(name) made \(module) less strict.") }
       return String(localized: "\(name) made \(module) less strict: \(Self.changeName(change)).")
+    case .weakenedUndisclosed:
+      return String(localized: "\(name) made a module less strict.")
+    case .weakeningStartedUndisclosed(let appliesAt):
+      let applies = Fmt.dayTime(appliesAt, app.calendar)
+      return String(localized: "\(name) started a 24 h change to a module. Applies \(applies).")
     case .weakeningStartedChange(let slot, let change, let appliesAt):
       let module = ModuleText.partnerFacingName(slot)
       let applies = Fmt.dayTime(appliesAt, app.calendar)
@@ -864,8 +925,8 @@ final class AlertsStore {
     switch alert.kind {
     case .revoked, .silent, .unpaired, .webBlockerOff: "exclamationmark.triangle.fill"
     case .backOnline, .restored: "checkmark.circle.fill"
-    case .weakened, .weakenedChange: "arrow.down.circle.fill"
-    case .weakeningStarted, .weakeningStartedChange: "clock"
+    case .weakened, .weakenedChange, .weakenedUndisclosed: "arrow.down.circle.fill"
+    case .weakeningStarted, .weakeningStartedChange, .weakeningStartedUndisclosed: "clock"
     case .sos: "heart.fill"
     }
   }

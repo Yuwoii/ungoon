@@ -61,6 +61,7 @@ struct K2StartSquadView: View {
         P2SignInView(store: SignInStore(app: store.squad.app), title: String(localized: "Sign in to continue")) {
           showsSignIn = false
         }
+        .holdsPartnerConsent()
       }
     }
   }
@@ -118,6 +119,7 @@ struct SquadJoinView: View {
         P2SignInView(store: SignInStore(app: store.squad.app), title: String(localized: "Sign in to continue")) {
           showsSignIn = false
         }
+        .holdsPartnerConsent()
       }
     }
   }

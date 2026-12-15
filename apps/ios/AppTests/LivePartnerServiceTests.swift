@@ -581,13 +581,26 @@ struct LivePartnerServiceTests {
 
   // MARK: Partner side
 
+  /// The `unlock-pending` fixture, still open at `LiveFixture.now` (the phone leaves an expired request out).
+  private func stillOpenRequest() throws -> String {
+    try String(decoding: LiveFixture.data("unlock-pending"), as: UTF8.self)
+      .replacingOccurrences(of: "2026-12-10T08:30:00", with: "2026-12-10T09:30:00")
+  }
+
+  @Test("an expired request that the server has not closed yet is left out (P5, P9)")
+  func expiredRequestLeftOut() async throws {
+    try transport.answer("rpc:partner_overview", fixture: "overview")
+    try transport.answer("rpc:partner_requests", fixture: "unlock-pending")
+    #expect(try await service.incomingRequests().isEmpty)
+  }
+
   @Test("overview: check-in, 36 h, per-module rows, 30-day counts and the open request (P5)")
   func overview() async throws {
     try transport.answer("rpc:partner_overview", fixture: "overview")
     try transport.answer("rpc:partner_modules", fixture: "modules")
     try transport.answer("rpc:partner_tamper_events", fixture: "tamper")
     try transport.answer("rpc:unlock_request_counts", fixture: "counts")
-    try transport.answer("GET:unlock_requests", fixture: "unlock-pending")
+    transport.answer("rpc:partner_requests", try stillOpenRequest())
     let overview = try await service.overview(friend: LiveFixture.friend)
     #expect(overview.friend.displayName == "Robin")
     #expect(overview.lastCheckIn == LiveFixture.date("2026-12-10T07:30:00.25Z"))
@@ -608,9 +621,9 @@ struct LivePartnerServiceTests {
     #expect(request.slot == .gambling)
     #expect(request.kind == .unlock(minutes: 15, reason: .talkingToSomeone))
     #expect(request.requesterName == "Robin")
-    let pending = try #require(transport.calls("GET:unlock_requests").first)
-    #expect(pending.param("requester_id") == "eq.2f3e4d5c-6b7a-4980-a1b2-c3d4e5f60718")
-    #expect(pending.param("status") == "eq.pending")
+    let pending = try #require(transport.calls("rpc:partner_requests").first)
+    #expect(pending.text == "{}")
+    #expect(transport.calls("GET:unlock_requests").isEmpty, "never the table (PA-8)")
   }
 
   @Test("overview: the overall view (PA-4, dormant) and a non-friend (notFound)")
@@ -624,7 +637,7 @@ struct LivePartnerServiceTests {
     )
     transport.answer("rpc:partner_tamper_events", "[]")
     transport.answer("rpc:unlock_request_counts", "[]")
-    transport.answer("GET:unlock_requests", "[]")
+    transport.answer("rpc:partner_requests", "[]")
     let overview = try await service.overview(friend: LiveFixture.friend)
     #expect(overview.sharing == .overallOnly(isProtected: true, modulesOn: 2, bestStreak: 12))
     #expect(overview.openRequest == nil)
@@ -636,7 +649,7 @@ struct LivePartnerServiceTests {
     "overview: a pending weakening carries its change kind; level_to only for lower_level (P6, no made-up level)"
   )
   func overviewWeakeningRequest() async throws {
-    let pending = try String(decoding: LiveFixture.data("unlock-pending"), as: UTF8.self)
+    let pending = try stillOpenRequest()
       .replacingOccurrences(of: #""request_kind": "unlock""#, with: #""request_kind": "weakening""#)
       .replacingOccurrences(of: #""requested_minutes": 15"#, with: #""requested_minutes": null"#)
       .replacingOccurrences(of: #""reason_code": "talking""#, with: #""reason_code": null"#)
@@ -661,7 +674,7 @@ struct LivePartnerServiceTests {
       transport.answer("rpc:partner_tamper_events", "[]")
       transport.answer("rpc:unlock_request_counts", "[]")
       transport.answer(
-        "GET:unlock_requests",
+        "rpc:partner_requests",
         pending.replacingOccurrences(of: #""weaken_change": null"#, with: change)
           .replacingOccurrences(of: #""level_to": null"#, with: levelTo))
       let service = LivePartnerService(
@@ -686,6 +699,128 @@ struct LivePartnerServiceTests {
     for change in WeakeningReason.allCases {
       #expect(!RequestDecisionStore.requestChangeName(change).isEmpty)
     }
+  }
+
+  // MARK: PA-8 (consent to show module kinds)
+
+  /// What the server sends about a friend who does not share module kinds.
+  private func overallFriend(view: String = #""overall""#) throws {
+    let row = try String(decoding: LiveFixture.data("overview"), as: UTF8.self)
+      .replacingOccurrences(of: #""per_module""#, with: view)
+    transport.answer("rpc:partner_overview", row)
+    transport.answer(
+      "rpc:partner_modules",
+      #"[{"module_kind":null,"module_slot":null,"enabled":true,"level":null,"lock_until":null,"current_streak":3,"best_streak":12,"streak_as_of":null,"updated_at":null,"modules_on":2}]"#
+    )
+    transport.answer("rpc:unlock_request_counts", "[]")
+  }
+
+  @Test("no consent: open requests arrive without a module and are still shown (P5, P9)")
+  func requestsWithoutModule() async throws {
+    try overallFriend()
+    transport.answer("rpc:partner_tamper_events", "[]")
+    transport.answer(
+      "rpc:partner_requests",
+      #"""
+      [{"id":"c3000000-0000-4000-8000-000000000011","requester_id":"2f3e4d5c-6b7a-4980-a1b2-c3d4e5f60718","request_kind":"weakening","module_kind":null,"module_slot":null,"level":null,"requested_minutes":null,"weaken_change":null,"level_to":null,"reason_code":null,"status":"pending","created_at":"2026-12-10T08:05:00+00:00","expires_at":"2026-12-11T08:05:00+00:00"},
+       {"id":"c3000000-0000-4000-8000-000000000012","requester_id":"2f3e4d5c-6b7a-4980-a1b2-c3d4e5f60718","request_kind":"unlock","module_kind":null,"module_slot":null,"level":null,"requested_minutes":15,"weaken_change":null,"level_to":null,"reason_code":"work","status":"pending","created_at":"2026-12-10T08:00:00+00:00","expires_at":"2026-12-11T08:30:00+00:00"}]
+      """#)
+    let requests = try await service.incomingRequests()
+    #expect(requests.map(\.slot) == [nil, nil])
+    #expect(
+      requests.map(\.kind) == [
+        .weakening(change: nil, from: nil, to: nil), .unlock(minutes: 15, reason: .work),
+      ])
+    #expect(requests.allSatisfy { $0.requesterName == "Robin" })
+    let overview = try await service.overview(friend: LiveFixture.friend)
+    #expect(overview.openRequest?.id == requests.first?.id)
+  }
+
+  @Test("a partner_view that is not per_module (missing, unknown) never shows kinds, whatever the rows carry")
+  func unknownViewFailsClosed() async throws {
+    for view in ["null", #""everything""#, #""overall""#] {
+      let transport = FakePartnerTransport()
+      let service = LivePartnerService(
+        transport: transport, apple: apple, clock: { LiveFixture.now })
+      let row = try String(decoding: LiveFixture.data("overview"), as: UTF8.self)
+        .replacingOccurrences(of: #""per_module""#, with: view)
+      transport.answer("rpc:partner_overview", row)
+      try transport.answer("rpc:partner_modules", fixture: "modules")
+      try transport.answer("rpc:partner_tamper_events", fixture: "tamper")
+      try transport.answer("rpc:unlock_request_counts", fixture: "counts")
+      transport.answer("rpc:partner_requests", try stillOpenRequest())
+      let overview = try await service.overview(friend: LiveFixture.friend)
+      guard case .overallOnly = overview.sharing else {
+        Issue.record("\(view) showed modules")
+        continue
+      }
+      #expect(overview.openRequest != nil)
+      #expect(overview.openRequest?.slot == nil)
+      let kinds = try await service.alerts(friend: LiveFixture.friend).map(\.kind)
+      #expect(kinds.contains(.weakenedUndisclosed))
+      for kind in kinds {
+        switch kind {
+        case .weakened, .weakenedChange, .weakeningStarted, .weakeningStartedChange, .webBlockerOff:
+          Issue.record("\(view): \(kind) names a module")
+        default: break
+        }
+      }
+    }
+  }
+
+  @Test("no consent: a weakening without a module stays in P7 as a module, with the time it applies")
+  func alertsWithoutModule() async throws {
+    try overallFriend()
+    transport.answer(
+      "rpc:partner_tamper_events",
+      #"""
+      [{"id":"a2000000-0000-4000-8000-000000000001","kind":"weakening_started","module_kind":null,"module_slot":null,"weaken_change":null,"level_from":null,"level_to":null,"effective_at":"2026-12-10T10:00:00Z","detected_at":"2026-12-09T10:00:00Z","received_at":"2026-12-09T10:00:00Z","resolved_at":null},
+       {"id":"a2000000-0000-4000-8000-000000000002","kind":"module_weakened","module_kind":null,"module_slot":null,"weaken_change":null,"level_from":null,"level_to":null,"effective_at":null,"detected_at":"2026-12-09T09:00:00Z","received_at":"2026-12-09T09:00:00Z","resolved_at":"2026-12-09T09:30:00Z"}]
+      """#)
+    let alerts = try await service.alerts(friend: LiveFixture.friend)
+    #expect(
+      alerts.map(\.kind) == [
+        .sos, .weakeningStartedUndisclosed(appliesAt: LiveFixture.date("2026-12-10T10:00:00Z")),
+        .weakenedUndisclosed,
+      ])
+  }
+
+  @Test("setPartnerView: PATCH /rest/v1/profiles {partner_view}; a server error is thrown")
+  func setPartnerView() async throws {
+    transport.answer("GET:profiles", #"[{"id":"\#(LiveFixture.me)","display_name":"Sam"}]"#)
+    transport.answer("PATCH:profiles", 204, "")
+    transport.answer("PATCH:profiles", 204, "")
+    transport.answer("PATCH:profiles", 500, #"{"message":"x"}"#)
+    try await service.setPartnerView(.perModule)
+    try await service.setPartnerView(.overall)
+    #expect(
+      transport.calls("PATCH:profiles").map(\.text) == [
+        #"{"partner_view":"per_module"}"#, #"{"partner_view":"overall"}"#,
+      ])
+    #expect(transport.calls("PATCH:profiles").first?.param("id") == "eq.\(LiveWire.id(LiveFixture.me))")
+    await #expect(throws: PartnerError.server) { try await service.setPartnerView(.perModule) }
+  }
+
+  @Test("partnerSharing: rpc/my_partner_sharing with an empty body; no row = overall, nothing sent")
+  func partnerSharing() async throws {
+    transport.answer(
+      "rpc:my_partner_sharing",
+      #"[{"partner_view":"per_module","published_kinds":["gambling"],"earlier_kinds":["gambling","porn"]}]"#)
+    transport.answer("rpc:my_partner_sharing", "[]")
+    #expect(
+      try await service.partnerSharing()
+        == PartnerSharing(
+          view: .perModule, publishedKinds: [.gambling], earlierKinds: [.gambling, .porn]))
+    #expect(try await service.partnerSharing() == PartnerSharing(view: .overall))
+    #expect(transport.calls("rpc:my_partner_sharing").map(\.text) == ["{}", "{}"])
+  }
+
+  @Test("setPartnerView without a profile row: overall holds by default, per_module is an error")
+  func setPartnerViewWithoutProfile() async throws {
+    transport.answer("GET:profiles", "[]")
+    try await service.setPartnerView(.overall)
+    await #expect(throws: PartnerError.server) { try await service.setPartnerView(.perModule) }
+    #expect(transport.calls("PATCH:profiles").isEmpty)
   }
 
   @Test("answer: unlock-respond {request_id, decision, granted_minutes}")

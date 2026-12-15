@@ -278,9 +278,8 @@ Deno.test("outbox rows map to messages; malformed rows map to nothing", () => {
 Deno.test("note 09 §7.2: web_blocker_off is tamper-style like auth_revoked — name + event id, no list, no module", () => {
   type P = { aps: Record<string, unknown>; ungoon: Record<string, string> };
   const revoked = buildPayload({ type: "auth_revoked", eventId: "e1" }, { displayName: "Alice", discreet: false }) as P;
-  // The payload is the same whatever the owner's notification settings are: there is no module kind to hide.
-  for (const subject of [{ displayName: "Alice", discreet: false }, { displayName: "Alice", discreet: true },
-    { displayName: "Alice", discreet: false, overall: true }]) {
+  // Discreet changes nothing: there is no module kind to hide. Without the PA-8 consent: see the next test.
+  for (const subject of [{ displayName: "Alice", discreet: false }, { displayName: "Alice", discreet: true }]) {
     const off = buildPayload({ type: "web_blocker_off", eventId: "e1" }, subject) as P;
     assertEquals(off.aps.alert, { "loc-key": "push.web_blocker_off", "loc-args": ["Alice"] });
     assertEquals(off.ungoon, { type: "web_blocker_off", event_id: "e1" });
@@ -299,6 +298,35 @@ Deno.test("note 09 §7.2: web_blocker_off is tamper-style like auth_revoked — 
   // Even a malformed row with a module kind cannot put it into the push.
   const withKind = outboxMessage({ ...ROW, type: "web_blocker_off", module_kind: "porn" });
   assertEquals(withKind, { type: "web_blocker_off", eventId: "e" });
+});
+Deno.test("PA-8: without consent web_blocker_off is a neutral weakening, in the loc-key and in the data", () => {
+  for (const discreet of [true, false]) {
+    const p = buildPayload({ type: "web_blocker_off", eventId: "e1" }, { displayName: "Alice", discreet, overall: true }) as
+      { aps: Record<string, unknown>; ungoon: Record<string, string> };
+    assertEquals(p.aps.alert, { "loc-key": "push.module_weakened.discreet.change", "loc-args": ["Alice"] });
+    assertEquals(p.ungoon, { type: "module_weakened", event_id: "e1" });
+    assertEquals(p.aps.category, "TAMPER_ALERT"); // privacy-ok: APNs notification category (action set)
+    assert(!/web|safari|filter/i.test(JSON.stringify(p)));
+    // The same payload as a real weakening: the two cannot be told apart.
+    const weakened = buildPayload({ type: "module_weakened", eventId: "e1", moduleKind: "porn", change: "lower_level",
+      from: "lockdown", to: "commit" }, { displayName: "Alice", discreet, overall: true });
+    assertEquals(p as unknown, weakened as unknown);
+  }
+});
+Deno.test("PA-8: notify fails closed: an unknown module owner or a missing answer never names a module", async () => {
+  const msg: Message = { type: "unlock_requested", requestId: "r1", moduleKind: "gambling", minutes: 15 };
+  const cases: Array<Record<string, { displayName: string; discreet: boolean }>> = [
+    {}, { [ALICE]: { displayName: "Alice", discreet: false } }];
+  for (const names of cases) {
+    const f = fakeDeps({ names });
+    await notify(f.deps, [BOB], msg, ALICE);
+    const text = JSON.stringify(f.push.sent[0].payload);
+    assert(text.includes("push.unlock_requested.discreet"));
+    assert(!text.includes("gambling"));
+  }
+  const agreed = fakeDeps();
+  await notify(agreed.deps, [BOB], msg, ALICE);
+  assert(JSON.stringify(agreed.push.sent[0].payload).includes("push.unlock_requested.gambling"));
 });
 Deno.test("notify: fans out to every device and deletes unregistered tokens", async () => {
   const push = new FakePush("unregistered");

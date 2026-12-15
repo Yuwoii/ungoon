@@ -74,12 +74,15 @@ struct M9WebBlockingView: View {
     // The Safari list's setup sheet, its first read and the read after the return from Settings.
     .safariListFlow(store.safari)
     .sheet(item: $store.sheet) { sheet in
-      switch sheet {
-      case .access:
-        ScreenTimeAccessGateView(gate: store.gate)
-      case .gate(let gate):
-        M7WeakeningGateView(store: gate)
+      Group {
+        switch sheet {
+        case .access:
+          ScreenTimeAccessGateView(gate: store.gate)
+        case .gate(let gate):
+          M7WeakeningGateView(store: gate)
+        }
       }
+      .holdsPartnerConsent()
     }
     // InlineError (wireframes §4): the error line under the field is announced, not only drawn. The full-list banner
     // (StatusBanner) announces itself.

@@ -43,6 +43,9 @@ struct PartnerStoreTests {
     signIn.displayName = "Robin"
     await signIn.saveName()
     hub.signInFinished()
+    // PA-8: P10-Ask comes between sign-in and the invite.
+    #expect(hub.sheet == .askKinds)
+    await hub.kindsAnswered()
     #expect(hub.sheet == .invite)
     // SwiftUI reports P2's dismissal while P3 is already the sheet: nothing may be presented then.
     hub.sheetDismissed()
@@ -422,13 +425,19 @@ struct SmallStoreTests {
     #expect(model.settings.overallStateOnly)
   }
 
-  @Test("T4: the preview line follows discreet mode and never names an app")
+  @Test("T4: the preview line follows discreet mode and the consent (PA-8), and never names an app")
   func notifications() {
-    let store = NotificationsStore(app: PreviewData.model(.protected))
+    let model = PreviewData.model(.protected)
+    let store = NotificationsStore(app: model)
+    store.discreet = false
+    #expect(store.previewLine.contains("a module"), "no consent: the push says a module")
+    model.updatePartnerConsent {
+      $0.agree(to: model.moduleKinds)
+      $0.didStore(.perModule)
+    }
+    #expect(store.previewLine.contains("Gaming"))
     store.discreet = true
     #expect(store.previewLine.contains("a module"))
-    store.discreet = false
-    #expect(store.previewLine.contains("Gaming"))
   }
 
   @Test("O7: titles per trigger; Partner (and its supporter variant) names the newest friend")

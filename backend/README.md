@@ -151,12 +151,15 @@ Enforcement:
 3. **Self-check mismatches** are stored as a count and never pushed (TA-5).
 4. **Invite codes** are stored only as SHA-256; the plain code is returned once.
 5. **No squad names** (stub tables carry no text; PR-2).
-6. **Partner sees per-module data** (PA-4; brief D6, decided 2026-12-03: the v1 behaviour, not a setting); `profiles.partner_view = 'overall'`
-   (a dormant later privacy option, not offered by the v1 app) is still enforced **server-side**: the partner has no direct SELECT on
-   `module_states`, `streak_counts` or `tamper_events` and reads them only through `partner_modules()`,
-   `partner_tamper_events()` and `unlock_request_counts()`, which then return aggregates / null module kinds,
-   change kinds and levels; pushes about the user use the neutral word. Requests the user *sends* (unlock /
-   weakening) still name the module to the partner who must answer them — the user's own explicit disclosure.
+6. **Partner sees module kinds only with consent** (PA-8, owner 2026-12-15; replaces "always per module" of PA-4 / D6).
+   `profiles.partner_view` is the consent as the server knows it: default `overall`, `per_module` only after an explicit
+   yes in the app; `end_partnership` resets the requester to `overall`. Enforced **server-side**, fails closed
+   (`ungoon_private.shows_kinds`): the partner has no direct SELECT on `module_states`, `streak_counts` or
+   `tamper_events` and reads them only through `partner_modules()`, `partner_tamper_events()`, `unlock_request_counts()`
+   and `partner_requests()`, which return aggregates / null module kinds, slots, change kinds and levels without it
+   (`web_blocker_off` is told as `module_weakened`). `respond_unlock_request()` masks the row it returns, the direct
+   read of pending `unlock_requests` returns nothing, and pushes use the neutral word, **also for requests**. Which
+   kinds the user agreed to stays on the phone: the app writes `overall` before it uploads a kind not yet agreed to.
 7. **Partner history starts at pairing**: partner reads return only events / requests of the **current** pairing
    (`detected_at >= accepted_at`, `partnership_id`), and pushes are addressed when the event happens, so a new
    partner never sees or receives an earlier pairing's history. Self-check diagnostics are never shown to partners.
@@ -199,6 +202,7 @@ Enforcement:
 | `20261214000200_squads_schema.sql` | Squads K1: `squads.created_by` nullable + `ON DELETE SET NULL` (SQ-15), `squads` += `active_since`, `streak_weeks`, `best_streak_weeks`, `last_complete_week`; `squad_members` += `share_streak`, unique `user_id` (one squad per user), one owner per squad; new tables `squad_invites`, `squad_week_checkins`, `squad_stats`, `squad_cheers`, `squad_removals`, `user_blocks` (RLS forced, **no client grant**); `notification_outbox.week_count` + CHECK `notification_outbox_squad_shape` + day-truncation trigger for `squad_*` rows; the stub's `grant select on squads, squad_members` revoked. **Local only** |
 | `20261214000300_squads_functions.sql` | Squads K1: RPCs `squad_create`, `squad_invite_create`, `squad_join(p_hash)`, `squad_leave`, `squad_remove_member(p_user)`, `squad_checkin(p_week_start, p_mood)`, `squad_set_sharing(p_share_streak, p_signal)`, `squad_cheer(p_user)`, `user_block(p_user)`, `user_unblock(p_user)`, `publish_squad_stats(p_current, p_best, p_as_of)`, reader `squad_overview()`; `lookup_invite` gains `kind: partner\|squad`; AFTER DELETE trigger on `squad_members` (SQ-10 cleanup, owner promotion, empty squad deleted, Forming sync, week re-check); service-only `ungoon_private.squad_queue_digest()`, `ungoon_private.prune_squads()`; `finish_notifications` deletes delivered `squad_*` rows; `export_my_data` gains the squad sections; cron jobs `ungoon-squad-digest` (`0 16,17 * * *` UTC, runs only when it is 18:00 in Europe/Zurich, then drains via tamper-watchdog) and `ungoon-squads-retention` (`17 3 * * *`). **Local only** |
 | `20261215000100_squad_overview_week_complete.sql` | Squads: `squad_overview()` gains two top-level fields, no new table or column. `last_complete_week` (K1-WeekComplete, SQ-7): the Monday of the last completed week, only this or last week, never from before the caller's join week, null while Forming and for the marker week a resumed streak is moved to (before `active_since`). `next_owner_id` (K6, SQ-10): for the owner only, the member who joined first after her (same order as the promotion trigger); the join time is never returned. **Deployed 2026-12-15** |
+| `20261215000200_partner_view_consent.sql` | PA-8: `profiles.partner_view` default `overall`, every existing row set to `overall`; `ungoon_private.shows_kinds(p_user)`; new reader `partner_requests()`; policy `unlock_requests_select_partner_pending` needs `per_module`; `respond_unlock_request`, `partner_tamper_events`, `unlock_request_counts` mask and fail closed; `end_partnership` resets the requester. No new table or column. Deploy with every Edge Function that sends pushes (`_shared/push.ts`, `_shared/supabase.ts` changed) and **before** the app build that calls `partner_requests`. **Local only**. Also `my_partner_sharing()` (own data: my view and the kinds the server has of the current pairing); without consent `partner_tamper_events` gives no `resolved_at` for the Safari list and `record_heartbeat` queues no `protection_restored` for it; `partner_modules` ignores rows from before the pairing |
 
 Tables: `profiles`, `device_tokens`, `partnerships`, `invite_attempts` (server-internal), `squads` +
 `squad_members` + `squad_invites`, `squad_week_checkins`, `squad_stats`, `squad_cheers`, `squad_removals`, `user_blocks`
@@ -247,7 +251,7 @@ client grant: a write fails with 42501). The old raise-guard trigger is dropped;
 | partnerships | read all own (as requester) | read **active** rows where they are partner | — | — | `pairing` fn only |
 | invite_attempts | — | — | — | — | definer fn only |
 | squads, squad_members, squad_invites, squad_week_checkins, squad_stats, squad_cheers, squad_removals, user_blocks | — (no grant; read via `squad_overview()`) | — | — | — | squad definer fns only (K1) |
-| unlock_requests | read all own | read **pending** requests addressed to them, current pairing | — | — | `unlock-request` / `unlock-respond` only |
+| unlock_requests | read all own | read **pending** requests addressed to them, current pairing, only with `per_module`; otherwise `partner_requests()` (masked) | — | — | `unlock-request` / `unlock-respond` only |
 | heartbeats | read own | — (last check-in via `partner_overview()`) | — | — | `heartbeat` fn only |
 | module_states | read, insert, update, delete | — (via `partner_modules()`) | — | — | direct |
 | streak_counts | read, insert, update, delete | — (via `partner_modules()`) | — | — | direct |
@@ -258,7 +262,7 @@ client grant: a write fails with 42501). The old raise-guard trigger is dropped;
 
 Read RPCs (partner = active partner only, else `UG_NOT_FOUND`): `partner_overview()` (PA-4; threshold, always 36,
 `partner_view`, `last_sos_at`), `partner_modules(p_user)` (PA-4/ST-4), `partner_tamper_events(p_user, p_limit)`
-(TA-6), `unlock_request_counts(p_user)` (UR-6; self = all history; partner = current pairing only). All honour
+(TA-6), `partner_requests()` (UR-2, PA-8: pending requests to me, masked without consent), `my_partner_sharing()` (PA-8: the caller's own view and kinds, nobody else's), `unlock_request_counts(p_user)` (UR-6; self = all history; partner = current pairing only). All honour
 `partner_view` and the current pairing's `accepted_at`. Own notices: `list_partner_notices()` (undismissed, newest
 first: `id`, `kind`, `counterpart_name`, `occurred_at`) and `dismiss_partner_notice(p_id)` (own rows only,
 idempotent; anything else → `UG_NOT_FOUND`). Partners therefore get no Realtime feed of tamper events
@@ -431,7 +435,7 @@ header.
 
 ## Tests
 
-- pgTAP (`supabase test db`): 13 files, **947 assertions** (2026-12-15, local; 936 after the build9 + squads merge, +11 for `last_complete_week` / `next_owner_id`). Components: R2-2 `71_streak_upload` adds 50 and `10_rls` 1 (no stale streaks for a new partner); Squads `80_squads.test.sql` 184 (grants/RLS, D7 column and reader checks, create/invite/lookup/join incl. single
+- pgTAP (`supabase test db`): 14 files, **992 assertions** (2026-12-15, local; `81_partner_view_consent` is PA-8; 947 before it, 936 after the build9 + squads merge, +11 for `last_complete_week` / `next_owner_id`). Components: R2-2 `71_streak_upload` adds 50 and `10_rls` 1 (no stale streaks for a new partner); Squads `80_squads.test.sql` 184 (grants/RLS, D7 column and reader checks, create/invite/lookup/join incl. single
   use, 3-open and 8-cap limits, one squad per user, reveal rule, mood consent and opt-out, join-week cut-off, week
   window, streak increment once / on leave / exempt joiners /
   `last_complete_week` and `next_owner_id` in the reader / 0 after a missed week / Forming freeze, stats and
@@ -453,7 +457,7 @@ header.
   → resolve silently, another device still `off` keeps the episode open, `fault` / no state → nothing, the 9-argument call of older app versions still works, device report and
   heartbeat share the episode, partner read as kind + times only, unpaired user, retention keeps an open episode)
   (80).
-- Deno (`deno test`): **96 tests** after Squads K2 (2026-12-15; `tests/squad_test.ts` 14: validation incl. no
+- Deno (`deno test`): **99 tests** with PA-8 (2026-12-15); 96 after Squads K2 (2026-12-15; `tests/squad_test.ts` 14: validation incl. no
   names / free text / module kind, one RPC per action, code hashing, join / remove drains, checkin / cheer / leave
   never drain, error mapping, log privacy, push keys without kindKey, the discreet Rough variant, `week_count`, the
   digest drain via tamper-watchdog). **60 tests** at build 8 (2026-12-12; the list below predates builds 6–8) — validation (unknown fields rejected, every weaken_change), error mapping, log

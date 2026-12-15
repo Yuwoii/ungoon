@@ -11,10 +11,11 @@ export interface UnlockRequestRow {
   requester_id: string;
   partner_id: string;
   partnership_id: string;
-  module_kind: "social" | "gaming" | "gambling" | "porn" | "custom";
-  module_slot: number;
+  // PA-8: respond_unlock_request returns null for the module fields while the requester does not share kinds.
+  module_kind: "social" | "gaming" | "gambling" | "porn" | "custom" | null;
+  module_slot: number | null;
   request_kind: "unlock" | "weakening";
-  level: "nudge" | "commit" | "lockdown";
+  level: "nudge" | "commit" | "lockdown" | null;
   requested_minutes: number | null;
   weaken_change: string | null;
   level_to: "nudge" | "commit" | "lockdown" | null;

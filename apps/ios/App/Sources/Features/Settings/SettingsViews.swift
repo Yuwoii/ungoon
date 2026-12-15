@@ -292,18 +292,19 @@ struct T2AccountView: View {
     .sheet(item: $store.sheet, onDismiss: store.sheetDismissed) { sheet in
       switch sheet {
       case .signIn:
-        P2SignInView(store: SignInStore(app: store.app), onDone: store.signInFinished)
+        P2SignInView(store: SignInStore(app: store.app), onDone: store.signInFinished).holdsPartnerConsent()
       case .invite:
-        P3InviteView(store: InviteStore(app: store.app))
+        P3InviteView(store: InviteStore(app: store.app)).holdsPartnerConsent()
       }
     }
     .sheet(isPresented: $store.isNameEditPresented) {
       P2SignInView(store: SignInStore(app: store.app, phase: .displayName)) {
         store.isNameEditPresented = false
       }
+      .holdsPartnerConsent()
     }
     .sheet(isPresented: isDeleteConfirming) {
-      deleteConfirm
+      deleteConfirm.holdsPartnerConsent()
     }
   }
 
@@ -524,6 +525,7 @@ struct T5ProtectionStatusView: View {
           targets: module.targets),
         onCancel: { store.repickItem = nil },
         onDone: { selection in Task { await store.saveRepick(selection) } })
+        .holdsPartnerConsent()
     }
   }
 
@@ -602,6 +604,7 @@ struct T6TakeoverView: View {
     .onAppear { titleFocused = true }
     .fullScreenCover(item: $store.helpContext) { context in
       GetHelpView(store: GetHelpStore(app: store.app, context: context), phoneColorScheme: colorScheme)
+        .holdsPartnerConsent()
     }
   }
 }
@@ -614,8 +617,12 @@ struct T7PrivacyView: View {
   @State private var showsFields = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+  /// PA-8: "Show module kinds to {partner}".
+  @State private var kinds: ModuleKindsSwitchStore
+
   init(store: EraseNotesStore) {
     _store = State(initialValue: store)
+    _kinds = State(initialValue: ModuleKindsSwitchStore(app: store.app))
   }
 
   /// The erase row's id: T7-Erased scrolls it (and the banner and "OK" above it) into view.
@@ -679,6 +686,7 @@ struct T7PrivacyView: View {
         } header: {
           Text("Never sent to \(AppBrand.name)").foregroundStyle(.secondaryText)
         }
+        if kinds.isVisible { kindsSection }
         Section {
           // R2-3: no placeholder. The row appears once the build carries the policy address (R2-12).
           if let policy = store.privacyPolicy {
@@ -727,8 +735,34 @@ struct T7PrivacyView: View {
     .navigationTitle(Text("Privacy"))
     .navigationBarTitleDisplayMode(.inline)
     .sheet(isPresented: isEraseConfirming) {
-      eraseConfirm
+      eraseConfirm.holdsPartnerConsent()
     }
+  }
+
+  /// PA-8: withdraw at once, or agree through P10-Ask.
+  private var kindsSection: some View {
+    Section {
+      Toggle(isOn: isKindsSwitchOn) {
+        Text(kinds.title)
+      }
+      .frame(minHeight: 44)
+      .sheet(isPresented: $kinds.isAsking) {
+        ModuleKindsAskView(store: ModuleKindsAskStore(app: kinds.app, context: .settings)) {
+          kinds.isAsking = false
+        }
+        .holdsPartnerConsent()
+      }
+      if let unsaved = kinds.unsavedText {
+        StatusBanner(kind: .warning, title: unsaved)
+      }
+    } footer: {
+      Text(kinds.footer).foregroundStyle(.secondaryText)
+    }
+  }
+
+  /// On while P10-Ask is open, so closing it without an answer visibly moves the switch back.
+  private var isKindsSwitchOn: Binding<Bool> {
+    Binding(get: { kinds.isAsking || kinds.isOn }, set: { kinds.isOn = $0 })
   }
 
   private var isEraseConfirming: Binding<Bool> {
@@ -743,7 +777,7 @@ struct T7PrivacyView: View {
       ScrollView {
         VStack(alignment: .leading, spacing: 16) {
           Text(
-            "This erases from this phone: your why notes, why photos and videos, Commit reasons and urge answers."
+            "This erases from this phone: your why notes, why photos and videos, Commit reasons, urge answers and your weekly squad answer."
           )
           Text("Stays: modules, levels, streaks, your account.")
           Text("This can't be undone.").bold()

@@ -214,7 +214,7 @@ private struct SafariListFlow: ViewModifier {
   func body(content: Content) -> some View {
     content
       .sheet(isPresented: $store.isSetupPresented) {
-        SafariSetupSheet(store: store)
+        SafariSetupSheet(store: store).holdsPartnerConsent()
       }
       .task { await store.load() }
       .onChange(of: scenePhase) { _, phase in

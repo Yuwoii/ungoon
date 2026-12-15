@@ -36,14 +36,17 @@ struct K1SquadHomeView: View {
     .onChange(of: store.app.squadOpenCount) { Task { await store.refresh() } }
     // K3 is a sheet here, not pushed as the wireframe's nav line says (06 §7a): a deliberate deviation, so K3 sits
     // with P3 (also a sheet) and closes back onto K1 with one "Done". Logged for the docs.
-    .sheet(item: $store.sheet) { sheet in
-      switch sheet {
-      case .start: K2StartSquadView(store: SquadStartStore(squad: store))
-      case .join: SquadJoinView(store: SquadJoinStore(squad: store))
-      case .invite: K3SquadInviteView(store: SquadInviteStore(squad: store))
-      case .checkIn: K4WeeklyCheckInView(store: SquadCheckInStore(squad: store))
-      case .member(let member): K5MemberSheetView(store: SquadMemberStore(squad: store, member: member))
+    .sheet(item: $store.sheet, onDismiss: store.sheetDismissed) { sheet in
+      Group {
+        switch sheet {
+        case .start: K2StartSquadView(store: SquadStartStore(squad: store))
+        case .join: SquadJoinView(store: SquadJoinStore(squad: store))
+        case .invite: K3SquadInviteView(store: SquadInviteStore(squad: store))
+        case .checkIn: K4WeeklyCheckInView(store: SquadCheckInStore(squad: store))
+        case .member(let member): K5MemberSheetView(store: SquadMemberStore(squad: store, member: member))
+        }
       }
+      .holdsPartnerConsent()
     }
   }
 

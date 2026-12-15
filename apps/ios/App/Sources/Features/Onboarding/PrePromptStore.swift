@@ -27,6 +27,7 @@ final class PrePromptStore {
     case .pairing: String(localized: "Know when \(partner) answers")
     case .partner, .supporter: String(localized: "\(newestFriend) counts on you")
     case .allowance: String(localized: "Get a heads-up")
+    case .squad: String(localized: "Stay in touch with your squad")
     }
   }
 
@@ -36,6 +37,11 @@ final class PrePromptStore {
       String(localized: "Turn on notifications to hear back on unlock requests right away.")
     case .partner, .supporter:
       String(localized: "Unlock requests and alerts only reach you in time with notifications on.")
+    case .squad:
+      String(
+        localized:
+          "Turn on notifications to hear when someone joins or cheers you on, and to be reminded of your Weekly check-in."
+      )
     case .allowance:
       // SC-5 allowance warning: after release (R2-4, owner 2026-12-13). Nothing offers `.allowance` in v1.0 (no
       // `queuePrePrompt(.allowance)` call); the copy stays for the post-release F5 step and must not be wired before

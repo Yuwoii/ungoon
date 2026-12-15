@@ -42,7 +42,8 @@ select results_eq($$select (public.accept_invite(current_setting('t.code')))->>'
 select results_eq($$select display_name || ':' || mutual::text from public.partner_overview() where user_id = '33333333-3333-4333-8333-333333333333'$$,
                   array['Cleo:false'], 'bob (partner) reads partner_overview of cleo, who has no modules');
 select results_eq($$select count(*)::int from public.partner_overview()$$, array[2], 'bob: overview has alice and cleo');
-select results_eq($$select count(*)::int from public.partner_modules('33333333-3333-4333-8333-333333333333')$$, array[0], 'bob: partner_modules of cleo is empty, not an error');
+select results_eq($$select (count(*)::int, bool_or(enabled), max(modules_on), bool_and(module_kind is null)) from public.partner_modules('33333333-3333-4333-8333-333333333333')$$,
+  $$values ((1, false, 0, true))$$, 'bob: partner_modules of cleo (no answer yet, PA-8) is one empty aggregate, not an error');
 select lives_ok($$select * from public.unlock_request_counts('33333333-3333-4333-8333-333333333333')$$, 'bob: unlock_request_counts of cleo works');
 
 -- cleo (no modules) is a partner too: bob invites, cleo accepts → mutual pairing bob <-> cleo

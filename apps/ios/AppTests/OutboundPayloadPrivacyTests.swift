@@ -118,6 +118,7 @@ struct OutboundPayloadPrivacyTests {
     try transport.answer("rpc:partner_tamper_events", fixture: "tamper")
     try transport.answer("rpc:unlock_request_counts", fixture: "counts")
     try transport.answer("GET:unlock_requests", fixture: "unlock-pending")
+    try transport.answer("rpc:partner_requests", fixture: "unlock-pending")
     transport.answer("GET:partnerships", #"[{"id":"7a1e2b3c-4d5e-4f60-8a71-92b3c4d5e6f7"}]"#)
     try transport.answer("invoke:unlock-request", 201, fixture: "unlock-created")
     transport.answer("invoke:unlock-respond", "{}")
@@ -139,6 +140,10 @@ struct OutboundPayloadPrivacyTests {
 
     try await service.setNotificationPrivacy(discreet: true)
     _ = try await service.setDisplayName("Sam")
+    try await service.setPartnerView(.perModule)
+    transport.answer("rpc:my_partner_sharing", "[]")
+    _ = try await service.partnerSharing()
+    _ = try await service.incomingRequests()
     _ = try await service.createInvite()
     _ = try? await service.lookUpInvite(code: "K7P2-XQ9M")
     _ = try? await service.acceptInvite(code: "K7P2-XQ9M")

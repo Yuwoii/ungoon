@@ -415,6 +415,14 @@ import UngoonCore
       return request
     }
 
+    /// PA-8: a request of a friend who does not share module kinds.
+    static func undisclosed(_ request: PartnerRequest) -> PartnerRequest {
+      var request = request
+      request.slot = nil
+      if case .weakening = request.kind { request.kind = .weakening(change: nil, from: nil, to: nil) }
+      return request
+    }
+
     static func overview(_ variant: FriendOverviewStore.Variant) -> FriendOverview {
       let rows = [
         FriendModuleState(

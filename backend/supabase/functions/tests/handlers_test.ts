@@ -86,6 +86,17 @@ Deno.test("unlock-respond: approval drains the requester push with the partner's
   assertEquals(p.aps.alert["loc-key"], "push.unlock_approved.gaming");
   assertEquals(p.aps.alert["loc-args"], ["Bob", "30"]);
 });
+Deno.test("unlock-respond: PA-8 without consent the reply to the partner names no module", async () => {
+  const f = fakeDeps({
+    names: { [ALICE]: { displayName: "Alice", discreet: false, overall: true }, [BOB]: { displayName: "Bob", discreet: false } },
+    userRpc: () => ({ data: { ...REQ_ROW, status: "approved", granted_minutes: 15, module_kind: null, module_slot: null, level: null }, error: null }),
+  });
+  const r = await unlockRespond(post({ request_id: REQ_ROW.id, decision: "approve" }), f.deps);
+  const { request } = await r.json();
+  assertEquals([r.status, request.status, request.granted_minutes], [200, "approved", 15]);
+  assertEquals([request.module_kind, request.module_slot, request.level, request.weaken_change, request.level_to],
+    [null, null, null, null, null]);
+});
 Deno.test("unlock-respond: not-your-request and expired map to 404 / 410", async () => {
   for (const [msg, status] of [["UG_NOT_FOUND", 404], ["UG_EXPIRED", 410], ["UG_NOT_PENDING", 409]] as const) {
     const f = fakeDeps({ userRpc: () => ({ data: null, error: { message: msg } }) });

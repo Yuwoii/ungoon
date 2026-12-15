@@ -51,6 +51,19 @@ final class FakePartnerService: PartnerService {
   private(set) var alertsToFormerPartner: [PartnerAlert] = []
   /// PR-5: the server-side discreet flag (nil = never written; the server then treats the owner as discreet).
   private(set) var discreetNotifications: Bool?
+  /// PA-8: the server's `profiles.partner_view` (default and reset value: `overall`).
+  private(set) var partnerView: PartnerView = .overall
+  /// Every stored `setPartnerView`, in order.
+  private(set) var partnerViewWrites: [PartnerView] = []
+  /// PA-8: every accepted call that carried module kinds, with the view the server had at that moment.
+  private(set) var kindsSent: [KindsSentRecord] = []
+  /// Tests: while set, `setPartnerView` fails with it (the other calls still work).
+  var partnerViewError: PartnerError?
+  /// Tests: the next `setPartnerView` waits for `releasePartnerView(failingWith:)`, like a slow connection.
+  var holdsNextPartnerView = false
+  private var heldPartnerView: CheckedContinuation<PartnerError?, Never>?
+  /// PA-8: kinds of this pairing's requests and alerts on the server (tests add those of an older build).
+  var earlierKinds: Set<ModuleKind> = []
   /// §8.3: the `device_tokens` rows of the signed-in account, by install ID (the server's upsert key is
   /// `user_id, device_id`; the fake keeps one account).
   private(set) var deviceTokens: [UUID: DeviceTokenRegistration] = [:]
@@ -71,6 +84,11 @@ final class FakePartnerService: PartnerService {
   private(set) var partnerBackAnswers: [(id: UUID, accept: Bool)] = []
   /// P9 "To answer" beyond the overviews' open requests (scripted by tests and previews).
   var extraIncomingRequests: [PartnerRequest] = []
+
+  nonisolated struct KindsSentRecord: Sendable, Hashable {
+    var kinds: Set<ModuleKind>
+    var view: PartnerView
+  }
 
   nonisolated struct WeakeningRequestRecord: Sendable, Hashable {
     var slot: ModuleSlot
@@ -187,6 +205,53 @@ final class FakePartnerService: PartnerService {
     discreetNotifications = discreet
   }
 
+  func setPartnerView(_ view: PartnerView) async throws(PartnerError) {
+    try gate()
+    try requireAccount()
+    if let partnerViewError { throw partnerViewError }
+    var answer: PartnerError?
+    if holdsNextPartnerView {
+      holdsNextPartnerView = false
+      answer = await withCheckedContinuation { heldPartnerView = $0 }
+    }
+    partnerView = view
+    partnerViewWrites.append(view)
+    if let answer { throw answer }
+  }
+
+  func waitUntilPartnerViewHeld() async {
+    while heldPartnerView == nil { await Task.yield() }
+  }
+
+  /// The server takes the held write. `failingWith`: its answer does not reach the phone.
+  func releasePartnerView(failingWith error: PartnerError? = nil) {
+    heldPartnerView?.resume(returning: error)
+    heldPartnerView = nil
+  }
+
+  func partnerSharing() async throws(PartnerError) -> PartnerSharing {
+    try gate()
+    try requireAccount()
+    guard partnerState.partner != nil else { return PartnerSharing(view: partnerView) }
+    return PartnerSharing(
+      view: partnerView,
+      publishedKinds: Set((publishedModuleStates.last ?? []).map(\.module.kind)),
+      earlierKinds: earlierKinds)
+  }
+
+  /// `end_partnership` (PA-8): the view is reset, and nothing of the pairing counts for the next one.
+  private func endSharing() {
+    partnerView = .overall
+    earlierKinds = []
+    publishedModuleStates = []
+  }
+
+  /// `isHistory`: a request or an alert, which stays on the server after its module is deleted.
+  func recordKinds(_ kinds: Set<ModuleKind>, isHistory: Bool = false) {
+    if isHistory { earlierKinds.formUnion(kinds) }
+    kindsSent.append(KindsSentRecord(kinds: kinds, view: partnerView))
+  }
+
   func signOut() async { account = nil }
 
   func registerPushToken(_ registration: DeviceTokenRegistration) async throws(PartnerError) {
@@ -301,6 +366,7 @@ final class FakePartnerService: PartnerService {
     try gate()
     guard let link = partnerState.partner else { return }
     partnerState = .none
+    endSharing()
     if link.isMutual {
       for index in friendList.indices
       where friendList[index].isMutual && friendList[index].displayName == link.displayName {
@@ -358,6 +424,7 @@ final class FakePartnerService: PartnerService {
     outgoing[id] = .pending
     sentWeakeningRequests.append(
       WeakeningRequestRecord(slot: slot, from: from, to: to, change: change))
+    recordKinds([slot.kind], isHistory: true)
     return id
   }
 
@@ -389,12 +456,14 @@ final class FakePartnerService: PartnerService {
 
   func reportTamper(_ event: TamperEventPayload) async throws(PartnerError) {
     try gate()
+    if let module = event.module { recordKinds([module.kind], isHistory: true) }
     sentTamperEvents.append(event)
   }
 
   func publishModuleStates(_ states: [ModuleStatePayload]) async throws(PartnerError) {
     try gate()
     try requireAccount()
+    recordKinds(Set(states.map(\.module.kind)))
     publishedModuleStates.append(states)
   }
 
@@ -474,6 +543,7 @@ extension FakePartnerService {
   func simulatePartnerUnpaired() {
     guard let link = partnerState.partner else { return }
     partnerState = .none
+    endSharing()
     if link.isMutual {
       for index in friendList.indices
       where friendList[index].isMutual && friendList[index].displayName == link.displayName {

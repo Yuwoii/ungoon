@@ -106,9 +106,18 @@ nonisolated struct FriendModuleState: Sendable, Hashable, Identifiable {
   var streak: StreakSummary
 }
 
+/// PA-8: my own sharing as the server has it, for the current pairing only.
+nonisolated struct PartnerSharing: Sendable, Hashable {
+  var view: PartnerView
+  /// Kinds in my module states and streak counts.
+  var publishedKinds: Set<ModuleKind> = []
+  /// Kinds in my requests and alerts, also those of modules I deleted.
+  var earlierKinds: Set<ModuleKind> = []
+}
+
 nonisolated enum FriendSharing: Sendable, Hashable {
   case perModule([FriendModuleState])
-  /// P5-OverallOnly (kept for a later privacy option; not offered in v1).
+  /// P5-OverallOnly: the friend has not agreed to show module kinds (PA-8). The server sends no kind at all.
   case overallOnly(isProtected: Bool, modulesOn: Int, bestStreak: Int)
 }
 
@@ -118,13 +127,15 @@ nonisolated enum PartnerRequestDetail: Sendable, Hashable {
   /// LV-11 "Ask partner": the KIND of the change (`weaken_change`, never its target) and the module's current
   /// level. `to` only for `lower_level` with a `level_to`; every other kind has no target level and is shown by its
   /// kind alone. `change` is nil when the server sent no kind.
-  case weakening(change: WeakeningReason?, from: Level, to: Level?)
+  /// `from` is nil when the friend does not share module kinds (PA-8): then nothing but "a module" is known.
+  case weakening(change: WeakeningReason?, from: Level?, to: Level?)
 }
 
 nonisolated struct PartnerRequest: Sendable, Hashable, Identifiable {
   var id: UUID
   var requesterName: String
-  var slot: ModuleSlot
+  /// nil: the friend does not share module kinds (PA-8). Every screen then says "a module".
+  var slot: ModuleSlot?
   var kind: PartnerRequestDetail
   var sentAt: Date
   var expiresAt: Date
@@ -173,6 +184,11 @@ nonisolated enum PartnerAlertKind: Sendable, Hashable {
   case weakeningStarted(slot: ModuleSlot, from: Level, to: Level, appliesAt: Date)
   /// `weakening_started` without levels, like `weakenedChange`.
   case weakeningStartedChange(slot: ModuleSlot, change: WeakeningReason?, appliesAt: Date)
+  /// PA-8: a weakening by a friend who does not share module kinds (the server also sends a switched-off Safari
+  /// list this way, because it hints at the kind). No module, level or kind of change.
+  case weakenedUndisclosed
+  /// PA-8: a started 24 h change by such a friend; the time it applies stays.
+  case weakeningStartedUndisclosed(appliesAt: Date)
   case sos
   /// Step 7 (plan 09 §7.2): the friend's Safari website list was switched off in Settings (tamper kind
   /// `web_blocker_off`). The name and the time only: never a site, a list or a category. Its end arrives as

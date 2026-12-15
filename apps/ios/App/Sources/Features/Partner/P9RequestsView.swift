@@ -86,6 +86,7 @@ struct P9RequestsView: View {
     .task { await store.refresh() }
     .sheet(item: $store.openRequest, onDismiss: store.requestSheetDismissed) { request in
       P6RequestDecisionView(store: RequestDecisionStore(app: store.app, request: request))
+        .holdsPartnerConsent()
     }
   }
 

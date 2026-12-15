@@ -30,6 +30,11 @@ enum ModuleText {
     }
   }
 
+  /// PA-8: "a module" when the module is not shared. Only for sentences whose German reads right with "ein Modul".
+  static func partnerFacingName(_ slot: ModuleSlot?) -> String {
+    slot.map { partnerFacingName($0) } ?? String(localized: "a module")
+  }
+
   static func symbol(_ kind: ModuleKind) -> String {
     switch kind {
     case .social: "bubble.left.and.bubble.right"

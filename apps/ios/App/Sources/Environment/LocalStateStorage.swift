@@ -84,6 +84,14 @@ nonisolated struct DeviceSnapshot: Codable, Sendable, Equatable {
   /// older than the 90-day history (`StreakHistoryBuilder.trim`), so a streak longer than 90 days is not cut. Two
   /// counts per module, never sent as such. nil when none, and in snapshots written before it existed.
   var streakBaselines: [ModuleSlot: StreakSummary]?
+  /// PA-8: my answer whether my partner may see module kinds, the kinds it covers and the view last stored on the
+  /// server. On this phone only. nil when never asked, and in snapshots written before it existed: both mean "no
+  /// kinds" (`PartnerKindConsent` fails closed).
+  var partnerConsent: PartnerKindConsent?
+  /// PA-8: weakening alerts waiting until the server hides a kind I did not agree to show
+  /// (`AppModel.heldTamperEvents`). The payloads the partner service sends anyway (D7). nil when there are none, and
+  /// in snapshots written before it existed.
+  var heldTamperEvents: [TamperEventPayload]?
 }
 
 /// The two TA-5 counts a heartbeat carries (`shields_expected_count`, `shields_applied_count`).
@@ -118,6 +126,9 @@ nonisolated struct HeartbeatContext: Codable, Sendable, Equatable {
   var enabled: LevelCounts
   /// The latest self-check's two counts (nil before the first self-check).
   var shieldCounts: StoredShieldCounts?
+  /// PA-8: true while the server may still show my partner more than I want (an answer that is not saved yet). The
+  /// state of the Safari list is left out then. Says nothing about which kinds. nil = saved.
+  var isPartnerViewUnsaved: Bool?
 
   var hasEnabledModule: Bool { enabled.nudge + enabled.commit + enabled.lockdown > 0 }
 }
@@ -234,6 +245,9 @@ nonisolated enum PrePromptTrigger: String, Codable, Sendable, Hashable, CaseIter
   /// O7-Partner on the supporter path (FL-09b step 5): same screen and once-only record as `partner`, named after
   /// the friend the supporter just paired with.
   case supporter
+  /// O7-Squad (✅ owner 2026-12-15): after a squad was created or joined. Its own once-only record, so a swiped-away
+  /// partner pre-prompt does not stop it.
+  case squad
   var id: Self { self }
 
   /// The "already offered" record: the supporter path shares O7-Partner's, so it is never asked twice and an older
@@ -245,6 +259,7 @@ nonisolated enum PrePromptTrigger: String, Codable, Sendable, Hashable, CaseIter
     case .pairing: "O7-Pairing"
     case .partner, .supporter: "O7-Partner"
     case .allowance: "O7-Allowance"
+    case .squad: "O7-Squad"
     }
   }
 }

@@ -28,6 +28,7 @@ final class AddModuleFlowStore {
   var screen: Screen? {
     didSet {
       if oldValue == .access, screen == nil { gate.sheetDismissed() }
+      if (oldValue == nil) != (screen == nil) { app.isAddModuleFlowOpen = screen != nil }
     }
   }
   private(set) var draft: Module?
@@ -51,6 +52,23 @@ final class AddModuleFlowStore {
   /// "+" sheet's privacy footer. "Custom 1" when none is free: the Custom section is hidden then.
   var nextCustomPartnerName: String {
     ModuleText.partnerFacingName(app.nextCustomSlot ?? .custom1)
+  }
+
+  /// The Custom section's privacy footer. "Your partner sees …" only while that is true: with my consent for the
+  /// kind Custom (PA-8 rule 11).
+  var customNameNote: String {
+    guard app.showsKindsToPartner, app.partnerConsent.covers([.custom]) else {
+      return String(localized: "The name is never sent to \(AppBrand.name).")
+    }
+    return String(
+      localized:
+        "The name is never sent to \(AppBrand.name). Your partner sees “\(nextCustomPartnerName)”.")
+  }
+
+  /// The sheet has finished closing: a new kind is asked about now (P10-NewKind).
+  func sheetDismissed() {
+    guard screen == nil else { return }
+    app.offerPartnerConsent()
   }
 
   var isLabelValid: Bool {

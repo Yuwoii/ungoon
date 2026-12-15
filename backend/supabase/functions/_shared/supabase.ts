@@ -30,7 +30,7 @@ function storeFor(db: SupabaseClient): Store {
         .eq("id", userId).maybeSingle();
       if (error) throw new Error("store_subject");
       return data
-        ? { displayName: data.display_name, discreet: data.discreet_notifications, overall: data.partner_view === "overall" }
+        ? { displayName: data.display_name, discreet: data.discreet_notifications, overall: data.partner_view !== "per_module" }
         : null;
     },
     async deviceTokens(userIds) {

@@ -21,6 +21,12 @@ protocol PartnerService: AnyObject {
   /// PR-5: writes `profiles.discreet_notifications` (PATCH /rest/v1/profiles). The server builds the partner's
   /// pushes from this column only, so it must be set at account creation (ON-5) and on every T4 change.
   func setNotificationPrivacy(discreet: Bool) async throws(PartnerError)
+  /// PA-8: writes `profiles.partner_view` (PATCH /rest/v1/profiles): whether my partner's reads and pushes carry
+  /// module kinds (`per_module`) or the overall state only (`overall`, the server's default). Returns only once the
+  /// server has it; `per_module` without a profile row is an error, never a silent success.
+  func setPartnerView(_ view: PartnerView) async throws(PartnerError)
+  /// PA-8: what the server holds about my own sharing (`rpc/my_partner_sharing`). My own data only.
+  func partnerSharing() async throws(PartnerError) -> PartnerSharing
   func signOut() async
   /// §8.3 / ON-7: registers this install's APNs token (`rpc/register_device_token`: `p_device_id`, `p_apns_token`,
   /// `p_apns_env`). Signed in only.

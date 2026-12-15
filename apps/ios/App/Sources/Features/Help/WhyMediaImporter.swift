@@ -45,6 +45,7 @@ struct WhyMediaAddTile<Label: View>: View {
       matching: .any(of: [.images, .videos]),
       preferredItemEncoding: .current
     )
+    .holdsPartnerConsent(while: isPickerPresented)
     .onChange(of: selection) { _, items in
       guard !items.isEmpty else { return }
       selection = []

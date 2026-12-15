@@ -46,6 +46,7 @@ struct Harness {
       reminders: reminders, backgroundRefresh: backgroundRefresh, clock: clock, handoffs: handoffs,
       media: media)
     model = AppModel(environment: env, snapshot: snapshot ?? DeviceSnapshot())
+    model.partnerViewRetryDelays = []  // PA-8: tests retry by hand
   }
 
   /// Onboarded, approved, four standard modules applied, partner Sam paired (account Alex).

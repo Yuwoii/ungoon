@@ -60,6 +60,11 @@ struct O7PrePromptView: View {
       store: PrePromptStore(trigger: .supporter, app: PreviewData.model(.supporter)))
   }
 
+  #Preview("O7-Squad") {
+    O7PrePromptView(
+      store: PrePromptStore(trigger: .squad, app: PreviewData.model(.protected)))
+  }
+
   #Preview("O7-Allowance") {
     O7PrePromptView(
       store: PrePromptStore(trigger: .allowance, app: PreviewData.model(.protected)))

@@ -45,6 +45,7 @@ extension FakePartnerService {
       reason: payload.reasonCode, sentAt: now)
     unlocks.rows[row.id] = row
     unlocks.recordSent(payload)
+    recordKinds([slot.kind], isHistory: true)
     return row
   }
 

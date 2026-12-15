@@ -112,7 +112,7 @@ struct GetHelpView: View {
     }
     // Block 2's thumbnail → X4-Viewer (Step 6); the viewer carries its own privacy blur. Its video waits for ▶.
     .fullScreenCover(item: Bindable(store.why).viewer, onDismiss: store.why.closeViewer) { _ in
-      WhyMediaViewer(store: store.why)
+      WhyMediaViewer(store: store.why).holdsPartnerConsent()
     }
     // X2 is always the Hearth dark set (§2.2): the dark ground #1E1916 (`surface.base` dark), Cocoa cards, Oat
     // text, a light-sage breathing circle, in both phone settings; the hub, X3 and X5 keep the phone's setting. The

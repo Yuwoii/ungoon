@@ -23,6 +23,8 @@ insert into public.profiles (id, display_name) values
   ('11111111-1111-4111-8111-111111111111', 'Alice'),
   ('22222222-2222-4222-8222-222222222222', 'Bob'),
   ('33333333-3333-4333-8333-333333333333', 'Cleo');
+-- PA-8: the default is 'overall'. Alice said yes, so local runs show both sides of the per-module view.
+update public.profiles set partner_view = 'per_module' where id = '11111111-1111-4111-8111-111111111111';
 
 insert into public.partnerships (requester_id, partner_id, status, accepted_at)
 values ('11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', 'active', now());

@@ -32,6 +32,9 @@ struct UnlockRequestTests {
   func composeDefaults() async {
     let harness = await Harness.protected()
     let store = composer(harness)
+    #expect(store.previewText == "Sam sees: “Alex asks to unlock a module for 15 min”.", "no consent (PA-8)")
+    await ModuleKindsAskStore(app: harness.model, context: .settings).show()
+    await harness.model.partnerConsentSave?.value
     #expect(store.variantID == "S8-Compose")
     #expect(store.minutes == 15)
     #expect(store.durations == [5, 15, 30, 60])

@@ -18,6 +18,8 @@ nonisolated enum LiveWire {
     "action", "code", "partnership_id", "request_id", "decision", "granted_minutes", "p_user",
     "p_limit", "p_id", "p_request_id",
     "id", "display_name", "discreet_notifications",
+    // PA-8: `per_module` / `overall`. Says whether kinds are shown, never which ones.
+    "partner_view",
     // `register_device_token` / `unregister_device_token` (§8.3): the APNs address of this install, never a
     // Screen Time token.
     "p_device_id", "p_apns_token", "p_apns_env",
@@ -126,6 +128,7 @@ nonisolated enum LiveWire {
   struct ProfileUpdate: Encodable {
     var displayName: String?
     var discreetNotifications: Bool?
+    var partnerView: PartnerView?
   }
 
   /// RPC parameters `p_user` (+ `p_limit`).
@@ -297,14 +300,22 @@ nonisolated enum LiveWire {
     var denied: Int
   }
 
+  /// `my_partner_sharing` (PA-8): my own view and the kinds the server has of this pairing.
+  struct SharingRow: Decodable {
+    var partnerView: PartnerView
+    var publishedKinds: [ModuleKind]
+    var earlierKinds: [ModuleKind]
+  }
+
   struct UnlockRequestRow: Decodable {
     var id: UUID
     /// Who asked (P9 "To answer" maps it to the friend's name); optional because not every select includes it.
     var requesterId: UUID?
     var requestKind: String
-    var moduleKind: ModuleKind
-    var moduleSlot: Int
-    var level: Level
+    /// Null in `partner_requests` when the friend does not share module kinds (PA-8); always set on my own rows.
+    var moduleKind: ModuleKind?
+    var moduleSlot: Int?
+    var level: Level?
     var requestedMinutes: Int?
     var weakenChange: String?
     var levelTo: Level?

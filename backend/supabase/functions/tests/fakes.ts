@@ -38,9 +38,10 @@ export function fakeDeps(opts: {
   const calls: Array<{ kind: "user" | "service"; fn: string; args: Record<string, unknown> }> = [];
   const deleted: string[] = [];
   const names = opts.names ?? {
-    [ALICE]: { displayName: "Alice", discreet: false },
-    [BOB]: { displayName: "Bob", discreet: false },
-    [CLEO]: { displayName: "Cleo", discreet: true },
+    // PA-8: Alice, Bob and Cleo agreed to share kinds (a missing `overall` means no consent).
+    [ALICE]: { displayName: "Alice", discreet: false, overall: false },
+    [BOB]: { displayName: "Bob", discreet: false, overall: false },
+    [CLEO]: { displayName: "Cleo", discreet: true, overall: false },
   };
   const tokens = opts.tokens ?? {
     [ALICE]: [{ token: "a".repeat(64), env: "sandbox" }],

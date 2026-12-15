@@ -1,6 +1,22 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ (earlier requests and alerts)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (earlier requests and alerts)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (frühere Anfragen und Warnungen)"
+          }
+        }
+      }
+    },
     "%@ already has a partner. They can unpair first.": {
       "localizations": {
         "en": {
@@ -4537,6 +4553,22 @@
         }
       }
     },
+    "Earlier requests and alerts name this kind. If you agree, %@ sees it there, never apps or sites.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Earlier requests and alerts name this kind. If you agree, %@ sees it there, never apps or sites."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frühere Anfragen und Warnungen nennen diese Art. Wenn du zustimmst, sieht %@ sie dort, nie Apps oder Websites."
+          }
+        }
+      }
+    },
     "Edit": {
       "localizations": {
         "en": {
@@ -5969,6 +6001,22 @@
         }
       }
     },
+    "Saving…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird gespeichert …"
+          }
+        }
+      }
+    },
     "Screen Time access is off, so no sites are blocked.": {
       "localizations": {
         "en": {
@@ -6510,22 +6558,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Das lässt sich nicht rückgängig machen."
-          }
-        }
-      }
-    },
-    "This erases from this phone: your why notes, why photos and videos, Commit reasons and urge answers.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This erases from this phone: your why notes, why photos and videos, Commit reasons and urge answers."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Das wird von diesem iPhone gelöscht: deine Notizen zu deinem Warum, die Fotos und Videos dazu, deine Commit-Gründe und deine Antworten zum Drang."
           }
         }
       }
@@ -24860,6 +24892,550 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "This erases from this phone: your why notes, why photos and videos, Commit reasons, urge answers and your weekly squad answer.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This erases from this phone: your why notes, why photos and videos, Commit reasons, urge answers and your weekly squad answer."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das wird von diesem iPhone gelöscht: deine Notizen zu deinem Warum, die Fotos und Videos dazu, deine Commit-Gründe, deine Antworten zum Drang und deine Wochenantwort für den Squad."
+          }
+        }
+      }
+    },
+    "Stay in touch with your squad": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stay in touch with your squad"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bleib mit deinem Squad in Kontakt"
+          }
+        }
+      }
+    },
+    "Turn on notifications to hear when someone joins or cheers you on, and to be reminded of your Weekly check-in.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on notifications to hear when someone joins or cheers you on, and to be reminded of your Weekly check-in."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schalte Mitteilungen ein, damit du erfährst, wenn jemand beitritt oder dich anfeuert, und an deinen Wochen-Check-in erinnert wirst."
+          }
+        }
+      }
+    },
+    "Show your module kinds to your partner?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show your module kinds to your partner?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deinem Partner deine Modularten zeigen?"
+          }
+        }
+      }
+    },
+    "Show your module kinds to %@?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show your module kinds to %@?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ deine Modularten zeigen?"
+          }
+        }
+      }
+    },
+    "New: %@ sees your module kinds only if you agree. Right now %@ sees only an overall state.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New: %@ sees your module kinds only if you agree. Right now %@ sees only an overall state."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu: %1$@ sieht deine Modularten nur, wenn du zustimmst. Im Moment sieht %2$@ nur einen Gesamtstatus."
+          }
+        }
+      }
+    },
+    "Your partner would see:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your partner would see:"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Partner würde sehen:"
+          }
+        }
+      }
+    },
+    "%@ would see:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ would see:"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ würde sehen:"
+          }
+        }
+      }
+    },
+    "No modules yet. We'll ask again before the first one is shown.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No modules yet. We'll ask again before the first one is shown."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Module. Wir fragen nochmals, bevor das erste gezeigt wird."
+          }
+        }
+      }
+    },
+    "A module's kind can show what you're working on. You can stop this any time in Settings › Privacy.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A module's kind can show what you're working on. You can stop this any time in Settings › Privacy."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Art eines Moduls kann zeigen, woran du arbeitest. Du kannst das jederzeit unter Einstellungen › Datenschutz und Info ausschalten."
+          }
+        }
+      }
+    },
+    "Without it, your partner sees only an overall state. Alerts and requests still get through.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without it, your partner sees only an overall state. Alerts and requests still get through."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Zustimmung sieht dein Partner nur einen Gesamtstatus. Warnungen und Anfragen kommen trotzdem an."
+          }
+        }
+      }
+    },
+    "Without it, %@ sees only an overall state. Alerts and requests still get through.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without it, %@ sees only an overall state. Alerts and requests still get through."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Zustimmung sieht %@ nur einen Gesamtstatus. Warnungen und Anfragen kommen trotzdem an."
+          }
+        }
+      }
+    },
+    "This also covers requests and alerts since you paired.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This also covers requests and alerts since you paired."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das gilt auch für Anfragen und Warnungen seit eurer Verbindung."
+          }
+        }
+      }
+    },
+    "Show module kinds": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show module kinds"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modularten zeigen"
+          }
+        }
+      }
+    },
+    "Don't show kinds": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don't show kinds"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arten nicht zeigen"
+          }
+        }
+      }
+    },
+    "Show %@ to %@ too?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show %@ to %@ too?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@ auch %1$@ zeigen?"
+          }
+        }
+      }
+    },
+    "You added a new kind of module. If you agree, %@ sees its kind and level, never apps or sites.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You added a new kind of module. If you agree, %@ sees its kind and level, never apps or sites."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast eine neue Modulart hinzugefügt. Wenn du zustimmst, sieht %@ Art und Stufe, nie Apps oder Websites."
+          }
+        }
+      }
+    },
+    "“Stop showing kinds” hides the kinds of all your modules.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“Stop showing kinds” hides the kinds of all your modules."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«Keine Arten mehr zeigen» blendet die Arten aller deiner Module aus."
+          }
+        }
+      }
+    },
+    "Show": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigen"
+          }
+        }
+      }
+    },
+    "Stop showing kinds": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop showing kinds"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Arten mehr zeigen"
+          }
+        }
+      }
+    },
+    "Show module kinds to %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show module kinds to %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ die Modularten zeigen"
+          }
+        }
+      }
+    },
+    "Off: %@ sees only an overall state. Alerts and requests still get through.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off: %@ sees only an overall state. Alerts and requests still get through."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus: %@ sieht nur einen Gesamtstatus. Warnungen und Anfragen kommen trotzdem an."
+          }
+        }
+      }
+    },
+    "Not saved yet. Until you're online, %@ may still see your module kinds.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not saved yet. Until you're online, %@ may still see your module kinds."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht gespeichert. Bis du online bist, sieht %@ deine Modularten vielleicht noch."
+          }
+        }
+      }
+    },
+    "Request: a module, %@ min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request: a module, %@ min"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfrage: ein Modul, %@ Min."
+          }
+        }
+      }
+    },
+    "Request: make a module less strict": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request: make a module less strict"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfrage: ein Modul weniger streng machen"
+          }
+        }
+      }
+    },
+    "a module": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a module"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ein Modul"
+          }
+        }
+      }
+    },
+    "Sees: only an overall state": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sees: only an overall state"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sieht: nur einen Gesamtstatus"
+          }
+        }
+      }
+    },
+    "%@ asks to make a module less strict.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ asks to make a module less strict."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bittet, ein Modul zu lockern."
+          }
+        }
+      }
+    },
+    "%@ asks to unlock a module for %@ min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ asks to unlock a module for %@ min"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ bittet, ein Modul für %2$@ Min. zu entsperren"
+          }
+        }
+      }
+    },
+    "%@ asks to unlock a module for %@ min · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ asks to unlock a module for %@ min · %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ bittet, ein Modul für %2$@ Min. zu entsperren · %3$@"
+          }
+        }
+      }
+    },
+    "%@ doesn't share which module. Message them if you're unsure.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ doesn't share which module. Message them if you're unsure."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ teilt nicht, um welches Modul es geht. Frag nach, wenn du unsicher bist."
+          }
+        }
+      }
+    },
+    "%@ made a module less strict.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ made a module less strict."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat ein Modul gelockert."
+          }
+        }
+      }
+    },
+    "%@ started a 24 h change to a module. Applies %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ started a 24 h change to a module. Applies %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ hat eine 24-h-Änderung an einem Modul gestartet. Gilt ab %2$@."
+          }
+        }
+      }
+    },
+    "The name is never sent to %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The name is never sent to %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Name wird nie an %@ gesendet."
           }
         }
       }

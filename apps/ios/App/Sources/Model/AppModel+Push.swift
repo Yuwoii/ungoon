@@ -80,7 +80,7 @@ extension AppModel {
     switch payload.destination {
     case .answerRequest(let id):
       showHome()
-      pushedRequest = await openFriendRequest(id)
+      if let request = await openFriendRequest(id) { presentPushedRequest(request) }
     case .unlockStatus(let id):
       showHome()
       homePath = [.unlockStatus(requestID: id)]

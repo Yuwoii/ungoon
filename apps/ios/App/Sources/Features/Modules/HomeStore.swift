@@ -294,15 +294,7 @@ final class HomeStore {
   }
 
   /// "Request: Gaming 15 min" (same sentences as P5).
-  func requestLine(_ request: PartnerRequest) -> String {
-    let module = ModuleText.partnerFacingName(request.slot)
-    switch request.kind {
-    case .unlock(let minutes, _):
-      return String(localized: "Request: \(module) \(String(minutes)) min")
-    case .weakening:
-      return String(localized: "Request: make \(module) less strict")
-    }
-  }
+  func requestLine(_ request: PartnerRequest) -> String { PartnerRequestText.line(request) }
 
   /// "Got it".
   func dismissUnpairedCard() async {
@@ -370,7 +362,7 @@ final class HomeStore {
   }
 
   /// M1-NoAccess "Turn back on": only shown after a revoke, so it is always T6 (TA-7).
-  func turnBackOn() { app.isTakeoverPresented = true }
+  func turnBackOn() { app.presentTakeover() }
 
   func repick() { repickItem = bannerSlot.map(SlotItem.init) }
 

@@ -44,16 +44,21 @@ struct RootView: View {
     .hearthTypography()
     // §10: private content is hidden in the app switcher. Covers and sheets apply it again inside their own root.
     .privateContentShield()
-    .fullScreenCover(isPresented: $model.isTakeoverPresented) {
+    .fullScreenCover(isPresented: $model.isTakeoverPresented, onDismiss: model.offerPartnerConsent) {
       T6TakeoverView(store: screens.takeover).hearthTypography()
     }
-    .fullScreenCover(item: $model.helpPresentation) { context in
+    .fullScreenCover(item: $model.helpPresentation, onDismiss: model.offerPartnerConsent) { context in
       // GetHelpView sets the rounded design itself (it also forces X2 dark, from the phone's scheme passed in here).
       GetHelpView(store: GetHelpStore(app: model, context: context), phoneColorScheme: colorScheme)
     }
-    .sheet(item: $model.prePrompt) { trigger in
+    .sheet(item: $model.prePrompt, onDismiss: model.offerPartnerConsent) { trigger in
       O7PrePromptView(store: PrePromptStore(trigger: trigger, app: model)).hearthTypography()
     }
+    .sheet(item: $model.partnerConsentPrompt, onDismiss: model.partnerConsentPromptDismissed) { prompt in
+      PartnerConsentPromptView(model: model, prompt: prompt).hearthTypography()
+    }
+    // For `holdsPartnerConsent()`, inside every sheet and cover too.
+    .environment(model)
     .task { await model.launch() }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { Task { await model.refresh() } }

@@ -64,7 +64,7 @@ struct M2ModuleDetailView: View {
       }
     }
     .sheet(item: $store.sheet) { sheet in
-      sheetContent(sheet)
+      sheetContent(sheet).holdsPartnerConsent()
     }
     // Step 7: the Safari list's setup sheet (just in time) and the read after the return from Settings.
     .safariListFlow(store.safari)
@@ -94,6 +94,7 @@ struct M2ModuleDetailView: View {
     } message: {
       Text("Its picks, settings and streak history are removed from this phone.")
     }
+    .holdsPartnerConsent(while: store.isDeleteConfirming)
     .onChange(of: store.isDeleted) { _, deleted in
       if deleted { dismiss() }
     }

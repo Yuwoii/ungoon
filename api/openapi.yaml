@@ -21,8 +21,8 @@ info:
     readable only by the user and their active partner (backend/README.md "Privacy decisions"). The partner reads
     module state, streaks, tamper events and unlock counts only through the `partner_*` / `unlock_request_counts`
     RPCs, which return rows from the **current** pairing onward and drop module kinds and levels when the user
-    chose `partner_view: overall` (PA-4). v1 always uses `per_module` (brief D6, 2026-12-03); `overall` is a
-    dormant later privacy option.
+    shares no kinds: `partner_view` is `overall` by default and `per_module` only after an explicit yes (PA-8,
+    2026-12-15). Open requests reach the partner through `rpc/partner_requests`, masked the same way.
 
     Writes to pairings, requests, heartbeats, tamper events and hard-moment messages (internally `sos`) go through
     SECURITY DEFINER database functions, called by the Edge Functions below. Those functions queue every push in a durable outbox in the
@@ -215,7 +215,9 @@ paths:
       description: |
         Only the active partner the request is addressed to may answer, once, while pending and unexpired. Only
         `status`, `granted_minutes` and `responded_at` change. Pushes the requester. The app must verify an
-        approval from the backend, not from push content alone (UR-3).
+        approval from the backend, not from push content alone (UR-3). In the returned `request`, `module_kind`,
+        `module_slot`, `level`, `weaken_change` and `level_to` are null while the requester does not share module
+        kinds (PA-8).
       requestBody:
         required: true
         content:
@@ -231,7 +233,7 @@ paths:
                 additionalProperties: false
                 required: [request, push]
                 properties:
-                  request: { $ref: '#/components/schemas/UnlockRequest' }
+                  request: { $ref: '#/components/schemas/UnlockRequestAnswered' }
                   push: { $ref: '#/components/schemas/PushSummary' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -682,7 +684,10 @@ paths:
     get:
       tags: [data]
       operationId: listUnlockRequests
-      summary: Own requests, plus pending requests addressed to me as active partner (UR-2, UR-3)
+      summary: Own requests (UR-3); as a partner use rpc/partner_requests
+      description: |
+        The active partner still gets pending requests addressed to them here, but only while the requester shares
+        module kinds (`partner_view: per_module`, PA-8). App builds 8 and 9 read them here.
       parameters:
         - $ref: '#/components/parameters/Select'
         - name: status
@@ -856,7 +861,8 @@ paths:
       description: |
         Only events detected since the current pairing was accepted (a new partner never sees an earlier pairing's
         history), never self-check diagnostics, newest first. With `partner_view: overall` the module kind, slot,
-        change kind and levels are null.
+        change kind and levels are null, and `web_blocker_off` is told as `module_weakened` with `resolved_at` null
+        (PA-8: only some kinds have a Safari list).
       requestBody:
         required: true
         content:
@@ -878,6 +884,56 @@ paths:
                 items: { $ref: '#/components/schemas/PartnerTamperEvent' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
+  /rest/v1/rpc/partner_requests:
+    post:
+      tags: [data]
+      operationId: partnerRequests
+      summary: Pending requests addressed to me as active partner (UR-2, LV-11, PA-8)
+      description: |
+        Every pending request of the current pairings, newest first. While the requester does not share module kinds
+        (`partner_view` is not `per_module`), `module_kind`, `module_slot`, `level`, `weaken_change` and `level_to`
+        are null: the partner can still answer, but reads "a module".
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, maxProperties: 0 }
+      responses:
+        '200':
+          description: Pending requests.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PartnerRequestRow' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/rpc/my_partner_sharing:
+    post:
+      tags: [data]
+      operationId: myPartnerSharing
+      summary: What the server would show my partner of my own module kinds (PA-8)
+      description: |
+        The caller's own data only. `partner_view` as stored, `published_kinds` from the module states and streaks,
+        `earlier_kinds` from the requests and alerts, both of the current pairing only (empty without an active
+        partner). The app reads it before it writes `per_module`, so a kind sent before an update, before a
+        reinstall or by another phone is asked about first.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, maxProperties: 0 }
+      responses:
+        '200':
+          description: One row (none without a profile).
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 1
+                items: { $ref: '#/components/schemas/MyPartnerSharingRow' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
   /rest/v1/rpc/unlock_request_counts:
     post:
       tags: [data]
@@ -885,7 +941,7 @@ paths:
       summary: Unlock requests / approvals / denials per module kind for 7 and 30 days (UR-6)
       description: |
         The user sees all their history. The active partner sees only requests of the current pairing, aggregated
-        into one row per window (`module_kind` null) when the user chose `partner_view: overall`.
+        into one row per window (`module_kind` null) unless the user's `partner_view` is `per_module`.
       requestBody:
         required: true
         content:
@@ -1982,7 +2038,8 @@ components:
     PartnerView:
       type: string
       enum: [per_module, overall]
-      description: 'PA-4 / brief D6: v1 always uses `per_module` (the partner sees each module''s level). `overall` (later privacy option, not offered in v1) = the partner sees no module kinds or levels, only aggregates; pushes about me are neutral.'
+      default: overall
+      description: 'PA-8 (2026-12-15), the consent as the server knows it. `per_module` = the user agreed that their partner sees each module''s kind and level. `overall` (default; also after every pairing that ends) = the partner sees no kinds, slots, levels or change kinds, only aggregates; pushes about me are neutral. The agreed kinds themselves never leave the phone. App builds 8 and 9 never write it.'
     SosCreate:
       type: object
       additionalProperties: false
@@ -2200,6 +2257,57 @@ components:
         created_at: { $ref: '#/components/schemas/Timestamp' }
         expires_at: { $ref: '#/components/schemas/Timestamp' }
         responded_at: { type: [string, 'null'], format: date-time }
+    UnlockRequestAnswered:
+      description: 'An answered request as the partner gets it back. The module fields are null while the requester does not share module kinds (PA-8).'
+      type: object
+      additionalProperties: false
+      required: [id, requester_id, partner_id, request_kind, module_kind, module_slot, level, status, created_at, expires_at]
+      properties:
+        id: { type: string, format: uuid }
+        requester_id: { type: string, format: uuid }
+        partner_id: { type: string, format: uuid }
+        partnership_id: { type: string, format: uuid }
+        request_kind: { type: string, enum: [unlock, weakening] }
+        module_kind: { oneOf: [{ $ref: '#/components/schemas/ModuleKind' }, { type: 'null' }] }
+        module_slot: { oneOf: [{ $ref: '#/components/schemas/ModuleSlot' }, { type: 'null' }] }
+        level: { oneOf: [{ $ref: '#/components/schemas/Level' }, { type: 'null' }] }
+        requested_minutes: { oneOf: [{ $ref: '#/components/schemas/UnlockMinutes' }, { type: 'null' }] }
+        weaken_change: { oneOf: [{ $ref: '#/components/schemas/WeakenChange' }, { type: 'null' }] }
+        level_to: { oneOf: [{ $ref: '#/components/schemas/Level' }, { type: 'null' }] }
+        reason_code: { type: [string, 'null'], enum: [work, talking, other, null] }
+        status: { type: string, enum: [pending, approved, denied, expired, cancelled] }
+        granted_minutes: { oneOf: [{ $ref: '#/components/schemas/UnlockMinutes' }, { type: 'null' }] }
+        created_at: { $ref: '#/components/schemas/Timestamp' }
+        expires_at: { $ref: '#/components/schemas/Timestamp' }
+        responded_at: { type: [string, 'null'], format: date-time }
+    PartnerRequestRow:
+      description: 'One row of `rpc/partner_requests`. The module fields are null while the requester does not share module kinds (PA-8).'
+      type: object
+      additionalProperties: false
+      required: [id, requester_id, request_kind, module_kind, module_slot, level, requested_minutes, weaken_change, level_to, reason_code, status, created_at, expires_at]
+      properties:
+        id: { type: string, format: uuid }
+        requester_id: { type: string, format: uuid }
+        request_kind: { type: string, enum: [unlock, weakening] }
+        module_kind: { oneOf: [{ $ref: '#/components/schemas/ModuleKind' }, { type: 'null' }] }
+        module_slot: { oneOf: [{ $ref: '#/components/schemas/ModuleSlot' }, { type: 'null' }] }
+        level: { oneOf: [{ $ref: '#/components/schemas/Level' }, { type: 'null' }] }
+        requested_minutes: { oneOf: [{ $ref: '#/components/schemas/UnlockMinutes' }, { type: 'null' }] }
+        weaken_change: { oneOf: [{ $ref: '#/components/schemas/WeakenChange' }, { type: 'null' }] }
+        level_to: { oneOf: [{ $ref: '#/components/schemas/Level' }, { type: 'null' }] }
+        reason_code: { type: [string, 'null'], enum: [work, talking, other, null] }
+        status: { type: string, enum: [pending] }
+        created_at: { $ref: '#/components/schemas/Timestamp' }
+        expires_at: { $ref: '#/components/schemas/Timestamp' }
+    MyPartnerSharingRow:
+      description: 'The row of `rpc/my_partner_sharing` (PA-8): my own setting and kinds, readable only by me.'
+      type: object
+      additionalProperties: false
+      required: [partner_view, published_kinds, earlier_kinds]
+      properties:
+        partner_view: { type: string, enum: [per_module, overall] }
+        published_kinds: { type: array, items: { $ref: '#/components/schemas/ModuleKind' } }
+        earlier_kinds: { type: array, items: { $ref: '#/components/schemas/ModuleKind' } }
     PushSummary:
       type: object
       additionalProperties: false

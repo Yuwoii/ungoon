@@ -492,10 +492,11 @@ final class NotificationsStore {
     set { app.setDiscreetNotifications(newValue) }
   }
 
-  /// Example push in the current mode; a sample name stands in until there is a partner.
+  /// Example push as it would really arrive; a sample name stands in until there is a partner. A kind shows only with
+  /// discreet mode off **and** my consent to show module kinds (PA-8 rule 11).
   var previewLine: String {
     let name = app.partnerName ?? String(localized: "Sam")
-    return app.settings.discreetNotifications
+    return app.settings.discreetNotifications || !app.showsKindsToPartner
       ? String(localized: "Preview: “\(name) asks to unlock a module for 15 min”")
       : String(localized: "Preview: “\(name) asks to unlock Gaming for 15 min”")
   }

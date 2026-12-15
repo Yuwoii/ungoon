@@ -89,10 +89,11 @@ final class UnlockRequestStore {
   func isSelected(_ value: UnlockPresetReason) -> Bool { reason == value }
 
   /// "What Sam sees" (wireframes S8-Compose), read in full by VoiceOver. The partner side never sees a Custom label
-  /// (PA-4), so the module is named as the partner sees it; never an app (D7).
+  /// (PA-4), so the module is named as the partner sees it; never an app (D7). Without my consent to show module
+  /// kinds it is "a module" (PA-8 rule 11).
   var previewText: String {
     let me = app.account?.displayName ?? String(localized: "You")
-    let what = ModuleText.partnerFacingName(slot)
+    let what = ModuleText.partnerFacingName(app.showsKindsToPartner ? slot : nil)
     let sentence =
       reason.map {
         String(localized: "\(me) asks to unlock \(what) for \(minutes) min · \(Self.reasonTitle($0))")

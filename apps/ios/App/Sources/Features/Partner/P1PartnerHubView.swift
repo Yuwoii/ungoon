@@ -85,17 +85,31 @@ struct P1PartnerHubView: View {
       }
     }
     .sheet(item: $store.sheet, onDismiss: store.sheetDismissed) { sheet in
-      switch sheet {
-      case .signInThenInvite, .signInThenCode:
-        P2SignInView(store: SignInStore(app: store.app), onDone: store.signInFinished)
-      case .invite:
-        P3InviteView(store: InviteStore(app: store.app))
-      case .enterCode:
-        P4AcceptInviteView(store: AcceptInviteStore(app: store.app))
-      case .unpair:
-        // P8-Done's "Invite a partner" swaps this sheet for P3 (or P2 first), as P2 hands over to P3.
-        P8UnpairView(store: UnpairStore(app: store.app), onInvite: store.invite)
+      Group {
+        switch sheet {
+        case .signInThenInvite, .signInThenCode:
+          P2SignInView(store: SignInStore(app: store.app), onDone: store.signInFinished)
+        case .askKinds:
+          ModuleKindsAskView(store: ModuleKindsAskStore(app: store.app, context: .invite)) {
+            Task { await store.kindsAnswered() }
+          }
+        case .askKindsBack:
+          ModuleKindsAskView(
+            store: ModuleKindsAskStore(
+              app: store.app, context: .askBack(name: store.askBackFriend?.displayName ?? ""))
+          ) {
+            Task { await store.kindsAnswered() }
+          }
+        case .invite:
+          P3InviteView(store: InviteStore(app: store.app))
+        case .enterCode:
+          P4AcceptInviteView(store: AcceptInviteStore(app: store.app))
+        case .unpair:
+          // P8-Done's "Invite a partner" swaps this sheet for P3 (or P2 first), as P2 hands over to P3.
+          P8UnpairView(store: UnpairStore(app: store.app), onInvite: store.invite)
+        }
       }
+      .holdsPartnerConsent()
     }
   }
 
@@ -170,7 +184,7 @@ struct P1PartnerHubView: View {
             Text("\(link.displayName) · since \(Fmt.day(link.since, store.app.calendar))").font(
               .headline)
           }
-          Text("Sees: levels, streaks, states").foregroundStyle(.secondaryText)
+          Text(store.partnerSeesLine).foregroundStyle(.secondaryText)
         }
         .accessibilityElement(children: .combine)
       }
@@ -198,7 +212,7 @@ struct P1PartnerHubView: View {
       }
       ForEach(store.partnerBackFriends) { friend in
         SecondaryButton(title: store.askBackTitle(friend), isEnabled: !store.isAskingBack) {
-          Task { await store.askBack(friend) }
+          store.askBackTapped(friend)
         }
       }
     }
