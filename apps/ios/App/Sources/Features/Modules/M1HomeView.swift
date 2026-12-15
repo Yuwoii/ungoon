@@ -61,6 +61,22 @@ struct M1HomeView: View {
               NavigationLink(value: HomeRoute.module(row.id)) {
                 ModuleRow(row: row, calendar: store.app.calendar)
               }
+              // "Tapping a streak opens M10" (wireframes M1): the row opens M2, so the history is a second action on
+              // it — a long press, and a VoiceOver / Voice Control action (R2-5).
+              .contextMenu {
+                Button {
+                  store.openStreakHistory(row.id)
+                } label: {
+                  Label {
+                    Text("Streak history")
+                  } icon: {
+                    Image(systemName: "calendar")
+                  }
+                }
+              }
+              .accessibilityAction(named: Text("Streak history")) {
+                store.openStreakHistory(row.id)
+              }
             }
           } header: {
             // The board's "Your modules" card label: quiet footnote, sentence case (§2.2 type).
@@ -120,6 +136,8 @@ struct M1HomeView: View {
         P7AlertsView(store: AlertsStore(app: store.app, friend: friend))
       case .unlockStatus(let requestID):
         UnlockStatusView(store: UnlockStatusStore(app: store.app, requestID: requestID))
+      case .streakHistory(let slot):
+        M10StreakHistoryView(store: StreakHistoryStore(app: store.app, slot: slot))
       }
     }
     .toolbar {

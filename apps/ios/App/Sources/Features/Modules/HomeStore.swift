@@ -344,6 +344,9 @@ final class HomeStore {
   /// M1-Start "Add a partner": P1.
   func addPartner() { app.selectedTab = .partner }
 
+  /// M1 → M10 (R2-5, wireframes M1 "Tapping a streak opens M10"): the row's "Streak history" action.
+  func openStreakHistory(_ slot: ModuleSlot) { app.homePath.append(.streakHistory(slot)) }
+
   /// M1-Start "Supporting a friend? Enter a code" → the supporter path (FL-09b): P4-Entry with Paste, P2 if signed
   /// out, P4-Confirm. Never asks for Screen Time (ON-8).
   func enterCode() { supporterFlow = SupporterOnboardingStore(app: app) }

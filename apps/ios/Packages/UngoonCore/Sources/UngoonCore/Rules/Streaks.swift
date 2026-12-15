@@ -45,10 +45,13 @@ public enum StreakRules {
 public struct StreakDay: Sendable, Codable, Hashable {
   public let day: LocalDay
   public let outcome: DayOutcome
+  /// ST-6 / UR-6 (R2-5): the day's counts for M10. nil on days closed before R2-5 (decoded from older snapshots).
+  public let detail: DayDetail?
 
-  public init(day: LocalDay, outcome: DayOutcome) {
+  public init(day: LocalDay, outcome: DayOutcome, detail: DayDetail? = nil) {
     self.day = day
     self.outcome = outcome
+    self.detail = detail
   }
 }
 
@@ -71,11 +74,17 @@ public struct StreakSummary: Sendable, Codable, Hashable {
 ///   counted twice (SC-4).
 public enum StreakCalculator {
   public static func summary(of days: [StreakDay]) -> StreakSummary {
+    summary(of: days, from: StreakSummary())
+  }
+
+  /// R2-5: the summary of `days` continued from `baseline`, the fold of the older days the storage trim removed
+  /// (`StreakHistoryBuilder.trim`), so a streak longer than the 90 stored days is never cut.
+  public static func summary(of days: [StreakDay], from baseline: StreakSummary) -> StreakSummary {
     var merged: [LocalDay: DayOutcome] = [:]
     for entry in days {
       merged[entry.day] = worse(merged[entry.day], entry.outcome)
     }
-    var summary = StreakSummary()
+    var summary = baseline
     for day in merged.keys.sorted() {
       summary = apply(merged[day] ?? .frozen, to: summary)
     }
@@ -97,7 +106,7 @@ public enum StreakCalculator {
     return next
   }
 
-  private static func worse(_ lhs: DayOutcome?, _ rhs: DayOutcome) -> DayOutcome {
+  static func worse(_ lhs: DayOutcome?, _ rhs: DayOutcome) -> DayOutcome {
     guard let lhs else { return rhs }
     let rank: [DayOutcome: Int] = [.frozen: 0, .clean: 1, .assisted: 2, .broken: 3]
     return (rank[lhs] ?? 0) >= (rank[rhs] ?? 0) ? lhs : rhs

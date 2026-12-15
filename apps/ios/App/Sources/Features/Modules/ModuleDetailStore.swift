@@ -323,6 +323,15 @@ final class ModuleDetailStore {
 
   func closeWebBlocking() { webBlocking = nil }
 
+  /// M10, made once by `openHistory()` (never inside a view body).
+  private(set) var history: StreakHistoryStore?
+
+  /// "History ›" in the Streak section → M10 (R2-5). One store per visit; the view pushes it while `history != nil`.
+  /// Pushed by M2 itself, so it works on Home's stack and inside Get help's.
+  func openHistory() { history = StreakHistoryStore(app: app, slot: slot) }
+
+  func closeHistory() { history = nil }
+
   /// "Safari list ›": the setup sheet just in time, or M9.
   func openSafariList() {
     if safari.status == .notSetUp {

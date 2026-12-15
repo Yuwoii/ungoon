@@ -22,6 +22,8 @@ nonisolated enum HomeRoute: Sendable, Hashable {
   /// S9 · Status of my own unlock request (an approved / denied / expired push tap). The view is WP-D's
   /// (`Features/Unlock`).
   case unlockStatus(requestID: UUID)
+  /// M10 · Streak history (R2-5), opened from a module's streak on M1 (`ModuleRow`'s "Streak history" action).
+  case streakHistory(ModuleSlot)
 }
 
 /// A page pushed on the Partner tab's stack by value (`AppModel.partnerPath`), so a push can open it.
@@ -66,6 +68,8 @@ final class AppModel {
   /// LV-11 "Ask partner": the open request per module (see `OpenWeakeningRequest`).
   private(set) var weakeningRequests: [ModuleSlot: OpenWeakeningRequest] = [:]
   private(set) var streakDays: [ModuleSlot: [StreakDay]] = [:]
+  /// R2-5: the streak arithmetic of closed days older than the 90 stored ones (`StreakHistoryBuilder.trim`).
+  private(set) var streakBaselines: [ModuleSlot: StreakSummary] = [:]
   private(set) var onboardingComplete = false
   /// ON-3 / FL-01b: Screen Time access was `.approved` at least once on this install. Tells "never approved"
   /// (M1-NeedsAccess, amber, no tamper event) from "approved, then revoked" (M1-NoAccess, T6, TA-1).
@@ -347,7 +351,33 @@ final class AppModel {
 
   /// ST-1: current and best streak from the closed days (today is not closed yet).
   func streak(for slot: ModuleSlot) -> StreakSummary {
-    StreakCalculator.summary(of: streakDays[slot] ?? [])
+    StreakCalculator.summary(
+      of: streakDays[slot] ?? [], from: streakBaselines[slot] ?? StreakSummary())
+  }
+
+  /// M10 (R2-5, ST-6): the 90 days before the module's open day, from the same closed days as `streak(for:)`.
+  func streakHistory(for slot: ModuleSlot) -> StreakHistory {
+    StreakHistoryBuilder.build(
+      records: streakDays[slot] ?? [], baseline: streakBaselines[slot] ?? StreakSummary(),
+      openDay: runtime(for: slot).usage.day, calendar: calendar)
+  }
+
+  /// M10 (UR-6): requests, approvals, denials and extensions of the last `days` days (7 or 30). On this phone only.
+  func historyCounts(for slot: ModuleSlot, lastDays days: Int) -> HistoryCounts {
+    let runtime = runtime(for: slot)
+    return StreakHistoryBuilder.counts(
+      lastDays: days, slot: slot, records: streakDays[slot] ?? [],
+      todayExtensions: runtime.usage.commitExtensions, unlockHistory: unlockHistory,
+      openDay: runtime.usage.day, now: now, calendar: calendar)
+  }
+
+  /// M10 "Your reasons" (LV-5, UR-6): the module's Commit reasons of the 90-day window and today, newest first.
+  /// Private on-device journal (PR-2): shown here, never sent; "Erase notes and photos" removes them.
+  func historyReasons(for slot: ModuleSlot) -> [CommitReasonRecord] {
+    let since =
+      StreakHistoryBuilder.windowStart(openDay: runtime(for: slot).usage.day, calendar: calendar)
+      ?? .distantPast
+    return commitReasons.filter { $0.slot == slot && $0.at >= since }.sorted { $0.at > $1.at }
   }
 
   func decision(for module: Module) -> UnlockDecision {
@@ -525,9 +555,14 @@ final class AppModel {
       let closed = runtime.rollOver(module: module, now: now, calendar: calendar)
       if !closed.isEmpty {
         closedAny = true
-        streakDays[slot, default: []].append(
-          contentsOf: closed.map { StreakDay(day: $0.day, outcome: StreakRules.outcome(for: $0)) })
-        streakDays[slot] = StreakCalculator.history(streakDays[slot] ?? [])
+        // R2-5: each closed day keeps its M10 detail (counts and one flag, on this phone only).
+        streakDays[slot, default: []].append(contentsOf: closed.map(StreakDay.init(closing:)))
+        // ST-6: only the 90-day window is stored; older days fold into the baseline, so the streak is not cut.
+        let trimmed = StreakHistoryBuilder.trim(
+          streakDays[slot] ?? [], baseline: streakBaselines[slot] ?? StreakSummary(),
+          openDay: runtime.usage.day, calendar: calendar)
+        streakDays[slot] = trimmed.kept
+        streakBaselines[slot] = trimmed.baseline == StreakSummary() ? nil : trimmed.baseline
       }
       runtimes[slot] = runtime
     }
@@ -1382,13 +1417,14 @@ extension AppModel {
   /// longer exists must never stay on screen (Mac walk W-01: a ghost "Custom 1" page with a blank picker).
   func deleteModule(_ slot: ModuleSlot) async {
     await closeWeakeningRequest(slot)
-    homePath.removeAll { $0 == .module(slot) }
+    homePath.removeAll { $0 == .module(slot) || $0 == .streakHistory(slot) }
     modules.removeValue(forKey: slot)
     awaitingAccess.remove(slot)
     tokenRepickSlots.remove(slot)
     tokenRepickProposalSlots.remove(slot)
     runtimes.removeValue(forKey: slot)
     streakDays.removeValue(forKey: slot)
+    streakBaselines.removeValue(forKey: slot)
     moduleWhy.removeValue(forKey: slot)
     // PR-4: the module's Commit reasons (private journal) go with it; nothing else shows or keeps them.
     commitReasons.removeAll { $0.slot == slot }
@@ -2268,6 +2304,7 @@ extension AppModel {
     pending = snapshot.pending
     weakeningRequests = snapshot.weakeningRequests ?? [:]
     streakDays = snapshot.streakDays
+    streakBaselines = snapshot.streakBaselines ?? [:]
     onboardingComplete =
       snapshot.onboardingComplete || Self.leftBuild1OnboardingMidway(snapshot)
     everApprovedScreenTime = snapshot.everApproved
@@ -2342,7 +2379,8 @@ extension AppModel {
       lastDailyTokenRefresh: lastDailyTokenRefresh,
       ownSites: ownSites.isEmpty ? nil : ownSites,
       unlockRequests: unlockRequests.isEmpty ? nil : unlockRequests,
-      squad: squadLocal == SquadLocalState() ? nil : squadLocal)
+      squad: squadLocal == SquadLocalState() ? nil : squadLocal,
+      streakBaselines: streakBaselines.isEmpty ? nil : streakBaselines)
   }
 
   /// Reads the stored state. A file that exists but cannot be read is not a fresh install.
