@@ -2,7 +2,7 @@
 type: product-brief
 status: decided
 created: 2026-12-03
-updated: 2026-12-13
+updated: 2026-12-15
 project: Ungoon
 working_name: Ungoon
 tags: [ungoon, product, brief, source-of-truth]
@@ -81,7 +81,7 @@ Changing a module to a *weaker* level is itself subject to that module's current
   - **Partner-back request — ✅ Decided 2026-12-12 (owner):** once A is protected by B, B can ask "Ask {A} to be my partner too" with no second code; A accepts or declines, and on Accept the pairing is mutual (each direction keeps its own rules, alerts and unpairing). Detail: [[04 PRD]] PA-7.
   - **Partner-only path — ✅ Decided 2026-12-05 (owner):** someone who only supports a friend enters a code, signs in and confirms, and is never asked for Screen Time access.
   - Receives **"hard moment"** messages ("{name} is having a hard moment."; was "SOS" pings, renamed 2026-12-05).
-  - **Sees each module's level — ✅ Decided 2026-12-03:** the partner sees the state **per module** (module kind, on/off, level, lock end, streaks), for example "Porn: Lockdown". This is the v1 behaviour, not a setting. An "overall state only" privacy option may come later; it is not part of v1. **Amended 2026-12-15 (owner left it to our recommendation, legal L2):** module kinds are shown to the partner only after the user gives a separate, explicit consent that can be withdrawn; without it the partner sees the overall state. Design Proposed in PRD PA-8, built in R2-13.
+  - **Sees each module's level — ✅ Decided 2026-12-03:** the partner sees the state **per module** (module kind, on/off, level, lock end, streaks), for example "Porn: Lockdown". This is the v1 behaviour, not a setting. An "overall state only" privacy option may come later; it is not part of v1. **Amended 2026-12-15 (owner left it to our recommendation, legal L2):** module kinds are shown to the partner only after the user gives a separate, explicit consent that can be withdrawn; without it the partner still gets alerts but sees only the overall state. **✅ Confirmed 2026-12-15 (owner):** asked before pairing and once more for each new kind of module, withdrawable with a switch in Settings (PRD PA-8, built in R2-13).
   - **Never** sees which app or site, never browsing history, never screenshots, never Custom module names.
 - **Squad (3–8 friends):** shared streaks, a weekly check-in, group challenges and a light "who's struggling" signal (only if the person opts in).
   - **v1.0 scope — ✅ Decided 2026-12-13 (owner):** Squads ship in v1.0, before the first App Store release, free, with no separate age gate. Design: [[11 Squads]] (one squad per user, everyone's own kind-free overall streak, a weekly squad streak, a "**Weekly** check-in", an opt-in "rough week" signal, cheers, leave / remove / block / report). A squad has **no partner powers**: it never approves unlocks or weakening and never gets tamper alerts; the partner stays 1:1.

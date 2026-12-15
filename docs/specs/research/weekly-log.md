@@ -321,3 +321,24 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
 
 **Waiting on the owner**
 - Upload build 9; approve the hosted deploy of the Squads backend (4 migrations + functions); confirm PA-8 / R2-13; contact address.
+
+## 2026-12-15 — NUC — Squads backend live, Round 2 batch 5 (partner consent R2-13)
+
+**Finished**
+- Squads backend deployed to the hosted project (owner approved): migrations `20261214000100/0200/0300`, `20261215000100`; `squad` new, 7 functions updated. Checked: calls without a token get 401, RLS on, both cron jobs active, first watchdog run after the deploy 200. The squad flow itself is not yet tried on a phone.
+- R2-13 built on `nuc/build10`: P10-Ask, P10-NewKind, T7 switch, server masking (migration `20261215000200`, **not deployed**). Review found 2 HIGH (a yes also covered kinds the sheet never listed; P10 could block Get help), both fixed, plus 4 MED (one only narrowed, see below).
+- Notification pre-prompt after the first squad create or join (O7-Squad); T7 erase text names the weekly squad answer.
+- Linux, checks run one by one: core 748, app 972, pgTAP 992, Deno 99. Mac run follows the commit.
+
+**Known limits**
+- Two phones on one account: a yes on one can show kinds the other uploads until that phone's next refresh.
+- Sheets, Get help over P10, VoiceOver and Dynamic Type need a look on a device.
+
+**Open owner questions**
+- When to deploy `20261215000200` (recommended: right before build 10, all phones updated the same day).
+- The two-phone limit above, and the PA-8 rules and copy still marked Proposed.
+
+**Next 3**
+1. Owner: upload build 9 (run 49580071784 got no GitHub Mac runner, nothing was built), RT-18, contact address.
+2. After that: build number 10, signing check, deploy R2-13 with the owner's OK.
+3. 3-phone squad test across a Sunday to Monday.
