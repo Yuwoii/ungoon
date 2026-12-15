@@ -411,7 +411,7 @@ header.
 
 ## Tests
 
-- pgTAP (`supabase test db`): **counts to be recounted after the build9 + squads merge** (gate step). Components: R2-2 `71_streak_upload` adds 50 and `10_rls` 1 (no stale streaks for a new partner); Squads K1 `80_squads.test.sql` 173 (grants/RLS, D7 column and reader checks, create/invite/lookup/join incl. single
+- pgTAP (`supabase test db`): 13 files, **936 assertions** after the build9 + squads merge (2026-12-15, local). Components: R2-2 `71_streak_upload` adds 50 and `10_rls` 1 (no stale streaks for a new partner); Squads K1 `80_squads.test.sql` 173 (grants/RLS, D7 column and reader checks, create/invite/lookup/join incl. single
   use, 3-open and 8-cap limits, one squad per user, reveal rule, mood consent and opt-out, join-week cut-off, week
   window, streak increment once / on leave / exempt joiners / 0 after a missed week / Forming freeze, stats and
   share_streak, cheer limits, digest queue + idempotence + held week-complete rows, outbox CHECKs, day truncation and
