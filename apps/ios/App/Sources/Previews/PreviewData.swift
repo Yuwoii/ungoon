@@ -101,12 +101,22 @@ import UngoonCore
     // MARK: Model
 
     static func model(_ scenario: Scenario, safari: SafariBlockerClients = .fake()) -> AppModel {
+      model(scenario, safari: safari) { _, _, _ in }
+    }
+
+    /// `model(_:)` with a last change to the stored snapshot (`adjust(&snapshot, now, calendar)`) before the model
+    /// reads it.
+    static func model(
+      _ scenario: Scenario, safari: SafariBlockerClients = .fake(),
+      adjust: (inout DeviceSnapshot, Date, Calendar) -> Void
+    ) -> AppModel {
       let clock = FixedClock()
       var seed = PreviewSeed(now: clock.now, calendar: clock.calendar)
       seed.apply(scenario)
       seed.snapshot.modules = seed.modules
       seed.snapshot.runtimes = runtimes(for: seed.modules, now: seed.now, calendar: seed.calendar)
       seed.snapshot.streakDays = streaks(for: seed.modules, now: seed.now, calendar: seed.calendar)
+      adjust(&seed.snapshot, seed.now, seed.calendar)
 
       let screenTime = FakeScreenTimeAdapter(
         status: seed.authorization, authorizationResponse: .approved)
@@ -131,6 +141,46 @@ import UngoonCore
         sosTimerStart: seed.sosStart, sosTimerResumed: seed.sosResumed,
         takeoverPhase: seed.takeover, isChecking: seed.isChecking, partnerNotices: seed.notices)
       return model
+    }
+
+    /// M10-Loaded (R2-5): the protected modules, with 60 days of Gaming history (2 broken days, one of them with
+    /// protection off, 2 assisted, 5 off, the rest clean, 2 extensions), two Commit reasons and two unlock requests.
+    /// `empty`: no closed day at all (M10-Empty, an install from before any day closed).
+    static func streakHistoryModel(empty: Bool = false) -> AppModel {
+      model(.protected) { snapshot, now, calendar in
+        if empty {
+          snapshot.streakDays = [:]
+          return
+        }
+        let today = LocalDay(now, calendar: calendar)
+        let days = StreakHistoryBuilder.window(openDay: today, calendar: calendar, length: 60)
+        snapshot.streakDays[.gaming] = days.enumerated().map { index, day in
+          let back = days.count - index
+          switch back {
+          case 4: return StreakDay(day: day, outcome: .broken, detail: DayDetail(extensions: 1))
+          case 19: return StreakDay(day: day, outcome: .assisted, detail: DayDetail(approvedUnlocks: 1))
+          case 26: return StreakDay(day: day, outcome: .broken, detail: DayDetail(protectionOff: true))
+          case 27: return StreakDay(day: day, outcome: .assisted, detail: DayDetail(approvedUnlocks: 1))
+          case 40...44: return StreakDay(day: day, outcome: .frozen, detail: DayDetail())
+          case 12: return StreakDay(day: day, outcome: .broken, detail: DayDetail(extensions: 1))
+          default: return StreakDay(day: day, outcome: .clean, detail: DayDetail())
+          }
+        }
+        snapshot.commitReasons = [
+          CommitReasonRecord(
+            slot: .gaming, text: "finishing a ranked match with Tim", at: now - 1 * Self.day - 3 * 3600,
+            isExtension: false),
+          CommitReasonRecord(
+            slot: .gaming, text: "one more round before dinner, then done", at: now - 4 * Self.day,
+            isExtension: true),
+        ]
+        snapshot.unlockHistory = [
+          UnlockRequestRecord(
+            slot: .gaming, requestedMinutes: 15, sentAt: now - 2 * Self.day, status: .approved),
+          UnlockRequestRecord(
+            slot: .gaming, requestedMinutes: 30, sentAt: now - 12 * Self.day, status: .denied),
+        ]
+      }
     }
 
     /// B1 previews: the protected Home after iOS expired tokens. Gaming's refresh failed (M1-NeedsRepick through

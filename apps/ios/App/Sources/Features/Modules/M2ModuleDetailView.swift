@@ -76,6 +76,12 @@ struct M2ModuleDetailView: View {
         M9WebBlockingView(store: webBlocking)
       }
     }
+    // M10 · Streak history (R2-5): one store per visit, made by `openHistory()`; "Back" clears it.
+    .navigationDestination(isPresented: isHistoryShown) {
+      if let history = store.history {
+        M10StreakHistoryView(store: history)
+      }
+    }
     .confirmationDialog(
       Text("Delete \(store.name)?"), isPresented: $store.isDeleteConfirming,
       titleVisibility: .visible
@@ -95,6 +101,10 @@ struct M2ModuleDetailView: View {
 
   private var isWebBlockingShown: Binding<Bool> {
     Binding(get: { store.webBlocking != nil }, set: { if !$0 { store.closeWebBlocking() } })
+  }
+
+  private var isHistoryShown: Binding<Bool> {
+    Binding(get: { store.history != nil }, set: { if !$0 { store.closeHistory() } })
   }
 
   // MARK: Sections
@@ -316,6 +326,13 @@ struct M2ModuleDetailView: View {
   private var streakSection: some View {
     Section {
       Text("\(String(store.streak.current)) d (best \(String(store.streak.best)))")
+      // ST-6 / R2-5: the 90-day calendar, counts and own reasons (M10).
+      Button(action: store.openHistory) {
+        DisclosureRow(title: String(localized: "History")) { Text("Last 90 days") }
+      }
+      .accessibilityLabel(Text("History"))
+      .accessibilityValue(Text("Last 90 days"))
+      .accessibilityHint(Text("Opens your streak history"))
     } header: {
       Text("Streak").foregroundStyle(.secondaryText)
     }

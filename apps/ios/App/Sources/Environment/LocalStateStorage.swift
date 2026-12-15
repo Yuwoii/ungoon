@@ -77,6 +77,10 @@ nonisolated struct DeviceSnapshot: Codable, Sendable, Equatable {
   /// (`AppModel.unlockRequests`). Slot, minutes, preset reason, status and times only, all of which the backend
   /// already has (PR-1). nil when there are none, and in snapshots written before it existed.
   var unlockRequests: [ModuleSlot: OutgoingUnlockRequest]?
+  /// R2-5 (ST-1, ST-6): per module, the streak arithmetic of the closed days that left `streakDays` because they are
+  /// older than the 90-day history (`StreakHistoryBuilder.trim`), so a streak longer than 90 days is not cut. Two
+  /// counts per module, never sent as such. nil when none, and in snapshots written before it existed.
+  var streakBaselines: [ModuleSlot: StreakSummary]?
 }
 
 /// The two TA-5 counts a heartbeat carries (`shields_expected_count`, `shields_applied_count`).
