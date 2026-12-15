@@ -2,7 +2,7 @@
 type: index
 status: draft
 created: 2026-12-03
-updated: 2026-12-13
+updated: 2026-12-15
 project: Ungoon
 app_name_token: "{{APP}}"
 working_name: Ungoon
@@ -45,6 +45,7 @@ iOS-first anti-addiction app for four vices (social, gaming, gambling, porn, plu
 | 09 | [[09 Step 7 Safari blocker]] | Step 7 as an on-device Safari content blocker (lists v1, slices, owner decisions §13) | Built in build 5 |
 | 10 | [[10 Round 2 to release]] | Roadmap from 2026-12-13 to the first App Store release: R2-0 … R2-12, Squads, URL filter lane U | Draft (R2-0 answered 2026-12-13) |
 | 11 | [[11 Squads]] | Squads v1.0 design: stories SQ-1…SQ-16, screens K1–K6, data model, D7 proof, slices K0–K6, hand-off | Draft (K0 spec pass done 2026-12-13) |
+| 12 | [[12 Legal and review pack]] | R2-9: privacy policy draft EN + DE, App Privacy label answers, age-rating draft, App Review notes, helplines status, ESBK/Gespa email draft, NFR-7 replacement | Draft 2026-12-15 (needs owner + legal review) |
 | — | Feedback: [[research/owner-feedback-2026-12-05-testflight1]] | The owner's feedback points from TestFlight build 1 (input for 07) | 2026-12-05 |
 | — | Research: [[research/platform-facts]] | Fact check PF-01…PF-35, PF-41, PF-42 (PF-36…PF-40 only proposed in [[08 Step 7 URL filter]] §15; iOS account, shields, tokens, web filter, DeviceActivity, Android, Spielsperre, local VPN, Safari content blocker); §9 = brief edits (applied 2026-12-03) | Fact check 2026-12-03, entries added since (PF-32 … PF-42) |
 | — | Log: [[research/weekly-log]] | Session log: what finished, owner questions, next 3 tasks | Running |

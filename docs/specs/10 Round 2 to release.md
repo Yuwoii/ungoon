@@ -2,7 +2,7 @@
 type: plan
 status: draft
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-15
 project: Ungoon
 aliases: ["Round 2", "Round 2 roadmap"]
 tags: [ungoon, roadmap, round-2, release]
@@ -35,7 +35,7 @@ Same rules as [[07 Improvement Round 1]] "How this round works", with three addi
 | # | Step | Goal (one line) | Size | Depends on | Status |
 |---|---|---|---|---|---|
 | R2-0 | **Owner decision batch 1** | Pricing at launch, F5 build or descope, age policy: one message, before code starts. Plus owner actions (testers, Mac minutes, ESBK email) | XS | — | ✅ answered 2026-12-13 (callout in R2-0); owner actions still open |
-| R2-1 | **Account delete live** | `revoke-apple` deployed; RT-18 and the hosted `auth.users` delete proven on a phone | S | owner: SIWA checkbox on key `2M6C6FQQCG` | in progress: `revoke-apple` deployed 2026-12-13; app side in build 9, then RT-18 |
+| R2-1 | **Account delete live** | `revoke-apple` deployed; RT-18 and the hosted `auth.users` delete proven on a phone | S | ✅ key `2M6C6FQQCG` has Sign in with Apple (owner, 2026-12-15) | in progress: `revoke-apple` deployed 2026-12-13; app side in build 9, then RT-18 |
 | R2-2 | **Streak upload (ST-3)** | The app uploads `streak_counts` for paired users, so the partner sees real streaks. Stand-alone v1 bug fix | S | — | planned |
 | R2-3 | **App Store build path** | CI can archive the `Ungoon` (Release) scheme; TestFlight-only code and placeholders out of the store build; deprecated sign-in init fixed | S–M | — | planned |
 | R2-4 | **Schedules and allowances (F5, M5)** | Time windows and allowances that the Monitor enforces, **or** descope with honest copy | L (XS if descoped) | R2-0 | ✅ descoped 2026-12-13: XS copy fix only, M5 after release |
@@ -85,7 +85,7 @@ Same rules as [[07 Improvement Round 1]] "How this round works", with three addi
   - ✅ 2026-12-13: F5 descoped to after release. The M2 read-only "Schedule" row and the allowance copy (`ModuleDetailStore.swift:152`) are rewritten so they promise nothing.
   - ~~Squads are 18+~~ → ✅ 2026-12-13: no Squad age gate; app age rating set in R2-9.
 - **Owner actions this week (not questions):**
-  - Check that Sign in with Apple is ticked on key `2M6C6FQQCG` (developer.apple.com → Keys). No new key or secret: `revoke-apple` reuses the APNs key and secrets (R2-1; `docs/APPLE-ACCOUNT-DAY.md` §8.2).
+  - ✅ 2026-12-15: Sign in with Apple is ticked on key `2M6C6FQQCG`. No new key or secret: `revoke-apple` reuses the APNs key and secrets (R2-1; `docs/APPLE-ACCOUNT-DAY.md` §8.2).
   - Send the ESBK/Gespa licence email ([[research/platform-facts]] PF-29: "before store launch"; no record of it was found). It has external response time, so it goes now, not in R2-9.
   - Add at least 2 more internal testers with their own iPhones and Apple IDs (Squads need 3 phones; there are 2 today; internal testers need no Beta App Review, `docs/APPLE-ACCOUNT-DAY.md` §12 item 2).
   - Approve a GitHub Mac-minute budget for Round 2: about **13–20 runs, roughly 70–160 minutes** (5–8 min/run, `docs/log/2026-12-10-github-build6.md`). The last tally was ~58 of 100 after build 7 (`docs/archive/NUC-HANDOFF-BUILD7-PHONE-TEST.md:17`); build 8 and later runs are not tallied. The first R2-2/R2-3 run log starts a fresh tally line.
@@ -103,7 +103,7 @@ Same rules as [[07 Improvement Round 1]] "How this round works", with three addi
   - `revoke-apple` was built 2026-12-13 (`483a8a1`) and deployed 2026-12-13 (PR #13, `20de4ba`); the app side ships in build 9 (README "Phase").
   - [[04 PRD]] PR-4: "not yet proven on the hosted project: the auth.users delete (two-phone test step 11)".
   - Build 8 was accepted without the second-phone re-test ([[07 Improvement Round 1]] row 2D).
-- **Size / host:** S. Owner (SIWA checkbox on key `2M6C6FQQCG`) → NUC deploy, owner approves (repo `CLAUDE.md` hard rules) → phone RT-18.
+- **Size / host:** S. Key ready (✅ 2026-12-15) → NUC deploy, owner approves (repo `CLAUDE.md` hard rules) → phone RT-18.
 - **Questions:** none.
 - **Default:** deploy as soon as the secrets are set. The owner runs RT-18 and step 11 with a throwaway Apple ID account on one phone.
 
@@ -191,6 +191,7 @@ Only if R2-0 Q2 says "build before release".
   - Crash policy PR-3 ("Proposed — owner to confirm"; no MetricKit code).
   - DSA trader status for EU distribution (UNVERIFIED).
 - **Size / host:** M. NUC drafts in the vault; the owner sends and confirms.
+- **Draft 2026-12-15:** [[12 Legal and review pack]] (policy EN + DE, label table, age rating, review notes, helplines, ESBK/Gespa email, NFR-7 proposal). Needs owner and legal review; final in R2-12.
 - **Questions (3, asked when R2-9 is next):**
   1. NFR-7: replace with "owner reads T5 on all tester phones before submission", or keep as written?
   2. One yes/no for all "Proposed" defaults: PRD Q9 timers, ST-2/ST-5, PR-4 90-day retention, PR-5 discreet notifications, Flows Q6/Q7/Q11/Q12.
@@ -273,7 +274,7 @@ Full design, stories, data model and hand-off: **[[11 Squads]]**. Summary here o
 | When | Decision or action | Gates | Source |
 |---|---|---|---|
 | ~~**This week (R2-0)**~~ ✅ answered 2026-12-13 | Pricing at launch (D10, incl. Squads free), F5 build or descope, age policy Q13 | R2-4, R2-10, R2-11 | Brief §D10, PRD Q13, Brief §2 F5 |
-| This week (owner actions) | SIWA checkbox on key `2M6C6FQQCG`; ESBK/Gespa email; ≥2 more internal testers; Mac-minute budget (13–20 runs) | R2-1, R2-9, R2-11, all Mac steps | APPLE-ACCOUNT-DAY §8.2, §12.2; PF-29 |
+| This week (owner actions) | ~~SIWA checkbox~~ ✅ 2026-12-15; ESBK/Gespa email; ≥2 more internal testers; Mac-minute budget (13–20 runs) | R2-1, R2-9, R2-11, all Mac steps | APPLE-ACCOUNT-DAY §8.2, §12.2; PF-29 |
 | Before R2-6 / at the latest Squads K5 | App name and domain (batch 2, already open) | R2-6, R2-9 policy URL, external TestFlight | Brief §4, PRD Q1 |
 | Before R2-12 | "Sensitive Info" label; Supabase plan | R2-12 | APPLE-ACCOUNT-DAY §12.5, Tech R-13 |
 | When R2-9 is next | NFR-7 replacement; one yes/no on the Proposed defaults; crash policy | R2-12 | PRD NFR-7, Q9, PR-3/4/5 |
