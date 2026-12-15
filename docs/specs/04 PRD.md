@@ -62,6 +62,9 @@ tags: [ungoon, prd, requirements, ios, v1]
 > [!important] Squads follow-up (2026-12-15): owner decisions
 > **✅ Decided 2026-12-15 (owner):** the squad screen (K1, reader `squad_overview()`) is **live**: check-ins, shared moods, the encouragement line and streaks show as soon as they are stored. **Only pushes** (rough week, cheer, week complete) wait for the 18:00 Europe/Zurich digest ([[11 Squads]] §6 item 4). Also recorded: "Share my streak" default **on** is intended (brief D6's opt-in clause is about the struggling signal; [[11 Squads]] D14), and ending a pairing deletes the requester's per-kind server streak counts ([[11 Squads]] D15). Changed stories: SQ-5, SQ-8, SQ-13, ST-3, PR-6.
 
+> [!important] Legal pack answers (2026-12-15, later): owner decisions
+> Source: [[12 Legal and review pack]] (top callout), [[10 Round 2 to release]] R2-9 and R2-13. **✅ Decided 2026-12-15 (owner):** module kinds are shown to a partner **only with an explicit, separate consent**, withdrawable in Settings (legal point L2; our recommendation, adopted); no `squad_stats` upload while "Share my streak" is off ([[11 Squads]] D16); privacy label: Sensitive Info Yes, Other Diagnostic Data Yes, Crash Data No; minimum age = the App Store age rating. The consent **design** is ours: **Proposed — owner to confirm**. Changed stories: PA-4, SQ-13, SQ-16, PR-6. New: **PA-8** (consent to show module kinds). Built in step R2-13.
+
 ---
 
 ## 1. Summary
@@ -449,7 +452,7 @@ Every story names the component that **owns the rule** (where the logic lives an
 *As a partner, I want to see how my friend is doing without spying, so that trust is kept (brief D6).*
 - **Given** I am someone's partner, **then** I see per module kind: enabled or not, level, lock-period end time if any, current streak and best streak, and the last check-in time with the fixed line "You're alerted if there's no check-in for 36 h" (information only, nothing to change, no timing promised, TA-3b; when the friend has no module on, the line is replaced by "{name} hasn't turned on any modules yet.", because no alert is sent then, TA-3; 2026-12-05); plus open unlock requests and recent tamper events.
 - **Given** any partner screen, **then** there is **no** app name, site, domain, category, Custom label, reason text, usage minutes per app or screenshot (PR-1).
-- **Given** v1, **then** the partner always sees the level **per module** (e.g. "Porn: Lockdown"); this is not a user setting (brief D6, ✅ Decided 2026-12-03; closes Q3). The partner reads module data only through backend functions. *Later privacy option, not v1:* an "overall state only" view. The backend already supports it (`profiles.partner_view = overall`: aggregates without module kinds or levels, neutral push wording), but v1 always writes `per_module` and the app shows no toggle for it.
+- **Given** v1 **and** my consent to show module kinds (PA-8), **then** the partner sees the level **per module** (e.g. "Porn: Lockdown"); there is no other display setting (brief D6, ✅ Decided 2026-12-03; closes Q3). *Since 2026-12-15 (✅ owner, legal point L2) the per-module view needs that consent; without it the partner gets the "overall state only" view below (PA-8).* The partner reads module data only through backend functions. *"Overall state only" view:* the backend already supports it (`profiles.partner_view = overall`: aggregates without module kinds or levels, neutral push wording). Until R2-13 the app always writes `per_module` and shows no toggle; from R2-13 it is the view used without consent (PA-8, **Proposed — owner to confirm**).
 - **Given** a paired user, **then** the app uploads the module states (module kind, enabled, level, lock end; the same fields as above) **on every change** and **right after pairing**, so the partner page is never empty while modules are on; streak counts follow the same rule (ST-4). (Build 8 fix, 2026-12-12: build 7 never uploaded module states, so the partner saw nothing and the 36 h line was hidden.)
 - **Given** a new partner, **then** they see only events, requests and counts from the start of the **current** pairing, never an earlier partner's history, and are not pushed about events that happened before they paired.
 
@@ -484,6 +487,15 @@ Every story names the component that **owns the rule** (where the logic lives an
 - **Given** the request, **then** it carries only the two user ids, status and timestamps; no module, level or app data (PR-1, PR-5). The push carries the display name only.
 
 ---
+
+#### PA-8 Consent to show module kinds — v1.0 (step R2-13) · iOS · backend (**✅ Decided 2026-12-15**, owner adopted our recommendation for legal point L2; screen and wording **Proposed — owner to confirm**)
+*As a user, I want to decide myself whether my partner sees what I am working on, so that sensitive data is shared only with my explicit consent ([[12 Legal and review pack]] §1 L2).*
+- **Given** I ask someone to be my partner (P1 "Invite partner" before P3 makes the code, or a PA-7 partner-back request), **then** a separate consent screen (P10-Ask) lists the module kinds my partner would see (for example "Gambling: Lockdown"), says that a kind can show what I am working on and that I can stop it in Settings, and offers two equal buttons, "Show module kinds" and "Don't show kinds". Nothing is pre-selected; pairing goes on either way.
+- **Given** "Show module kinds", **then** the app writes `profiles.partner_view = 'per_module'`; **given** "Don't show kinds" or no answer, **then** `partner_view = 'overall'` and the partner sees an overall state without kinds or levels; tamper, silence, unlock and "hard moment" alerts still reach them, worded "a module" (PA-4, PR-5).
+- **Given** consent is on and a module of a kind my partner has not seen yet is turned on (or its kind is first uploaded), **then** before that kind is uploaded a one-time sheet (P10-NewKind) asks "{partner} will now see '{kind}'". "Show" keeps consent; "Stop showing kinds" switches to `overall` for all kinds.
+- **Given** Settings → Privacy (T7), **then** a row "Show module kinds to {partner}" shows the current choice; switching it off sets `overall` at once (the partner's next read has no kinds); switching it on shows P10-Ask again.
+- **Given** the app before R2-13, **then** this story is not built: v1 pairings so far use `per_module` (internal TestFlight testers only). At the R2-13 release, existing paired users see P10-Ask once on next launch (**Proposed**).
+- *Open for legal review (L2):* the server still stores my module kinds in my own rows while I am paired (to route requests per module); only the partner's read drops them. Whether a consent record (time, text version) must be stored is open; a new column would need PR-1's allowlist.
 
 ### F6b · Epic SQ: Squads
 
@@ -562,6 +574,7 @@ All stories below: **v1 (v1.0) · backend · iOS** unless noted. A squad has 3�
 
 #### SQ-13 Share my streak — v1 · iOS · backend
 - **Given** a new member, **then** "Share my streak" is on (brief D6 "shared streaks"). Turning it off hides my number from the squad at once.
+- **Given** "Share my streak" is off, **then** the app does not upload my squad stats (SQ-16); **when** I switch it back on, **then** it publishes them at once (✅ Decided 2026-12-15, owner adopted our recommendation; [[11 Squads]] D16).
 - *Default on is intended (✅ Decided 2026-12-15, owner): brief D6's "only if the person opts in" applies to the "who's struggling" signal (SQ-8, default off), not to the streak number ([[11 Squads]] D14).*
 
 #### SQ-14 No partner powers — v1 · backend · UngoonCore
@@ -573,7 +586,7 @@ All stories below: **v1 (v1.0) · backend · iOS** unless noted. A squad has 3�
 - **Given** "Export my data", **then** it includes my membership, my check-ins (incl. whether the rough push went out), my sharing switches, my squad stats, invites I created (without hashes), blocks **I** made, and counts of cheers sent and received. Blocks made **against** me are never exported, because that would reveal them.
 
 #### SQ-16 Squad stats upload — v1 · UngoonCore · iOS · backend
-- **Given** I am in a squad, **then** the app calls `publish_squad_stats(current, best, as_of)` with my overall current and best streak (the highest current streak across all my modules, as in the partner "overall" view) and its date: after joining, at every day close (the same hook as ST-3's upload) and once per launch. No module kind.
+- **Given** I am in a squad, **then** the app calls `publish_squad_stats(current, best, as_of)` with my overall current and best streak (the highest current streak across all my modules, as in the partner "overall" view) and its date: after joining, at every day close (the same hook as ST-3's upload), once per launch and right after "Share my streak" is switched on. No module kind. **Only while "Share my streak" is on** (SQ-13, [[11 Squads]] D16).
 - **Given** I am in no squad, **then** the server refuses it. Squad-only users never upload per-kind streaks (ST-3 stays paired users only).
 
 ---
@@ -831,6 +844,7 @@ All stories below: **v1 (v1.0) · backend · iOS** unless noted. A squad has 3�
 - **Given** PR-1's allowlist, **then** the privacy policy and the App Privacy label list the same data types, none marked "used for tracking".
 - **Given** a schema change, **then** the policy and label are updated in the same change.
 - **Given** Squads (added 2026-12-13), **then** the label and policy add: Weekly check-ins, cheers and squad streak counts (Usage Data → Other); the weekly mood, declared conservatively under Sensitive Info or Health (which category Apple expects is **UNVERIFIED**); the display name shown to up to 7 other users; and squad members as recipients of display name, check-in state, shared mood and shared streak. Because the squad screen is live (✅ 2026-12-15), the policy must **not** say that squad members cannot learn when someone answered; it may say that pushes are delivered once a day and that no time of day is stored ([[12 Legal and review pack]] §1). The draft rows are written in Squads slice K1 (repo `docs/APPLE-ACCOUNT-DAY.md` §12 step 5), not only at release ([[11 Squads]] §8).
+- **Given** the label answers (✅ Decided 2026-12-15, owner), **then** it declares **Sensitive Info** (module kind and Weekly mood; Health No), **Diagnostics → Other Diagnostic Data** (heartbeat app version, shield counts, web blocker state, auth status; matches `PrivacyInfo.xcprivacy`) and **no** Crash or Performance Data; the policy states the minimum age as the App Store age rating and that module kinds reach a partner only with consent (PA-8) ([[12 Legal and review pack]] §1, §2).
 
 ---
 
@@ -905,13 +919,13 @@ All stories below: **v1 (v1.0) · backend · iOS** unless noted. A squad has 3�
 | F3 Levels Nudge / Commit / Lockdown | LV-1, LV-2, LV-3, LV-4, LV-5, LV-6, LV-7, LV-8, LV-9, LV-10, LV-11, LV-12 |
 | F4 Web blocking for Porn + Gambling | WB-1, WB-2, WB-3, WB-4, WB-5, WB-6 (Safari list, build 5), WB-7 (setup prompt, build 8) |
 | F5 Schedules and allowances | SC-1, SC-2, SC-3, SC-4, SC-5, SC-6 (SC-1, SC-3, SC-5 after release, ✅ owner 2026-12-13) |
-| F6 Partner pairing | PA-1, PA-2, PA-3, PA-4, PA-5, PA-6, PA-7 (partner-back, build 8) |
+| F6 Partner pairing | PA-1, PA-2, PA-3, PA-4, PA-5, PA-6, PA-7 (partner-back, build 8), PA-8 (consent to show module kinds, R2-13) |
 | F6b Squads (v1.0, ✅ owner 2026-12-13) | SQ-1, SQ-2, SQ-3, SQ-4, SQ-5, SQ-6, SQ-7, SQ-8, SQ-9, SQ-10, SQ-11, SQ-12, SQ-13, SQ-14, SQ-15, SQ-16 |
 | F7 Unlock requests | UR-1, UR-2, UR-3, UR-4, UR-5, UR-6, UR-7 (Requests list, build 8) |
 | F8 Tamper alerts | TA-1, TA-2, TA-3, TA-3a, TA-3b, TA-4, TA-5, TA-6, TA-7 |
 | F9 Get help / urge mode (was "SOS") | SO-1, SO-2, SO-3, SO-4, SO-5 |
 | F10 Streaks | ST-1, ST-2, ST-3, ST-4, ST-5, ST-6 |
-| D7 Privacy (cross-cutting) | PR-1, PR-2, PR-3, PR-4, PR-5, PR-6, plus UR-1, TA-2, ST-3, MO-4, SQ-5, SQ-6, SQ-8, SQ-15, SQ-16 |
+| D7 Privacy (cross-cutting) | PR-1, PR-2, PR-3, PR-4, PR-5, PR-6, PA-8, plus UR-1, TA-2, ST-3, MO-4, SQ-5, SQ-6, SQ-8, SQ-15, SQ-16 |
 | Non-functional | NFR-1 … NFR-14 |
 
 | Brief decision | Where it lands |

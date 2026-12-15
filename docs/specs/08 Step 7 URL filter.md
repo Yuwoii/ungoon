@@ -2,7 +2,7 @@
 type: plan
 status: draft
 created: 2026-12-06
-updated: 2026-12-13
+updated: 2026-12-15
 project: Ungoon
 aliases: ["Step 7 URL filter", "URL filter plan"]
 tags: [ungoon, roadmap]
@@ -10,7 +10,7 @@ tags: [ungoon, roadmap]
 # Step 7: Big website list through Apple's URL filter
 
 > [!summary] What this is
-> Plan only, written 2026-12-06. **Deferred 2026-12-07 (owner):** Step 7 became a Safari content blocker ([[09 Step 7 Safari blocker]], in TestFlight since build 5); this URL filter moves to a later update (§13). **Closed 2026-12-13 (owner, question 4.1):** no local VPN in v1, Apple URL filter later. Before the deferral the owner had said **yes** to Apple's URL filter for porn and gambling sites. This plan was written to replace risk **R-14**'s "nothing in v1" in [[03 Tech Architecture]]; R-14 now points to note 09 and covers only this deferred filter. Nothing of this plan is built; nothing is bought.
+> Plan only, written 2026-12-06. **Deferred 2026-12-07 (owner):** Step 7 became a Safari content blocker ([[09 Step 7 Safari blocker]], in TestFlight since build 5); this URL filter moves to a later update (§13). **Closed 2026-12-13 (owner, question 4.1):** no local VPN in v1, Apple URL filter later. Before the deferral the owner had said **yes** to Apple's URL filter for porn and gambling sites. This plan was written to replace risk **R-14**'s "nothing in v1" in [[03 Tech Architecture]]; R-14 now points to note 09 and covers only this deferred filter. Nothing of this plan runs on a phone and nothing is bought; since 2026-12-15 the U1 seam (ADR-0004 draft) and the U2 normaliser exist as code on branch `nuc/url-filter` ([[10 Round 2 to release]] lane U).
 > Research and all sources: [[research/round1/url-filter]]. Earlier context: [[research/round1/web-blocking]], [[research/platform-facts]] (PF-07, PF-14..16, PF-32), [[07 Improvement Round 1]] Step 4 + Backlog B1, [[03 Tech Architecture]] (AR-1, AR-4, AR-8, D7, D8, R-13, R-14), repo `docs/decisions/ADR-0001-screen-time-adapter-seam.md`, `apps/ios/App/Sources/ScreenTime/*`, `apps/ios/project.screentime.yml`.
 > Claims are marked **verified** (source in the research note) or **UNVERIFIED**. A critic pass (2026-12-06, 47 issues) is folded into the plan below; nothing from it is left as a side list.
 
@@ -278,6 +278,7 @@ Legal reuse: ESBK/Gespa lists are official rulings, very likely free under URG A
 
 ### 6.2 Rules (classifier truth table, §10)
 - `isEnabled == false` while `expectedEnabled == true` → **switched off** → partner push at that run: "{name}'s website filter was switched off." No site, no category.
+- **Configuration removed** (deleted under Settings › General › VPN & Device Management while {{APP}} expects it on and last saw it on) → also **switched off**: partner alert once, heartbeat `off`, M9 offers setup again (**✅ owner 2026-12-15**; as in the ADR-0004 draft on branch `nuc/url-filter`). Deleting the app cannot look like this, because the App Group (and the expected state) goes with the app; app deletion stays the 36 h heartbeat case (§6.1). The exact Settings path is **UNVERIFIED** (device test 1 records it).
 - `status` not running while `isEnabled == true` → **fault**. The user sees "Not working" at once.
   - Partner told after **4 h** of continuous fault (owner decision 3; range 2–6 h), worded neutrally: "{name}'s website filter isn't working right now."
   - **Repeated faults** (more than 2 in 7 days, however short, including faults right after a reboot or while another VPN is active) escalate to the partner as a weakening signal (count only, no detail).
@@ -285,7 +286,7 @@ Legal reuse: ESBK/Gespa lists are official rulings, very likely free under URG A
 - `url_filter_service_status` (Supabase, §6.3) not `ok` → the fault clock stops, no partner escalation, the user sees "Ungoon's website filter service has a problem, not your phone." This prevents a server or Apple-relay outage from sending a flood of partner alerts.
 - Back to running → "restored" notification.
 
-**Hard gate:** no partner-alert copy and no backend migration for this section ships before the spike (device test 5) has recorded `isEnabled`, `status` and `lastDisconnectError` for (a) a Settings switch-off, (b) an in-app disable, (c) server down, (d) a reboot while offline. **If (a) cannot be told apart from (c)/(d)**, fall back to one neutral rule: expected-enabled + any not-running state for more than the grace period → "{name}'s website filter isn't running", and tell the owner (decision 3 already covers it).
+**Hard gate:** no partner-alert copy and no backend migration for this section ships before the spike (device test 5) has recorded `isEnabled`, `status` and `lastDisconnectError` for (a) a Settings switch-off, (b) an in-app disable, (c) server down, (d) a reboot while offline, (e) the configuration deleted in Settings. **If (a) cannot be told apart from (c)/(d)**, fall back to one neutral rule: expected-enabled + any not-running state for more than the grace period → "{name}'s website filter isn't running", and tell the owner (decision 3 already covers it).
 
 ### 6.3 Backend (enum-only, fits PR-1 / AR-8 allowlist; migration + `privacy-allowlist.json` + pgTAP)
 - `tamper_kind` += `web_filter_off`, `web_filter_fault`
@@ -394,7 +395,7 @@ Spike (development build; record the device's iOS version first):
 2. `bet365.com` key blocks `www.`, `m.` and paths; a `www.` key on purpose (expect it to fail); `example.co.uk`.
 3. Safari, private tab, Chrome, Firefox, an in-app browser (Instagram/Discord), a URLSession app.
 4. **Links tapped in WhatsApp, Telegram, Instagram, Discord** (iOS 26.0 bypass bug; fix status unknown).
-5. Record `isEnabled`, `status`, `lastDisconnectError` (and whether `stop()` runs) for (a) Settings switch-off, (b) in-app disable, (c) server down, (d) reboot while offline. **Hard gate for slice 6.**
+5. Record `isEnabled`, `status`, `lastDisconnectError` (and whether `stop()` runs) for (a) Settings switch-off, (b) in-app disable, (c) server down, (d) reboot while offline, (e) **delete the configuration in Settings** (added 2026-12-15: it must read as a switch-off, §6.2). **Hard gate for slice 6.**
 6. Turn it back on from the app: passcode and Settings detour again?
 7. Server down with `shouldFailClosed = true`: only listed sites blocked, or all browsing? Repeat across a **reboot**. **Hard gate before slice 4 money.**
 7b. Reboot in **airplane mode**, then go online: does the filter recover by itself, and how fast? Same with **another VPN app** active, and with a DNS-blocker profile that blocks Apple's relay.
@@ -464,6 +465,10 @@ TestFlight (after onboarding): repeat 1, 3, 4, 5, 7, 7b; delete the app and conf
 >    - **Server or Apple-relay problem → the partner IS told, as a quiet notification** (`interruptionLevel = .passive`, no sound, not time-sensitive), e.g. "Ungoon's website filter service has a problem right now. Nothing {name} did." Plus a quiet "restored" when it is back.
 >    - Open risk, told to the owner: a deliberate trick (e.g. another VPN app knocking the filter out) can look like a fault and would then reach nobody. If the Mac test (device test 5) shows "switched off" and "broken" cannot be told apart, the neutral fallback in §6.2 needs a new owner answer, because "fault = no alert" would also silence real switch-offs.
 > §6.2 and §6.3 are to be updated to this when Step 7 is built (notification type `web_filter_service_problem` at passive level; `web_filter_fault` stays user-only).
+
+> [!success] ✅ Owner 2026-12-15: a removed configuration is a switch-off; the filter runs nowhere yet
+> - **Removing the URL-filter configuration in iPhone Settings counts as a deliberate switch-off**, and the partner is told (§6.2; as in the ADR-0004 draft, `nuc/url-filter`). Device test 5 gains case (e) "delete the configuration in Settings" (§11).
+> - **Status:** the filter is **not running anywhere**. No PIR server exists and nothing is bought. Server, neutral domain and Apple onboarding are lane **U4** in [[10 Round 2 to release]], still parked to about **January 2027** (after gate 1a). Built so far, not on any phone: U1 seam + ADR-0004 draft and U2 normaliser on branch `nuc/url-filter` (weekly log 2026-12-15).
 
 1. **Hosting and domain (D8 sub-decision).** May the website filter run on its own small rented server (Hetzner in Germany, about **€8–9 a month** incl. backups) with a domain you buy (**ungoon.app**, about CHF 15–30 a year, bought for 5–10 years)? It holds no personal data and cannot see sites. The domain is a **long-term commitment**: once Apple has approved the server, changing the domain or its names means weeks of new approval.
    **Recommendation: yes**, after slice 0 (Apple's answer, or 14 days without one) and after the free Mac test shows the filter survives a restart acceptably (gate 1a). The Mac test goes ahead now.
