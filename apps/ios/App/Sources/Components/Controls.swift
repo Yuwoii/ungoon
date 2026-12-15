@@ -598,3 +598,29 @@ extension SwitchRow where Label == Text {
     self.init(isOn: isOn, accessibilityLabel: title) { title }
   }
 }
+
+/// The system Paste button's tint (P4, squad Join; NFR-8). The control always draws a white label and dims its tint in
+/// dark mode: the light-sage accent gave 3.0:1. So it is tinted with `brand.primary` as it resolves in LIGHT mode, in
+/// either colour scheme (Increase Contrast still applies): white on #2F6B5E is 6.2:1, on the Increase Contrast #24564B
+/// 8.4:1 (darker still where the system dims it in dark).
+/// A plain sRGB colour, not a trait-resolved one: the system Paste control draws its own label and is not documented
+/// to follow a dynamic colour provider.
+struct PasteButtonTint: ViewModifier {
+  @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+
+  func body(content: Content) -> some View {
+    content.tint(Self.color(increasedContrast: colorSchemeContrast == .increased))
+  }
+
+  nonisolated static func color(increasedContrast: Bool) -> Color {
+    Color(
+      BrandResolver.resolve(
+        HearthPaint.primaryButton.fill,
+        appearance: BrandResolver.appearance(isDark: false, isIncreasedContrast: increasedContrast)))
+  }
+}
+
+extension View {
+  /// `PasteButton(...).pasteButtonTint()`: see `PasteButtonTint`.
+  func pasteButtonTint() -> some View { modifier(PasteButtonTint()) }
+}

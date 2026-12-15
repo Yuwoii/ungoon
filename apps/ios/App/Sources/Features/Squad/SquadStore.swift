@@ -27,14 +27,36 @@ final class SquadStore {
     case failed(SquadError)
   }
 
+  /// K1's sheets (K2, join, K3, K4, K5). K6 is pushed.
+  enum Sheet: Hashable, Identifiable {
+    case start
+    case join
+    case invite
+    case checkIn
+    case member(SquadMemberSummary)
+
+    var id: String {
+      switch self {
+      case .start: "start"
+      case .join: "join"
+      case .invite: "invite"
+      case .checkIn: "checkIn"
+      case .member(let member): "member-\(member.id.uuidString)"
+      }
+    }
+  }
+
   let app: AppModel
   private(set) var phase: Phase = .loading
+  var sheet: Sheet?
   /// The last loaded squad (kept while a later refresh fails, so K1 can show it with an offline line).
   private(set) var overview: SquadOverview?
   /// The last action's failure (K3-Error, K5-CheerLimit, P4-Error, …); nil after a success.
   private(set) var lastError: SquadError?
   /// K3: the code made in this process (the server keeps only its hash, so an older code cannot be shown again).
   private(set) var invite: SquadInvite?
+  /// The members when `invite` was made (anyone who joined later may have used it).
+  private var inviteMembers: Set<UUID>?
   /// K6 toggles; nil until read (`loadSharing`) or set.
   private(set) var sharing: SquadSharing?
   /// K4: my answer this week, as I gave it (kept on the phone, never read back from the server; with the opt-in off
@@ -43,8 +65,32 @@ final class SquadStore {
   /// K5-CheerSent: the members I cheered today (cleared when the day changes).
   private(set) var cheeredToday: (day: LocalDay, members: Set<UUID>)?
   var isWorking = false
+  /// The stats upload a switch change started (tests await it; screens never do).
+  private(set) var statsUpload: Task<Void, Never>?
+  /// K1 loads on appear (live, ✅ owner 2026-12-15). Previews pass false and seed `phase` instead.
+  let loadsOnAppear: Bool
 
-  init(app: AppModel) { self.app = app }
+  init(app: AppModel) {
+    self.app = app
+    loadsOnAppear = true
+  }
+
+  /// Previews and tests: a store already in a K1 state (no load on appear). `sharing` / `answer` seed K4 and K6.
+  init(
+    app: AppModel, phase: Phase, sharing: SquadSharing? = nil, answer: SquadCheckInAnswer? = nil,
+    lastError: SquadError? = nil
+  ) {
+    self.app = app
+    loadsOnAppear = false
+    self.phase = phase
+    switch phase {
+    case .forming(let loaded), .active(let loaded): overview = loaded
+    default: overview = nil
+    }
+    self.sharing = sharing
+    self.lastError = lastError
+    if let answer { myAnswer = (SquadWeek.start(containing: app.now, in: app.calendar.timeZone), answer) }
+  }
 
   private var service: any SquadService { app.env.squad }
   private var timeZone: TimeZone { app.calendar.timeZone }
@@ -80,6 +126,93 @@ final class SquadStore {
     return cheeredToday.members
   }
 
+  // MARK: K1 presentation (text only; the rules are above and in UngoonCore)
+
+  /// K1 title: "{owner}'s squad" (no squad names, §1), or "Squad" while none is loaded.
+  var title: String {
+    guard let owner = overview?.ownerName else { return String(localized: "Squad") }
+    return String(localized: "\(owner)'s squad")
+  }
+
+  /// K1-Forming: "2 of at least 3 people".
+  var formingLine: String? {
+    guard case .forming(let loaded) = phase else { return nil }
+    return String(localized: "\(loaded.memberCount) of at least \(SquadLimits.minActiveMembers) people")
+  }
+
+  /// K1-Forming's prominent button: "Invite 1 more".
+  var inviteMoreTitle: String? {
+    guard case .forming(let loaded) = phase, loaded.membersNeededToActivate > 0 else { return nil }
+    return String(localized: "Invite \(loaded.membersNeededToActivate) more")
+  }
+
+  /// K1-Active header: "4 people · Squad streak: 3 weeks".
+  var activeHeaderLine: String? {
+    guard case .active(let loaded) = phase else { return nil }
+    let people = String(localized: "\(loaded.memberCount) people")
+    let weeks = String(localized: "Squad streak: \(loaded.streakWeeks ?? 0) weeks")
+    return "\(people) · \(weeks)"
+  }
+
+  /// K1-Active: the "Do your Weekly check-in" card until I answered this week.
+  var showsCheckInCard: Bool {
+    guard case .active = phase else { return false }
+    return !hasAnsweredThisWeek
+  }
+
+  /// K1-WeekComplete (SQ-7): every member checked in this week, the squad streak counts it, and the card was not
+  /// dismissed for this week.
+  /// KNOWN GAP: a member who joined this week is exempt on the server (SQ-7), so the server can complete the week
+  /// (and push `squad_week_complete`) while that member's row is still "Not yet"; then this card does not show that
+  /// week at all. The fix is the server's own signal (`squads.last_complete_week == currentWeek`), which needs that
+  /// field added to `squad_overview` (backend change, not made yet).
+  var showsWeekComplete: Bool {
+    guard case .active(let loaded) = phase, let weeks = loaded.streakWeeks, weeks > 0,
+      !loaded.members.isEmpty, loaded.members.allSatisfy({ $0.checkedIn == true })
+    else { return false }
+    return app.squadCelebratedWeek != currentWeek
+  }
+
+  /// "Everyone checked in. 4 weeks in a row."
+  var weekCompleteLine: String? {
+    guard showsWeekComplete, let weeks = overview?.streakWeeks else { return nil }
+    return String(localized: "\(weeks) weeks in a row.")
+  }
+
+  /// K1-WeekComplete "Nice": shown once per week.
+  func acknowledgeWeekComplete() {
+    app.setSquadCelebratedWeek(currentWeek)
+  }
+
+  /// K1 member row tap: my own row opens no sheet (K5).
+  func openMember(_ member: SquadMemberSummary) {
+    guard !member.isMe else { return }
+    sheet = .member(member)
+  }
+
+  /// K6-ConfirmLeave / K5 after a block: "Leave Alex's squad?" / "Leave your squad?" (owner).
+  var leaveTitle: String {
+    if isOwner { return String(localized: "Leave your squad?") }
+    guard let owner = overview?.ownerName else { return String(localized: "Leave the squad?") }
+    return String(localized: "Leave \(owner)'s squad?")
+  }
+
+  /// K6-ConfirmLeave / -LeaveOwner. The overview has no join order, so the next owner is described, not named (the
+  /// server promotes the member who joined first, SQ-10).
+  var leaveMessage: String {
+    guard isOwner else { return String(localized: "You can rejoin only with a new code.") }
+    if (overview?.memberCount ?? 1) <= 1 { return String(localized: "The squad ends.") }
+    return String(localized: "The member who joined first becomes owner.")
+  }
+
+  /// K1-Offline: the last loaded squad with the offline line on top.
+  var isShowingStaleSquad: Bool { lastError == .offline && overview != nil }
+
+  /// K1 member rows (SQ-5), in the server's order.
+  var rows: [SquadMemberRowText] {
+    (overview?.members ?? []).map { SquadMemberRowText(member: $0, viewerAnswered: hasAnsweredThisWeek) }
+  }
+
   // MARK: Load
 
   /// K1 appears, pull-to-refresh, a squad push tap.
@@ -90,10 +223,26 @@ final class SquadStore {
       lastError = nil
       await app.squadMembershipChanged(loaded != nil)
     } catch {
+      // Signed out: K1-None (Start → K2-NeedsAccount, Join → needsAccount), never a K1-Error whose "Try again"
+      // cannot succeed. Sign-out already cleared the app's membership, so this is no removal.
+      if error == .notSignedIn {
+        lastError = nil
+        clearSquadState()
+        phase = .none
+        return
+      }
       lastError = error
       // Offline after a `squad_removed` tap: the push already said so, K1-Removed needs no load.
       if overview == nil { phase = app.showsSquadRemovalNotice ? .removed : .failed(error) }
     }
+  }
+
+  /// No squad here any more (signed out, left): nothing of the old one stays on screen.
+  private func clearSquadState() {
+    overview = nil
+    invite = nil
+    inviteMembers = nil
+    sharing = nil
   }
 
   private func apply(_ loaded: SquadOverview?) {
@@ -105,12 +254,17 @@ final class SquadStore {
       // `leave()` and sign-out clear the app's membership first, so neither counts as a removal.
       if wasInSquad || app.isInSquad == true { app.setSquadRemovalNotice(true) }
       phase = app.showsSquadRemovalNotice ? .removed : .none
-      invite = nil
-      sharing = nil
+      clearSquadState()
       return
     }
     // In a squad (again): an old removal notice no longer applies.
     app.setSquadRemovalNotice(false)
+    // Codes work once (SQ-2): once someone joined after the code was made, it may be the used one, so K3 makes a new
+    // one rather than show a dead code.
+    if let known = inviteMembers, !Set(loaded.members.map(\.id)).isSubset(of: known) {
+      invite = nil
+      inviteMembers = nil
+    }
     phase = loaded.phase == .active ? .active(loaded) : .forming(loaded)
   }
 
@@ -132,6 +286,7 @@ final class SquadStore {
         throw SquadError(error)
       }
       try await service.create()
+      app.squadMembershipStarted()
     }
   }
 
@@ -158,6 +313,7 @@ final class SquadStore {
         throw SquadError(error)
       }
       try await service.join(code: code)
+      app.squadMembershipStarted()
     }
   }
 
@@ -165,10 +321,8 @@ final class SquadStore {
   func leave() async -> Bool {
     let done = await run(reload: false) { () async throws(SquadError) in try await service.leave() }
     guard done else { return false }
-    overview = nil
+    clearSquadState()
     phase = .none
-    invite = nil
-    sharing = nil
     myAnswer = nil
     cheeredToday = nil
     await app.squadMembershipChanged(false)
@@ -184,6 +338,7 @@ final class SquadStore {
     do {
       let made = try await service.createInvite()
       invite = made
+      inviteMembers = overview.map { Set($0.members.map(\.id)) }
       lastError = nil
       return made
     } catch {
@@ -225,8 +380,10 @@ final class SquadStore {
   /// K6 appears: the current toggles (a `set_sharing` call without flags reads them).
   func loadSharing() async {
     do {
-      sharing = try await service.setSharing(shareStreak: nil, shareAnswer: nil)
+      let loaded = try await service.setSharing(shareStreak: nil, shareAnswer: nil)
+      sharing = loaded
       lastError = nil
+      sharingLoaded(loaded)
     } catch {
       lastError = error
     }
@@ -251,10 +408,21 @@ final class SquadStore {
     return await checkIn(answer)
   }
 
+  /// The app learns the result too: switching "Share my streak" back on publishes the stats at once (owner decision
+  /// 2026-12-15, batch 2 item 6), off stops the uploads.
   private func setSharing(shareStreak: Bool?, shareAnswer: Bool?) async -> Bool {
-    await run(reload: true) { () async throws(SquadError) in
+    let done = await run(reload: true) { () async throws(SquadError) in
       sharing = try await service.setSharing(shareStreak: shareStreak, shareAnswer: shareAnswer)
     }
+    if done, let sharing { sharingLoaded(sharing) }
+    return done
+  }
+
+  /// Tells the app; a due stats upload runs on its own task, so no screen waits for it (`statsUpload`).
+  private func sharingLoaded(_ loaded: SquadSharing) {
+    guard app.squadSharingLoaded(loaded) else { return }
+    let app = app
+    statsUpload = Task { await app.publishSquadStatsIfNeeded() }
   }
 
   // MARK: Members (K5)

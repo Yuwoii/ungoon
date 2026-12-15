@@ -39,8 +39,35 @@ extension AppModel {
 
   /// No squad (left, removed, signed out): the next membership publishes everything again.
   func applySquadMembership(_ inSquad: Bool) {
-    if !inSquad { squadStatsPublisher.forget() }
+    if !inSquad {
+      squadStatsPublisher.forget()
+      // A next membership starts with the server default (on) or is read again.
+      setSquadSharesStreak(nil)
+      setSquadShareOfferShown(false)
+      setSquadCelebratedWeek(nil)
+    }
     setSquadMembership(inSquad)
+  }
+
+  /// K2 / P4-Squad: a create or join just succeeded. The new `squad_members` row starts with `share_streak` on
+  /// (SQ-13, D14), so the upload right after joining needs no read first.
+  func squadMembershipStarted() {
+    setSquadSharesStreak(true)
+  }
+
+  /// K6 / K4: the sharing switches as the server just returned them (a read or a change). Owner decision
+  /// 2026-12-15 (batch 2 item 6): while "Share my streak" is off nothing is uploaded; switching it back on publishes
+  /// at once, even when the number did not change (the server's row went stale while it was off).
+  ///
+  /// Records the switch at once and returns whether the stats should be published now. The caller starts that upload
+  /// on its own task (`publishSquadStatsIfNeeded`), so K4 Save and K6 never wait for a network upload.
+  @discardableResult
+  func squadSharingLoaded(_ sharing: SquadSharing) -> Bool {
+    let was = squadSharesStreak
+    setSquadSharesStreak(sharing.shareStreak)
+    guard sharing.shareStreak, was != true, isInSquad == true else { return false }
+    if was == false { squadStatsPublisher.forget() }
+    return true
   }
 
   /// SQ-16 / D7: the kind-free overall streak (max current over ALL modules, no kind, no slot, no count of modules),
@@ -49,10 +76,28 @@ extension AppModel {
   ///
   /// `UG_NOT_FOUND` (`.notInSquad`) means the owner removed me while K1 was closed: the membership drops at once, so
   /// the day close stops retrying a refused call and a squad-only user's push token goes (SQ-11).
+  ///
+  /// Owner decision 2026-12-15 (batch 2 item 6): nothing is uploaded while "Share my streak" is off (SQ-13). When the
+  /// switch is not known in this process (a relaunch) it is read first (`set_sharing` without flags); if that read
+  /// fails, nothing is sent and the next trigger tries again (never a guessed "on").
   func publishSquadStatsIfNeeded() async {
+    guard isInSquad == true else { return }
+    if squadSharesStreak == nil {
+      do throws(SquadError) {
+        let sharing = try await env.squad.setSharing(shareStreak: nil, shareAnswer: nil)
+        setSquadSharesStreak(sharing.shareStreak)
+      } catch {
+        if error == .notInSquad, isInSquad == true {
+          setSquadRemovalNotice(true)
+          await squadMembershipChanged(false)
+        }
+        return
+      }
+    }
     var removed = false
     await squadStatsPublisher.publishIfNeeded(
-      eligible: { isInSquad == true && !removed }, current: { squadStatsSnapshot },
+      eligible: { isInSquad == true && squadSharesStreak == true && !removed },
+      current: { squadStatsSnapshot },
       send: { payload in
         guard let payload else { return }
         do throws(SquadError) {

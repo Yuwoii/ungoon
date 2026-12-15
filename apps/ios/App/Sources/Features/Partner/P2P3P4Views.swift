@@ -9,9 +9,14 @@ struct P2SignInView: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.colorScheme) private var colorScheme
   let onDone: () -> Void
+  /// The nav title: "Sign in to pair" from Partner; the squad sheets pass their own (K2, Join).
+  let title: String
 
-  init(store: SignInStore, onDone: @escaping () -> Void) {
+  init(
+    store: SignInStore, title: String = String(localized: "Sign in to pair"), onDone: @escaping () -> Void
+  ) {
     _store = State(initialValue: store)
+    self.title = title
     self.onDone = onDone
   }
 
@@ -22,7 +27,7 @@ struct P2SignInView: View {
           .padding()
       }
       .hearthGround()
-      .navigationTitle(Text("Sign in to pair"))
+      .navigationTitle(Text(verbatim: title))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
@@ -237,7 +242,6 @@ struct P3InviteView: View {
 struct P4AcceptInviteView: View {
   @State private var store: AcceptInviteStore
   @Environment(\.dismiss) private var dismiss
-  @Environment(\.colorSchemeContrast) private var colorSchemeContrast
 
   init(store: AcceptInviteStore) {
     _store = State(initialValue: store)
@@ -265,17 +269,6 @@ struct P4AcceptInviteView: View {
         if phase == .done { dismiss() }
       }
     }
-  }
-
-  /// `brand.primary` as it resolves in light mode, in either colour scheme (Increase Contrast still applies), so the
-  /// Paste button's white label keeps 4.5:1 or more in dark mode too.
-  /// A plain sRGB colour, not a trait-resolved one: the system Paste control draws its own label and is not
-  /// documented to follow a dynamic colour provider.
-  nonisolated private static func pasteTint(increasedContrast: Bool) -> Color {
-    Color(
-      BrandResolver.resolve(
-        HearthPaint.primaryButton.fill,
-        appearance: BrandResolver.appearance(isDark: false, isIncreasedContrast: increasedContrast)))
   }
 
   private var title: Text {
@@ -309,10 +302,8 @@ struct P4AcceptInviteView: View {
           Task { @MainActor in invite.paste(items) }
         }
         .buttonBorderShape(.capsule)
-        // The system control always draws a white label and dims its tint in dark mode: the light-sage accent gave
-        // 3.0:1. So it is tinted with the light-mode Sage in both schemes: white on #2F6B5E is 6.2:1, on the
-        // Increase Contrast #24564B 8.4:1 (darker still where the system dims it in dark).
-        .tint(Self.pasteTint(increasedContrast: colorSchemeContrast == .increased))
+        // Light-mode Sage in both schemes, so the white label keeps 4.5:1 in dark mode too (`PasteButtonTint`).
+        .pasteButtonTint()
         // The system control is 34 pt high and takes no other size (`controlSize` does not change it, re-walk
         // R2-10); the 44 pt row around it is layout only.
         .frame(minHeight: 44)

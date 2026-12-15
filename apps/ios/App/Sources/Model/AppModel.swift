@@ -106,6 +106,14 @@ final class AppModel {
   /// Squads K1-Removed (SQ-11): shown once after the owner removed me, until "Got it". Raised by a `squad_removed`
   /// push tap, by a membership refresh that finds me gone, or by a refused stats upload; in memory only.
   private(set) var showsSquadRemovalNotice = false
+  /// Squads (owner decision 2026-12-15, batch 2 item 6): my "Share my streak" switch (SQ-13) as last read or set in
+  /// this process; nil = not known yet. While it is off the SQ-16 upload is skipped (`publishSquadStatsIfNeeded`);
+  /// switching it on publishes at once. In memory only: an unknown value is read from the server before an upload.
+  private(set) var squadSharesStreak: Bool?
+  /// K1-WeekComplete (SQ-7): the week whose "Everyone checked in" card was dismissed ("Nice"); in memory only.
+  private(set) var squadCelebratedWeek: LocalDay?
+  /// K4-Done (D5): the one-time "Let your squad see how your week went?" offer was shown; in memory only.
+  private(set) var squadShareOfferShown = false
   /// UR-7 / PA-7 (build 8): P9's lists and the Partner tab badge (`refreshRequests`).
   private(set) var incomingRequests: [PartnerRequest] = []
   private(set) var partnerBackRequests: [PartnerBackRequest] = []
@@ -1745,6 +1753,9 @@ extension AppModel {
   /// Squads K4: the membership flag (rules in `AppModel+Squad.swift`).
   func setSquadMembership(_ value: Bool?) { isInSquad = value }
   func setSquadRemovalNotice(_ value: Bool) { showsSquadRemovalNotice = value }
+  func setSquadSharesStreak(_ value: Bool?) { squadSharesStreak = value }
+  func setSquadCelebratedWeek(_ value: LocalDay?) { squadCelebratedWeek = value }
+  func setSquadShareOfferShown(_ value: Bool) { squadShareOfferShown = value }
 
   /// ON-5 / P2: an account now exists. The PR-5 flag is written before the first pairing, so the partner's very
   /// first push already follows the user's choice.
