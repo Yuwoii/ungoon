@@ -2,7 +2,7 @@
 type: design-spec
 status: draft
 created: 2026-12-03
-updated: 2026-12-13
+updated: 2026-12-15
 project: Ungoon
 app_name_token: "{{APP}}"
 working_name: Ungoon
@@ -3144,6 +3144,7 @@ All K screens show only **display names, roles, Weekly check-in states, a mood i
 - **VoiceOver:** a member row reads in full, e.g. "Jo, member, checked in this week, good week, streak 12 days"; a hidden mood reads "answer hidden until you check in".
 - **Loading:** rows show ⟳. **Offline:** K1-Offline.
 - **Never shown:** module kinds, levels, protection state, unlocks, alerts, times of day (SQ-5).
+- **Live (✅ owner 2026-12-15):** K1 loads the current state from `squad_overview()` on open, pull to refresh and push tap; a friend's ✓, shared mood or encouragement line appears as soon as it is stored. There is no "as of 18:00" label: only squad pushes wait for the daily digest.
 
 #### K1-None
 ```text
@@ -3376,7 +3377,7 @@ Open codes count toward 8 until they expire or are used (SQ-2).
 │ [[          Save            ]]       │
 └──────────────────────────────────────┘
 ```
-With "Let my squad see my weekly answer" on: "Your squad will see: you checked in, Rough." plus, for Rough, "They'll be told once this evening."
+With "Let my squad see my weekly answer" on: "Your squad will see: you checked in, Rough." plus, for Rough, "They'll see it on the squad screen and get one notification this evening." (changed 2026-12-15: the squad screen is live, ✅ owner; was "They'll be told once this evening.")
 
 #### K4-Done
 ```text
@@ -3467,8 +3468,10 @@ After blocking, the sheet offers "Leave the squad" (SQ-12).
 ├──────────────────────────────────────┤
 │   Share my streak            [ON ]   │
 │   Let my squad see my weekly         │
-│   answer. A Rough answer tells       │
-│   them once that evening.   [OFF]    │
+│   answer. A Rough answer shows on    │
+│   the squad screen and sends them    │
+│   one notification that      [OFF]   │
+│   evening.                           │
 ├──────────────────────────────────────┤
 │   What your squad sees       ›       │
 ├──────────────────────────────────────┤
@@ -3476,7 +3479,7 @@ After blocking, the sheet offers "Leave the squad" (SQ-12).
 │   Leave the squad            ›       │
 └──────────────────────────────────────┘
 ```
-Turning the answer switch off clears my stored mood for this and last week at once (SQ-8).
+Turning the answer switch off clears my stored mood for this and last week at once (SQ-8). Copy changed 2026-12-15 for the live squad screen (✅ owner; was "A Rough answer tells them once that evening.").
 
 #### K6-ConfirmLeave
 ```text

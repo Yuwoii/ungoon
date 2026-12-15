@@ -2,7 +2,7 @@
 type: prd
 status: draft
 created: 2026-12-03
-updated: 2026-12-13
+updated: 2026-12-15
 project: Ungoon
 app_name_token: "{{APP}}"
 working_name: Ungoon
@@ -58,6 +58,9 @@ tags: [ungoon, prd, requirements, ios, v1]
 > - **Squads are in v1.0:** new **F6b · Epic SQ** (SQ-1 … SQ-16); the §8 Squads row is removed. No separate Squad age gate (Q13).
 > - **F5 schedules and allowances (screen M5) come after release:** SC-1, SC-3 and SC-5 are marked "after release"; SC-2, SC-4 and SC-6 stay v1 for what v1.0 already does (every module "Always", daily resets, clock rules for open counts and cooldowns).
 > - Changed stories: SC-1 … SC-6 (status), PR-1, PR-4, PR-5, PR-6, Q13; §7 and §8.
+
+> [!important] Squads follow-up (2026-12-15): owner decisions
+> **✅ Decided 2026-12-15 (owner):** the squad screen (K1, reader `squad_overview()`) is **live**: check-ins, shared moods, the encouragement line and streaks show as soon as they are stored. **Only pushes** (rough week, cheer, week complete) wait for the 18:00 Europe/Zurich digest ([[11 Squads]] §6 item 4). Also recorded: "Share my streak" default **on** is intended (brief D6's opt-in clause is about the struggling signal; [[11 Squads]] D14), and ending a pairing deletes the requester's per-kind server streak counts ([[11 Squads]] D15). Changed stories: SQ-5, SQ-8, SQ-13, ST-3, PR-6.
 
 ---
 
@@ -516,6 +519,7 @@ All stories below: **v1 (v1.0) · backend · iOS** unless noted. A squad has 3�
 
 #### SQ-5 What members see — v1 · backend · iOS
 *As a member, I want to see how my friends are doing without seeing their vices.*
+- **Given** K1 is opened, refreshed or reached from a push, **then** it shows the **current** state from the server, not a daily snapshot (✅ Decided 2026-12-15, owner). Only squad **pushes** wait for the 18:00 digest (SQ-7, SQ-8, SQ-9).
 - **Given** K1, **then** per member I see only: display name, role, "Weekly check-in ✓ / not yet", the mood (SQ-6), the overall streak, and "could use some encouragement this week" (SQ-8). Sorted by name. This is enforced in the server reader, not only in the view.
 - **Given** a member's overall streak is older than 7 days or not shared (SQ-13), **then** it shows "—". *The 7 days are deliberate and differ from ST-4's 36 h partner rule: squads are a weekly ritual, not a tamper channel.*
 - **Given** any squad screen or squad push, **then** it **never** shows a module kind, slot, level, lock end, modules-on count, protection or authorisation state, heartbeat or "active", unlocks, tamper events, "hard moment" messages, any time of day, or anything from before my join week (PR-1).
@@ -536,7 +540,7 @@ All stories below: **v1 (v1.0) · backend · iOS** unless noted. A squad has 3�
 
 #### SQ-8 Rough-week signal — v1 · backend · iOS (opt-in, default off)
 *As a member having a hard week, I want my squad to know, only if I choose.*
-- **Given** the signal is on and I answer Rough, **then** the other members get one `push.squad_rough_week` that week, in the 18:00 digest, and K1 shows "could use some encouragement this week" next to my name.
+- **Given** the signal is on and I answer Rough, **then** the other members get one `push.squad_rough_week` that week, in the 18:00 digest, and K1 shows "could use some encouragement this week" next to my name **as soon as my answer is stored** (live screen, ✅ 2026-12-15; only the push waits).
 - **Given** I turn it off, **then** my stored mood for the current and the previous week is cleared at once and the flag disappears. Turning it on applies from my next answer.
 - **Given** resets, unlocks, silence or "hard moment" messages, **then** the signal is **never** derived from them. `send_sos` and Get help are unchanged (SO-4).
 
@@ -558,6 +562,7 @@ All stories below: **v1 (v1.0) · backend · iOS** unless noted. A squad has 3�
 
 #### SQ-13 Share my streak — v1 · iOS · backend
 - **Given** a new member, **then** "Share my streak" is on (brief D6 "shared streaks"). Turning it off hides my number from the squad at once.
+- *Default on is intended (✅ Decided 2026-12-15, owner): brief D6's "only if the person opts in" applies to the "who's struggling" signal (SQ-8, default off), not to the streak number ([[11 Squads]] D14).*
 
 #### SQ-14 No partner powers — v1 · backend · UngoonCore
 - **Given** a squad, **then** it never approves unlocks or weakening and never gets tamper, silence or "hard moment" alerts (D5, D6). Squads never change a partnership (PA-6 stays 1:1).
@@ -762,6 +767,7 @@ All stories below: **v1 (v1.0) · backend · iOS** unless noted. A squad has 3�
 #### ST-3 Only counts are shared — v1 · UngoonCore · backend
 *As a user, I want my partner to see my streak without seeing what I did, so that privacy holds (brief D6, D7).*
 - **Given** a day closes, **when** I am paired, **then** the device sends per module kind: current streak, best streak and the date; nothing about opens, reasons, targets or minutes per app.
+- **Given** my active pairing ends (either side, PA-5), **then** my per-kind `streak_counts` rows as the **requester** are deleted on the server in the same transaction, so nothing stays after unpairing and a later partner never sees stale counts (✅ recorded 2026-12-15, owner; built in R2-2, `end_partnership` in migration `20261213000100_streak_upload.sql`). Squads read only the kind-free `squad_stats` and are not affected ([[11 Squads]] D15).
 
 #### ST-4 Partner sees streaks — v1 · iOS · backend
 *As a partner, I want to see streaks, so that I can cheer my friend on.*
@@ -824,7 +830,7 @@ All stories below: **v1 (v1.0) · backend · iOS** unless noted. A squad has 3�
 *As the operator, I want the policy to list exactly what is collected, so that App Review and users can trust it (brief D2).*
 - **Given** PR-1's allowlist, **then** the privacy policy and the App Privacy label list the same data types, none marked "used for tracking".
 - **Given** a schema change, **then** the policy and label are updated in the same change.
-- **Given** Squads (added 2026-12-13), **then** the label and policy add: Weekly check-ins, cheers and squad streak counts (Usage Data → Other); the weekly mood, declared conservatively under Sensitive Info or Health (which category Apple expects is **UNVERIFIED**); the display name shown to up to 7 other users; and squad members as recipients of display name, check-in state, shared mood and shared streak. The draft rows are written in Squads slice K1 (repo `docs/APPLE-ACCOUNT-DAY.md` §12 step 5), not only at release ([[11 Squads]] §8).
+- **Given** Squads (added 2026-12-13), **then** the label and policy add: Weekly check-ins, cheers and squad streak counts (Usage Data → Other); the weekly mood, declared conservatively under Sensitive Info or Health (which category Apple expects is **UNVERIFIED**); the display name shown to up to 7 other users; and squad members as recipients of display name, check-in state, shared mood and shared streak. Because the squad screen is live (✅ 2026-12-15), the policy must **not** say that squad members cannot learn when someone answered; it may say that pushes are delivered once a day and that no time of day is stored ([[12 Legal and review pack]] §1). The draft rows are written in Squads slice K1 (repo `docs/APPLE-ACCOUNT-DAY.md` §12 step 5), not only at release ([[11 Squads]] §8).
 
 ---
 

@@ -6,8 +6,8 @@
 > function secrets) and step 10 (device builds; TestFlight builds 2–8). Still open for the App Store: Apple token
 > revocation on account delete (App Store guideline 5.1.1(v)). The Edge Function `revoke-apple` is **deployed
 > (2026-12-13)**; the Apple sheet in "Delete account" is on `main` and ships in TestFlight build 9. It needs **no new
-> key or secret**: it reuses the APNs key `2M6C6FQQCG` and its secrets (step 8.2). Left: check that Sign in with Apple
-> is ticked on that key, build 9 (owner uploads) and RT-18.
+> key or secret**: it reuses the APNs key `2M6C6FQQCG` and its secrets (step 8.2). Sign in with Apple is ticked on that key
+> (owner, 2026-12-15). Left: build 9 (owner uploads) and RT-18.
 > Also open: the App Store parts of step 12 (privacy label, privacy policy URL, listing).
 > **Who:** the owner (the **Account Holder**). Several steps can only be done by the Account Holder (PF-02).
 > **Written:** 2026-12-03 (Phase 0), updated the same day for Phase 1. Portal menu names and URLs are as of that date; Apple renames menus often, so
@@ -187,8 +187,8 @@ nonce. Supabase guide: <https://supabase.com/docs/guides/auth/social-login/auth-
      key ID, team ID, bundle ID (client ID) and private key all come from the `APNS_*` secrets.
      `APPLE_SIWA_KEY_ID`, `APPLE_SIWA_PRIVATE_KEY`, `APPLE_TEAM_ID` and `APPLE_CLIENT_ID` are only optional overrides.
    What is left:
-   1. **Owner, one checkbox:** developer.apple.com → Keys → `2M6C6FQQCG` → is **Sign in with Apple** ticked? If yes,
-      nothing else to do. If not, Apple answers `invalid_client`; the function logs `exchange_rejected` (a fixed code)
+   1. ✅ **Done (owner, 2026-12-15):** developer.apple.com → Keys → `2M6C6FQQCG` has **Sign in with Apple** ticked.
+      Nothing else to do. If not, Apple answers `invalid_client`; the function logs `exchange_rejected` (a fixed code)
       and "Delete account" still deletes the account (it just cannot remove the Apple sign-in; T2-Deleted then tells
       the user how to do it in iPhone Settings). The fix then is a key with Sign in with Apple ticked: its Key ID and
       private key go in as the `APPLE_SIWA_KEY_ID` / `APPLE_SIWA_PRIVATE_KEY` overrides. The NUC sets them (with the
@@ -347,7 +347,7 @@ enabled, profiles refreshed) (PF-02).
 | Item | Blocked until | Who / where | Fact |
 |---|---|---|---|
 | ~~TestFlight internal with Screen Time~~ | ✅ works since build 2 (step 6 done) | — | PF-02, PF-03 |
-| App Store submission | Apple token revocation on account delete (function `revoke-apple` deployed 2026-12-13; no new key or secret: it reuses the APNs key; left: the step 8.2 Sign in with Apple checkbox on key `2M6C6FQQCG`, build 9 with the app side, then RT-18), TestFlight Debug section removed from the store build, privacy label, privacy policy URL, listing + screenshots, pricing (D10) | owner + NUC | brief D4, NFR-12, guideline 5.1.1(v) |
+| App Store submission | Apple token revocation on account delete (function `revoke-apple` deployed 2026-12-13; no new key or secret: it reuses the APNs key; key `2M6C6FQQCG` has Sign in with Apple ticked (2026-12-15); left: build 9 with the app side, then RT-18), TestFlight Debug section removed from the store build, privacy label, privacy policy URL, listing + screenshots, pricing (D10) | owner + NUC | brief D4, NFR-12, guideline 5.1.1(v) |
 | External TestFlight testers | Beta App Review (+ privacy policy URL) | later | general Apple process |
 
 **Not blocked** (works on day 1 with development signing): device runs on registered iPhones, all of §11, push in
