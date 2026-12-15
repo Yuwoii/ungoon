@@ -335,7 +335,8 @@ enabled, profiles refreshed) (PF-02).
 | Sensitive Info | Owner decision: a module kind like "Porn" or "Gambling" being enabled may count as sensitive; declaring it is the honest choice | Yes | App Functionality | `module_states.module_kind` |
 | Browsing History, Search History | **No** | — | — | never leaves the device (D7, PF-13) |
 | Location, Contacts, Photos, Health, Financial, Purchases, Audio | **No** | — | — | — |
-| Diagnostics (crash/performance) | **No** (Apple's own crash reports / MetricKit only, PR-3 proposed) | — | — | no third-party crash SDK |
+| Diagnostics → Other Diagnostic Data | **Yes** (decided 2026-12-15: heartbeats send app version, shield expected/applied counts, web blocker state, auth status; matches `PrivacyInfo.xcprivacy`) | Yes | App Functionality | `heartbeats.app_version`, `shields_*_count`, `web_blocker_state`, `auth_status` |
+| Diagnostics → Crash Data / Performance Data | **No** (Apple's own crash reports / MetricKit only, PR-3 proposed) | — | — | no third-party crash SDK |
 | User Content → Other | Only if the SOS/unlock flow lets the user send free text (check PRD) | Yes | App Functionality | — |
 
 6. **Privacy policy URL:** required for external TestFlight and the App Store (brief D2 "real privacy policy").
