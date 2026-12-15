@@ -197,6 +197,7 @@ Enforcement:
 | `20261214000100_squad_enums.sql` | Squads K1 (vault "11 Squads" §5): `notification_type` += `squad_member_joined`, `squad_rough_week`, `squad_cheer`, `squad_removed`, `squad_week_complete` (permanent); new enum `squad_week_mood` (`good`, `mixed`, `rough`). Enum-only file. **Local only until a deploy is approved** |
 | `20261214000200_squads_schema.sql` | Squads K1: `squads.created_by` nullable + `ON DELETE SET NULL` (SQ-15), `squads` += `active_since`, `streak_weeks`, `best_streak_weeks`, `last_complete_week`; `squad_members` += `share_streak`, unique `user_id` (one squad per user), one owner per squad; new tables `squad_invites`, `squad_week_checkins`, `squad_stats`, `squad_cheers`, `squad_removals`, `user_blocks` (RLS forced, **no client grant**); `notification_outbox.week_count` + CHECK `notification_outbox_squad_shape` + day-truncation trigger for `squad_*` rows; the stub's `grant select on squads, squad_members` revoked. **Local only** |
 | `20261214000300_squads_functions.sql` | Squads K1: RPCs `squad_create`, `squad_invite_create`, `squad_join(p_hash)`, `squad_leave`, `squad_remove_member(p_user)`, `squad_checkin(p_week_start, p_mood)`, `squad_set_sharing(p_share_streak, p_signal)`, `squad_cheer(p_user)`, `user_block(p_user)`, `user_unblock(p_user)`, `publish_squad_stats(p_current, p_best, p_as_of)`, reader `squad_overview()`; `lookup_invite` gains `kind: partner\|squad`; AFTER DELETE trigger on `squad_members` (SQ-10 cleanup, owner promotion, empty squad deleted, Forming sync, week re-check); service-only `ungoon_private.squad_queue_digest()`, `ungoon_private.prune_squads()`; `finish_notifications` deletes delivered `squad_*` rows; `export_my_data` gains the squad sections; cron jobs `ungoon-squad-digest` (`0 16,17 * * *` UTC, runs only when it is 18:00 in Europe/Zurich, then drains via tamper-watchdog) and `ungoon-squads-retention` (`17 3 * * *`). **Local only** |
+| `20261215000100_squad_overview_week_complete.sql` | Squads: `squad_overview()` gains two top-level fields, no new table or column. `last_complete_week` (K1-WeekComplete, SQ-7): the Monday of the last completed week, only this or last week, never from before the caller's join week, null while Forming and for the marker week a resumed streak is moved to (before `active_since`). `next_owner_id` (K6, SQ-10): for the owner only, the member who joined first after her (same order as the promotion trigger); the join time is never returned. **Local only until a deploy is approved** |
 
 Tables: `profiles`, `device_tokens`, `partnerships`, `invite_attempts` (server-internal), `squads` +
 `squad_members` + `squad_invites`, `squad_week_checkins`, `squad_stats`, `squad_cheers`, `squad_removals`, `user_blocks`
@@ -277,6 +278,9 @@ squad table, the stub's direct read grant is revoked). Display names reach other
   turning it off nulls every stored mood of the caller and withdraws their queued, undelivered `squad_rough_week`
   pushes. Reveal rule in the reader: another member's mood and `needs_encouragement` only after the caller answered
   this week (the digest push does not open the flag).
+- **Week complete and next owner in the reader.** `last_complete_week` is the server's own signal for K1-WeekComplete,
+  so a member who joined this week (exempt) does not delay the card; `next_owner_id` lets the owner's leave dialog name
+  the next owner. Keep its `order by joined_at, user_id` identical to `tg_squad_member_deleted`.
 - **Squad streak (D6, SQ-7), no cron.** `ungoon_private.squad_eval_week` runs in the check-in transaction, in the
   `squad_members` delete trigger (a leave can complete the week) and in the digest (safety net). Required = members
   who joined before that week (all members of a squad that is new this week). Once per (squad, week); the reader
@@ -426,9 +430,10 @@ header.
 
 ## Tests
 
-- pgTAP (`supabase test db`): 13 files, **936 assertions** after the build9 + squads merge (2026-12-15, local). Components: R2-2 `71_streak_upload` adds 50 and `10_rls` 1 (no stale streaks for a new partner); Squads K1 `80_squads.test.sql` 173 (grants/RLS, D7 column and reader checks, create/invite/lookup/join incl. single
+- pgTAP (`supabase test db`): 13 files, **947 assertions** (2026-12-15, local; 936 after the build9 + squads merge, +11 for `last_complete_week` / `next_owner_id`). Components: R2-2 `71_streak_upload` adds 50 and `10_rls` 1 (no stale streaks for a new partner); Squads `80_squads.test.sql` 184 (grants/RLS, D7 column and reader checks, create/invite/lookup/join incl. single
   use, 3-open and 8-cap limits, one squad per user, reveal rule, mood consent and opt-out, join-week cut-off, week
-  window, streak increment once / on leave / exempt joiners / 0 after a missed week / Forming freeze, stats and
+  window, streak increment once / on leave / exempt joiners /
+  `last_complete_week` and `next_owner_id` in the reader / 0 after a missed week / Forming freeze, stats and
   share_streak, cheer limits, digest queue + idempotence + held week-complete rows, outbox CHECKs, day truncation and
   delete-on-delivery, removal bar, block both ways, owner promotion, retention, export without blocks against me,
   delete). 709 assertions at build 8 (2026-12-12). The breakdown below covers the

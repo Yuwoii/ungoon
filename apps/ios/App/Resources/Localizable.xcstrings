@@ -9972,38 +9972,6 @@
         }
       }
     },
-    "Squads": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Squads"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Squads"
-          }
-        }
-      }
-    },
-    "Squads, coming soon, dimmed": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Squads, coming soon, dimmed"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Squads, kommt bald, ausgegraut"
-          }
-        }
-      }
-    },
     "Start": {
       "localizations": {
         "en": {
@@ -12112,22 +12080,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "ausatmen"
-          }
-        }
-      }
-    },
-    "coming soon": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "coming soon"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "kommt bald"
           }
         }
       }
@@ -24188,6 +24140,86 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%@ becomes owner.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ becomes owner."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ wird Besitzer:in."
+          }
+        }
+      }
+    },
+    "You have a weekly reminder in %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You have a weekly reminder in %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast eine wöchentliche Erinnerung in %@."
+          }
+        }
+      }
+    },
+    "How was your week? Your squad's Weekly check-in is open until midnight.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How was your week? Your squad's Weekly check-in is open until midnight."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie war deine Woche? Der Wochen-Check-in deines Squads ist noch bis Mitternacht offen."
+          }
+        }
+      }
+    },
+    "Start or join": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start or join"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gründen oder beitreten"
+          }
+        }
+      }
+    },
+    "Squad, start or join": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Squad, start or join"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Squad, gründen oder beitreten"
           }
         }
       }

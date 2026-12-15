@@ -89,9 +89,10 @@ public enum SquadLimits {
   public static let maxStreakWeeks = 5300
   /// §5: `squad_stats.overall_current` / `overall_best` bounds (same as ST-3 streak counts).
   public static let overallStreakRange = 0...36_600
-  /// SQ-6: the local reminder (UNCalendarNotificationTrigger) fires Sunday 18:00 if the week is unanswered.
-  public static let reminderWeekday = 1  // Calendar weekday: Sunday = 1
+  /// SQ-6: the local reminder fires Sunday 18:00 if the week is unanswered (`SquadRules.reminderDays`).
   public static let reminderHour = 18
+  /// How many Sundays ahead are scheduled at a time (rescheduled whenever the app runs).
+  public static let remindersAhead = 4
 }
 
 /// One member as the rules need it: opaque account id, role, and when they joined.
@@ -252,16 +253,26 @@ public enum SquadRules {
     answeredWeek == SquadWeek.start(containing: now, in: timeZone)
   }
 
-  /// SQ-6: the local Sunday 18:00 reminder is needed only while this week is unanswered.
-  public static func needsReminder(lastAnsweredWeek: LocalDay?, now: Date, timeZone: TimeZone)
-    -> Bool
-  {
-    lastAnsweredWeek != SquadWeek.start(containing: now, in: timeZone)
-  }
-
-  /// SQ-6: the repeating trigger components (Sunday 18:00 local).
-  public static var reminderComponents: DateComponents {
-    DateComponents(hour: SquadLimits.reminderHour, minute: 0, weekday: SquadLimits.reminderWeekday)
+  /// SQ-6: the local days (Sundays) on which the 18:00 reminder is still to come: the next `count` Sundays whose week
+  /// is not in `answeredWeeks` (week starts). A Sunday counts until 18:00 local; from 18:00 on the next one is first.
+  ///
+  /// Days, not instants: the app schedules them as wall-clock dates, so a time zone or daylight saving change still
+  /// gives Sunday 18:00. More than one, because one repeating trigger could not leave out an answered week, and one
+  /// single trigger would stop after the first week in which the app was not opened.
+  public static func reminderDays(
+    answeredWeeks: Set<LocalDay>, now: Date, timeZone: TimeZone, count: Int = SquadLimits.remindersAhead
+  ) -> [LocalDay] {
+    guard count > 0 else { return [] }
+    let hour = SquadWeek.gregorian(timeZone).component(.hour, from: now)
+    let today = SquadWeek.localDay(now, in: timeZone)
+    let passed = today.isoWeekday == 7 && hour >= SquadLimits.reminderHour
+    var week = today.isoWeekStart.adding(days: passed ? 7 : 0)
+    var days: [LocalDay] = []
+    while days.count < count {
+      if !answeredWeeks.contains(week) { days.append(week.adding(days: 6)) }
+      week = week.adding(days: 7)
+    }
+    return days
   }
 
   /// SQ-8 / D4: the Rough signal is due (in the next digest) when the member shares their answer, this week's stored

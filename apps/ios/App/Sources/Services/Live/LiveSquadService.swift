@@ -118,6 +118,8 @@ final class LiveSquadService: SquadService {
       memberCount: row.memberCount,
       streakWeeks: row.streakWeeks,
       bestStreakWeeks: row.bestStreakWeeks,
+      lastCompleteWeek: row.lastCompleteWeek.flatMap(LocalDay.init(wire:)),
+      nextOwnerID: row.nextOwnerId,
       members: (row.members ?? []).map { member in
         SquadMemberSummary(
           id: member.userId, displayName: member.displayName,

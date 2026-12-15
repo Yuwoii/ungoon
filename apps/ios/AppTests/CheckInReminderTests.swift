@@ -241,6 +241,7 @@ struct BackgroundCheckInTests {
     #expect(partner.sentHeartbeats.count == 1)
     let sent = try #require(partner.sentHeartbeats.first)
     #expect(sent.deviceID == foreground.deviceID, "the stored per-install ID, never a new one")
+    #expect(reminders.calendarReplaceCount == 0, "SQ-6: the squad reminders are not touched while the state is unread")
     #expect(sent.enabledNudgeCount == foreground.enabledNudgeCount)
     #expect(sent.enabledCommitCount == foreground.enabledCommitCount)
     #expect(sent.enabledLockdownCount == foreground.enabledLockdownCount)

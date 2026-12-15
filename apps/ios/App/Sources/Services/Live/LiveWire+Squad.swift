@@ -40,6 +40,9 @@ extension LiveWire {
     var memberCount: Int
     var streakWeeks: Int?
     var bestStreakWeeks: Int?
+    /// `yyyy-MM-dd`.
+    var lastCompleteWeek: String?
+    var nextOwnerId: UUID?
     var members: [SquadMemberRow]?
   }
 

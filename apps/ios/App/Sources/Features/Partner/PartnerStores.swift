@@ -77,6 +77,15 @@ final class PartnerHubStore {
     isLoading = false
   }
 
+  // MARK: Squad section (K1, SQ-14: never mixed with the partner sections)
+
+  /// Shown in every P1 state, signed out included.
+  var squadEntry: SquadEntry { app.squadEntry }
+
+  /// "Start a squad" → K2, "Join with a code" → P4; both on top of K1, so closing them leaves the squad's screen.
+  func startSquad() { app.openSquad(.start) }
+  func joinSquad() { app.openSquad(.join) }
+
   // MARK: Requests (UR-7) and partner-back (PA-7, build 8)
 
   /// P1's "Requests" row (top of the tab) whenever a request can exist; P9 opens from it.

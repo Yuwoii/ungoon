@@ -59,7 +59,8 @@ final class PushAppDelegate: NSObject, UIApplicationDelegate, UNUserNotification
 
   // MARK: UNUserNotificationCenterDelegate
 
-  /// A tap on a notification. Only Ungoon remote pushes route; the local check-in reminder just opens the app.
+  /// A tap on a notification. Ungoon remote pushes and the local squad reminder (SQ-6) route; the local check-in
+  /// reminder (TA-3a) just opens the app.
   nonisolated func userNotificationCenter(
     _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
     withCompletionHandler completionHandler: @escaping () -> Void
@@ -73,8 +74,8 @@ final class PushAppDelegate: NSObject, UIApplicationDelegate, UNUserNotification
     completionHandler()
   }
 
-  /// In the foreground a partner push still shows as a banner (it is about someone else, so it is news); local
-  /// reminders stay silent as before.
+  /// In the foreground a partner push still shows as a banner (it is about someone else, so it is news), and so does
+  /// the squad's Sunday reminder (tapping it opens the check-in); the TA-3a reminder stays silent as before.
   nonisolated func userNotificationCenter(
     _ center: UNUserNotificationCenter, willPresent notification: UNNotification,
     withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void

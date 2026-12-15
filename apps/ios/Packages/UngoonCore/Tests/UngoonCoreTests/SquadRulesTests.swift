@@ -217,23 +217,46 @@ struct SquadCheckInTests {
       !SquadRules.canChangeAnswer(answeredWeek: SQ.lastWeek, now: TS.now, timeZone: SQ.zurich))
   }
 
-  @Test func SQ6_sundayReminderOnlyWhileUnanswered() {
-    let sundayEvening = TS.date(2026, 12, 6, 18)
-    #expect(
-      SquadRules.needsReminder(lastAnsweredWeek: nil, now: sundayEvening, timeZone: SQ.zurich))
-    #expect(
-      SquadRules.needsReminder(
-        lastAnsweredWeek: SQ.lastWeek, now: sundayEvening, timeZone: SQ.zurich))
-    #expect(
-      !SquadRules.needsReminder(
-        lastAnsweredWeek: SQ.thisWeek, now: sundayEvening, timeZone: SQ.zurich))
-    // Monday: last week's answer no longer covers the new week.
-    #expect(
-      SquadRules.needsReminder(
-        lastAnsweredWeek: SQ.thisWeek, now: TS.date(2026, 12, 7, 0, 1), timeZone: SQ.zurich))
-    let c = SquadRules.reminderComponents
-    #expect(c.weekday == 1 && c.hour == 18 && c.minute == 0)
-    #expect(c.year == nil && c.day == nil)
+  @Test func SQ6_reminderDaysAreTheNextUnansweredSundays() {
+    let sunday = LocalDay(year: 2026, month: 12, day: 6)
+    func days(_ answered: Set<LocalDay>, _ now: Date, count: Int = 2) -> [LocalDay] {
+      SquadRules.reminderDays(answeredWeeks: answered, now: now, timeZone: SQ.zurich, count: count)
+    }
+    #expect(SQ.thisWeek == LocalDay(year: 2026, month: 11, day: 30))
+    // Unanswered: this Sunday, until 18:00 sharp.
+    #expect(days([], TS.date(2026, 11, 30, 0, 0)) == [sunday, sunday.adding(days: 7)])
+    #expect(days([], TS.date(2026, 12, 6, 17, 59)).first == sunday)
+    #expect(days([], TS.date(2026, 12, 6, 18, 0)).first == sunday.adding(days: 7))
+    // Answered: this week is left out, the following ones stay; last week's answer changes nothing.
+    #expect(days([SQ.thisWeek], TS.date(2026, 12, 2, 9)) == [sunday.adding(days: 7), sunday.adding(days: 14)])
+    #expect(days([SQ.lastWeek], TS.date(2026, 12, 2, 9)).first == sunday)
+    // The other week of the server's window may be answered too (a phone far east or west of Zurich).
+    #expect(days([SQ.thisWeek, SQ.thisWeek.adding(days: 7)], TS.date(2026, 12, 6, 20)).first == sunday.adding(days: 14))
+    #expect(days([], TS.now, count: 0).isEmpty)
+    let all = SquadRules.reminderDays(answeredWeeks: [], now: TS.now, timeZone: SQ.zurich)
+    #expect(all.count == SquadLimits.remindersAhead && all.allSatisfy { $0.isoWeekday == 7 })
+  }
+
+  @Test func SQ6_reminderDaysFollowTheLocalZone() throws {
+    // Sunday 18:30 in Zurich is still Sunday noon in New York.
+    let now = TS.date(2026, 12, 6, 18, 30)
+    let newYork = try #require(TimeZone(identifier: "America/New_York"))
+    let sunday = LocalDay(year: 2026, month: 12, day: 6)
+    #expect(SquadRules.reminderDays(answeredWeeks: [], now: now, timeZone: newYork).first == sunday)
+    #expect(SquadRules.reminderDays(answeredWeeks: [], now: now, timeZone: SQ.zurich).first == sunday.adding(days: 7))
+  }
+
+  @Test func serverWeekIsTheZurichWeek() {
+    #expect(SquadWeek.serverWeekStart(at: TS.date(2026, 12, 6, 23, 59)) == SQ.thisWeek)
+    #expect(SquadWeek.serverWeekStart(at: TS.date(2026, 12, 7, 0, 0)) == SQ.thisWeek.adding(days: 7))
+  }
+
+  @Test func wireDaysReadBack() {
+    let day = LocalDay(year: 2026, month: 2, day: 3)
+    #expect(LocalDay(wire: day.description) == day)
+    for bad in ["", "2026-2-3", "2026-02-30", "2026-13-01", "2026-02-03T10:00:00Z", "-026-02-03", "2026-02"] {
+      #expect(LocalDay(wire: bad) == nil)
+    }
   }
 
   @Test func D5_othersMoodsOnlyAfterMyOwnAnswer() {

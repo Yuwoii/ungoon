@@ -2,8 +2,8 @@ import Foundation
 import Observation
 import UngoonCore
 
-/// T1 Settings home (PR-4, PR-6, TA-5, PR-5). Squads is a disabled stub. There is no check-in setting: the
-/// threshold is fixed at 36 h (TA-3; T3 retired 2026-12-05).
+/// T1 Settings home (PR-4, PR-6, TA-5, PR-5). The Squad row opens K1 (SQ-1). There is no check-in
+/// setting: the threshold is fixed at 36 h (TA-3; T3 retired 2026-12-05).
 @Observable
 final class SettingsStore {
   let app: AppModel
@@ -14,6 +14,8 @@ final class SettingsStore {
     guard let account = app.account else { return String(localized: "Not signed in") }
     return account.displayName.isEmpty ? String(localized: "Signed in") : account.displayName
   }
+
+  var squadEntry: SquadEntry { app.squadEntry }
 
   var notificationsValue: String {
     switch app.notificationPermission {

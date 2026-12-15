@@ -33,6 +33,8 @@ final class FakeSquadService: SquadService {
   // The squad
   private(set) var members: [Member] = []
   private(set) var streak = SquadStreak()
+  /// D6: the week a resumed streak was moved to; nobody completed it, so it is not reported as complete.
+  private var resumedMarker: LocalDay?
   /// The open codes of my squad (code → expiry).
   private(set) var openInvites: [String: Date] = [:]
   /// This week's check-ins by member (week → mood as stored: nil without consent or "Just checking in").
@@ -81,7 +83,18 @@ final class FakeSquadService: SquadService {
     return SquadOverview(
       phase: phase, role: mine.role, memberCount: members.count,
       streakWeeks: streak.displayed(currentWeek: week, phase: phase),
-      bestStreakWeeks: phase == .active ? streak.bestStreakWeeks : nil, members: rows)
+      bestStreakWeeks: phase == .active ? streak.bestStreakWeeks : nil,
+      lastCompleteWeek: phase == .active ? visibleCompleteWeek(joined: mine.joinedWeek) : nil,
+      // `members` is in join order.
+      nextOwnerID: mine.role == .owner ? members.first { $0.id != myID }?.id : nil, members: rows)
+  }
+
+  /// `squad_overview().last_complete_week`: this or last week, not from before I joined.
+  private func visibleCompleteWeek(joined: LocalDay) -> LocalDay? {
+    guard let week = streak.lastCompleteWeek, week != resumedMarker, week >= joined,
+      week >= SquadWeek.previous(currentWeek)
+    else { return nil }
+    return week
   }
 
   func lookUpInvite(code: String) async throws(SquadError) -> InviteLookup {
@@ -234,7 +247,11 @@ final class FakeSquadService: SquadService {
       Member(
         id: id, name: name, role: .member, joinedWeek: currentWeek, shareAnswer: shareAnswer,
         overall: overall))
-    if members.count == SquadLimits.minActiveMembers { streak.resumeAfterForming(currentWeek: currentWeek) }
+    if members.count == SquadLimits.minActiveMembers {
+      let before = streak.lastCompleteWeek
+      streak.resumeAfterForming(currentWeek: currentWeek)
+      if streak.lastCompleteWeek != before { resumedMarker = streak.lastCompleteWeek }
+    }
     return id
   }
 

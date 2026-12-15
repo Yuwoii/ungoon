@@ -9,7 +9,7 @@ import UngoonCore
 // payload (`SquadCheckInPayload`, `SquadCheerPayload`, `SquadStatsPayload`) or a boolean. There is no method that
 // takes a name, free text, a module, a time of day or anything about an app or site.
 
-/// K1 (SQ-4, SQ-5): what `squad_overview()` returns for my squad. Current ISO week only.
+/// K1 (SQ-4, SQ-5): what `squad_overview()` returns for my squad. Current ISO week only (`lastCompleteWeek`: or last week).
 nonisolated struct SquadOverview: Sendable, Hashable {
   var phase: SquadPhase
   /// My own role.
@@ -18,6 +18,11 @@ nonisolated struct SquadOverview: Sendable, Hashable {
   /// nil while Forming (frozen, not shown); 0 after a missed week (D6).
   var streakWeeks: Int?
   var bestStreakWeeks: Int?
+  /// SQ-7: the Monday of the last week the squad completed, by the server's rule (a member who joined that week is
+  /// exempt). This or last week only, never from before I joined; nil while Forming or when there is none.
+  var lastCompleteWeek: LocalDay?
+  /// SQ-10: who becomes owner when I leave. Only when I am the owner and not alone.
+  var nextOwnerID: UUID?
   /// Sorted by display name (the server's order).
   var members: [SquadMemberSummary]
 
@@ -26,6 +31,7 @@ nonisolated struct SquadOverview: Sendable, Hashable {
   var membersNeededToActivate: Int { SquadRules.membersNeededToActivate(memberCount: memberCount) }
   /// "{owner}'s squad" (no squad names, §1).
   var ownerName: String? { members.first { $0.role == .owner }?.displayName }
+  var nextOwnerName: String? { members.first { $0.id == nextOwnerID }?.displayName }
 }
 
 /// One row of K1. Everything a member can see about another member (SQ-5), nothing more.

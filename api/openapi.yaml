@@ -1401,7 +1401,9 @@ paths:
         week. `needs_encouragement` = that member opted in and answered Rough this week, shown only once the caller
         answered this week (same gate as `mood`). `overall_current` only when that member shares their
         streak and it is at most 7 days old (deliberately not ST-4's 36 h). While Forming (< 3 members) the squad
-        streaks and every member stat are null (names only). Never: module kind, slot, level, lock end, modules
+        streaks and every member stat are null (names only). `last_complete_week` follows the server's week rule (a
+        member who joined this week is exempt and does not delay it). `next_owner_id` is for the owner only; join
+        times are never returned. Never: module kind, slot, level, lock end, modules
         on, protection or authorisation state, heartbeat, unlocks, tamper, SOS.
         `UG_NOT_FOUND` = the caller is in no squad (K1-None).
       requestBody:
@@ -1890,7 +1892,7 @@ components:
     SquadOverview:
       type: object
       additionalProperties: false
-      required: [state, role, member_count, streak_weeks, best_streak_weeks, members]
+      required: [state, role, member_count, streak_weeks, best_streak_weeks, last_complete_week, next_owner_id, members]
       description: 11 Squads §7 reader. Keys pinned by pgTAP 80_squads. Counts, states, dates and display names only (D7).
       properties:
         state: { type: string, enum: [forming, active], description: 'forming = fewer than 3 members (names only).' }
@@ -1898,6 +1900,18 @@ components:
         member_count: { type: integer, minimum: 1, maximum: 8 }
         streak_weeks: { type: [integer, 'null'], minimum: 0, maximum: 5300, description: '0 when the last complete week is older than last week; null while Forming.' }
         best_streak_weeks: { type: [integer, 'null'], minimum: 0, maximum: 5300 }
+        last_complete_week:
+          type: [string, 'null']
+          format: date
+          description: >-
+            K1-WeekComplete (SQ-7): the Monday of the last week the squad completed. Only this or last ISO week, never
+            from before the caller's join week; null while Forming and when no such week exists.
+        next_owner_id:
+          type: [string, 'null']
+          format: uuid
+          description: >-
+            K6-ConfirmLeaveOwner (SQ-10): the member who becomes owner when the caller leaves (first to have joined).
+            Null unless the caller is the owner and somebody else is in the squad.
         members:
           type: array
           minItems: 1

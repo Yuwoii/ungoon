@@ -110,10 +110,20 @@ final class AppModel {
   /// this process; nil = not known yet. While it is off the SQ-16 upload is skipped (`publishSquadStatsIfNeeded`);
   /// switching it on publishes at once. In memory only: an unknown value is read from the server before an upload.
   private(set) var squadSharesStreak: Bool?
-  /// K1-WeekComplete (SQ-7): the week whose "Everyone checked in" card was dismissed ("Nice"); in memory only.
-  private(set) var squadCelebratedWeek: LocalDay?
-  /// K4-Done (D5): the one-time "Let your squad see how your week went?" offer was shown; in memory only.
-  private(set) var squadShareOfferShown = false
+  /// Squads: my weekly answer, the shown-once flags and what the Sunday reminder needs; stored in the snapshot
+  /// (rules in `AppModel+Squad.swift`).
+  private(set) var squadLocal = SquadLocalState()
+  /// Squads P1 / T1: whose squad I am in and how many people; nil = in none, or not read in this process.
+  private(set) var squadSummary: SquadSummary?
+  /// Squads: what K1 opens once it has loaded (P1's "Start a squad" / "Join with a code", a reminder tap).
+  private(set) var squadEntryRequest: SquadEntryRequest?
+  /// SQ-6: the reminder plan last handed to the notification center in this process (nil = none yet).
+  @ObservationIgnored var appliedSquadReminder: SquadReminderPlan?
+  @ObservationIgnored var isSyncingSquadReminder = false
+  /// Squads: how often `openSquad` asked for K1 in this process (an open K1 reloads on a change).
+  var squadOpenCount = 0
+  /// SQ-6: how many weekly answers were saved in this process, so an overview asked for earlier cannot undo one.
+  @ObservationIgnored var squadAnswerCount = 0
   /// UR-7 / PA-7 (build 8): P9's lists and the Partner tab badge (`refreshRequests`).
   private(set) var incomingRequests: [PartnerRequest] = []
   private(set) var partnerBackRequests: [PartnerBackRequest] = []
@@ -188,7 +198,11 @@ final class AppModel {
   private(set) var isPartnerStateKnown = false
   /// PA-5 · M1-UnpairedCard (see `PartnerNoticeState`).
   let notices = PartnerNoticeState()
-  private(set) var notificationPermission: NotificationPermission = .notDetermined
+  private(set) var notificationPermission: NotificationPermission = .notDetermined {
+    didSet { isNotificationPermissionRead = true }
+  }
+  /// False until the permission was read once in this process (`.notDetermined` then means "not read yet").
+  @ObservationIgnored private var isNotificationPermissionRead = false
   private(set) var sosTimerStart: Date?
   private(set) var sosTimerResumed = false
   /// X3-Ask: when the guide ended (Stop, or X2-Done "Continue") and the outcome is still unanswered. Persisted
@@ -1492,7 +1506,7 @@ extension AppModel {
 
   /// PR-4: the **one** erase function for the private on-device journal: why text (general and per module), why
   /// photos and videos (references and every file in `env.media`), Commit reasons and urge answers (including a
-  /// still unanswered X3-Ask time). Also the set-aside recovery copies of earlier unreadable state files, which may
+  /// still unanswered X3-Ask time), and my weekly squad answer. Also the set-aside recovery copies of earlier unreadable state files, which may
   /// hold old why notes. Modules, levels, shields, streaks and the account stay; nothing is sent to the server.
   /// T7 "Erase notes and photos on this phone" and "Delete account" both call it.
   ///
@@ -1519,6 +1533,8 @@ extension AppModel {
     commitReasonDrafts = [:]
     urgeRecords = []
     urgeOutcomePendingSince = nil
+    // SQ-6: my weekly answer goes; that the week is answered stays, so its card and reminder do not come back.
+    squadLocal.eraseAnswer()
     env.storage.removeSetAsideCopies()
     persist()
     return true
@@ -1526,12 +1542,19 @@ extension AppModel {
 
   // MARK: Notifications (ON-7)
 
+  func readNotificationPermissionOnce() async {
+    guard !isNotificationPermissionRead else { return }
+    notificationPermission = await env.notifications.status()
+  }
+
   func refreshNotifications() async {
     notificationPermission = await env.notifications.status()
+    await syncSquadReminder()
   }
 
   func requestNotifications() async {
     notificationPermission = await env.notifications.request()
+    await syncSquadReminder()
     await syncPushRegistration()
   }
 
@@ -1586,7 +1609,11 @@ extension AppModel {
     settings.discreetNotifications = value
     persist()
     notificationPrivacySynced = false
-    return Task { await syncNotificationPrivacy() }
+    return Task {
+      // SQ-6: a reminder already scheduled carries the old wording.
+      await syncSquadReminder()
+      await syncNotificationPrivacy()
+    }
   }
 
   /// PR-5: writes the discreet flag to the server while signed in. Retried on the next refresh if it failed, and
@@ -1727,6 +1754,7 @@ extension AppModel {
       forgetPublishedSharedState()
       clearRequestLists()
       applySquadMembership(false)
+      await syncSquadReminder()
       return
     }
     do {
@@ -1754,8 +1782,16 @@ extension AppModel {
   func setSquadMembership(_ value: Bool?) { isInSquad = value }
   func setSquadRemovalNotice(_ value: Bool) { showsSquadRemovalNotice = value }
   func setSquadSharesStreak(_ value: Bool?) { squadSharesStreak = value }
-  func setSquadCelebratedWeek(_ value: LocalDay?) { squadCelebratedWeek = value }
-  func setSquadShareOfferShown(_ value: Bool) { squadShareOfferShown = value }
+  func setSquadSummary(_ value: SquadSummary?) { squadSummary = value }
+  func setSquadEntryRequest(_ value: SquadEntryRequest?) { squadEntryRequest = value }
+  /// Changes the stored squad state and saves it when something really changed.
+  func updateSquadLocal(_ change: (inout SquadLocalState) -> Void) {
+    var updated = squadLocal
+    change(&updated)
+    guard updated != squadLocal else { return }
+    squadLocal = updated
+    persist()
+  }
 
   /// ON-5 / P2: an account now exists. The PR-5 flag is written before the first pairing, so the partner's very
   /// first push already follows the user's choice.
@@ -1831,6 +1867,8 @@ extension AppModel {
     // Squads K4: the next account starts with no membership and publishes its own stats (SQ-16).
     applySquadMembership(false)
     setSquadRemovalNotice(false)
+    setSquadEntryRequest(nil)
+    await syncSquadReminder()
     await stopCheckIns()
     friends = []
     notices.forget()
@@ -2262,6 +2300,7 @@ extension AppModel {
       modules[$0] != nil
     }
     lastDailyTokenRefresh = snapshot.lastDailyTokenRefresh
+    squadLocal = snapshot.squad ?? SquadLocalState()
     // Step 7: a snapshot from before the ordered list (nil) is migrated here: every own site a module holds gets
     // its entry, so nobody loses a site.
     ownSites = snapshot.ownSites ?? OwnSiteList()
@@ -2302,7 +2341,8 @@ extension AppModel {
       tokenRepickProposalSlots: tokenRepickProposalSlots.isEmpty ? nil : tokenRepickProposalSlots,
       lastDailyTokenRefresh: lastDailyTokenRefresh,
       ownSites: ownSites.isEmpty ? nil : ownSites,
-      unlockRequests: unlockRequests.isEmpty ? nil : unlockRequests)
+      unlockRequests: unlockRequests.isEmpty ? nil : unlockRequests,
+      squad: squadLocal == SquadLocalState() ? nil : squadLocal)
   }
 
   /// Reads the stored state. A file that exists but cannot be read is not a fresh install.

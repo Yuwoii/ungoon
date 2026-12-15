@@ -77,6 +77,9 @@ nonisolated struct DeviceSnapshot: Codable, Sendable, Equatable {
   /// (`AppModel.unlockRequests`). Slot, minutes, preset reason, status and times only, all of which the backend
   /// already has (PR-1). nil when there are none, and in snapshots written before it existed.
   var unlockRequests: [ModuleSlot: OutgoingUnlockRequest]?
+  /// Squads (SQ-6, SQ-7, D5): my own weekly answer with its week and the shown-once flags. Device-only, never sent.
+  /// nil when there is nothing to keep (no squad), and in snapshots written before it existed.
+  var squad: SquadLocalState?
 }
 
 /// The two TA-5 counts a heartbeat carries (`shields_expected_count`, `shields_applied_count`).

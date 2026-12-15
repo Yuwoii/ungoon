@@ -14,10 +14,22 @@ import UngoonCore
     static let squadKim = UUID(uuidString: "5D0F7A52-8A3E-4F0E-B7A4-2A9C3E1D6B13") ?? UUID()
     static let squadSam = UUID(uuidString: "5D0F7A52-8A3E-4F0E-B7A4-2A9C3E1D6B14") ?? UUID()
 
+    /// The Monday of the previews' current week.
+    static var squadWeek: LocalDay { SquadWeek.start(containing: clockNow, in: .current) }
+
+    /// P1 / T1 with the squad entry "Alex's squad · 4 people".
+    static func squadMemberModel() -> AppModel {
+      let model = PreviewData.model(.partnerFor)
+      model.setSquadMembership(true)
+      model.setSquadSummary(SquadSummary(activeSquad(answered: false)))
+      return model
+    }
+
     /// K1-Forming: Alex (owner, me) and Sam.
     static var formingSquad: SquadOverview {
       SquadOverview(
         phase: .forming, role: .owner, memberCount: 2, streakWeeks: nil, bestStreakWeeks: nil,
+        nextOwnerID: squadSam,
         members: [
           SquadMemberSummary(
             id: squadMe, displayName: "Alex", role: .owner, isMe: true, checkedIn: nil, mood: nil,
@@ -33,6 +45,7 @@ import UngoonCore
     static func activeSquad(answered: Bool, everyone: Bool = false) -> SquadOverview {
       SquadOverview(
         phase: .active, role: .owner, memberCount: 4, streakWeeks: everyone ? 4 : 3, bestStreakWeeks: 4,
+        lastCompleteWeek: everyone ? squadWeek : nil, nextOwnerID: squadJo,
         members: [
           SquadMemberSummary(
             id: squadMe, displayName: "Alex", role: .owner, isMe: true, checkedIn: answered || everyone,

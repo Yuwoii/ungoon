@@ -32,6 +32,8 @@ struct K1SquadHomeView: View {
     }
     .refreshable { await store.refresh() }
     .task { if store.loadsOnAppear { await store.refresh() } }
+    // A push or reminder tap while K1 is already open: `.task` does not run again (`refresh` also opens the check-in).
+    .onChange(of: store.app.squadOpenCount) { Task { await store.refresh() } }
     // K3 is a sheet here, not pushed as the wireframe's nav line says (06 §7a): a deliberate deviation, so K3 sits
     // with P3 (also a sheet) and closes back onto K1 with one "Done". Logged for the docs.
     .sheet(item: $store.sheet) { sheet in

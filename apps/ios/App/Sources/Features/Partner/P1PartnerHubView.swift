@@ -60,6 +60,7 @@ struct P1PartnerHubView: View {
         } header: {
           Text("I'm partner for").foregroundStyle(.secondaryText)
         }
+        squadSection
         if store.app.hasPartner {
           Section {
             Button(role: .destructive, action: store.unpair) {
@@ -80,7 +81,7 @@ struct P1PartnerHubView: View {
     .navigationDestination(for: PartnerRoute.self) { route in
       switch route {
       case .requests: P9RequestsView(store: RequestsStore(app: store.app))
-      case .squad: K1SquadHomeView(store: SquadStore(app: store.app))
+      case .squad: K1SquadHomeView(store: SquadStore(app: store.app, takesEntryRequests: true))
       }
     }
     .sheet(item: $store.sheet, onDismiss: store.sheetDismissed) { sheet in
@@ -95,6 +96,26 @@ struct P1PartnerHubView: View {
         // P8-Done's "Invite a partner" swaps this sheet for P3 (or P2 first), as P2 hands over to P3.
         P8UnpairView(store: UnpairStore(app: store.app), onInvite: store.invite)
       }
+    }
+  }
+
+  /// Below the two partner sections in every state (wireframes P1): my squad, or the two ways into one.
+  @ViewBuilder private var squadSection: some View {
+    Section {
+      if let title = store.squadEntry.hubRowTitle {
+        NavigationLink(value: PartnerRoute.squad) {
+          Text(verbatim: title).frame(minHeight: 44, alignment: .leading)
+        }
+      } else {
+        Button(action: store.startSquad) {
+          Text("Start a squad").frame(minHeight: 44, alignment: .leading)
+        }
+        Button(action: store.joinSquad) {
+          Text("Join with a code").frame(minHeight: 44, alignment: .leading)
+        }
+      }
+    } header: {
+      Text("Squad").foregroundStyle(.secondaryText)
     }
   }
 
@@ -248,6 +269,12 @@ struct FriendRow: View {
 
   #Preview("P1-Mutual") {
     NavigationStack { P1PartnerHubView(store: PartnerHubStore(app: PreviewData.model(.mutual))) }
+  }
+
+  #Preview("P1 · in a squad") {
+    NavigationStack {
+      P1PartnerHubView(store: PartnerHubStore(app: PreviewData.squadMemberModel()))
+    }
   }
 
   #Preview("P1-AskedBack") {

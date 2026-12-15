@@ -3,8 +3,9 @@
 # and Info.plist values (check-store-build.sh) and in the archive's binaries and string tables (check-store-archive.py).
 # A line starting with "@tables " is checked only in string tables, String Catalogs, Info.plist values and Swift
 # literals, not in raw binaries (linked libraries may carry such words in their own strings).
-# "coming soon" (Squads row) is deliberate copy until Squads K5 replaces it, so it is not listed.
 coming before release
+@tables coming soon
+@tables kommt bald
 folgt vor dem Start
 \{\{[A-Z_]+\}\}
 @tables \bTODO\b

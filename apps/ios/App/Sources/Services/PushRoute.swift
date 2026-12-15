@@ -25,7 +25,7 @@ nonisolated struct PushPayload: Sendable, Equatable {
   /// The APNs category of the squad pushes (`functions/_shared/push.ts`).
   static let squadCategory = "SQUAD"
 
-  /// nil for anything that is not an Ungoon remote push (a local check-in reminder, a malformed payload).
+  /// nil for anything without an `ungoon` part (the TA-3a check-in reminder, a malformed payload).
   init?(userInfo: [AnyHashable: Any]) {
     guard let data = userInfo["ungoon"] as? [AnyHashable: Any], let type = data["type"] as? String,
       !type.isEmpty
@@ -35,6 +35,9 @@ nonisolated struct PushPayload: Sendable, Equatable {
     eventID = (data["event_id"] as? String).flatMap(UUID.init(uuidString:))
     category = (userInfo["aps"] as? [AnyHashable: Any])?["category"] as? String
   }
+
+  /// SQ-6: the local Sunday reminder (`SquadReminderPlan`), the one local notification that carries an `ungoon` part.
+  var isSquadCheckInReminder: Bool { type == SquadReminderPlan.type }
 
   /// SQ-11: `squad_removed` opens K1-Removed (once), not K1-None (`AppModel.showsSquadRemovalNotice`).
   var isSquadRemoval: Bool { type == "squad_removed" }

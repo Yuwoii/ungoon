@@ -52,14 +52,18 @@ struct T1SettingsView: View {
           }
         }
         Section {
-          LabeledContent {
-            Text("coming soon")
+          // SQ-1: → K1 (K1-None offers Start and Join, also signed out and without a partner).
+          NavigationLink {
+            K1SquadHomeView(store: SquadStore(app: store.app))
           } label: {
-            Text("Squads")
+            LabeledContent {
+              if let value = store.squadEntry.settingsValue { Text(verbatim: value) }
+            } label: {
+              Text("Squad")
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: store.squadEntry.settingsSpoken))
           }
-          .foregroundStyle(.secondaryText)
-          .accessibilityElement(children: .ignore)
-          .accessibilityLabel(Text("Squads, coming soon, dimmed"))
         }
         Section {
           NavigationLink {

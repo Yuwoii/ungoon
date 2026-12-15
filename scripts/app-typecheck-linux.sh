@@ -30,6 +30,7 @@ struct SystemExternalLinkClient: ExternalLinkClient {
 struct SystemLocalNotificationScheduler: LocalNotificationScheduler {
   func replace(_ request: LocalNotificationRequest) async {}
   func cancel(id: String) async {}
+  func replace(_ requests: [CalendarNotificationRequest], ids: [String], clearsDelivered: Bool) async -> Bool { true }
 }
 struct SystemBackgroundRefreshScheduler: BackgroundRefreshScheduler {
   func submit(identifier: String, earliestBegin: Date) {}

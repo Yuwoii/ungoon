@@ -163,7 +163,7 @@ public struct SquadStatsPayload: Sendable, Codable, Hashable {
 
 extension LocalDay {
   /// Parses exactly `yyyy-MM-dd` (the only day format on the wire); nil for anything else or an impossible date.
-  init?(wire text: String) {
+  public init?(wire text: String) {
     let parts = text.split(separator: "-", omittingEmptySubsequences: false)
     guard parts.count == 3, parts[0].count == 4, parts[1].count == 2, parts[2].count == 2,
       parts.allSatisfy({ $0.allSatisfy(\.isASCII) && $0.allSatisfy(\.isNumber) }),

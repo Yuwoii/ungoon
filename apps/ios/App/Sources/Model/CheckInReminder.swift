@@ -18,6 +18,9 @@ protocol LocalNotificationScheduler {
   func replace(_ request: LocalNotificationRequest) async
   /// Removes the pending and the delivered request with this id.
   func cancel(id: String) async
+  /// SQ-6: replaces every pending request with one of `ids` by `requests` (none = cancelled). Already delivered ones
+  /// are removed only when `clearsDelivered`. False when a request was refused.
+  func replace(_ requests: [CalendarNotificationRequest], ids: [String], clearsDelivered: Bool) async -> Bool
 }
 
 /// In-memory scheduler for previews and tests: keyed by id like the real notification center.
@@ -26,8 +29,25 @@ final class FakeLocalNotificationScheduler: LocalNotificationScheduler {
   /// Every `replace` call, oldest first.
   private(set) var replaced: [LocalNotificationRequest] = []
   private(set) var cancelCount = 0
+  /// SQ-6: the pending calendar requests, in order, and every `replace` of them (counted apart from the above).
+  private(set) var calendar: [CalendarNotificationRequest] = []
+  private(set) var calendarReplaceCount = 0
+  private(set) var lastClearsDelivered: Bool?
+  /// The next calendar `replace` fails, once, and changes nothing.
+  var failsNextCalendarReplace = false
 
   init() {}
+
+  func replace(_ requests: [CalendarNotificationRequest], ids: [String], clearsDelivered: Bool) async -> Bool {
+    calendarReplaceCount += 1
+    if failsNextCalendarReplace {
+      failsNextCalendarReplace = false
+      return false
+    }
+    calendar = calendar.filter { !ids.contains($0.id) } + requests
+    lastClearsDelivered = clearsDelivered
+    return true
+  }
 
   func replace(_ request: LocalNotificationRequest) async {
     pending[request.id] = request

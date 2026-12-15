@@ -15,7 +15,7 @@ no free text exist. The only text is the code hash.
 
 | Data | Where | Grain | Who else sees it | Kept |
 |---|---|---|---|---|
-| Membership: squad, role (owner or member), join time | `squad_members` | timestamp | the other members (name, role) | until I leave |
+| Membership: squad, role (owner or member), join time | `squad_members` | timestamp | the other members (name, role); the owner also sees who would become owner next (who joined first, never the time) | until I leave |
 | "Share my streak" (default on) and "Let my squad see my weekly answer" (default off) | `squad_members` | flag | nobody (the effect is visible) | until I leave |
 | Weekly check-in: that I answered | `squad_week_checkins.week_start` | ISO week (a Monday), no time | the other members (this week only) | current week + 2 earlier weeks |
 | Weekly mood (Good, Mixed or Rough) | `squad_week_checkins.mood` | ISO week | the other members, **only if I opted in**, and only after they answered themselves | as above; turning the opt-in off deletes it at once |

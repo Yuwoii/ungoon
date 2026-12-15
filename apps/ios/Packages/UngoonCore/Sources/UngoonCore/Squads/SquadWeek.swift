@@ -82,6 +82,9 @@ public enum SquadWeek {
   /// The server's time zone: `squad_today()` is the Europe/Zurich date.
   static let serverTimeZone = TimeZone(identifier: "Europe/Zurich") ?? TimeZone(secondsFromGMT: 3600)!
 
+  /// The week `squad_overview()` calls "this week" (`checked_in`): the ISO week of the Zurich date.
+  public static func serverWeekStart(at now: Date) -> LocalDay { start(containing: now, in: serverTimeZone) }
+
   /// SQ-6: the weeks the server accepts against `now()`, mirroring `squad_checkin`
   /// (`p_week_start - 1 <= today <= p_week_start + 7`, today = the Zurich date):
   /// the ISO weeks of the Zurich dates `today − 1`, `today` and `today + 1` (day arithmetic, not ±24 h instants).

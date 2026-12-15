@@ -80,14 +80,15 @@ reset role; set local role authenticated; set local request.jwt.claims = '{"sub"
 select set_config('t.s1', (public.squad_create())->>'squad_id', true);
 select throws_ok($$select public.squad_create()$$, 'P0001', 'UG_ALREADY_IN_SQUAD', 'one squad per user: second create refused');
 select results_eq($$select jsonb_object_keys(public.squad_overview()) order by 1$$,
-                  array['best_streak_weeks', 'member_count', 'members', 'role', 'state', 'streak_weeks'],
+                  array['best_streak_weeks', 'last_complete_week', 'member_count', 'members', 'next_owner_id', 'role', 'state', 'streak_weeks'],
                   'reader: top-level keys pinned');
 select results_eq($$select jsonb_object_keys((public.squad_overview())->'members'->0) order by 1$$,
                   array['checked_in', 'display_name', 'is_me', 'mood', 'needs_encouragement', 'overall_current', 'role', 'user_id'],
                   'reader: member keys pinned');
 select is(public.squad_overview() - 'members',
-          '{"state": "forming", "role": "owner", "member_count": 1, "streak_weeks": null, "best_streak_weeks": null}'::jsonb,
-          'K1-Forming: owner alone, no squad stats');
+          '{"state": "forming", "role": "owner", "member_count": 1, "streak_weeks": null, "best_streak_weeks": null,
+            "last_complete_week": null, "next_owner_id": null}'::jsonb,
+          'K1-Forming: owner alone, no squad stats, no next owner');
 
 -- invites (SQ-2)
 select set_config('t.c1', (select invite_code from public.squad_invite_create()), true);
@@ -125,7 +126,8 @@ delete from public.invite_attempts where user_id = 'a0000000-0000-4000-8000-0000
 reset role; set local role authenticated; set local request.jwt.claims = '{"sub":"a0000000-0000-4000-8000-000000000003","role":"authenticated"}';
 select is((public.squad_join(pg_temp.h(current_setting('t.c2'))))->>'ok', 'true', 'Cat joins');
 select is(public.squad_overview() - 'members',
-          '{"state": "active", "role": "member", "member_count": 3, "streak_weeks": 0, "best_streak_weeks": 0}'::jsonb,
+          '{"state": "active", "role": "member", "member_count": 3, "streak_weeks": 0, "best_streak_weeks": 0,
+            "last_complete_week": null, "next_owner_id": null}'::jsonb,
           'SQ-4: at 3 the squad is Active');
 reset role;
 select is((select active_since from public.squads where id = current_setting('t.s1')::uuid), current_setting('t.cw')::date,
@@ -193,8 +195,39 @@ select is((select m->>'mood' || ':' || (m->>'needs_encouragement')
              from jsonb_array_elements((public.squad_overview())->'members') m where m->>'user_id' = 'a0000000-0000-4000-8000-000000000001'),
           'rough:true', 'reveal rule: after answering, Ben sees Ann''s Rough and the encouragement flag');
 select is((public.squad_overview()) - 'members' - 'role',
-          '{"state": "active", "member_count": 3, "streak_weeks": 5, "best_streak_weeks": 6}'::jsonb,
+          '{"state": "active", "member_count": 3, "streak_weeks": 5, "best_streak_weeks": 6, "next_owner_id": null}'::jsonb
+            || jsonb_build_object('last_complete_week', current_setting('t.cw')),
           'SQ-7: the last REQUIRED member answered → streak 4 → 5 (Cat exempt, joined this week)');
+select is((select m->>'checked_in' from jsonb_array_elements((public.squad_overview())->'members') m where m->>'display_name' = 'Cat'),
+          'false', 'K1-WeekComplete: last_complete_week is set although the exempt joiner has not answered');
+reset role; set local role authenticated; set local request.jwt.claims = '{"sub":"a0000000-0000-4000-8000-000000000003","role":"authenticated"}';
+select is((public.squad_overview())->>'last_complete_week', current_setting('t.cw'),
+          'the exempt joiner sees the week she joined in as complete');
+reset role;
+update public.squads set last_complete_week = current_setting('t.cw')::date - 7, active_since = current_setting('t.cw')::date - 35
+ where id = current_setting('t.s1')::uuid;
+set local role authenticated;
+select is((public.squad_overview())->>'last_complete_week', null, 'SQ-5: a joiner never sees a week from before her join week');
+reset role; set local role authenticated; set local request.jwt.claims = '{"sub":"a0000000-0000-4000-8000-000000000001","role":"authenticated"}';
+select is((public.squad_overview())->>'last_complete_week', (current_setting('t.cw')::date - 7)::text,
+          'an older member sees last week as complete');
+select is((public.squad_overview())->>'next_owner_id', 'a0000000-0000-4000-8000-000000000002',
+          'K6: the owner sees who joined first after her (Ben)');
+select is((public.squad_overview())::text ~ 'joined', false, 'the join time itself is never returned');
+reset role;
+update public.squads set active_since = current_setting('t.cw')::date where id = current_setting('t.s1')::uuid;
+set local role authenticated;
+select is((public.squad_overview())->>'last_complete_week', null,
+          'a frozen streak resumed this week: the moved marker is not shown as a completed week');
+reset role;
+update public.squads set last_complete_week = current_setting('t.cw')::date - 14, active_since = current_setting('t.cw')::date - 35
+ where id = current_setting('t.s1')::uuid;
+set local role authenticated;
+select is((public.squad_overview())->>'last_complete_week', null, 'older than last week: null');
+reset role;
+update public.squads set last_complete_week = current_setting('t.cw')::date, active_since = current_setting('t.cw')::date
+ where id = current_setting('t.s1')::uuid;
+set local role authenticated; set local request.jwt.claims = '{"sub":"a0000000-0000-4000-8000-000000000002","role":"authenticated"}';
 select results_eq($$select (m->>'display_name') from jsonb_array_elements((public.squad_overview())->'members') m$$,
                   array['Ann', 'Ben', 'Cat'], 'members sorted by name');
 reset role;
@@ -403,8 +436,9 @@ delete from public.squad_members where squad_id = current_setting('t.s2')::uuid 
 select is((select active_since is null and streak_weeks = 3 from public.squads where id = current_setting('t.s2')::uuid), true,
           'below 3: Forming, intact streak frozen');
 reset role; set local role authenticated; set local request.jwt.claims = '{"sub":"a0000000-0000-4000-8000-000000000004","role":"authenticated"}';
-select is(public.squad_overview() - 'members' - 'role',
-          '{"state": "forming", "member_count": 2, "streak_weeks": null, "best_streak_weeks": null}'::jsonb,
+select is(public.squad_overview() - 'members' - 'role' - 'next_owner_id',
+          '{"state": "forming", "member_count": 2, "streak_weeks": null, "best_streak_weeks": null,
+            "last_complete_week": null}'::jsonb,
           'Forming: no squad stats shown');
 select is((select count(*)::int from jsonb_array_elements((public.squad_overview())->'members') m
             where m->>'checked_in' is not null or m->>'mood' is not null or m->>'overall_current' is not null), 0,
@@ -449,6 +483,14 @@ reset role; set local role authenticated; set local request.jwt.claims = '{"sub"
 select throws_ok($$select public.squad_remove_member('a0000000-0000-4000-8000-000000000014')$$, 'P0001', 'UG_NOT_FOUND', 'only the owner removes');
 select lives_ok($$select public.publish_squad_stats(3, 3, current_setting('t.today')::date)$$, 'Max publishes stats');
 reset role; set local role authenticated; set local request.jwt.claims = '{"sub":"a0000000-0000-4000-8000-000000000005","role":"authenticated"}';
+select is((public.squad_overview())->>'next_owner_id', 'a0000000-0000-4000-8000-000000000013', 'K6: next owner = Max (joined first)');
+reset role;
+update public.squad_members set joined_at = now() - interval '4 days' where user_id = 'a0000000-0000-4000-8000-000000000014';
+set local role authenticated;
+select is((public.squad_overview())->>'next_owner_id', 'a0000000-0000-4000-8000-000000000014', '… by join time, not by name or id (Ned)');
+reset role;
+update public.squad_members set joined_at = now() - interval '2 days' where user_id = 'a0000000-0000-4000-8000-000000000014';
+set local role authenticated;
 select throws_ok($$select public.squad_remove_member('a0000000-0000-4000-8000-000000000005')$$, 'P0001', 'UG_NOT_FOUND', 'the owner cannot remove herself');
 select throws_ok($$select public.squad_remove_member('a0000000-0000-4000-8000-000000000001')$$, 'P0001', 'UG_NOT_FOUND', 'cannot remove someone outside the squad');
 select set_config('t.e3', (select invite_code from public.squad_invite_create()), true);
@@ -502,9 +544,10 @@ select is(public.squad_join(pg_temp.h(current_setting('t.e5'))), '{"ok": false, 
           'block either way: the blocker cannot join the blocked person''s squad');
 -- owner leaves → earliest joined member promoted; stats deleted on leave; last one out deletes the squad
 reset role; set local role authenticated; set local request.jwt.claims = '{"sub":"a0000000-0000-4000-8000-000000000005","role":"authenticated"}';
+select is((public.squad_overview())->>'next_owner_id', 'a0000000-0000-4000-8000-000000000013', 'before Eve leaves the reader names Max …');
 select lives_ok($$select public.squad_leave()$$, 'owner Eve leaves');
 reset role;
-select is((select role::text from public.squad_members where user_id = 'a0000000-0000-4000-8000-000000000013'), 'owner', 'Max (earliest joined) promoted');
+select is((select role::text from public.squad_members where user_id = 'a0000000-0000-4000-8000-000000000013'), 'owner', '… and Max (earliest joined) is promoted');
 select is((select created_by from public.squads where id = current_setting('t.s3')::uuid), null::uuid,
           'creator left: squads.created_by cleared (no stale link to a former member)');
 select is((select count(*)::int from public.squad_invites where created_by = 'a0000000-0000-4000-8000-000000000005' and used_at is null), 0, 'leaver''s open codes deleted');

@@ -498,8 +498,8 @@ final class SquadCheckInStore {
       return
     }
     let offers =
-      squad.sharing?.shareAnswer == false && answer.mood != nil && !squad.app.squadShareOfferShown
-    if offers { squad.app.setSquadShareOfferShown(true) }
+      squad.sharing?.shareAnswer == false && answer.mood != nil && !squad.app.squadLocal.shareOfferShown
+    if offers { squad.app.updateSquadLocal { $0.shareOfferShown = true } }
     phase = .done(offersShare: offers)
   }
 

@@ -9,32 +9,44 @@ extension AppModel {
   func refreshSquadMembership() async {
     guard account != nil else {
       applySquadMembership(false)
+      await syncSquadReminder()
       return
     }
+    let answersSeen = squadAnswerCount
     do {
       let overview = try await env.squad.overview()
       // In a squad before, gone now, and not by leaving here (`SquadStore.leave` clears the flag first): removed.
       if isInSquad == true, overview == nil { setSquadRemovalNotice(true) }
-      await squadMembershipLoaded(overview != nil)
+      await squadMembershipLoaded(overview, answersSeen: answersSeen)
     } catch {
       if error == .notSignedIn { applySquadMembership(false) }
+      // Offline: the last known squad still gets its reminder (a new week, a changed permission).
+      await syncSquadReminder()
     }
   }
 
-  /// A squad screen learned the membership (create, join, leave, a refresh, a removal): records it, publishes the
-  /// stats right after joining (SQ-16) and brings the push token in line.
-  func squadMembershipChanged(_ inSquad: Bool) async {
-    let changed = isInSquad != inSquad
-    await squadMembershipLoaded(inSquad)
+  /// A squad screen learned my squad (create, join, leave, a refresh, a removal; nil = in none): records it, publishes
+  /// the stats right after joining (SQ-16) and brings the push token and the Sunday reminder in line. `answersSeen` is
+  /// `squadAnswerCount` from before the overview was asked for.
+  func squadMembershipChanged(_ overview: SquadOverview?, answersSeen: Int? = nil) async {
+    let changed = isInSquad != (overview != nil)
+    await squadMembershipLoaded(overview, answersSeen: answersSeen)
     if changed { await syncPushRegistration() }
   }
 
   /// SQ-16: "after joining and once per launch": the first time this process learns I am in a squad, and after every
   /// create / join, the stats go at once (then on every day close).
-  private func squadMembershipLoaded(_ inSquad: Bool) async {
+  private func squadMembershipLoaded(_ overview: SquadOverview?, answersSeen: Int?) async {
     let wasInSquad = isInSquad == true
-    applySquadMembership(inSquad)
-    if inSquad, !wasInSquad { await publishSquadStatsIfNeeded() }
+    applySquadMembership(overview != nil)
+    if let overview {
+      setSquadSummary(SquadSummary(overview))
+      // Asked for before I saved an answer: its "not yet" is older than that answer.
+      let isOlderThanAnswer = answersSeen.map { $0 != squadAnswerCount } ?? false
+      updateSquadLocal { $0.apply(overview, now: now, keepsAnswer: isOlderThanAnswer) }
+    }
+    await syncSquadReminder()
+    if overview != nil, !wasInSquad { await publishSquadStatsIfNeeded() }
   }
 
   /// No squad (left, removed, signed out): the next membership publishes everything again.
@@ -43,10 +55,55 @@ extension AppModel {
       squadStatsPublisher.forget()
       // A next membership starts with the server default (on) or is read again.
       setSquadSharesStreak(nil)
-      setSquadShareOfferShown(false)
-      setSquadCelebratedWeek(nil)
+      setSquadSummary(nil)
+      // My answer and the shown-once flags belong to that squad.
+      updateSquadLocal { $0 = SquadLocalState() }
     }
     setSquadMembership(inSquad)
+  }
+
+  /// K4: my answer for `week`, kept on this phone (D5); this week's reminder is no longer needed.
+  func squadAnswered(_ answer: SquadCheckInAnswer, week: LocalDay) async {
+    squadAnswerCount += 1
+    updateSquadLocal { $0.answer = .init(week: week, answer: answer) }
+    await syncSquadReminder()
+  }
+
+  /// SQ-6: brings the Sunday 18:00 reminders in line with the squad, my answer, the permission and the discreet
+  /// setting. Cheap when nothing changed, so every place that learns one of them may call it.
+  ///
+  /// Never while the stored state is unread (a background run on a locked phone): "no squad" in memory means nothing
+  /// then, and the pending reminders must stay.
+  func syncSquadReminder() async {
+    guard !isStoredStateUnreadable, !isStoredStateDamaged, !isSyncingSquadReminder else { return }
+    isSyncingSquadReminder = true
+    defer { isSyncingSquadReminder = false }
+    // Again if something changed while the notification center was being updated.
+    while true {
+      // A cold start from a tap comes here before the launch refresh: "not read yet" must not cancel anything.
+      if squadLocal.isActive { await readNotificationPermissionOnce() }
+      let plan = SquadReminderPlan(
+        state: squadLocal, permission: notificationPermission, discreet: settings.discreetNotifications,
+        now: now, timeZone: calendar.timeZone)
+      guard plan != appliedSquadReminder else { return }
+      appliedSquadReminder = plan
+      let isApplied = await env.reminders.replace(
+        plan.requests, ids: SquadReminderPlan.ids, clearsDelivered: plan.clearsDelivered)
+      guard isApplied else {
+        // Not recorded, so the next sync tries again.
+        appliedSquadReminder = nil
+        return
+      }
+    }
+  }
+
+  /// P1's Squad section and the reminder tap: K1 on the Partner tab, with `entry` on top once K1 has loaded.
+  /// A K1 that is already open does not appear again: it reloads because `squadOpenCount` changed.
+  func openSquad(_ entry: SquadEntryRequest? = nil) {
+    setSquadEntryRequest(entry)
+    squadOpenCount += 1
+    selectedTab = .partner
+    partnerPath = [.squad]
   }
 
   /// K2 / P4-Squad: a create or join just succeeded. The new `squad_members` row starts with `share_streak` on
@@ -89,7 +146,7 @@ extension AppModel {
       } catch {
         if error == .notInSquad, isInSquad == true {
           setSquadRemovalNotice(true)
-          await squadMembershipChanged(false)
+          await squadMembershipChanged(nil)
         }
         return
       }
@@ -109,7 +166,7 @@ extension AppModel {
       })
     guard removed, isInSquad == true else { return }
     setSquadRemovalNotice(true)
-    await squadMembershipChanged(false)
+    await squadMembershipChanged(nil)
   }
 
   /// The payload `publishSquadStatsIfNeeded` sends: the same calculator and the same "as of" day as the per-kind

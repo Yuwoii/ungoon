@@ -18,6 +18,7 @@ struct LiveSquadServiceTests {
 
   static let activeOverview = """
     {"state":"active","role":"owner","member_count":3,"streak_weeks":4,"best_streak_weeks":6,
+     "last_complete_week":"2026-11-23","next_owner_id":"2f3e4d5c-6b7a-4980-a1b2-c3d4e5f60718",
      "members":[
       {"user_id":"5d0f7a52-8a3e-4f0e-b7a4-2a9c3e1d6b11","display_name":"Alex","role":"owner","is_me":true,
        "checked_in":true,"mood":"good","overall_current":12,"needs_encouragement":false},
@@ -36,6 +37,8 @@ struct LiveSquadServiceTests {
     #expect(loaded.phase == .active)
     #expect(loaded.role == .owner)
     #expect(loaded.streakWeeks == 4 && loaded.bestStreakWeeks == 6)
+    #expect(loaded.lastCompleteWeek == LocalDay(year: 2026, month: 11, day: 23))
+    #expect(loaded.nextOwnerName == "Jo")
     #expect(loaded.members.count == 3)
     #expect(loaded.me?.displayName == "Alex")
     let jo = try #require(loaded.members.first { $0.id == Self.member })
@@ -59,6 +62,8 @@ struct LiveSquadServiceTests {
     #expect(loaded.phase == .forming)
     #expect(loaded.streakWeeks == nil)
     #expect(loaded.membersNeededToActivate == 1)
+    // A server without the two newer fields still decodes.
+    #expect(loaded.lastCompleteWeek == nil && loaded.nextOwnerID == nil)
   }
 
   @Test("Signed out: no call, notSignedIn")

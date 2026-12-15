@@ -72,7 +72,7 @@ extension AppModel {
 
   // MARK: Push taps
 
-  /// A tapped Ungoon push (the app delegate parsed it). Ignored until the first run is finished.
+  /// A tapped Ungoon push or squad reminder (the app delegate parsed it). Ignored until the first run is finished.
   func openPush(_ payload: PushPayload) async {
     guard onboardingComplete else { return }
     // A cold start from the tap: the partner state may not be loaded yet.
@@ -109,8 +109,8 @@ extension AppModel {
       // the K1 store's, and stays until "Got it".
       if payload.isSquadRemoval { setSquadRemovalNotice(true) }
       await refreshSquadMembership()
-      selectedTab = .partner
-      partnerPath = [.squad]
+      // SQ-6: the Sunday reminder opens the Weekly check-in itself (K1 opens K4 once it has loaded).
+      openSquad(payload.isSquadCheckInReminder ? .checkIn : nil)
     case .home:
       showHome()
     }

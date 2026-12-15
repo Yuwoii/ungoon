@@ -51,6 +51,8 @@ final class SquadStore {
   var sheet: Sheet?
   /// The last loaded squad (kept while a later refresh fails, so K1 can show it with an offline line).
   private(set) var overview: SquadOverview?
+  /// The week `overview` calls "this week": the server's (Zurich), when it was loaded.
+  private var overviewWeek: LocalDay?
   /// The last action's failure (K3-Error, K5-CheerLimit, P4-Error, …); nil after a success.
   private(set) var lastError: SquadError?
   /// K3: the code made in this process (the server keeps only its hash, so an older code cannot be shown again).
@@ -59,9 +61,6 @@ final class SquadStore {
   private var inviteMembers: Set<UUID>?
   /// K6 toggles; nil until read (`loadSharing`) or set.
   private(set) var sharing: SquadSharing?
-  /// K4: my answer this week, as I gave it (kept on the phone, never read back from the server; with the opt-in off
-  /// the server holds no mood at all, D5). The week it belongs to: an answer from last week is not "this week".
-  private(set) var myAnswer: (week: LocalDay, answer: SquadCheckInAnswer)?
   /// K5-CheerSent: the members I cheered today (cleared when the day changes).
   private(set) var cheeredToday: (day: LocalDay, members: Set<UUID>)?
   var isWorking = false
@@ -69,10 +68,13 @@ final class SquadStore {
   private(set) var statsUpload: Task<Void, Never>?
   /// K1 loads on appear (live, ✅ owner 2026-12-15). Previews pass false and seed `phase` instead.
   let loadsOnAppear: Bool
+  /// Only the Partner tab's K1 answers `AppModel.squadEntryRequest` (a K1 left open under Settings must not take it).
+  let takesEntryRequests: Bool
 
-  init(app: AppModel) {
+  init(app: AppModel, takesEntryRequests: Bool = false) {
     self.app = app
     loadsOnAppear = true
+    self.takesEntryRequests = takesEntryRequests
   }
 
   /// Previews and tests: a store already in a K1 state (no load on appear). `sharing` / `answer` seed K4 and K6.
@@ -82,14 +84,19 @@ final class SquadStore {
   ) {
     self.app = app
     loadsOnAppear = false
+    takesEntryRequests = false
     self.phase = phase
     switch phase {
     case .forming(let loaded), .active(let loaded): overview = loaded
     default: overview = nil
     }
+    overviewWeek = SquadWeek.serverWeekStart(at: app.now)
     self.sharing = sharing
     self.lastError = lastError
-    if let answer { myAnswer = (SquadWeek.start(containing: app.now, in: app.calendar.timeZone), answer) }
+    if let answer {
+      let week = SquadWeek.start(containing: app.now, in: app.calendar.timeZone)
+      app.updateSquadLocal { $0.answer = .init(week: week, answer: answer) }
+    }
   }
 
   private var service: any SquadService { app.env.squad }
@@ -99,16 +106,20 @@ final class SquadStore {
   var isInSquad: Bool { overview != nil }
   var isOwner: Bool { overview?.role == .owner }
 
-  /// K1: did I do this week's Weekly check-in? From the server's row (`checked_in`) when Active, else from the phone.
+  /// K1: did I do this week's Weekly check-in? "This week" is the phone's local week. The server's `checked_in` is
+  /// about its own week (Zurich), so it counts only while both are the same week: on Sunday evening in New York the
+  /// server is already in the next one, on Monday morning in Auckland still in the last one. Else the phone knows.
   var hasAnsweredThisWeek: Bool {
-    if let me = overview?.me, let checked = me.checkedIn { return checked }
-    return answerThisWeek != nil
+    if overviewWeek == currentWeek, let checked = overview?.me?.checkedIn { return checked }
+    return app.squadLocal.answeredWeeks.contains(currentWeek)
   }
 
-  /// K4-Done / K1: my answer for the current week, if I gave one on this phone.
+  /// K4-Done / K1: my answer for the current week, if I gave one on this phone. Kept on the phone across launches and
+  /// never read back from the server (with the opt-in off it holds no mood at all, D5). An answer from last week is
+  /// not "this week".
   var answerThisWeek: SquadCheckInAnswer? {
-    guard let myAnswer, myAnswer.week == currentWeek else { return nil }
-    return myAnswer.answer
+    guard let mine = app.squadLocal.answer, mine.week == currentWeek else { return nil }
+    return mine.answer
   }
 
   /// Members other than me (K5 targets), in the server's order.
@@ -160,17 +171,14 @@ final class SquadStore {
     return !hasAnsweredThisWeek
   }
 
-  /// K1-WeekComplete (SQ-7): every member checked in this week, the squad streak counts it, and the card was not
-  /// dismissed for this week.
-  /// KNOWN GAP: a member who joined this week is exempt on the server (SQ-7), so the server can complete the week
-  /// (and push `squad_week_complete`) while that member's row is still "Not yet"; then this card does not show that
-  /// week at all. The fix is the server's own signal (`squads.last_complete_week == currentWeek`), which needs that
-  /// field added to `squad_overview` (backend change, not made yet).
+  /// K1-WeekComplete (SQ-7): the server counted a week as complete and its card was not dismissed yet. Also for last
+  /// week: the last answer often comes on Sunday evening, and the push about it goes out on Monday at 18:00. The
+  /// server decides, so a member who joined this week (exempt, still "Not yet") does not hold the card back.
   var showsWeekComplete: Bool {
     guard case .active(let loaded) = phase, let weeks = loaded.streakWeeks, weeks > 0,
-      !loaded.members.isEmpty, loaded.members.allSatisfy({ $0.checkedIn == true })
+      let complete = loaded.lastCompleteWeek
     else { return false }
-    return app.squadCelebratedWeek != currentWeek
+    return app.squadLocal.celebratedWeek != complete
   }
 
   /// "Everyone checked in. 4 weeks in a row."
@@ -179,9 +187,10 @@ final class SquadStore {
     return String(localized: "\(weeks) weeks in a row.")
   }
 
-  /// K1-WeekComplete "Nice": shown once per week.
+  /// K1-WeekComplete "Nice": shown once per completed week.
   func acknowledgeWeekComplete() {
-    app.setSquadCelebratedWeek(currentWeek)
+    guard let complete = overview?.lastCompleteWeek else { return }
+    app.updateSquadLocal { $0.celebratedWeek = complete }
   }
 
   /// K1 member row tap: my own row opens no sheet (K5).
@@ -197,31 +206,61 @@ final class SquadStore {
     return String(localized: "Leave \(owner)'s squad?")
   }
 
-  /// K6-ConfirmLeave / -LeaveOwner. The overview has no join order, so the next owner is described, not named (the
-  /// server promotes the member who joined first, SQ-10).
+  /// K6-ConfirmLeave / -LeaveOwner: the server says who comes next (the member who joined first, SQ-10). Described
+  /// instead of named only if it did not.
   var leaveMessage: String {
     guard isOwner else { return String(localized: "You can rejoin only with a new code.") }
     if (overview?.memberCount ?? 1) <= 1 { return String(localized: "The squad ends.") }
+    if let next = overview?.nextOwnerName { return String(localized: "\(next) becomes owner.") }
     return String(localized: "The member who joined first becomes owner.")
   }
 
   /// K1-Offline: the last loaded squad with the offline line on top.
   var isShowingStaleSquad: Bool { lastError == .offline && overview != nil }
 
-  /// K1 member rows (SQ-5), in the server's order.
+  /// K1 member rows (SQ-5), in the server's order. My own row agrees with the check-in card (`hasAnsweredThisWeek`);
+  /// the reveal gate (D5) is the server's, so it keeps the server's flag.
   var rows: [SquadMemberRowText] {
-    (overview?.members ?? []).map { SquadMemberRowText(member: $0, viewerAnswered: hasAnsweredThisWeek) }
+    let viewerAnswered = overview?.me?.checkedIn ?? hasAnsweredThisWeek
+    return (overview?.members ?? []).map { member in
+      var shown = member
+      if member.isMe, let checked = member.checkedIn, checked != hasAnsweredThisWeek {
+        shown.checkedIn = hasAnsweredThisWeek
+        // A mood of the server's other week.
+        shown.mood = nil
+      }
+      return SquadMemberRowText(member: shown, viewerAnswered: viewerAnswered)
+    }
   }
 
   // MARK: Load
 
   /// K1 appears, pull-to-refresh, a squad push tap.
   func refresh() async {
+    await load()
+    openRequestedEntry()
+  }
+
+  /// The sheet a P1 row or a reminder tap asked for, once K1 knows its state. Dropped when it does not fit any more
+  /// (a check-in without an Active squad, "Start" while in one, nothing loaded).
+  func openRequestedEntry() {
+    guard takesEntryRequests, let entry = app.squadEntryRequest, phase != .loading else { return }
+    app.setSquadEntryRequest(nil)
+    switch (entry, phase) {
+    case (.checkIn, .active): sheet = .checkIn
+    case (.start, .none): sheet = .start
+    case (.join, .none): sheet = .join
+    default: break
+    }
+  }
+
+  private func load() async {
+    let answersSeen = app.squadAnswerCount
     do {
       let loaded = try await service.overview()
       apply(loaded)
       lastError = nil
-      await app.squadMembershipChanged(loaded != nil)
+      await app.squadMembershipChanged(loaded, answersSeen: answersSeen)
     } catch {
       // Signed out: K1-None (Start → K2-NeedsAccount, Join → needsAccount), never a K1-Error whose "Try again"
       // cannot succeed. Sign-out already cleared the app's membership, so this is no removal.
@@ -248,6 +287,7 @@ final class SquadStore {
   private func apply(_ loaded: SquadOverview?) {
     let wasInSquad = overview != nil
     overview = loaded
+    overviewWeek = SquadWeek.serverWeekStart(at: app.now)
     guard let loaded else {
       // Gone between two loads without leaving here: the owner removed me (SQ-11), or the squad no longer exists.
       // A fresh store learns it from the app (push tap, launch refresh, refused stats upload).
@@ -323,9 +363,8 @@ final class SquadStore {
     guard done else { return false }
     clearSquadState()
     phase = .none
-    myAnswer = nil
     cheeredToday = nil
-    await app.squadMembershipChanged(false)
+    await app.squadMembershipChanged(nil)
     return true
   }
 
@@ -371,7 +410,7 @@ final class SquadStore {
       }
       try await service.checkIn(payload)
     }
-    if done { myAnswer = (week, answer) }
+    if done { await app.squadAnswered(answer, week: week) }
     return done
   }
 
