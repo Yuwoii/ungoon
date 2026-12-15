@@ -12,10 +12,13 @@ tags: [ungoon, roadmap, round-2, release]
 > [!success] ✅ 2026-12-13: Squads move before the first App Store release
 > Owner decision in the planning session of 2026-12-13 (recorded 2026-12-13 night in the brief §2 callout and [[research/weekly-log]] by the K0 spec pass). It overrides [[00 Product Brief]] §2 "Later" ("Squads (v1.1)"), [[04 PRD]] §8 (Squads row "v1.1 … stub only") and [[03 Tech Architecture]] §9 ("Squads endpoints (v1.1)"). The owner also said: fill the roadmap first, that has higher priority than Squads. The Squads design is in [[11 Squads]].
 
+> [!success] ✅ 2026-12-15 (later): owner answers to the R2-9 legal-pack questions (batch 3)
+> Recorded in [[12 Legal and review pack]] (top callout), [[11 Squads]] D16, [[04 PRD]] PA-8 and [[08 Step 7 URL filter]] §13. (1) Policy minimum age = the App Store age rating. (2) Legal L2: our recommendation adopted, an explicit, separate consent before module kinds reach a partner, withdrawable in Settings; new build step **R2-13**. (3) Privacy label: **Sensitive Info Yes**, Other Diagnostic Data Yes, Crash and Performance Data No (closes the batch 2 label question and R2-9 Q3). (4) App Review demo: video + single-user path, no demo accounts in the hosted DB. (5) Legal text reviewer = the owner; controller = the owner as a private person (details stay placeholders). (6) No `squad_stats` upload while "Share my streak" is off. (7) URL filter: removing its configuration in iPhone Settings counts as a switch-off and the partner is told; the filter runs nowhere yet (no PIR server; U4 stays parked to about January 2027).
+
 > [!summary] What this is
 > The roadmap after [[07 Improvement Round 1]] (Steps 1–7, 2D and B1 are merged; 1b and R stay optional). It answers three questions: what is left before release, where Squads go, and when and where the Apple URL filter ([[08 Step 7 URL filter]]) goes.
 > - **The roadmap was not empty.** Two v1 features from the brief were never built: F5 schedules and allowances (screen M5) and F10 streak history (screen M10). The streak upload ST-3 is missing, so the partner sees 0 streaks. About 10 App Store blockers are open.
-> - **Order:** decisions (R2-0) → blockers and fillers (R2-1 … R2-9) → Squads (R2-11, NUC-only parts may start earlier) → release (R2-12).
+> - **Order:** decisions (R2-0) → blockers and fillers (R2-1 … R2-9) → Squads (R2-11, NUC-only parts may start earlier) → partner consent for module kinds (R2-13, added 2026-12-15) → release (R2-12).
 > - **URL filter:** not in v1.0. It ships as **1.1**. The Apple-independent NUC work and the device spike run in parallel with Squads (lane U), so Apple's 4–10+ week onboarding wait overlaps the v1.0 work.
 > Written read-only: another agent was working in `~/ungoon` (branch `feat/apple-revoke` @ `64a3bf4`). Nothing in the repo or in existing notes was changed. Doc edits are listed for the spec-keeper at the end.
 > Claims are marked **verified** (source) or **UNVERIFIED**. Repo paths are relative to `~/ungoon`.
@@ -46,7 +49,8 @@ Same rules as [[07 Improvement Round 1]] "How this round works", with three addi
 | R2-9 | **Legal and compliance pack** | Privacy policy draft, ESBK/Gespa licence email (sent in R2-0 week), helplines, age rating, review notes, NFR-7 gate | M | R2-0 | planned |
 | R2-10 | **StoreKit / Pro (conditional)** | Only if the owner picks "Pro at launch" in R2-0 | L | R2-0 | not built (✅ 2026-12-13: v1.0 free) |
 | R2-11 | **Squads** — [[11 Squads]] | 3–8 friends: own overall streaks, a weekly squad streak, a Weekly check-in, an opt-in "rough week" signal, cheers. Counts and states only (D6, D7) | L (slices K0–K6) | R2-0; R2-2 … R2-6 closed before its hosted deploy and Mac runs | planned |
-| R2-12 | **Release freeze and submission** | Final privacy label and policy, store build, screenshots, EN+DE listing, submit | M | R2-1 … R2-11 | planned |
+| R2-12 | **Release freeze and submission** | Final privacy label and policy, store build, screenshots, EN+DE listing, review video, submit | M | R2-1 … R2-11, R2-13 | planned |
+| R2-13 | **Partner consent for module kinds (legal L2)** | Explicit, separate consent before module kinds reach a partner, withdrawable in Settings (PA-8, P10, FL-09c) | S–M | R2-9 (✅ 2026-12-15); before R2-12 | planned (added 2026-12-15) |
 | U | **Apple URL filter lane (ships 1.1)** — [[08 Step 7 URL filter]] | NUC seam now; device spike when a Mac path exists; server and Apple onboarding in January; 1.1 after onboarding | XL, spread over time | own gates, never on the v1.0 path | planned (parallel lane, owner may say "after v1.0") |
 
 **Priority order for agents:**
@@ -55,6 +59,7 @@ Same rules as [[07 Improvement Round 1]] "How this round works", with three addi
 - R2-7 on the first TestFlight build that has R2-2/R2-3.
 - R2-11 Squads: K0–K3 may start on the NUC as soon as R2-0 is answered; K4 onward and every Mac run and hosted deploy after R2-2 … R2-6 are closed.
 - R2-8 after Squads K5 (one accessibility pass, not two).
+- R2-13 (consent) any time before R2-12; it touches the pairing screens, so not in the same Mac run as Squads K5 if avoidable.
 - R2-12 last.
 - Lane U slices U1/U2 on the NUC when agents are idle, after R2-3.
 
@@ -91,7 +96,7 @@ Same rules as [[07 Improvement Round 1]] "How this round works", with three addi
   - Approve a GitHub Mac-minute budget for Round 2: about **13–20 runs, roughly 70–160 minutes** (5–8 min/run, `docs/log/2026-12-10-github-build6.md`). The last tally was ~58 of 100 after build 7 (`docs/archive/NUC-HANDOFF-BUILD7-PHONE-TEST.md:17`); build 8 and later runs are not tallied. The first R2-2/R2-3 run log starts a fresh tally line.
 - **Batch 2 (already open, not re-asked; these are deadlines):**
   - **App name and domain** ([[00 Product Brief]] §4, [[04 PRD]] Q1; `loggout.*` bought 2026-12-10). **Deadline: before R2-6 starts, and at the latest before Squads K5.** It gates R2-6 invite links, the privacy policy URL (R2-9/R2-12) and any external TestFlight (external testers need Beta App Review and a policy URL, `docs/APPLE-ACCOUNT-DAY.md` §12 items 2 and 6). Squads add a new factor: up to 7 squad members learn the app's name ([[11 Squads]] privacy note).
-  - **Privacy label "Sensitive Info"** for module kinds (`docs/APPLE-ACCOUNT-DAY.md` §12.5; Health stays No there). Deadline: R2-12.
+  - ~~**Privacy label "Sensitive Info"** for module kinds~~ **✅ 2026-12-15: Yes** (module kind and Weekly mood; Health No; [[12 Legal and review pack]] §2).
   - **Supabase paid plan** if idle pausing applies ([[03 Tech Architecture]] R-13; pausing UNVERIFIED). Deadline: R2-12.
 - **Close-out:** weekly-log entry with the answers; record the Squads decision in the weekly log and the brief (spec-keeper, see Proposed edits).
 
@@ -192,10 +197,11 @@ Only if R2-0 Q2 says "build before release".
   - DSA trader status for EU distribution (UNVERIFIED).
 - **Size / host:** M. NUC drafts in the vault; the owner sends and confirms.
 - **Draft 2026-12-15:** [[12 Legal and review pack]] (policy EN + DE, label table, age rating, review notes, helplines, ESBK/Gespa email, NFR-7 proposal). Needs owner and legal review; final in R2-12.
-- **Questions (3, asked when R2-9 is next):**
-  1. NFR-7: replace with "owner reads T5 on all tester phones before submission", or keep as written?
-  2. One yes/no for all "Proposed" defaults: PRD Q9 timers, ST-2/ST-5, PR-4 90-day retention, PR-5 discreet notifications, Flows Q6/Q7/Q11/Q12.
-  3. Crash reporting: Apple's built-in crash reports only, no MetricKit, label Diagnostics = No?
+- **Answered 2026-12-15 (owner, batch 3):** minimum age = store rating; L2 consent step (→ **R2-13**); review demo = video + single-user path, no demo accounts in the hosted DB; legal reviewer = the owner, controller = the owner as a private person; label Sensitive Info Yes. Details in [[12 Legal and review pack]].
+- **Questions (asked when R2-9 is next):**
+  1. NFR-7: replace with "owner reads T5 on all tester phones before submission", or keep as written? (open)
+  2. One yes/no for all "Proposed" defaults: PRD Q9 timers, ST-2/ST-5, PR-4 90-day retention, PR-5 discreet notifications, Flows Q6/Q7/Q11/Q12. (open)
+  3. ~~Crash reporting: Apple's built-in crash reports only, no MetricKit, label Diagnostics = No?~~ **✅ 2026-12-15:** Diagnostics → Other Diagnostic Data **Yes** (heartbeats, matches `PrivacyInfo.xcprivacy`); Crash and Performance Data **No**; repo draft fixed in commit `2e1145d`. [[04 PRD]] PR-3 still says "Apple's own crash reports / MetricKit only (Proposed)": with Crash Data No, no MetricKit upload is built.
 - **Defaults:** as in each question's first option.
 
 ## R2-10 — StoreKit / Pro (conditional)
@@ -216,14 +222,22 @@ Full design, stories, data model and hand-off: **[[11 Squads]]**. Summary here o
 
 ## R2-12 — Release freeze and submission
 
-1. Final App Privacy label (batch 2 "Sensitive Info" answer + the Squads rows) and privacy policy at its URL (`docs/APPLE-ACCOUNT-DAY.md` §12.5).
+1. Final App Privacy label (Sensitive Info Yes, Other Diagnostic Data Yes, Crash Data No, ✅ 2026-12-15, + the Squads rows) and privacy policy at its URL (`docs/APPLE-ACCOUNT-DAY.md` §12.5); the owner fills the controller placeholders and reviews the text.
 2. Fix the stale "Email Address — Yes" draft row (Sign in with Apple only, D8).
 3. Re-check `PrivacyInfo.xcprivacy`.
 4. Store build through the R2-3 path; RT-18 and the device checklist on that exact build.
 5. Screenshots: the GitHub Simulator uses the fake Screen Time adapter, so the owner captures real block screens on the phone.
-6. EN+DE listing (NFR-9) and review notes from R2-9.
+6. EN+DE listing (NFR-9) and review notes from R2-9, with the **review video** of the partner and squad flows (owner records it on this build; no demo accounts in the hosted DB, ✅ 2026-12-15).
 7. Submit (owner).
 - **Size / host:** M. Owner + NUC + 1–2 GitHub Mac runs. **Questions:** none beyond batch 2.
+
+## R2-13 — Partner consent for module kinds (legal L2)
+
+- **Goal:** module kinds reach a partner only after an explicit, separate yes, withdrawable in Settings (✅ owner 2026-12-15, our recommendation adopted; [[12 Legal and review pack]] §1 L2).
+- **Design (Proposed — owner to confirm):** [[04 PRD]] PA-8, [[05 User Flows]] P10 + FL-09c, [[06 Wireframes]] P10. Without consent the partner gets the existing "overall state only" view (`profiles.partner_view = 'overall'`, P5-OverallOnly); the module is not hidden, so tamper and silence alerts still work.
+- **Items:** P10-Ask before P3 and before a PA-7 request; P10-NewKind once per new kind; T7 switch; write `partner_view` before the first module-state upload; P5-OverallOnly wired; existing paired testers see P10-Ask once; EN + DE strings; tests (UngoonCore payload tests, pgTAP for the `overall` read path, which exists today but is unused). Possible server change (default `partner_view` to `overall` for new profiles) and a consent record only if legal review asks for it (L2 (ii)).
+- **Size / host:** S–M. NUC + 1–2 GitHub Mac runs; one two-phone check (owner).
+- **Questions:** none new; the design above is Proposed.
 
 ---
 
@@ -233,6 +247,7 @@ Full design, stories, data model and hand-off: **[[11 Squads]]**. Summary here o
 - Deferred 2026-12-07; Step 7 became the Safari content blocker ([[08 Step 7 URL filter]] §13 warning callout; [[09 Step 7 Safari blocker]]).
 - 2026-12-13: no local VPN in v1, Apple URL filter later ([[00 Product Brief]] D9(b)/F4, [[04 PRD]] Q15, PF-32).
 - Owner answers of 2026-12-07 still hold (08 §13): server + domain yes, but only after Apple's answer (or 14 days) **and** after gate 1a; careful porn list; partner alerts = switch-off at once, filter fault never, service problem as the passive `web_filter_service_problem`.
+- ✅ 2026-12-15: **removing the URL-filter configuration in iPhone Settings counts as a deliberate switch-off**, so the partner is told (as built in the ADR-0004 draft on `nuc/url-filter`); device test 5 gains a "delete the configuration" case (08 §11). **The filter runs nowhere yet:** no PIR server exists; U4 (server, neutral domain, Apple onboarding) stays parked to about January 2027.
 - Individual account: Apple DTS answered on the forums 2026-12-08 that Individual teams have been onboarded (08 §13 "Apple's forum answer"; not a guarantee).
 
 ### Timing options
@@ -276,8 +291,9 @@ Full design, stories, data model and hand-off: **[[11 Squads]]**. Summary here o
 | ~~**This week (R2-0)**~~ ✅ answered 2026-12-13 | Pricing at launch (D10, incl. Squads free), F5 build or descope, age policy Q13 | R2-4, R2-10, R2-11 | Brief §D10, PRD Q13, Brief §2 F5 |
 | This week (owner actions) | ~~SIWA checkbox~~ ✅ 2026-12-15; ESBK/Gespa email; ≥2 more internal testers; Mac-minute budget (13–20 runs) | R2-1, R2-9, R2-11, all Mac steps | APPLE-ACCOUNT-DAY §8.2, §12.2; PF-29 |
 | Before R2-6 / at the latest Squads K5 | App name and domain (batch 2, already open) | R2-6, R2-9 policy URL, external TestFlight | Brief §4, PRD Q1 |
-| Before R2-12 | "Sensitive Info" label; Supabase plan | R2-12 | APPLE-ACCOUNT-DAY §12.5, Tech R-13 |
-| When R2-9 is next | NFR-7 replacement; one yes/no on the Proposed defaults; crash policy | R2-12 | PRD NFR-7, Q9, PR-3/4/5 |
+| Before R2-12 | ~~"Sensitive Info" label~~ ✅ 2026-12-15; Supabase plan; controller details in the policy; review video | R2-12 | APPLE-ACCOUNT-DAY §12.5, Tech R-13, [[12 Legal and review pack]] |
+| When R2-9 is next | NFR-7 replacement; one yes/no on the Proposed defaults; ~~crash policy~~ ✅ 2026-12-15 | R2-12 | PRD NFR-7, Q9, PR-3/4/5 |
+| When R2-13 is next | Confirm the consent design (PA-8, P10), Proposed | R2-13 | [[04 PRD]] PA-8 |
 | When R2-11 is next | Group challenges: cut to the first update (default) or one preset | R2-11 scope | Brief D6; [[11 Squads]] |
 | When lane U is next | Lane U now (B) or after v1.0 (C) | U1–U3 | 08 §13, §15 |
 | Mid January 2027 | URL-filter domain + VPS (only after gate 1a) | U4 | 08 §13 answer 1 |

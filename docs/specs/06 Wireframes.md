@@ -56,6 +56,9 @@ tags: [ungoon, design, wireframes, ios, v1]
 > [!important] Round 2 (2026-12-13): Squads in v1.0, schedules after release
 > Drawn from [[05 User Flows]] (block K, FL-11), [[04 PRD]] F6b and [[11 Squads]]. **✅ Decided 2026-12-13 (owner):** Squads in v1.0, free, no separate age gate (no age-confirm screen); F5 schedules and allowances after release. Changed: new **§7a K · Squads** (K1–K6), P1 Squad section, `P4-Squad` and `P4-InSquad`, T1 "Squad" row (was "coming soon"), M5 marked "after release", navigation map and entry points, W-Q7, §13 index.
 
+> [!important] Legal pack answers (2026-12-15, later): consent to show module kinds
+> Drawn from [[05 User Flows]] P10 and FL-09c, [[04 PRD]] PA-8 and [[12 Legal and review pack]] §1 L2. **✅ Decided 2026-12-15 (owner adopted our recommendation):** module kinds reach a partner only after an explicit, separate consent, withdrawable in Settings. **Everything drawn for it is ⚙ Wireframe proposal / Proposed — owner to confirm.** New: **P10 · Show module kinds** (`P10-Ask`, `P10-NewKind`); `P5-OverallOnly` is used from R2-13; T7 gets the "Show module kinds to {partner}" switch; §13 index. Built in step R2-13 of [[10 Round 2 to release]].
+
 **Related:** [[00 Product Brief]] · [[02 Competitor Analysis]] · [[03 Tech Architecture]] · [[04 PRD]] · [[05 User Flows]] · [[07 Improvement Round 1]] · [[11 Squads]]
 
 ---
@@ -2795,8 +2798,8 @@ Added 2026-12-13 (SQ-3): one squad per user.
 ```
 
 #### P5-OverallOnly
-> [!note] Not in v1
-> The partner always sees per-module levels in v1 (brief D6, ✅ 2026-12-03). This state is kept for a possible later "overall state only" privacy option.
+> [!note] Used from R2-13 (PA-8)
+> Until R2-13 the partner always sees per-module levels (brief D6, ✅ 2026-12-03). From R2-13 this is the view when Alex has not agreed, or no longer agrees, to show module kinds (P10, ✅ owner 2026-12-15; layout ⚙ Wireframe proposal). Alerts still arrive, worded "a module".
 
 ```text
 ┌── P5-OverallOnly ────────────────────┐
@@ -3122,6 +3125,52 @@ Accept → P1-Mutual on both phones. Refused at Accept if Sam already has a part
 └──────────────────────────────────────┘
 ```
 Answering needs a connection (P6 error pattern).
+
+### P10 · Show module kinds
+- **Purpose:** an explicit, separate consent before any module kind reaches the partner. Added 2026-12-15 (PA-8; ✅ owner: the consent step; **⚙ Wireframe proposal** for layout and copy).
+- **Stories:** PA-8, PA-4, PA-7, PR-5.
+- **Reached from:** P1 "Invite partner" before P3 (`P10-Ask`), P1 "Ask {name} to be my partner too" (`P10-Ask`), a module of a not-yet-shared kind turned on while consent is on (`P10-NewKind`), T7 switch turned on (`P10-Ask`).
+- **Components:** a sheet with the kind list, one honest line, two **equal** buttons (same style and size; neither pre-selected); no close control.
+- **VoiceOver:** the list reads "Sam would see: Gambling, Lockdown. Porn, Commit."
+- **Offline:** the answer is kept on the phone; no invite is made and no kind is uploaded until it is stored.
+
+#### P10-Ask
+```text
+┌── P10-Ask ───────────────────────────┐
+│   Show your module kinds to          │
+│   your partner?                      │
+├──────────────────────────────────────┤
+│   Your partner would see:            │
+│     Gambling · ●●●                   │
+│     Porn · ●●○                       │
+│   A module's kind can show what      │
+│   you're working on. You can stop    │
+│   this any time in Settings ›        │
+│   Privacy.                           │
+│   Without it, they see only an       │
+│   overall state. Alerts still        │
+│   reach them.                        │
+├──────────────────────────────────────┤
+│ [     Show module kinds         ]    │
+│ [     Don't show kinds          ]    │
+└──────────────────────────────────────┘
+```
+Before any partner is known the title says "your partner"; in a PA-7 request it names them. Either answer goes on to P3 (or sends the PA-7 request).
+
+#### P10-NewKind
+```text
+┌── P10-NewKind ───────────────────────┐
+│   Sam will now see "Gaming".         │
+├──────────────────────────────────────┤
+│   You turned on a Gaming module.     │
+│   Sam sees its kind and level,       │
+│   never apps or sites.               │
+├──────────────────────────────────────┤
+│ [            Show               ]    │
+│ [     Stop showing kinds        ]    │
+└──────────────────────────────────────┘
+```
+Once per kind. "Stop showing kinds" switches every module to the overall view (P5-OverallOnly on Sam's phone).
 
 ---
 
@@ -4296,7 +4345,8 @@ Retired 2026-12-05 (Step 2, ✅ owner): the check-in is fixed at 36 h with no se
   - a policy link;
   - blocklist and app versions;
   - open-source licences;
-  - the destructive row **"Erase notes and photos on this phone"** → `T7-EraseNotes` (Step 6, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**); works signed in or not and changes nothing on the server.
+  - the destructive row **"Erase notes and photos on this phone"** → `T7-EraseNotes` (Step 6, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**); works signed in or not and changes nothing on the server;
+  - from R2-13, while I have a partner: a switch **"Show module kinds to {partner}"** (PA-8; off → overall view at once, on → `P10-Ask`; ⚙ Wireframe proposal; drawn in T7-Default, hidden without a partner).
 - **VoiceOver:** the erase row reads "Erase notes and photos on this phone. Can't be undone."
 
 #### T7-Default
@@ -4313,6 +4363,8 @@ Retired 2026-12-05 (Step 2, ✅ owner): the check-in is fixed at 36 h with no se
 │   photos and videos, reasons,        │
 │   Custom names, urge ratings.        │
 │   No ads, no analytics SDKs.         │
+├──────────────────────────────────────┤
+│ Show module kinds to Sam    (●) on   │
 ├──────────────────────────────────────┤
 │ Privacy policy                ›      │
 │ Gambling list v1 · checked 5 Dec 2026│
@@ -4428,7 +4480,7 @@ Not drawn (2026-12-05): S1-Waiting, S1-Ready, S2-Cooling, S2-Ready (parked, Step
 
 K1-None · K1-Forming · K1-Active · K1-WeekComplete · K1-Removed · K1-Offline · K1-Error · K2-Explain · K2-NeedsAccount · K2-Creating · K3-Ready · K3-Expired · K3-Full · K3-Offline · K3-Error · K4-Ask · K4-Confirm · K4-Done · K5-Default · K5-CheerSent · K5-CheerLimit · K5-ConfirmRemove · K5-ConfirmBlock · K6-Default · K6-ConfirmLeave · K6-ConfirmLeaveOwner (added 2026-12-13; no K2-AgeConfirm)
 
-P1-NoPartner · P1-InvitePending · P1-Paired · P1-Mutual · P1-NotificationsOff · P1-AskedBack · P2-Choose · P2-EmailSent · P2-LinkExpired · P2-DisplayName · P2-Error · P3-Creating · P3-Ready · P3-Expired · P3-Offline · P3-Error · P4-Entry · P4-Confirm · P4-Error · P4-RateLimited · P4-Self · P4-AlreadyPaired · P4-PartnerCap · P4-Squad · P4-InSquad · P5-Loaded · P5-Stale · P5-OverallOnly · P5-Empty · P6-Unlock · P6-Weakening · P6-Answered · P6-Expired · P7-Revoked · P7-Silent · P7-BackOnline · P7-Restored · P7-Weakened · P7-WeakeningStarted · P7-SOS · P7-Unpaired (→ M1-UnpairedCard) · P7-Empty · P8-Immediate · P8-Lockdown · P8-Error · P8-Done · P9-List · P9-PartnerBack · P9-Empty · P9-Offline
+P1-NoPartner · P1-InvitePending · P1-Paired · P1-Mutual · P1-NotificationsOff · P1-AskedBack · P2-Choose · P2-EmailSent · P2-LinkExpired · P2-DisplayName · P2-Error · P3-Creating · P3-Ready · P3-Expired · P3-Offline · P3-Error · P4-Entry · P4-Confirm · P4-Error · P4-RateLimited · P4-Self · P4-AlreadyPaired · P4-PartnerCap · P4-Squad · P4-InSquad · P5-Loaded · P5-Stale · P5-OverallOnly · P5-Empty · P6-Unlock · P6-Weakening · P6-Answered · P6-Expired · P7-Revoked · P7-Silent · P7-BackOnline · P7-Restored · P7-Weakened · P7-WeakeningStarted · P7-SOS · P7-Unpaired (→ M1-UnpairedCard) · P7-Empty · P8-Immediate · P8-Lockdown · P8-Error · P8-Done · P9-List · P9-PartnerBack · P9-Empty · P9-Offline · P10-Ask · P10-NewKind (added 2026-12-15, PA-8)
 
 X1-Shield-Nudge · X1-Shield-CapReached · X1-Shield-Commit · X1-Shield-Lockdown-Paired · X1-Shield-Lockdown-Solo · X1-Shield-LockActive · X1-Shield-Open · X1-Shield-OpenToo · X1-Shield-Generic · X1-Home-Paired · X1-Home-Solo · ~~X1-Paired · X1-Solo · X1-Gambling~~ (retired 2026-12-05) · X2-Running · X2-Resumed · X2-Done · X3-Ask · X3-Saved · X4-Empty · X4-View · X4-Edit · X4-Media · X4-Importing · X4-ImportFailed · X4-Viewer · X5-Sent · X5-Queued · X5-Throttled · ~~X6-Default~~ (retired 2026-12-05, → X1 block 3)
 

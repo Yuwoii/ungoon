@@ -88,7 +88,7 @@ let settings: [SwiftSetting] = [
   .defaultIsolation(MainActor.self),
   .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
   .enableUpcomingFeature("InferIsolatedConformances"),
-  .define("DEBUG", .when(configuration: .debug)),   // R2-3: `-c release` = the store build (no DEBUG)
+  .define("DEBUG", .when(configuration: .debug)),   // R2-3: "-c release" = the store build (no DEBUG)
 ]
 let package = Package(
   name: "UngoonAppTypecheck",

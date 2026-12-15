@@ -82,6 +82,9 @@ tags: [ungoon, ux, user-flows, ios, v1]
 > - Changed here: new block **K · Squads** (K1–K6) in §1, new flow **FL-11** ([[#12a. FL-11 Squads]]), P1 gets a Squad section, P4 gets `P4-Squad` and `P4-InSquad`, the T1 stub becomes a live "Squad" row, M5 is marked "after release" (FL-02 steps 9–10 too).
 > - Squad screens show only display names, roles, check-in states, the mood if shared, kind-free overall streak numbers and week counts. Never a module kind, level, app, site or time of day (brief D7).
 
+> [!important] Legal pack answers (2026-12-15, later): consent before module kinds reach a partner
+> Source: [[12 Legal and review pack]] §1 L2, [[04 PRD]] PA-8, [[10 Round 2 to release]] R2-13. **✅ Decided 2026-12-15 (owner adopted our recommendation):** an explicit, separate consent step before any module kind is shared with a partner, withdrawable in Settings. **The screen, its copy and the "overall state only" fallback are ours: Proposed — owner to confirm.** Changed here: new screen **P10 · Show module kinds** (`P10-Ask`, `P10-NewKind`), new flow **FL-09c**, FL-09 step 2a, P5 (`P5-OverallOnly` is used from R2-13), T7 (new row). Also: FL-11 step 15, no squad stats upload while "Share my streak" is off ([[11 Squads]] D16).
+
 **Related:** [[00 Product Brief]] · [[02 Competitor Analysis]] · [[03 Tech Architecture]] · [[04 PRD]] · [[06 Wireframes]] · [[07 Improvement Round 1]] · [[10 Round 2 to release]] · [[11 Squads]]
 
 ---
@@ -179,11 +182,12 @@ tags: [ungoon, ux, user-flows, ios, v1]
 | — | Sign in with Apple sheet `[system]` | — | — |
 | P3 | Invite | 8-character code + universal link, 24 h, single use; share sheet (PA-1) | `P3-Creating` · `P3-Ready` (code, link, expiry) · `P3-Expired` · `P3-Offline` (only when there is no connection) · `P3-Error` (added 2026-12-12: any other failure, "Couldn't make an invite. Try again."; build 7 always showed "offline") |
 | P4 | Accept invite | Enter a code or open a link; confirm the inviter's display name (PA-2). Also the start of the supporter path (FL-09b) | `P4-Entry` (code field + system **Paste** button (never reads the pasteboard on appear) + "I don't have a code yet" (→ M1, with a hint how to get one); the code is trimmed and upper-cased; 2026-12-05) · `P4-Confirm` · `P4-Error` (one generic message for expired / used / unknown) · `P4-RateLimited` · `P4-Self` · `P4-AlreadyPaired` (inviter already has a partner) · `P4-PartnerCap` (already partner for 5) · `P4-Squad` (added 2026-12-13, SQ-3: the code is a squad code; "{inviter} invites you to their squad", the K2 shared-data list and the line "Everyone in the squad will know you use {{APP}}."; Join / Cancel. No member count, no squad name) · `P4-InSquad` (added 2026-12-13, SQ-3: I am already in a squad; "You're already in a squad. Leave it first to join another."; checked on the phone first). A full, expired or used squad code, a 30-day removal bar or a block (either way) shows the same `P4-Error` (SQ-3, D13 in [[11 Squads]]) |
-| P5 | Friend overview | What a partner may see: per module kind on/off, level, lock end, streaks, last check-in with the fixed line "You're alerted if there's no check-in for 36 h" (information, nothing to change, no timing promised; replaced by "{name} hasn't turned on any modules yet." while no module is on; 2026-12-05), open requests, recent alerts; **no** app, site, label, reason or minutes (PA-4, ST-4, UR-6) | `P5-Loaded` · `P5-Stale` (last update older than 36 h) · `P5-OverallOnly` (**not in v1**: reserved for a later "overall state only" privacy option; brief D6) · `P5-Empty` (friend has no module on) |
+| P5 | Friend overview | What a partner may see (with the friend's consent to show module kinds, PA-8): per module kind on/off, level, lock end, streaks, last check-in with the fixed line "You're alerted if there's no check-in for 36 h" (information, nothing to change, no timing promised; replaced by "{name} hasn't turned on any modules yet." while no module is on; 2026-12-05), open requests, recent alerts; **no** app, site, label, reason or minutes (PA-4, ST-4, UR-6) | `P5-Loaded` · `P5-Stale` (last update older than 36 h) · `P5-OverallOnly` (until R2-13 not used; **from R2-13** shown when the friend has not agreed, or no longer agrees, to show module kinds (PA-8, ✅ 2026-12-15; Proposed design): overall state, module count and best streak, no kinds or levels) · `P5-Empty` (friend has no module on) |
 | P6 | Request decision | Partner answers an unlock request or a Lockdown weakening request in the app (push actions do the same) (UR-2, LV-11) | `P6-Unlock` (Approve · Approve for… · Deny) · `P6-Weakening` ("Gambling: Lockdown → Commit"; Approve · Deny) · `P6-Answered` · `P6-Expired` |
 | P7 | Alerts | Tamper / "hard moment" / status feed with "Message them" (TA-6) | `P7-Revoked` · `P7-Silent` · `P7-BackOnline` · `P7-Restored` · `P7-Weakened` · `P7-WeakeningStarted` · `P7-SOS` (shown as "{name} is having a hard moment."; the ID keeps its old name, the word "SOS" is never shown) · `P7-Unpaired` (who and when only; ✅ Decided 2026-12-04: delivered as the Home card `M1-UnpairedCard`, not as a feed row) · `P7-Empty` |
 | P8 | Unpair | Confirm ending a pairing, always immediate for either side at every level (PA-5, ✅ Decided 2026-12-04) | `P8-Immediate` (plain confirm) · `P8-Lockdown` (plain confirm plus an info banner naming the Lockdown modules that stay at Lockdown) · `P8-Done` · `P8-Error` (offline / server error, nothing changed) |
 | P9 | Requests | Added 2026-12-12 (UR-7, PA-7, ✅ owner). "Requests" entry in the Partner tab; the tab badge counts open items I must answer. **To answer** (as partner): incoming unlock and weakening requests (tap → P6-Unlock / P6-Weakening) and incoming partner-back requests (Accept · Decline). **Mine** (as protected user): my own open requests with status (tap → S9, M7-Sent; a partner-back request I sent → Cancel). Shows only display name, module kind, minutes, level change, times (PR-1) | `P9-List` (sections To answer · Mine) · `P9-PartnerBack` (an incoming partner-back request: "{name} asks you to be their partner too" · Accept · Decline) · `P9-Empty` ("Nothing waiting. Requests from {partner} and your own show up here.") · `P9-Offline` (cached list + offline banner) |
+| P10 | Show module kinds | Added 2026-12-15 (PA-8, ✅ owner: explicit consent before module kinds reach a partner; screen and copy **Proposed — owner to confirm**). Separate consent screen, never pre-ticked; pairing goes on with either answer (FL-09c) | `P10-Ask` (before P3 makes an invite or before a PA-7 partner-back request: lists the kinds {partner} would see, e.g. "Gambling: Lockdown"; "A module's kind can show what you're working on. You can stop this any time in Settings › Privacy."; two equal buttons "Show module kinds" · "Don't show kinds") · `P10-NewKind` (consent on and a module of a kind the partner has not seen is turned on: "{partner} will now see '{kind}'." · "Show" · "Stop showing kinds") |
 
 ### K · Squads (added 2026-12-13, ✅ owner: v1.0)
 
@@ -224,7 +228,7 @@ tags: [ungoon, ux, user-flows, ios, v1]
 | T4 | Notifications | Permission state, *Discreet notifications* (PR-5) | `T4-Allowed` · `T4-Denied` (link to iOS Settings) |
 | T5 | Protection status | Last self-check, per-module result, repaired count (TA-5, NFR-7) | `T5-OK` · `T5-Repaired` · `T5-Failed` (fix steps) · `T5-Checking` |
 | T6 | Protection off | Full-screen takeover when authorisation is not `.approved` (TA-7) | `T6-Revoked` · `T6-Restoring` · `T6-Restored` |
-| T7 | Privacy and about | Privacy policy, what is shared (live list from the allowlist), blocklist version (PR-6, WB-3); the destructive row **"Erase notes and photos on this phone"** (PR-4; added 2026-12-05, Step 6, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**) | `T7-Default` · `T7-EraseNotes` (confirmation: names what goes (why text, why photos and videos, Commit reasons, urge answers) and what stays (modules, levels, streaks, account); "Erase" (destructive) / "Cancel") · `T7-Erased` ("Erased from this phone."; X4 shows `X4-Empty`) |
+| T7 | Privacy and about | Privacy policy, what is shared (live list from the allowlist), blocklist version (PR-6, WB-3); while paired as the protected user, a switch **"Show module kinds to {partner}"** (PA-8, from R2-13, Proposed: off → the partner sees the overall state only, at once; on → `P10-Ask`); the destructive row **"Erase notes and photos on this phone"** (PR-4; added 2026-12-05, Step 6, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**) | `T7-Default` · `T7-EraseNotes` (confirmation: names what goes (why text, why photos and videos, Commit reasons, urge answers) and what stays (modules, levels, streaks, account); "Erase" (destructive) / "Cancel") · `T7-Erased` ("Erased from this phone."; X4 shows `X4-Empty`) |
 
 ---
 
@@ -261,7 +265,7 @@ flowchart LR
 | [[#8. FL-06 Weakening a module]] | LV-10, LV-11, MO-5, WB-5, TA-4, SC-6 |
 | [[#9. FL-07 Tamper alert]] | TA-1, TA-2, TA-3, TA-4, TA-6, TA-7, ST-5, PR-5, NFR-3 |
 | [[#10. FL-08 Get help]] | SO-1…SO-5, PR-2, PR-4 |
-| [[#11. FL-09 Partner pairing and unpairing]] (incl. FL-09b supporter path) | ON-5, ON-7, ON-8, PA-1…PA-6, LV-12, PR-4 |
+| [[#11. FL-09 Partner pairing and unpairing]] (incl. FL-09b supporter path, FL-09c consent to show module kinds) | ON-5, ON-7, ON-8, PA-1…PA-8, LV-12, PR-4 |
 | [[#12. FL-10 Shield self-check]] | TA-5, TA-1, TA-7, MO-7, NFR-7, UR-3, LV-8 |
 | [[#12a. FL-11 Squads]] (added 2026-12-13) | SQ-1…SQ-16, ON-5, PA-2, PR-1, PR-4, PR-5 |
 
@@ -694,7 +698,7 @@ flowchart TD
 ## 11. FL-09 Partner pairing and unpairing
 
 **Goal:** pair in about a minute with a code or link; create the account only now; one partner per user, up to 5 friends per partner; unpairing is always instant for either side at every level, with a plain confirm (PA-5, ✅ Decided 2026-12-04).
-**Stories:** ON-5, ON-7, PA-1, PA-2, PA-3, PA-4, PA-5, PA-6, PA-7, UR-7, LV-12, PR-4.
+**Stories:** ON-5, ON-7, PA-1, PA-2, PA-3, PA-4, PA-5, PA-6, PA-7, PA-8, UR-7, LV-12, PR-4.
 
 ```mermaid
 flowchart TD
@@ -731,6 +735,7 @@ flowchart TD
 |---|---|---|---|---|---|
 | 1 | User | P1-NoPartner | "Invite partner" (or "I have a code" → step 5 as acceptor). | PA-1 | — |
 | 2 | User | P2-Choose → P2-DisplayName | Not signed in: Sign in with Apple or email magic link (1 h, single use); then display name 1–30 chars. Nothing else is collected. Started from T2 "Sign in to pair" → continues to P3 after the name, never just closes (build 8 fix 2026-12-12). | ON-5 | Link expired → `P2-LinkExpired` (resend). SIWA cancelled → back to P1. Offline → `P2-Error`. |
+| 2a | User | P10-Ask | **From R2-13 (PA-8, Proposed):** before the code is made, the consent screen asks whether {partner} may see module kinds (FL-09c). Either answer continues to P3. | PA-8 | Already answered for this pairing → skipped. |
 | 3 | Backend | P3-Ready | Creates an 8-char code (no ambiguous characters) + universal link, valid 24 h, single use; revokes older unused invites. | PA-1 | No connection → `P3-Offline`; any other failure → `P3-Error` with "Try again" (added 2026-12-12). Expired → `P3-Expired` with "New code". |
 | 4 | User | P3-Ready → share sheet `[system]` | Share message contains only code, link and display name. | PA-1, PR-1 | — |
 | 5 | Partner | P4-Entry → P4-Confirm | Friend opens the link (installs {{APP}} if needed; no Screen Time access required to be a partner) or types the code, signs in, sees "Be {name}'s partner?". | PA-2 | Expired / used / unknown → one generic `P4-Error`; 10 failures in 1 h → `P4-RateLimited` for 1 h. Own code → `P4-Self`. Inviter already paired → `P4-AlreadyPaired` (PA-6). Already partner for 5 users → `P4-PartnerCap`. |
@@ -777,6 +782,18 @@ flowchart TD
 2. **Codes, not links, for now.** Invites use the 8-character code (PA-1); links that open the app need a domain and associated-domains setup, so they come later (deferred deep links have no first-party path, research claim 8, **DISPUTED** in detail).
 3. **Becoming protected later** is FL-01b; mutual pairing (PA-3) keeps working.
 4. **Copy promise:** never tell supporters that protection "can't be switched off" (PF-04; the iOS 26.4 Screen Time passcode lock is parked as PF-35).
+
+### FL-09c Consent to show module kinds (from R2-13)
+
+**Goal:** module kinds reach a partner only after an explicit, separate yes, and the user can take it back at any time (PA-8; legal point L2 in [[12 Legal and review pack]]). Added 2026-12-15. **✅ Decided (owner):** the consent step itself. **Proposed — owner to confirm:** this flow, the copy and the fallback to the existing "overall state only" view (`profiles.partner_view = 'overall'`, [[03 Tech Architecture]] §7).
+
+| # | Actor | Screen | Step | Stories | Errors and edge branches |
+|---|---|---|---|---|---|
+| 1 | User | P1 → P10-Ask | Taps "Invite partner" (FL-09 step 2a) or "Ask {name} to be my partner too" (PA-7). P10-Ask lists the kinds that would be shown and says it can be stopped in Settings › Privacy. | PA-8, PA-1, PA-7 | No module on yet → the list says "the kinds of modules you turn on". |
+| 2 | App → Backend | — | "Show module kinds" → `partner_view = 'per_module'`; "Don't show kinds" (or leaving the screen) → `partner_view = 'overall'`. Written before any module state is uploaded (PA-4). Then P3 (or the PA-7 request) as before. | PA-8, PA-4 | Offline → nothing sent, "Try again"; no invite is made until the choice is stored. |
+| 3 | Partner | P5-Loaded / P5-OverallOnly | With consent: per-module view. Without: `P5-OverallOnly` (no kinds, no levels). Alerts and requests reach the partner either way, worded "a module". | PA-4, PR-5 | — |
+| 4 | User | M4 / O6 → P10-NewKind | Consent on, and a module whose kind the partner has not seen yet is turned on: one-time sheet before that kind is uploaded. "Show" → uploaded as usual; "Stop showing kinds" → `overall` for all kinds. | PA-8 | The sheet has no close control: one of the two answers is needed, so a kind is never uploaded without a yes (**Proposed**). Offline → the answer is kept on the phone and sent with the next upload. |
+| 5 | User | T7 | "Show module kinds to {partner}" off → `overall` at once; the partner's next read has no kinds. On → P10-Ask again. | PA-8 | Offline → the switch flips back, "Try again". |
 
 ---
 
@@ -870,7 +887,7 @@ flowchart TD
 | 12 | Owner | K5-ConfirmRemove | Remove a member: they lose access at once, get the neutral `push.squad_removed` at once and see `K1-Removed`; they cannot rejoin this squad for 30 days. | SQ-11 | Offline → nothing changes, error shown. |
 | 13 | User | K5-ConfirmBlock / Report | Block: neither person can join a squad the other is in (the generic error); the blocked person is not told; the blocker is offered "Leave the squad". Report: opens Mail to the published support address with opaque ids only (App Review 1.2). | SQ-12 | — |
 | 14 | User | K6-ConfirmLeave / K6-ConfirmLeaveOwner | Leave: silent and immediate. My check-ins, cheers, squad stats and squad push rows are deleted. If I was the owner, the member who joined earliest becomes owner; the last member leaving ends the squad. No push for leaving or a new owner. | SQ-10 | Offline → nothing changes, error shown. |
-| 15 | App → Backend | — | Squad members upload one kind-free row: their overall current and best streak (the highest current streak across all their modules) and its date, after joining, at every day close and once per launch. Squad-only users never upload module kinds. | SQ-16, ST-3 | Upload fails → retried on the next foreground; others see "—" after 7 days. |
+| 15 | App → Backend | — | Squad members **with "Share my streak" on** upload one kind-free row: their overall current and best streak (the highest current streak across all their modules) and its date, after joining, at every day close, once per launch and right after "Share my streak" is switched on. With it off, nothing is uploaded ([[11 Squads]] D16, ✅ owner 2026-12-15). Squad-only users never upload module kinds. | SQ-16, ST-3 | Upload fails → retried on the next foreground; others see "—" after 7 days. |
 | 16 | User | T2-DeleteConfirm | Account deletion also runs step 14 (leave) first. Export (T2) includes my membership, my check-ins, my sharing switches, my squad stats, invites I created (without hashes), blocks I made and counts of cheers; never blocks made against me. | SQ-15, PR-4 | — |
 
 **Rules**

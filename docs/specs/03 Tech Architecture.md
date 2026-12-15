@@ -488,7 +488,7 @@ enums (built)
                        -- unpairing is not a weakening (PA-5, decided 2026-12-04); a retired 12th value is still in
                        -- the Postgres type (enum values cannot be dropped) but CHECK constraints reject it
                        -- (migration 20261204000100); API, validate.ts and UngoonCore no longer list it
-  partner_view       = per_module | overall      -- v1 = per_module (brief D6); overall = dormant, later privacy option
+  partner_view       = per_module | overall      -- per_module (brief D6); overall = used without kind consent from R2-13 (PA-8, 2026-12-15)
   tamper_kind        = auth_revoked | heartbeat_missing | module_weakened | weakening_started | weakening_cancelled
                        | threshold_raised | selfcheck_mismatch | web_blocker_off
                        -- web_blocker_off since build 5 (20261209000100)
@@ -734,7 +734,7 @@ The pending change sits in the snapshot with `applyAt = trustedNow + 24 h`; `wea
 
 Helpers (security definer, `search_path = ''`): `ungoon_private.is_active_partner_of(user)` and `ungoon_private.active_partnership_since(user)` (the current pairing's `accepted_at`).
 
-**Partners never read module data straight from the tables.** They call definer functions that check the active pairing, start at its `accepted_at` (a new partner never sees an earlier pairing's history) and honour `partner_view`. v1 always uses `per_module` (brief D6: the partner sees each module's level); `overall` (aggregates only, no module kinds, change kinds or levels) stays in the schema as a dormant, later privacy option that the v1 app does not offer: `partner_overview()`, `partner_modules(user)`, `partner_tamper_events(user, limit)`, `unlock_request_counts(user)`.
+**Partners never read module data straight from the tables.** They call definer functions that check the active pairing, start at its `accepted_at` (a new partner never sees an earlier pairing's history) and honour `partner_view`. v1 always uses `per_module` (brief D6: the partner sees each module's level); `overall` (aggregates only, no module kinds, change kinds or levels) stays in the schema; the app does not offer it yet. **From R2-13 (PA-8, decided 2026-12-15)** it applies until the user consents to showing module kinds: `partner_overview()`, `partner_modules(user)`, `partner_tamper_events(user, limit)`, `unlock_request_counts(user)`.
 
 | Table | own | partner | writes |
 |---|---|---|---|

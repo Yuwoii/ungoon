@@ -258,3 +258,41 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
 - Not done: `scripts/sync-specs.sh` and the repo Squads policy draft (`docs/privacy/squads-label-and-policy-draft.md` still says nobody learns the time of day; K6/K4 copy changed in the spec) — vault-only task, left for the next repo pass.
 - Open questions for the owner: minimum age in the policy (16 / 18 / follow store rating); explicit consent for module kinds shared with a partner (legal review L2); review demo plan (12 §4, default: video + single-user path); who reviews the legal text and the controller details; still open: Sensitive Info vs Health on the label, R2-9 Q1–Q3, app name and policy URL, group challenges. ESBK/Gespa email: no record of sending yet (draft in 12 §6).
 - Next 3 tasks: 1. Repo pass: `scripts/sync-specs.sh`, align the Squads policy draft and K4/K6 strings with the live-screen copy. 2. Owner: send the ESBK/Gespa email and answer R2-9 Q1–Q3 + the four new questions. 3. R2-12 prep: fix the label draft (Diagnostics Yes, Email row), full helpline re-check and `checked` bump.
+
+## 2026-12-15 — NUC — Round 2 batch 2 finished
+
+**Finished**
+- R2-5 M10 streak history (on device only), branch `nuc/r2-5-history`. Also fixes streaks capping at 90 days (baseline fold). GitHub Mac run 49530182759 green: 881 tests.
+- Squads K2 (Edge Function `squad`, `push.squad_*`, digest) and K4 (SquadService/Store, `squad_stats` day-close publisher, K1 placeholder), branch `nuc/squads`. pgTAP 936, Deno 96. Mac run 49530187686 green: 896 tests. Not deployed to hosted.
+- URL filter U1 seam + ADR-0004 draft, U2 normaliser + `scripts/url-filter/`, branch `nuc/url-filter`.
+- Note 12 Legal and review pack (draft); live squad screen wording across 03/04/05/06/11.
+- `scripts/verify.sh` green on all three branches; all pushed.
+
+**Open owner questions**
+- Note 12: minimum age in the policy; explicit consent for sharing module kinds (L2); review demo option; legal reviewer + controller details.
+- Privacy manifest declares Other Diagnostic Data vs label draft "Diagnostics No".
+- Skip `squad_stats` upload while "share my streak" is off?
+- URL filter: removing the configuration in Settings counts as a switch-off?
+
+**Next 3**
+1. Owner: upload build 9, RT-18.
+2. K5 Squad screens on `nuc/squads`.
+3. Merge build 9 → main, then the feature branches.
+
+## 2026-12-15 — NUC — Round 2 batch 3 (Squads K5, owner answers)
+
+**Finished**
+- Owner answers recorded: policy age = store rating; kind-sharing consent (PA-8 / R2-13, design Proposed); review demo = video + single-user path; owner reviews the legal text; label declares Other Diagnostic Data; no `squad_stats` upload while sharing is off (D16); deleting the URL filter configuration tells the partner.
+- Build 9 merged into `main` (`91fb0c8`), `scripts/verify.sh` green. `project.yml` build number corrected to 9.
+- Squads K5 screens K1–K6 + D16 on `nuc/squads`, reviewed and fixed. Linux: core 653, app 883 tests. Mac run follows the commit.
+
+**Known gaps in K5**
+- No P1 section / T1 row yet: K1 opens only from a squad push.
+- Report is hidden until a contact address exists (App Review 1.2 blocker).
+- Week-complete card needs `last_complete_week` in `squad_overview`; "shown once" flags and the own weekly answer are in memory only; Sunday 18:00 reminder not built.
+- K3 is a sheet, the wireframe pushes it.
+
+**Next 3**
+1. Squad entry points (P1, T1), persistence, reminder, `last_complete_week`.
+2. R2-13 consent step.
+3. Owner: upload build 9, RT-18, contact address, app name.
