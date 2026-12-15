@@ -1,0 +1,12 @@
+# Unicode label, TAB, RFC 3492 Punycode (no xn-- prefix). Checked against Python's punycode codec by
+# scripts/url-filter/test_build_dataset.py; read by UngoonCore's UrlFilterNormaliserTests.
+bücher	bcher-kva
+münchen	mnchen-3ya
+zürich	zrich-kva
+пример	e1afmkfd
+ü	tda
+他们为什么不说中文	ihqwcrb4cv8a8dqg056pqjye
+中国公司	fiqy2f5vckue
+рф	p1ai
+abc	abc-
+café	caf-dma

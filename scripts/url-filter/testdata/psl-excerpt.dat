@@ -1,0 +1,26 @@
+// Test excerpt of the Public Suffix List format (publicsuffix.org, MPL-2.0). Used by the URL-filter tests in
+// scripts/url-filter/test_build_dataset.py and UngoonCore's UrlFilterNormaliserTests. Not the real list.
+
+// ===BEGIN ICANN DOMAINS===
+com
+org
+net
+de
+ch
+io
+uk
+co.uk
+jp
+*.kawasaki.jp
+!city.kawasaki.jp
+ck
+*.ck
+!www.ck
+рф
+cn
+公司.cn
+// ===END ICANN DOMAINS===
+// ===BEGIN PRIVATE DOMAINS===
+github.io
+blogspot.com
+// ===END PRIVATE DOMAINS===

@@ -1,0 +1,52 @@
+# Shared vectors: one list entry, TAB, the expected URL-filter key or !reason.
+# Read by scripts/url-filter/test_build_dataset.py (Python pipeline normaliser) and by UngoonCore's
+# UrlFilterNormaliserTests (Swift UrlFilterKeys). PSL: testdata/psl-excerpt.dat. Reasons: invalid, idna-ambiguous,
+# unknown-tld, public-suffix. Only cases both IDNA implementations agree on (see README).
+bet365.com	bet365.com
+BET365.COM.	bet365.com
+  bet365.com  	bet365.com
+www.bet365.com	bet365.com
+m.bet365.com	m.bet365.com
+www.example.co.uk	example.co.uk
+example.co.uk	example.co.uk
+www.co.uk	www.co.uk
+co.uk	!public-suffix
+uk	!invalid
+github.io	!public-suffix
+foo.github.io	foo.github.io
+www.foo.github.io	foo.github.io
+blogspot.com	!public-suffix
+anything.kawasaki.jp	!public-suffix
+city.kawasaki.jp	city.kawasaki.jp
+shop.city.kawasaki.jp	shop.city.kawasaki.jp
+www.ck	www.ck
+foo.ck	!public-suffix
+bar.foo.ck	bar.foo.ck
+bücher.de	xn--bcher-kva.de
+Bücher.DE	xn--bcher-kva.de
+www.bücher.de	xn--bcher-kva.de
+xn--bcher-kva.de	xn--bcher-kva.de
+münchen.de	xn--mnchen-3ya.de
+café.de	xn--caf-dma.de
+пример.рф	xn--e1afmkfd.xn--p1ai
+公司.cn	!public-suffix
+中国公司.cn	xn--fiqy2f5vckue.cn
+ＥＸＡＭＰＬＥ．ｃｏｍ	example.com
+example。com	example.com
+straße.de	!idna-ambiguous
+example.unknowntld	!unknown-tld
+example.c0m	!invalid
+192.168.1.1	!invalid
+localhost	!invalid
+exa_mple.com	!invalid
+-bad.com	!invalid
+bad-.com	!invalid
+a..com	!invalid
+http://example.com	!invalid
+example.com/path	!invalid
+*.example.com	!invalid
+user@example.com	!invalid
+exa mple.com	!invalid
+xn--ab-7tb.com	!invalid
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com	!invalid

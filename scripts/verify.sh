@@ -4,7 +4,8 @@
 #   client payload/service code, backend column allowlist (JSON == pgTAP list), helplines.json `checked` ≤ 90 days,
 #   no user-visible "SOS" in the app or extensions (scripts/check-no-sos.sh), why-media guards (no media in
 #   Services/ or Extensions/, no required-reason APIs, no photoLibrary:, no photo/camera/mic keys, pinned privacy
-#   manifests; scripts/check-why-media-guards.sh), bundled Safari blocker lists (scripts/safari-blocker/check-lists.py),
+#   manifests; scripts/check-why-media-guards.sh), bundled Safari blocker lists (scripts/safari-blocker/check-lists.py), URL filter
+#   dataset builder tests (scripts/url-filter/test_build_dataset.py), no URL filter report endpoint in Swift code,
 #   push loc-keys in the String Catalog (scripts/check-push-keys.sh), store build without TestFlight-only code or
 #   placeholder text (scripts/check-store-build.sh + archive-check self-test, R2-3).
 #   If available: Supabase local stack (db reset + test db), Edge Function deno tests, OpenAPI lint.
@@ -73,6 +74,17 @@ scripts/check-push-keys.sh
 
 echo "== Safari blocker lists (Step 7: format, sha256 and counts == manifest, never-block, not in project.yml)"
 python3 -I scripts/safari-blocker/check-lists.py
+
+echo "== URL filter dataset builder (lane U2: shared key vectors, determinism, Bloom ⊆ PIR; no network)"
+python3 -I scripts/url-filter/test_build_dataset.py 2>&1 | tail -1; [ "${PIPESTATUS[0]}" -eq 0 ]
+
+echo "== URL filter: no report endpoint (D7, ADR-0004: blocked URLs never go to a server)"
+# Any code use of NEURLFilterManager's report settings in the app, extensions or UngoonCore fails; doc comments
+# that name them (to forbid them) are fine.
+report_hits=$(grep -rnE '\breport(Endpoint|Format|Interval)\b' --include='*.swift' \
+  apps/ios/App apps/ios/Extensions apps/ios/Packages/UngoonCore/Sources \
+  | grep -vE '^[^:]+:[0-9]+:[[:space:]]*//' || true)
+if [ -n "$report_hits" ]; then echo "$report_hits" >&2; echo "   FAIL: URL filter report endpoint in code" >&2; exit 1; fi
 
 echo "== store build: no TestFlight-only code, no placeholder (R2-3)"
 if python3 -c 'import yaml' 2>/dev/null; then scripts/check-store-build.sh
