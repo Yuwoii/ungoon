@@ -296,3 +296,19 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
 1. Squad entry points (P1, T1), persistence, reminder, `last_complete_week`.
 2. R2-13 consent step.
 3. Owner: upload build 9, RT-18, contact address, app name.
+
+## 2026-12-15 — NUC — Round 2 batch 4 (Squads entry points and reminder)
+
+**Finished** (branch `nuc/squads`, not deployed to hosted)
+- K5 screens: GitHub Mac run 49541868492 green (923 tests).
+- Squad entries on P1 and T1; `last_complete_week` + `next_owner_id` in `squad_overview()` (migration `20261215000100`); weekly answer and shown-once flags survive a relaunch; Sunday 18:00 local reminder. Reviewed, 4 MED found, 3 fixed. Linux: core 656, app 903, pgTAP 947, Deno 96. Mac run follows the commit.
+
+**Open owner questions**
+- Consent step design (PA-8 / R2-13): confirm before it is built.
+- Notification pre-prompt after creating or joining a squad (recommended: yes; needs EN+DE copy).
+- T7 erase text does not mention the weekly squad answer, which is erased too.
+
+**Next 3**
+1. Owner: upload build 9, RT-18, contact address.
+2. R2-13 consent step, after the owner confirms.
+3. K6: owner approval to deploy the Squads backend, then the 3-phone test.
