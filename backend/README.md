@@ -13,6 +13,7 @@ Deployed: migrations 0100–0400 (`db push --remote`), all 7 functions, Vault `u
 Apple provider on (native only, Client ID `ch.phish.ungoon`, no secret). Local gate before deploy: pgTAP 618,
 Deno 57. Not yet proven on the hosted project: `delete_my_account` deleting from `auth.users` (two-phone test step 11).
 **2026-12-12 deploy (owner-approved, build 8):** `20261212000100` (module-state upload RPC `publish_module_states`, partner-back request, unlock-request gap rule) applied; all 7 functions redeployed. Local gate before deploy: pgTAP 709, Deno 60.
+**2026-12-15 deploy (owner-approved, build 9):** `20261213000100_streak_upload.sql` (`publish_streak_counts`, `end_partnership` deletes the requester's streak rows) applied via `db push`; no functions redeployed. Local gate before deploy: pgTAP 760, Deno 82; GitHub Mac run 49509002854 green (871 app tests).
 **2026-12-13 deploy (owner-approved):** `revoke-apple` v1 only (PR #13, merge `20de4ba`); ACTIVE, `verify_jwt` on, no-token call gets 401. The other 7 functions were not redeployed (stay v6; the `_shared` changes are additive only). Local gate before deploy: Deno 82, pgTAP 709.
 The CLI uses `SUPABASE_ACCESS_TOKEN` from `~/ungoon/.env` (never print it).
 
