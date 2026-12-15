@@ -303,8 +303,18 @@ squad table, the stub's direct read grant is revoked). Display names reach other
 - **Report (SQ-12)** has no backend: the app opens Mail to the published support address with opaque ids.
 - **Retention (`prune_squads`, daily):** check-ins < current Monday − 14 days, cheers 14 days, invites expiry +
   1 day, removals 30 days, sent `squad_*` outbox rows at once. Blocks stay until unblock or account delete.
-- **New error codes for K2's `errors.ts`:** `UG_ALREADY_IN_SQUAD`, `UG_SQUAD_FULL`, `UG_INVITE_LIMIT`,
-  `UG_INVALID_WEEK`, `UG_UNVERIFIED_ACCOUNT` (plus existing `UG_NOT_FOUND`, `UG_DAILY_LIMIT`, `UG_INVALID_INPUT`).
+- **Error codes (`errors.ts`, K2):** `UG_ALREADY_IN_SQUAD` → 409 `already_in_squad`, `UG_SQUAD_FULL` → 409
+  `squad_full`, `UG_INVITE_LIMIT` → 409 `invite_limit`, `UG_INVALID_WEEK` → 400 `invalid_week`,
+  `UG_UNVERIFIED_ACCOUNT` → 403 `unverified_account` (plus existing `UG_NOT_FOUND`, `UG_DAILY_LIMIT`, `UG_INVALID_INPUT`).
+- **Edge Function `squad` (K2, local only until a deploy is approved):** one action per call (`create`, `invite`,
+  `join`, `leave`, `remove`, `checkin`, `set_sharing`, `cheer`, `block`, `unblock`), unknown fields rejected, one RPC
+  each. `join` sends only the SHA-256 of the normalised code (`squad_join(p_hash)`). Only `join` and `remove` drain
+  the outbox at once (the two immediate pushes); `checkin` and `cheer` never drain, so a digest row is never sent at
+  the moment someone answers (D7 item 4). `set_sharing` with neither flag reads the flags back (K6). Logs: action and
+  error enum words only, never a code, hash, id or mood. `pairing` `lookup` returns `kind` (`partner` | `squad`).
+- **Digest drain:** `ungoon-squad-digest` → `run_squad_digest()` queues and releases the rows, then
+  `invoke_watchdog()` → `tamper-watchdog` drains them with the normal lease/settle path; `finish_notifications`
+  deletes the delivered `squad_*` rows.
 - Privacy label / policy draft rows: `docs/privacy/squads-label-and-policy-draft.md`.
 
 ## Edge Functions (`supabase/functions/`)
@@ -317,6 +327,7 @@ squad table, the stub's direct read grant is revoked). Display names reach other
 | `heartbeat` | TA-2, TA-3, TA-7, TA-1, plan 09 §8 | upsert; "back online" / "protection back on" / revocation pushes; optional `web_blocker_state` (passed to the RPC only when the app sent it): `off` → `web_blocker_off` push, `on` → "protection back on" |
 | `tamper-report` | TA-1, TA-4, TA-5, LV-11, plan 09 §8 | store device-detected events (every `weaken_change`, weakening started/cancelled, `web_blocker_off` with the time only); push partner (not self-check) |
 | `sos` | SO-4 | one-tap ping, opt-in module kind, 1 per 10 min; pushes the partner |
+| `squad` | SQ-1..SQ-13 (11 Squads §7) | Squads K2: create / invite / join / leave / remove / checkin / set_sharing / cheer / block / unblock, one definer RPC each; drains only `join` (`squad_member_joined`) and `remove` (`squad_removed`); the rest of the squad pushes go out with the 18:00 digest (**local only**) |
 | `revoke-apple` | PR-4, App Store 5.1.1(v) | "Delete account" for Apple users: swaps the app's fresh one-time Apple code for a token at Apple, checks it is the caller's own Apple ID, revokes it; stores and logs nothing personal; never blocks deletion (**deployed 2026-12-13**, v1) |
 | `tamper-watchdog` | TA-3, UR-4 | cron-only; silence episodes, request expiry, retention, outbox drain/retries |
 
@@ -385,7 +396,10 @@ tamper-style like `push.auth_revoked`: category `TAMPER_ALERT`, event id, no mod
 website list was switched off."; its restore reuses `push.protection_restored`), `push.heartbeat_missing` (name, hours),
 `push.module_weakened.<kind>.<change>`, `push.weakening_started.<kind>.<change>`,
 `push.weakening_cancelled.<kind>.<change>` (name), `push.threshold_raised` (name, from h, to h; dormant),
-`push.back_online` (name), `push.protection_restored` (name), `push.sos.<kind|none>` (name; category `HARD_MOMENT`; title `push.sos.title` = "Hard moment": the partner sees "{name} is having a hard moment.", never "SOS",
+`push.back_online` (name), `push.protection_restored` (name), `push.squad_member_joined` (name), `push.squad_rough_week` (name) / `push.squad_rough_week.discreet` (no loc-args,
+when the subject has discreet notifications on), `push.squad_cheer` (name), `push.squad_removed` (no loc-args),
+`push.squad_week_complete` (the squad streak count) — Squads K2: category `SQUAD` (no actions), thread `squad`, no
+module kind, no ids; `push.sos.<kind|none>` (name; category `HARD_MOMENT`; title `push.sos.title` = "Hard moment": the partner sees "{name} is having a hard moment.", never "SOS",
 Round 1 Step 3; the loc-keys keep the internal name).
 Custom data: `ungoon.type` + `request_id` / `event_id` only.
 
@@ -432,7 +446,10 @@ header.
   → resolve silently, another device still `off` keeps the episode open, `fault` / no state → nothing, the 9-argument call of older app versions still works, device report and
   heartbeat share the episode, partner read as kind + times only, unpaired user, retention keeps an open episode)
   (80).
-- Deno (`deno test`): **60 tests** at build 8 (2026-12-12; the list below predates builds 6–8) — validation (unknown fields rejected, every weaken_change), error mapping, log
+- Deno (`deno test`): **96 tests** after Squads K2 (2026-12-15; `tests/squad_test.ts` 14: validation incl. no
+  names / free text / module kind, one RPC per action, code hashing, join / remove drains, checkin / cheer / leave
+  never drain, error mapping, log privacy, push keys without kindKey, the discreet Rough variant, `week_count`, the
+  digest drain via tamper-watchdog). **60 tests** at build 8 (2026-12-12; the list below predates builds 6–8) — validation (unknown fields rejected, every weaken_change), error mapping, log
   sanitising (no module kinds), push payload allowlist + discreet / overall mode, `web_blocker_state` /
   `web_blocker_off` input rules and payload, outbox row mapping, APNs ES256
   token verified with a key generated at test time, sender status mapping, and every handler with fake deps

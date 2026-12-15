@@ -4,10 +4,10 @@ import Foundation
 //
 // Same rules as `Payloads.swift` (D7): typed fields only (enum words, bounded counts, `yyyy-MM-dd` days, opaque
 // account UUIDs); no module kind or slot, no app / site / domain / category / token, no free text, no time of day.
-// Keys are listed in `SquadPayloadKeys.allowlist`, kept apart from `OutboundPayloadKeys.allowlist` until the K2
-// OpenAPI pass adds the squad request schemas (the PR-1 contract test pins that allowlist to existing schemas).
+// Keys are listed in `SquadPayloadKeys.allowlist`; its data keys (everything but `action`) are also in
+// `OutboundPayloadKeys.allowlist`, so T7 lists them (the PR-1 contract test pins both to `api/openapi.yaml`).
 //
-// Wire shapes (**proposed** until `api/openapi.yaml` gains them in K2; the RPC parameter names are frozen in K0):
+// Wire shapes (`api/openapi.yaml` since K2; the RPC parameter names are frozen in K0):
 // - `POST /functions/v1/squad` `{"action":"checkin","week_start":"2026-12-07","mood":"rough"}` → `squad_checkin(
 //   p_week_start, p_mood)`; `mood` is omitted when not shared or "Just checking in".
 // - `POST /functions/v1/squad` `{"action":"cheer","user_id":"<uuid>"}` → `squad_cheer(p_user)`.
@@ -175,8 +175,8 @@ extension LocalDay {
   }
 }
 
-/// PR-1 for squads: every JSON key a squad payload may use. Merged into `OutboundPayloadKeys.allowlist` once the
-/// OpenAPI schemas exist (K2).
+/// PR-1 for squads: every JSON key a squad payload may use. All but the control key `action` are also in
+/// `OutboundPayloadKeys.allowlist` (T7's "Leaves this phone" list, K2-Explain).
 public enum SquadPayloadKeys {
   public static let allowlist: Set<String> = [
     // squad Edge Function bodies

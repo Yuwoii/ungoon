@@ -286,7 +286,8 @@ Deno.test("pairing: lookup names the inviter (P4-Confirm), maps refusals like ac
     return { data: { ok: true, status: "ok", display_name: "Alex", expires_at: "2026-12-11T10:00:00Z" }, error: null };
   } });
   const r = await pairing(post({ action: "lookup", code: "ABCDEFGH" }), f.deps);
-  assertEquals([r.status, await r.json()], [200, { status: "ok", display_name: "Alex", expires_at: "2026-12-11T10:00:00Z" }]);
+  // A database without `kind` (before Squads K1) is a partner code.
+  assertEquals([r.status, await r.json()], [200, { kind: "partner", status: "ok", display_name: "Alex", expires_at: "2026-12-11T10:00:00Z" }]);
   assertEquals(calls, [["lookup_invite", { p_code: "ABCDEFGH" }]]);
   assertEquals(f.push.sent.length, 0);
   for (const st of ["self_pairing", "inviter_has_partner", "partner_limit"]) {

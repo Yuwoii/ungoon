@@ -89,6 +89,49 @@ nonisolated enum LiveErrorMapping {
     }
   }
 
+  /// Squads K4: the `squad` Edge Function (`{error}` bodies) and the squad RPCs (PostgREST 400 with a `UG_*`
+  /// `message`) → `SquadError`. `join`: a 404 is the one generic `invalid_code` (D13).
+  static func mapSquad(status: Int, body: Data, now: Date, join: Bool = false) -> SquadError {
+    let decoded = try? LiveWire.decoder().decode(LiveWire.ErrorBody.self, from: body)
+    let code = decoded?.error ?? ""
+    switch status {
+    case 401, 403:
+      // `auth_required`, `unverified_account` (only a confirmed account may create or join, ON-5).
+      return .notSignedIn
+    case 404:
+      return join || code == "invalid_code" ? .invalidCode : .notInSquad
+    case 409:
+      switch code {
+      case "already_in_squad", "in_squad": return .alreadyInSquad
+      case "squad_full": return .squadFull
+      case "invite_limit": return .inviteLimit
+      case "profile_required": return .notSignedIn
+      default: return .server
+      }
+    case 429:
+      if code == "daily_limit" { return .cheerLimit }
+      return .rateLimited(retryAt: decoded?.retryAt ?? now.addingTimeInterval(codeBrakeSeconds))
+    case 400:
+      if code == "invalid_week" { return .invalidWeek }
+      switch decoded?.message {
+      case "UG_NOT_FOUND": return .notInSquad
+      case "UG_AUTH_REQUIRED", "UG_PROFILE_REQUIRED": return .notSignedIn
+      case "UG_INVALID_WEEK": return .invalidWeek
+      default: return .server
+      }
+    default:
+      return .server
+    }
+  }
+
+  static func mapSquad(_ error: TransportError) -> SquadError {
+    switch error {
+    case .offline: .offline
+    case .notSignedIn: .notSignedIn
+    case .cancelled, .failed: .server
+    }
+  }
+
   static func map(_ error: TransportError) -> PartnerError {
     switch error {
     case .offline: .offline

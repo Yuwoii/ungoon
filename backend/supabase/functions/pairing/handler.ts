@@ -34,8 +34,11 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     if (input.action === "lookup") {
       // P4-Confirm (PA-2): the inviter's display name for a code, without accepting. Shares accept's guards and
       // failure budget in SQL (public.lookup_invite); bad codes give the same generic invalid_code.
+      // Squads K1/K2 (SQ-3): the same lookup names squad codes too; `kind` tells P4 which confirm to show
+      // (P4-Confirm or P4-Squad). A squad code returns status ok | in_squad and never a squad size (D3).
       const { data, error } = await deps.userRpc<{
-        ok: boolean; error?: string; retry_at?: string | null; status?: string; display_name?: string; expires_at?: string;
+        ok: boolean; error?: string; retry_at?: string | null; kind?: string; status?: string; display_name?: string;
+        expires_at?: string;
       }>(auth, "lookup_invite", { p_code: input.code });
       if (error || !data) throw fromDbError(error ?? { message: "" });
       if (!data.ok) {
@@ -45,8 +48,9 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
         return err === "rate_limited" ? json(status, { error: err, retry_at: data.retry_at ?? null })
           : json(status, { error: err });
       }
-      deps.log.info("pairing.lookup", { status: data.status });
-      return json(200, { status: data.status, display_name: data.display_name, expires_at: data.expires_at });
+      const kind = data.kind === "squad" ? "squad" : "partner";
+      deps.log.info("pairing.lookup", { kind, status: data.status });
+      return json(200, { kind, status: data.status, display_name: data.display_name, expires_at: data.expires_at });
     }
 
     if (input.action === "accept") {

@@ -28,6 +28,8 @@ nonisolated enum HomeRoute: Sendable, Hashable {
 nonisolated enum PartnerRoute: Sendable, Hashable {
   /// P9 · Requests (UR-7, PA-7).
   case requests
+  /// K1 · Squad home (vault 11 Squads §4; a squad push tap). One squad per user, so no id. The view is K5's.
+  case squad
 }
 
 /// P1-AskedBack after my partner-back request ended without becoming mutual (PA-7). No reason is ever given.
@@ -91,9 +93,19 @@ final class AppModel {
   @ObservationIgnored private var moduleStatesChangedWhilePublishing = false
   /// R2-2 / ST-3: the streak counts the server last accepted (`publish_streak_counts`), same rules as above.
   @ObservationIgnored let streakCountPublisher = ChangePublisher<StreakCountSnapshot>()
-  /// R2-2: the day-close hook's publishers (`publishOnDayClose()`): streak counts now; the kind-free squad stats
-  /// register here later (vault 11 Squads D7). Registered once, in `init`.
+  /// R2-2: the day-close hook's publishers (`publishOnDayClose()`): the streak counts and (Squads K4) the kind-free
+  /// squad stats (vault 11 Squads D7). Registered once, in `init`.
   @ObservationIgnored private(set) var dayClosePublishers: [DayClosePublisher] = []
+  /// Squads K4 / SQ-16: the overall streak the server last accepted (`publish_squad_stats`); nil inside = nothing
+  /// to send (no valid snapshot). Same rules as the streak counts (`AppModel+Squad.swift`).
+  @ObservationIgnored let squadStatsPublisher = ChangePublisher<SquadStatsPayload?>()
+  /// Squads K4: am I in a squad? nil = not known yet (signed in, `squad_overview` not answered in this process).
+  /// Set by `refreshSquadMembership` and by the squad screens (`SquadStore`). Gates the squad stats upload and keeps
+  /// the push token for a squad-only user.
+  private(set) var isInSquad: Bool?
+  /// Squads K1-Removed (SQ-11): shown once after the owner removed me, until "Got it". Raised by a `squad_removed`
+  /// push tap, by a membership refresh that finds me gone, or by a refused stats upload; in memory only.
+  private(set) var showsSquadRemovalNotice = false
   /// UR-7 / PA-7 (build 8): P9's lists and the Partner tab badge (`refreshRequests`).
   private(set) var incomingRequests: [PartnerRequest] = []
   private(set) var partnerBackRequests: [PartnerBackRequest] = []
@@ -203,7 +215,7 @@ final class AppModel {
   /// is gone is popped (`deleteModule`) and "Go to Home" really lands on Home (`showHome`), whatever was pushed. A
   /// view-destination `NavigationLink` on M1 would not be in this path, and `showHome` could not pop it.
   var homePath: [HomeRoute] = []
-  /// The Partner tab's stack (P9 from a partner-back push).
+  /// The Partner tab's stack (P9 from a partner-back push; K1 from a squad push).
   var partnerPath: [PartnerRoute] = []
   /// WB-7: M2 of this module offers the Safari setup when it appears (after the add-module flow).
   var safariSetupOfferSlot: ModuleSlot?
@@ -252,6 +264,11 @@ final class AppModel {
     registerDayClosePublisher(
       DayClosePublisher(name: "streak_counts") { [weak self] in
         await self?.publishStreakCountsIfNeeded()
+      })
+    // Squads K4 (SQ-16): the second publisher on the same hook, kind-free and only while I am in a squad.
+    registerDayClosePublisher(
+      DayClosePublisher(name: "squad_stats") { [weak self] in
+        await self?.publishSquadStatsIfNeeded()
       })
   }
 
@@ -1701,6 +1718,7 @@ extension AppModel {
       isPartnerStateKnown = true
       forgetPublishedSharedState()
       clearRequestLists()
+      applySquadMembership(false)
       return
     }
     do {
@@ -1714,6 +1732,8 @@ extension AppModel {
     }
     if isPartnerStateKnown, !hasPartner { forgetPublishedSharedState() }
     await loadPartnerNotices()
+    // Squads K4: whether I am in a squad (push token for a squad-only user; SQ-16 once per launch).
+    await refreshSquadMembership()
     await syncPushRegistration()
     // PA-4 (build 8): right after pairing (my invite was accepted, or a partner-back request), the partner's P5 gets
     // the module states at once instead of at the next change.
@@ -1722,6 +1742,9 @@ extension AppModel {
   }
 
   func setAccount(_ value: Account?) { account = value }
+  /// Squads K4: the membership flag (rules in `AppModel+Squad.swift`).
+  func setSquadMembership(_ value: Bool?) { isInSquad = value }
+  func setSquadRemovalNotice(_ value: Bool) { showsSquadRemovalNotice = value }
 
   /// ON-5 / P2: an account now exists. The PR-5 flag is written before the first pairing, so the partner's very
   /// first push already follows the user's choice.
@@ -1794,6 +1817,9 @@ extension AppModel {
     myPartner = .none
     forgetPublishedSharedState()
     clearRequestLists()
+    // Squads K4: the next account starts with no membership and publishes its own stats (SQ-16).
+    applySquadMembership(false)
+    setSquadRemovalNotice(false)
     await stopCheckIns()
     friends = []
     notices.forget()

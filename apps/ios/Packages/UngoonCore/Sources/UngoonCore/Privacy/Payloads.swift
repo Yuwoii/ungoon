@@ -795,6 +795,12 @@ public enum OutboundPayloadKeys {
     "enabled", "lock_until",
     // TamperReport
     "kind", "detected_at", "level_from", "level_to", "effective_at", "mismatch_count",
+    // Squads (note 11 §6, §7; SquadPayloads.swift). The data keys only: the control keys (`action`, `code`,
+    // `share_streak`, `share_struggling_signal`) carry no user data, like the pairing control keys.
+    // SquadCheckIn (SQ-6): the Monday of the week and, only with consent, one of three moods (D5)
+    "week_start", "mood",
+    // publish_squad_stats (SQ-16): the kind-free overall streak (user_id above = SquadMemberAction's target)
+    "p_current", "p_best", "p_as_of",
   ]
 
   /// ISO 8601 dates, sorted keys, nil optionals omitted.

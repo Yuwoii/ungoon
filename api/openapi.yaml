@@ -459,6 +459,97 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
 
+  /functions/v1/squad:
+    post:
+      tags: [squads]
+      operationId: squad
+      summary: Squads — create, invite, join, leave, remove, Weekly check-in, sharing, cheer, block, unblock (11 Squads §7)
+      description: |
+        One action per call (the 10 action names are frozen, K0). Each action validates its body (unknown fields →
+        `400 invalid_input`), calls ONE definer RPC as the caller (the `/rest/v1/rpc/squad_*` operations below are
+        that database contract) and maps the result. No body carries a name, free text, a time of day or a module
+        kind (D7).
+        - `create` → `squad_create()`: `201 {squad_id}`. `409 already_in_squad` (one squad per user),
+          `403 unverified_account` (ON-5).
+        - `invite` → `squad_invite_create()`: `201 Invite` (the plain code once; only its SHA-256 is stored, it is
+          never logged). `409 squad_full` (K3-Full: members + open codes = 8), `409 invite_limit` (3 open codes),
+          `404 not_found` (in no squad).
+        - `join` → `squad_join(p_hash)`: the function normalises the code like `pairing` (spaces and dashes dropped,
+          upper case) and sends only its SHA-256 hex. Same guards and failure budget as `pairing` `accept`. D13:
+          expired, used, unknown, full, removed < 30 days and blocked either way are all `404 invalid_code`;
+          `429 rate_limited`, `403 unverified_account`, `409 in_squad` (P4-InSquad). `200 {squad_id}`; existing
+          members get `squad_member_joined` at once (drained by this call).
+        - `leave` → `squad_leave()`: silent, no push. `200 {ok}`.
+        - `remove` (owner) → `squad_remove_member(p_user)`: the removed person gets the neutral `squad_removed` at
+          once (drained by this call). `404 not_found` when the caller is not the owner or `user_id` is not another
+          member.
+        - `checkin` → `squad_checkin(p_week_start, p_mood)`: `200 {week_start, mood_shared}`; `400 invalid_week`.
+          The mood is stored only with the caller's opt-in (D5).
+        - `set_sharing` → `squad_set_sharing(p_share_streak, p_signal)`: an omitted flag is unchanged; a call with
+          neither flag changes nothing and returns the current flags (K6 reads its toggles this way).
+        - `cheer` → `squad_cheer(p_user)` (`429 daily_limit`: 1 per member per day, 20 per squad per day),
+          `block` → `user_block(p_user)`, `unblock` → `user_unblock(p_user)`: `200 {ok}`.
+
+        **Push timing (D7 proof item 4):** only `join` and `remove` drain the outbox at once. Cheers, Rough answers
+        and completed weeks are queued by the 18:00 Europe/Zurich digest (`ungoon_private.run_squad_digest`, pg_cron)
+        and sent by `tamper-watchdog`; `checkin` and `cheer` never drain, so no push goes out at the moment someone
+        answers. Push keys: `push.squad_member_joined` (name), `push.squad_rough_week` (name) or
+        `push.squad_rough_week.discreet` (no name, when the subject has discreet notifications on, PR-5),
+        `push.squad_cheer` (name), `push.squad_removed` (none), `push.squad_week_complete` (the squad streak
+        count); APNs category `SQUAD`, thread `squad`, custom data `ungoon.type` only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/SquadNoArgs'
+                - $ref: '#/components/schemas/SquadJoin'
+                - $ref: '#/components/schemas/SquadMemberAction'
+                - $ref: '#/components/schemas/SquadCheckIn'
+                - $ref: '#/components/schemas/SquadSetSharing'
+      responses:
+        '200':
+          description: Joined (`join`), left / removed / cheered / blocked / unblocked, checked in, or sharing set.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/SquadJoined'
+                  - $ref: '#/components/schemas/SquadOk'
+                  - $ref: '#/components/schemas/SquadCheckedIn'
+                  - $ref: '#/components/schemas/SquadSharing'
+        '201':
+          description: Squad created (`create`) or invite created (`invite`).
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/SquadJoined'
+                  - $ref: '#/components/schemas/Invite'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: '`unverified_account` (`create`, `join`).'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: '`not_found` (in no squad, or not another member of my squad); `invalid_code` (`join`, D13).'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: '`already_in_squad` (`create`), `in_squad` (`join`), `squad_full`, `invite_limit` (`invite`), `profile_required`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: '`rate_limited` (`join`, the shared invite-code brake), `daily_limit` (`cheer`).'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
   /functions/v1/tamper-watchdog:
     post:
       tags: [tamper]
@@ -1295,7 +1386,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
 
   # ------------------------------------------------------------------ Squads (K1 RPCs; 11 Squads §7)
-  # The app will call these through the `squad` Edge Function (K2: create, invite, join, leave, remove, checkin,
+  # The app calls these through the `squad` Edge Function (`/functions/v1/squad`: create, invite, join, leave, remove, checkin,
   # set_sharing, cheer, block, unblock), which also drains the outbox at once. The RPCs below are the database
   # contract that function wraps; like every definer function they queue their pushes themselves.
   # Errors: PostgREST 400 error object, SQLSTATE P0001, `message` = the UG_* code.
@@ -1716,6 +1807,82 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
 
   schemas:
+    SquadNoArgs:
+      type: object
+      additionalProperties: false
+      required: [action]
+      description: '`create`, `invite` or `leave`: nothing but the action.'
+      properties:
+        action: { type: string, enum: [create, invite, leave] }
+    SquadJoin:
+      type: object
+      additionalProperties: false
+      required: [action, code]
+      properties:
+        action: { type: string, const: join }
+        code:
+          type: string
+          pattern: '^[A-Za-z0-9 -]{8,12}$'
+          description: The 8-character squad code; spaces and dashes are ignored. Only its SHA-256 reaches the database.
+    SquadMemberAction:
+      type: object
+      additionalProperties: false
+      required: [action, user_id]
+      description: '`remove` (owner), `cheer` (one preset push), `block`, `unblock`: another member''s opaque account id.'
+      properties:
+        action: { type: string, enum: [remove, cheer, block, unblock] }
+        user_id: { type: string, format: uuid }
+      examples:
+        - {"action": "cheer", "user_id": "2f3e4d5c-6b7a-4980-a1b2-c3d4e5f60718"}
+    SquadCheckIn:
+      type: object
+      additionalProperties: false
+      required: [action, week_start]
+      description: |
+        SQ-6 Weekly check-in: the Monday of the device's local ISO week (never a time) and, only when shared and not
+        "Just checking in", the mood. UngoonCore `SquadCheckInPayload`.
+      properties:
+        action: { type: string, const: checkin }
+        week_start: { type: string, format: date }
+        mood: { $ref: '#/components/schemas/SquadWeekMood' }
+      examples:
+        - {"action": "checkin", "mood": "rough", "week_start": "2026-12-14"}
+        - {"action": "checkin", "week_start": "2026-12-14"}
+    SquadSetSharing:
+      type: object
+      additionalProperties: false
+      required: [action]
+      description: K6 toggles. An omitted flag is unchanged; neither flag = read the current flags back.
+      properties:
+        action: { type: string, const: set_sharing }
+        share_streak: { type: boolean }
+        share_struggling_signal: { type: boolean, description: '"Let my squad see my weekly answer" (D5, SQ-8).' }
+    SquadJoined:
+      type: object
+      additionalProperties: false
+      required: [squad_id]
+      properties:
+        squad_id: { type: string, format: uuid }
+    SquadOk:
+      type: object
+      additionalProperties: false
+      required: [ok]
+      properties:
+        ok: { type: boolean, const: true }
+    SquadCheckedIn:
+      type: object
+      additionalProperties: false
+      required: [week_start, mood_shared]
+      properties:
+        week_start: { type: string, format: date }
+        mood_shared: { type: boolean, description: 'false = stored without a mood (opt-in off, or "Just checking in").' }
+    SquadSharing:
+      type: object
+      additionalProperties: false
+      required: [share_streak, share_struggling_signal]
+      properties:
+        share_streak: { type: boolean }
+        share_struggling_signal: { type: boolean }
     SquadWeekMood:
       type: string
       enum: [good, mixed, rough]
@@ -1841,12 +2008,13 @@ components:
     PairingLookup:
       type: object
       additionalProperties: false
-      required: [status, display_name, expires_at]
+      required: [kind, status, display_name, expires_at]
       description: |
         P4-Confirm / P4-Squad. The inviter's display name only (PR-2), never an id and never a squad size (11 Squads D3).
         `kind` (since Squads K1, `lookup_invite`): `partner` codes return the partner statuses; `squad` codes return
         `ok` or `in_squad` (P4-InSquad). For squad codes D13 applies: full, removed < 30 days and blocked look like
-        an unknown code (`404 invalid_code`). The `pairing` Edge Function passes `kind` through from K2 on.
+        an unknown code (`404 invalid_code`). The `pairing` Edge Function passes `kind` through (Squads K2; `partner`
+        when the database sends none). A squad code is then joined with `/functions/v1/squad` `join`.
       properties:
         kind: { type: string, enum: [partner, squad] }
         status: { type: string, enum: [ok, self_pairing, inviter_has_partner, partner_limit, in_squad] }

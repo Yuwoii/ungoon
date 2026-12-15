@@ -14061,6 +14061,108 @@
         }
       }
     },
+    "push.squad_cheer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is cheering you on."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ feuert dich an."
+          }
+        }
+      }
+    },
+    "push.squad_member_joined": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ joined your squad."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist deinem Squad beigetreten."
+          }
+        }
+      }
+    },
+    "push.squad_removed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're no longer in the squad."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du bist nicht mehr im Squad."
+          }
+        }
+      }
+    },
+    "push.squad_rough_week": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ could use some encouragement this week."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ könnte diese Woche etwas Ermutigung brauchen."
+          }
+        }
+      }
+    },
+    "push.squad_rough_week.discreet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Someone in your squad could use some encouragement this week."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jemand in deinem Squad könnte diese Woche etwas Ermutigung brauchen."
+          }
+        }
+      }
+    },
+    "push.squad_week_complete": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everyone in your squad did the Weekly check-in. Weeks in a row: %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle in deinem Squad haben den Wochen-Check-in gemacht. Wochen in Folge: %@."
+          }
+        }
+      }
+    },
     "push.threshold_raised": {
       "extractionState": "manual",
       "localizations": {
@@ -22142,6 +22244,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Bestätigung mit Apple wurde nicht abgeschlossen. Du kannst dein Konto trotzdem ohne sie löschen. Deine Anmeldung mit Apple bleibt dann bestehen, und wir zeigen dir, wie du sie in den iPhone-Einstellungen entfernst."
+          }
+        }
+      }
+    },
+    "A few friends, one small weekly ritual. They see your check-in and one streak number. Never apps, sites or which vice.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A few friends, one small weekly ritual. They see your check-in and one streak number. Never apps, sites or which vice."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein paar Freunde, ein kleines Ritual pro Woche. Sie sehen deinen Check-in und eine Zahl für deine Serie. Nie Apps, Websites oder welcher Bereich."
+          }
+        }
+      }
+    },
+    "You're no longer in this squad.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're no longer in this squad."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du bist nicht mehr in diesem Squad."
+          }
+        }
+      }
+    },
+    "Couldn't load your squad.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't load your squad."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Squad konnte nicht geladen werden."
+          }
+        }
+      }
+    },
+    "You're offline. This may be out of date.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're offline. This may be out of date."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du bist offline. Das ist vielleicht nicht aktuell."
+          }
+        }
+      }
+    },
+    "Squad": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Squad"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Squad"
           }
         }
       }

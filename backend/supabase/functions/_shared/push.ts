@@ -1,6 +1,7 @@
 // Notification catalogue + fan-out (PR-5, TA-6, UR-2, PA-2, PA-5, NFR-9).
 //
-// Payloads carry ONLY: a localisation key, the subject's display name, minutes/hours numbers, and opaque ids for
+// Payloads carry ONLY: a localisation key, the subject's display name, minutes/hours numbers, the squad streak
+// count (squad_week_complete), and opaque ids for
 // the in-app deep link. The module kind is encoded in the loc-key (so the app's String Catalog words it), and is
 // replaced by `discreet` when the module owner turned on discreet notifications (PR-5) or chose the overall
 // partner view (PA-4 / Q3; then the change kind and levels are dropped too). Never an app, site,
@@ -39,7 +40,15 @@ export type Message =
   // TA-3: DORMANT since 2026-12-05 (threshold fixed at 36 h, migration 20261205000100) — nothing queues it any more;
   // kept because the Postgres enum value cannot be dropped and an old outbox row must still map.
   | { type: "threshold_raised"; eventId: string; fromHours: number; toHours: number }
-  | { type: "sos"; moduleKind: ModuleKind | null }; // SO-4 → partner
+  | { type: "sos"; moduleKind: ModuleKind | null } // SO-4 → partner
+  // Squads (vault "11 Squads" §7, K2). Never a module kind, level, change or time: the name and, for a completed
+  // week, the squad streak count. Category SQUAD, thread `squad`. Immediate: member_joined (→ existing members),
+  // removed (→ the removed person, no name). Daily 18:00 digest: rough_week, cheer, week_complete.
+  | { type: "squad_member_joined" } // SQ-3: "{name} joined your squad."
+  | { type: "squad_rough_week" } // SQ-8: "{name} could use some encouragement this week." (.discreet: no name)
+  | { type: "squad_cheer" } // SQ-9: "{name} is cheering you on."
+  | { type: "squad_removed" } // SQ-11: neutral, no name
+  | { type: "squad_week_complete"; weekCount: number }; // SQ-7: everyone checked in; weeks in a row
 
 export interface Subject {
   displayName: string;
@@ -59,6 +68,11 @@ const CATEGORY: Partial<Record<Message["type"], string>> = { // privacy-ok: APNs
   module_weakened: "TAMPER_ALERT",
   weakening_started: "TAMPER_ALERT",
   threshold_raised: "TAMPER_ALERT",
+  squad_member_joined: "SQUAD", // 11 Squads §7: no actions; a tap opens K1
+  squad_rough_week: "SQUAD",
+  squad_cheer: "SQUAD",
+  squad_removed: "SQUAD",
+  squad_week_complete: "SQUAD",
   sos: "HARD_MOMENT", // SO-4 "hard moment" message (Round 1 Step 3: no "SOS" anywhere the partner sees); loc-keys stay push.sos.*
 };
 
@@ -71,6 +85,16 @@ function kindKey(kind: ModuleKind | null, s: Subject): string {
 function changeKey(change: WeakenChange, from: Level | null, to: Level | null, s: Subject): string {
   if (s.overall) return "change";
   return change === "lower_level" && from && to ? `lower_level.${from}_${to}` : change;
+}
+
+/** 11 Squads §7: the Rough-week push names nobody when the subject turned on discreet notifications (PR-5). */
+function squadDiscreet(s: Subject): string {
+  return s.discreet ? ".discreet" : "";
+}
+
+/** Squad pushes carry no module, so no kind key; the thread keeps them apart from partner alerts. */
+export function isSquadType(type: string): boolean {
+  return type.startsWith("squad_");
 }
 
 /** Build the APNs payload for one message. Pure; unit-tested for the privacy allowlist. */
@@ -134,6 +158,22 @@ export function buildPayload(msg: Message, subject: Subject): Record<string, unk
       locKey = "push.partner_back_requested";
       data.request_id = msg.requestId;
       break;
+    case "squad_member_joined": // 11 Squads §7: name only, no ids (one squad per user: a tap opens K1)
+    case "squad_cheer":
+      locKey = `push.${msg.type}`;
+      break;
+    case "squad_rough_week": // SQ-8 / PR-5: the discreet variant sends no name at all
+      locKey = `push.squad_rough_week${squadDiscreet(subject)}`;
+      args = subject.discreet ? [] : [name];
+      break;
+    case "squad_removed": // SQ-11: neutral, nobody named
+      locKey = "push.squad_removed";
+      args = [];
+      break;
+    case "squad_week_complete": // SQ-7: the squad streak count only
+      locKey = "push.squad_week_complete";
+      args = [String(msg.weekCount)];
+      break;
   }
   const alert: Record<string, unknown> = { "loc-key": locKey, "loc-args": args };
   // SO-4 / FL-08 step 6: the hard-moment push carries the title "Hard moment" (never "SOS"), worded by the app's
@@ -142,8 +182,10 @@ export function buildPayload(msg: Message, subject: Subject): Record<string, unk
   const aps: Record<string, unknown> = {
     alert,
     sound: "default",
-    "thread-id": msg.type.startsWith("unlock_") || msg.type.startsWith("weakening_r") ||
-        msg.type === "weakening_approved" || msg.type === "weakening_denied" || msg.type === "weakening_expired"
+    "thread-id": isSquadType(msg.type)
+      ? "squad"
+      : msg.type.startsWith("unlock_") || msg.type.startsWith("weakening_r") ||
+          msg.type === "weakening_approved" || msg.type === "weakening_denied" || msg.type === "weakening_expired"
       ? "request"
       : "partner",
   };
@@ -228,6 +270,8 @@ export interface OutboxRow {
   hours_to: number | null;
   request_id: string | null;
   event_id: string | null;
+  /** Squads K1: the squad streak count, set only on `squad_week_complete` rows (1..5300). */
+  week_count?: number | null;
 }
 
 /** Map an outbox row to its push message; null = nothing to send (malformed row, settled without a push). */
@@ -270,6 +314,13 @@ export function outboxMessage(r: OutboxRow): Message | null {
       return { type: r.type };
     case "partner_back_requested":
       return r.request_id ? { type: r.type, requestId: r.request_id } : null;
+    case "squad_member_joined":
+    case "squad_rough_week":
+    case "squad_cheer":
+    case "squad_removed":
+      return { type: r.type };
+    case "squad_week_complete": // the outbox CHECK bounds week_count; a row without one is malformed
+      return r.week_count && r.week_count >= 1 ? { type: r.type, weekCount: r.week_count } : null;
     default:
       return null;
   }

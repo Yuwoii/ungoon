@@ -296,6 +296,81 @@ export function parsePairing(body: Record<string, unknown>): PairingInput {
   return { action, partnership_id: uuid(body, "partnership_id") };
 }
 
+/** Vault "11 Squads" §7: the 10 frozen actions of the `squad` Edge Function (K0; UngoonCore `SquadAction`). */
+export const SQUAD_ACTIONS = [
+  "create", "invite", "join", "leave", "remove", "checkin", "set_sharing", "cheer", "block", "unblock",
+] as const;
+/** D11: the Weekly check-in mood (`squad_week_mood`); absent / null = "Just checking in" or not shared. */
+export const SQUAD_MOODS = ["good", "mixed", "rough"] as const;
+export type SquadMood = typeof SQUAD_MOODS[number];
+
+const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** SQ-6: a real calendar day `yyyy-MM-dd` that is a Monday (the server also checks the ±1 day window). */
+function weekStart(body: Record<string, unknown>, k: string): string {
+  const v = body[k];
+  const m = typeof v === "string" ? ISO_DAY.exec(v) : null;
+  if (!m) bad(k);
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== v || d.getUTCDay() !== 1) bad(k);
+  return v as string;
+}
+
+function optBool(body: Record<string, unknown>, k: string): boolean | null {
+  const v = body[k];
+  if (v === undefined || v === null) return null;
+  if (typeof v !== "boolean") bad(k);
+  return v;
+}
+
+export type SquadInput =
+  | { action: "create" | "invite" | "leave" }
+  | { action: "join"; code: string }
+  | { action: "remove" | "cheer" | "block" | "unblock"; user_id: string }
+  | { action: "checkin"; week_start: string; mood: SquadMood | null }
+  | { action: "set_sharing"; share_streak: boolean | null; share_struggling_signal: boolean | null };
+/**
+ * 11 Squads §7. Every body is an action word plus at most: an invite code (join), another member's opaque account
+ * id (remove, cheer, block, unblock), a Monday and a mood enum (checkin) or two booleans (set_sharing). No name, no
+ * text, no time of day, never a module kind (D7). `set_sharing` without either flag changes nothing and returns
+ * the current flags (K6 reads its toggles this way).
+ */
+export function parseSquad(body: Record<string, unknown>): SquadInput {
+  const action = oneOf(body, "action", SQUAD_ACTIONS);
+  if (action === "create" || action === "invite" || action === "leave") {
+    onlyKeys(body, ["action"]);
+    return { action };
+  }
+  if (action === "join") {
+    onlyKeys(body, ["action", "code"]);
+    const c = body.code;
+    if (typeof c !== "string" || !INVITE_CODE.test(c)) bad("code");
+    return { action, code: c };
+  }
+  if (action === "checkin") {
+    onlyKeys(body, ["action", "week_start", "mood"]);
+    return { action, week_start: weekStart(body, "week_start"), mood: optOneOf(body, "mood", SQUAD_MOODS) };
+  }
+  if (action === "set_sharing") {
+    onlyKeys(body, ["action", "share_streak", "share_struggling_signal"]);
+    return {
+      action,
+      share_streak: optBool(body, "share_streak"),
+      share_struggling_signal: optBool(body, "share_struggling_signal"),
+    };
+  }
+  onlyKeys(body, ["action", "user_id"]);
+  return { action, user_id: uuid(body, "user_id") };
+}
+
+/** SQ-3: the same normalisation as `lookup_invite` / `accept_invite` (spaces and dashes dropped, upper case); the
+ *  database only ever sees the SHA-256 hex of the result (`squad_join(p_hash)`), never the code. */
+export async function squadCodeHash(code: string): Promise<string> {
+  const norm = code.replace(/[\s-]/g, "").toUpperCase();
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(norm));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 export interface RevokeAppleInput {
   authorization_code: string;
 }

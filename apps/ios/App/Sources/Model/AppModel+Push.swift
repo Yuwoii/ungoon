@@ -11,10 +11,13 @@ extension AppModel {
   }
 
   var pushTokenContext: PushTokenContext {
-    PushTokenContext(
+    let hasRelationship = myPartner != .none || !friends.isEmpty || isInSquad == true
+    return PushTokenContext(
       isSignedIn: account != nil, permission: notificationPermission,
-      isPartnerStateKnown: isPartnerStateKnown,
-      hasPushRelationship: myPartner != .none || !friends.isEmpty)
+      // Squads K4: a squad member needs the token too (squad pushes), and "no relationship" may only be decided
+      // once the squad membership is known (an offline launch must not delete a squad member's token).
+      isPartnerStateKnown: isPartnerStateKnown && (hasRelationship || isInSquad != nil),
+      hasPushRelationship: hasRelationship)
   }
 
   /// Brings the server's copy of this install's token in line with the state: asks iOS for a token, upserts it,
@@ -100,6 +103,14 @@ extension AppModel {
       selectedTab = .partner
       partnerPath = [.requests]
       await refreshRequests()
+    case .squad:
+      // Squads K4: every squad push opens K1 (one squad per user). K1 re-reads `squad_overview` when it appears.
+      // `squad_removed` opens K1-Removed (05 User Flows K1), also in a fresh process: the notice is app state, not
+      // the K1 store's, and stays until "Got it".
+      if payload.isSquadRemoval { setSquadRemovalNotice(true) }
+      await refreshSquadMembership()
+      selectedTab = .partner
+      partnerPath = [.squad]
     case .home:
       showHome()
     }

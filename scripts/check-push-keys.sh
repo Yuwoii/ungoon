@@ -9,6 +9,7 @@
 #   change = a weaken_change | `lower_level.<from>_<to>` (from stricter to weaker level only, LV-10)
 #            | `change` (overall partner view; then kind is always `discreet`)
 #   sos    = a module kind | `discreet` | `none`
+#   squad  = `` | `.discreet` (push.squad_rough_week only; the discreet variant sends no loc-args)
 # A template piece this script does not understand fails loudly, so push.ts changes cannot slip past it.
 #
 # Usage: scripts/check-push-keys.sh          diff against the catalog, exit 1 on any missing or bad key
@@ -87,6 +88,7 @@ for grp in re.finditer(r'((?:\s*case "[a-z_]+":[^\n]*\n)+)(.*?)(?=\n\s*case "|\Z
         kind_pat = "${kindKey(msg.moduleKind, subject)}"
         change_pat = "${changeKey(msg.change, msg.from, msg.to, subject)}"
         sos_pat = '${msg.moduleKind ? kindKey(msg.moduleKind, subject) : "none"}'
+        squad_pat = "${squadDiscreet(subject)}"  # 11 Squads §7: "" or ".discreet" (the discreet variant has no name)
         out = []
         if kind_pat in tmpl and change_pat in tmpl:
             for k in kinds_for(t):
@@ -97,12 +99,17 @@ for grp in re.finditer(r'((?:\s*case "[a-z_]+":[^\n]*\n)+)(.*?)(?=\n\s*case "|\Z
             out = [tmpl.replace(kind_pat, k) for k in kinds_for(t)]
         elif sos_pat in tmpl:
             out = [tmpl.replace(sos_pat, k) for k in KINDS + ["discreet", "none"]]
+        elif squad_pat in tmpl:
+            out = [tmpl.replace(squad_pat, ""), tmpl.replace(squad_pat, ".discreet")]
         else:
             out = [tmpl]
         for k in out:
             if "${" in k or not re.fullmatch(r"push\.[a-z_.]+", k):
                 fail(f"could not expand loc-key template for {t}: {expr}")
             keys[k] = nargs
+            # `args = subject.discreet ? [] : [name]`: the discreet variant gets no loc-args at all.
+            if squad_pat in tmpl and k.endswith(".discreet") and "subject.discreet ? []" in block:
+                keys[k] = 0
 for title in re.findall(r'"title-loc-key"\]\s*=\s*"([^"]+)"', push):
     keys[title] = 0
 

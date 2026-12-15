@@ -80,6 +80,7 @@ struct P1PartnerHubView: View {
     .navigationDestination(for: PartnerRoute.self) { route in
       switch route {
       case .requests: P9RequestsView(store: RequestsStore(app: store.app))
+      case .squad: K1SquadHomeView(store: SquadStore(app: store.app))
       }
     }
     .sheet(item: $store.sheet, onDismiss: store.sheetDismissed) { sheet in

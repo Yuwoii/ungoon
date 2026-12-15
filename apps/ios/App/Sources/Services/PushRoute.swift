@@ -12,12 +12,18 @@ nonisolated struct PushPayload: Sendable, Equatable {
   var type: String
   var requestID: UUID?
   var eventID: UUID?
+  /// `aps.category` (an APNs action set, never an app category): `SQUAD` for the squad pushes (Squads K2).
+  var category: String?
 
-  init(type: String, requestID: UUID? = nil, eventID: UUID? = nil) {
+  init(type: String, requestID: UUID? = nil, eventID: UUID? = nil, category: String? = nil) {
     self.type = type
     self.requestID = requestID
     self.eventID = eventID
+    self.category = category
   }
+
+  /// The APNs category of the squad pushes (`functions/_shared/push.ts`).
+  static let squadCategory = "SQUAD"
 
   /// nil for anything that is not an Ungoon remote push (a local check-in reminder, a malformed payload).
   init?(userInfo: [AnyHashable: Any]) {
@@ -27,9 +33,16 @@ nonisolated struct PushPayload: Sendable, Equatable {
     self.type = type
     requestID = (data["request_id"] as? String).flatMap(UUID.init(uuidString:))
     eventID = (data["event_id"] as? String).flatMap(UUID.init(uuidString:))
+    category = (userInfo["aps"] as? [AnyHashable: Any])?["category"] as? String
   }
 
+  /// SQ-11: `squad_removed` opens K1-Removed (once), not K1-None (`AppModel.showsSquadRemovalNotice`).
+  var isSquadRemoval: Bool { type == "squad_removed" }
+
   var destination: PushDestination {
+    // Squads (vault 11 Squads §4 "Push taps open K1"): squad_member_joined, squad_rough_week, squad_cheer,
+    // squad_removed, squad_week_complete, and any newer squad type with the SQUAD category. No ids: one squad per user.
+    if category == Self.squadCategory || type.hasPrefix("squad_") { return .squad }
     switch type {
     // UR-2 / LV-11, partner side: the friend asks me → P6.
     case "unlock_requested", "weakening_requested":
@@ -74,5 +87,8 @@ nonisolated enum PushDestination: Sendable, Hashable {
   case partnerTab
   /// P9 · Requests (PA-7, UR-7).
   case requests
+  /// K1 · Squad home (a squad push; K1 itself is K5's). `squad_removed` also raises the K1-Removed notice
+  /// (`PushPayload.isSquadRemoval`).
+  case squad
   case home
 }

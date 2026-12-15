@@ -223,9 +223,13 @@ struct SquadPayloadPrivacyTests {
       ])
   }
 
-  @Test func squadKeysStayOutOfTheMainAllowlistUntilTheSpecHasThem() {
-    // `allowlistIsExactlyTheRequestProperties` pins OutboundPayloadKeys to api/openapi.yaml; K2 merges these.
-    let squadOnly = SquadPayloadKeys.allowlist.subtracting(["user_id"])
-    #expect(squadOnly.isDisjoint(with: OutboundPayloadKeys.allowlist))
+  @Test func squadDataKeysAreInTheMainAllowlist() {
+    // T7 lists `OutboundPayloadKeys.allowlist` (and K2-Explain uses the same list): every squad key that carries
+    // data is on it; only the control key `action` is not (`allowlistIsExactlyTheRequestProperties` pins both to
+    // api/openapi.yaml).
+    let data = SquadPayloadKeys.allowlist.subtracting(["action"])
+    #expect(data == ["week_start", "mood", "user_id", "p_current", "p_best", "p_as_of"])
+    #expect(data.isSubset(of: OutboundPayloadKeys.allowlist))
+    #expect(!OutboundPayloadKeys.allowlist.contains("action"))
   }
 }

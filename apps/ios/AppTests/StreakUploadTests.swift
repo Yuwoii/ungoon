@@ -94,7 +94,8 @@ struct StreakUploadAppTests {
   @Test("The day-close hook has the streak publisher and takes another one (squad stats later)")
   func dayCloseHookTakesMorePublishers() async {
     let harness = await Self.withRuntimes()
-    #expect(harness.model.dayClosePublishers.map(\.name) == ["streak_counts"])
+    // Squads K4 registers the squad stats publisher in `init`; a second registration under the same name replaces it.
+    #expect(harness.model.dayClosePublishers.map(\.name) == ["streak_counts", "squad_stats"])
     let runs = RunCounter()
     harness.model.registerDayClosePublisher(
       DayClosePublisher(name: "squad_stats") { runs.count += 1 })

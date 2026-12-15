@@ -9,6 +9,8 @@ struct Harness {
   let clock: FixedClock
   let screenTime: FakeScreenTimeAdapter
   let partner: FakePartnerService
+  /// Squads K4: the in-memory squad backend.
+  let squad: FakeSquadService
   let notifications: FakeNotificationPermissionClient
   let handoffs: FakeShieldHandoffInbox
   let reminders: FakeLocalNotificationScheduler
@@ -26,6 +28,7 @@ struct Harness {
   ) {
     let clock = FixedClock()
     let partner = FakePartnerService()
+    let squad = FakeSquadService()
     let handoffs = FakeShieldHandoffInbox()
     let reminders = FakeLocalNotificationScheduler()
     let backgroundRefresh = FakeBackgroundRefreshScheduler()
@@ -35,10 +38,11 @@ struct Harness {
     self.clock = clock
     self.screenTime = screenTime
     self.partner = partner
+    self.squad = squad
     self.notifications = notifications
     self.media = media
     let env = AppEnvironment.fake(
-      screenTime: screenTime, partner: partner, notifications: notifications,
+      screenTime: screenTime, partner: partner, squad: squad, notifications: notifications,
       reminders: reminders, backgroundRefresh: backgroundRefresh, clock: clock, handoffs: handoffs,
       media: media)
     model = AppModel(environment: env, snapshot: snapshot ?? DeviceSnapshot())

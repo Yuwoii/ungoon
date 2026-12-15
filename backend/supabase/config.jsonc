@@ -488,6 +488,7 @@
     "sos": { "verify_jwt": true },
     "pairing": { "verify_jwt": true },
     "revoke-apple": { "verify_jwt": true },
+    "squad": { "verify_jwt": true },
     "tamper-watchdog": { "verify_jwt": false }
   },
 

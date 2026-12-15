@@ -632,7 +632,40 @@ struct PayloadContractTests {
     ].reduce(
       into: Set<String>()
     ) { $0.formUnion(try Self.schema($1).properties) }
-    #expect(all == OutboundPayloadKeys.allowlist)
+    // Squads (K2): the data keys of the squad bodies; the control keys (`action`, `code`, `share_*`) carry no user
+    // data and stay out, like the pairing control keys.
+    let squadControl: Set<String> = ["action", "code", "share_streak", "share_struggling_signal"]
+    let squadSchemas = [
+      "SquadCheckIn", "SquadMemberAction", "SquadJoin", "SquadSetSharing", "SquadNoArgs",
+    ]
+    let squad = try squadSchemas.reduce(into: Set<String>()) {
+      $0.formUnion(try Self.schema($1).properties)
+    }
+    .subtracting(squadControl)
+    let stats = try Self.inlineRequestProperties("/rest/v1/rpc/publish_squad_stats")
+    #expect(stats == ["p_current", "p_best", "p_as_of"])
+    #expect(all.union(squad).union(stats) == OutboundPayloadKeys.allowlist)
+  }
+
+  /// The `properties` of an operation's inline JSON request body (`publish_squad_stats` has no named schema).
+  static func inlineRequestProperties(_ path: String) throws -> Set<String> {
+    let lines = try specText().components(separatedBy: "\n")
+    let start = try #require(lines.firstIndex(of: "  \(path):"), "path \(path) missing")
+    var keys = Set<String>()
+    var propertiesIndent: Int?
+    for line in lines[(start + 1)...] {
+      let indent = line.prefix { $0 == " " }.count
+      let body = line.trimmingCharacters(in: .whitespaces)
+      if !body.isEmpty && indent <= 2 { break }
+      if let open = propertiesIndent {
+        if body.isEmpty { continue }
+        if indent <= open { break }
+        if indent == open + 2 { keys.insert(String(body.prefix { $0 != ":" })) }
+      } else if body == "properties:" {
+        propertiesIndent = indent
+      }
+    }
+    return keys
   }
 
   @Test func enumValuesMatchTheSpec() throws {

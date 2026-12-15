@@ -28,7 +28,7 @@ no free text exist. The only text is the code hash.
 | Squad pushes (joined, Rough week, cheer, removed, week complete) | `notification_outbox` | day only | the recipient | deleted when delivered |
 
 Never stored, never sent: which app, site, domain or category was blocked or opened; the module kind, level, lock
-end or protection state; unlocks, tamper events, hard-moment messages; any time of day for a check-in or a cheer.
+end or protection state; unlocks, tamper events, hard-moment messages; a stored time of day for a check-in or a cheer.
 
 ## 2. App Privacy label: rows to add or change
 
@@ -56,12 +56,14 @@ shared streak can show that a relapse happened, but never which kind.
 
 **Weekly mood.** Your Weekly check-in answer (Good, Mixed or Rough) is stored on our server only if you turn on
 "Let my squad see my weekly answer". Squad members see it only after they answered themselves. With it on, a Rough
-answer tells your squad once that evening that you could use some encouragement. If you turn the setting off, we
+answer shows on the squad screen and sends your squad one notification that evening that you could use some
+encouragement. If you turn the setting off, we
 delete your stored answers at once. Without it, your answer stays on your phone.
 
 **Cheers and squad notifications.** Cheers, the Rough-week note and the "week complete" message are delivered once a
-day at 18:00 (Swiss time), so no one learns the time of day you answered or cheered. We keep these messages only
-until they are delivered.
+day at 18:00 (Swiss time) rather than at the moment you act. We store no time of day for an answer or a cheer.
+The squad screen itself is live, so a member who opens it before and after your answer can tell that you answered
+in between. We keep these messages only until they are delivered.
 
 **Invites, removal and blocking.** An invite code is stored only as a one-way hash and expires after 24 hours.
 If the squad owner removes you, we keep the date for 30 days to stop an immediate rejoin. If you block someone, we

@@ -30,6 +30,12 @@ const DB_CODES: Record<string, [number, string]> = {
   UG_EXPIRED: [410, "expired"], // UR-4
   UG_INVALID_CHANGE: [400, "invalid_change"], // LV-11
   UG_INVALID_LEVEL: [400, "invalid_level"], // LV-11
+  // Squads (vault "11 Squads" §7, migration 20261214000300)
+  UG_UNVERIFIED_ACCOUNT: [403, "unverified_account"], // SQ-1: verified, non-anonymous accounts only (ON-5)
+  UG_ALREADY_IN_SQUAD: [409, "already_in_squad"], // SQ-1: one squad per user
+  UG_SQUAD_FULL: [409, "squad_full"], // SQ-2 / K3-Full: members + open codes = 8
+  UG_INVITE_LIMIT: [409, "invite_limit"], // SQ-2: 3 open codes per squad
+  UG_INVALID_WEEK: [400, "invalid_week"], // SQ-6: not the current ISO week ±1 day, or before my join week
 };
 
 export interface DbError {

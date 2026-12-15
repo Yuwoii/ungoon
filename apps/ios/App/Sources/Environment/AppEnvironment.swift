@@ -11,6 +11,10 @@ struct AppEnvironment {
   /// Non-nil while the backend is the fake (Simulator build): drives the T1 debug section. Nil with the live
   /// backend (`UNGOON_LIVE_BACKEND`, build 6).
   var fakePartner: FakePartnerService?
+  /// Squads K4 (vault "11 Squads" §9): a separate seam from `partner` (one session, same transport when live).
+  var squad: any SquadService
+  /// Non-nil while the squad backend is the fake (Simulator build, previews, tests).
+  var fakeSquad: FakeSquadService?
   var notifications: any NotificationPermissionClient
   /// TA-3a: the check-in reminder (local notifications).
   var reminders: any LocalNotificationScheduler
@@ -73,9 +77,13 @@ struct AppEnvironment {
         preconditionFailure(
           "UNGOON_LIVE_BACKEND needs UngoonSupabaseURL + UngoonSupabaseAnonKey in Info.plist")
       }
+      // One transport (one Supabase client, one session) for the partner and the squad services.
+      let transport = SupabasePartnerTransport(config: config)
       let partner: any PartnerService = LivePartnerService(
-        transport: SupabasePartnerTransport(config: config), apple: AppleSignInCoordinator())
+        transport: transport, apple: AppleSignInCoordinator())
       let fakePartner: FakePartnerService? = nil
+      let squad: any SquadService = LiveSquadService(transport: transport)
+      let fakeSquad: FakeSquadService? = nil
     #else
       // The fakes' memory files exist only in the DEBUG build without Screen Time (the Simulator build). A Screen
       // Time build or a Release build never reads or writes them: a fake pairing must not outlive the process there.
@@ -87,12 +95,18 @@ struct AppEnvironment {
       #endif
       let partner: any PartnerService = fakeBackend
       let fakePartner: FakePartnerService? = fakeBackend
+      // Squads K4: in memory only (a fake squad never outlives the process).
+      let fakeSquadBackend = FakeSquadService()
+      let squad: any SquadService = fakeSquadBackend
+      let fakeSquad: FakeSquadService? = fakeSquadBackend
     #endif
     return AppEnvironment(
       screenTime: screenTime,
       fakeScreenTime: fake,
       partner: partner,
       fakePartner: fakePartner,
+      squad: squad,
+      fakeSquad: fakeSquad,
       notifications: SystemNotificationPermissionClient(),
       reminders: SystemLocalNotificationScheduler(),
       backgroundRefresh: SystemBackgroundRefreshScheduler(),
@@ -114,6 +128,7 @@ struct AppEnvironment {
   static func fake(
     screenTime: FakeScreenTimeAdapter = FakeScreenTimeAdapter(),
     partner: FakePartnerService = FakePartnerService(),
+    squad: FakeSquadService = FakeSquadService(),
     notifications: FakeNotificationPermissionClient = FakeNotificationPermissionClient(),
     reminders: FakeLocalNotificationScheduler = FakeLocalNotificationScheduler(),
     backgroundRefresh: FakeBackgroundRefreshScheduler = FakeBackgroundRefreshScheduler(),
@@ -128,11 +143,15 @@ struct AppEnvironment {
     safari: SafariBlockerClients = .fake()
   ) -> AppEnvironment {
     partner.clock = { [clock] in clock.now }
+    squad.clock = { [clock] in clock.now }
+    squad.timeZone = clock.calendar.timeZone
     return AppEnvironment(
       screenTime: screenTime,
       fakeScreenTime: screenTime,
       partner: partner,
       fakePartner: partner,
+      squad: squad,
+      fakeSquad: squad,
       notifications: notifications,
       reminders: reminders,
       backgroundRefresh: backgroundRefresh,
