@@ -1,7 +1,7 @@
 ---
 type: log
 created: 2026-12-03
-updated: 2026-12-13
+updated: 2026-12-15
 project: Ungoon
 tags: [ungoon, log]
 ---
@@ -342,3 +342,22 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
 1. Owner: upload build 9 (run 49580071784 got no GitHub Mac runner, nothing was built), RT-18, contact address.
 2. After that: build number 10, signing check, deploy R2-13 with the owner's OK.
 3. 3-phone squad test across a Sunday to Monday.
+
+## 2026-12-15 (night) — NUC — Partner consent live on hosted, build 10 ready to upload
+
+**Finished**
+- Build 9 is skipped (owner): its content ships in build 10. Build number 10 set on `nuc/build10` (`5b4c036`).
+- GitHub had no free Mac runners from about 15:45 to 23:27 UTC (its own note: capacity constraints for macOS arm64). Not our code or account; retried until one was free.
+- Mac runs on `5b4c036`: device compile + Simulator tests green (49673824344, 1012 app tests), signed export check green (49674774570). Nothing uploaded.
+- R2-13 deployed to hosted (owner approved, after both runs passed): migration `20261215000200` at 23:39 UTC, then all nine functions. Checked: every profile is `overall` and that is the default, new functions not callable by `anon`, calls without a token get 401, RLS on for every public table, watchdog 23:45 UTC returned 200.
+
+**Not checked yet**
+- The consent screens on a real phone, Get help over P10, VoiceOver, Dynamic Type; the squad flow on the hosted project.
+
+**Open owner questions**
+- Accept for v1.0 that with two phones on one account a yes can show kinds the other uploads until that phone's next refresh? PA-8 rules and copy are still marked Proposed.
+
+**Next 3**
+1. Owner: upload build 10 from `nuc/build10`, update all test phones the same day (partners on older builds cannot answer requests in the app).
+2. Owner: RT-18 (account delete) and the two-phone consent check on build 10; contact address.
+3. 3-phone squad test across a Sunday to Monday; then merge `nuc/build10` into `main`.
