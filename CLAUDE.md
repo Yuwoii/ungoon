@@ -30,7 +30,7 @@ Phase 1 = the owner's paid Apple Developer Program membership is active (since 2
    Never edit `docs/specs/`.
 2. `docs/knowledge/INDEX.md` — map from IDs (D1–D11, F1–F10, PRD stories, screens, FL-01…FL-10 + FL-01b / FL-09b, PF-01…PF-35, PF-41, PF-42) to the exact doc section.
    Use the `spec-lookup` skill; do not read large specs whole.
-3. `docs/decisions/` — ADRs (ADR-0001 Screen Time adapter seam, ADR-0002 Supabase backend, ADR-0003 Safari blocker adapter seam).
+3. `docs/decisions/` — ADRs (ADR-0001 Screen Time adapter seam, ADR-0002 Supabase backend, ADR-0003 Safari blocker adapter seam, ADR-0004 URL filter adapter seam (draft, lane U)).
 
 ## Hosts
 | Host | What runs there |
