@@ -53,7 +53,7 @@ from both:
    A configuration **removed** under Settings › VPN & Device Management (no configuration while the meta says
    "wanted and seen on") counts as a switch-off: partner alert once, heartbeat `off`, the row offers setup again.
    Deleting the app cannot look like that, because the App Group container (and the meta) goes with the app.
-   (Review 2026-12-15; owner to confirm, and device test 5 must cover "delete the configuration in Settings".)
+   (Owner confirmed 2026-12-15: removing the configuration in Settings is a switch-off and the partner is told. Device test 5 must cover "delete the configuration in Settings".)
    A failed state read (`fault(.stateUnavailable)`, e.g. `loadFromPreferences` in a background launch, Q8)
    decides nothing, changes no meta, leaves the heartbeat word out and shows a seventh, neutral row status
    `unknown` without a button (a small deviation from plan 08 §4.5's six statuses: "Not working · Try again" would
