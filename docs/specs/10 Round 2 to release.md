@@ -15,6 +15,9 @@ tags: [ungoon, roadmap, round-2, release]
 > [!success] ✅ 2026-12-15 (later): owner answers to the R2-9 legal-pack questions (batch 3)
 > Recorded in [[12 Legal and review pack]] (top callout), [[11 Squads]] D16, [[04 PRD]] PA-8 and [[08 Step 7 URL filter]] §13. (1) Policy minimum age = the App Store age rating. (2) Legal L2: our recommendation adopted, an explicit, separate consent before module kinds reach a partner, withdrawable in Settings; new build step **R2-13**. (3) Privacy label: **Sensitive Info Yes**, Other Diagnostic Data Yes, Crash and Performance Data No (closes the batch 2 label question and R2-9 Q3). (4) App Review demo: video + single-user path, no demo accounts in the hosted DB. (5) Legal text reviewer = the owner; controller = the owner as a private person (details stay placeholders). (6) No `squad_stats` upload while "Share my streak" is off. (7) URL filter: removing its configuration in iPhone Settings counts as a switch-off and the partner is told; the filter runs nowhere yet (no PIR server; U4 stays parked to about January 2027).
 
+> [!success] ✅ 2026-12-15 (batch 5): consent design, squad notification ask, erase text
+> The owner said yes to three recommendations. (1) **R2-13:** before pairing the app asks whether the partner may see which areas the user is working on, and asks once more when a new kind of module is added; without consent the partner still gets alerts but sees only the overall state; a switch in Settings (T7) withdraws it ([[04 PRD]] PA-8). (2) After a successful squad create or join the notification pre-prompt is offered once, only if permission was never asked (`O7-Squad`, [[11 Squads]] D17). (3) The erase confirmation in Settings also names the weekly squad answer ([[06 Wireframes]] T7-EraseNotes).
+
 > [!summary] What this is
 > The roadmap after [[07 Improvement Round 1]] (Steps 1–7, 2D and B1 are merged; 1b and R stay optional). It answers three questions: what is left before release, where Squads go, and when and where the Apple URL filter ([[08 Step 7 URL filter]]) goes.
 > - **The roadmap was not empty.** Two v1 features from the brief were never built: F5 schedules and allowances (screen M5) and F10 streak history (screen M10). The streak upload ST-3 is missing, so the partner sees 0 streaks. About 10 App Store blockers are open.
@@ -48,9 +51,9 @@ Same rules as [[07 Improvement Round 1]] "How this round works", with three addi
 | R2-8 | **Accessibility and previews** | Issue #9 (NFR-8) and #3 (every preview renders), once, after the Squads screens exist | M | R2-3, Squads K5 | planned |
 | R2-9 | **Legal and compliance pack** | Privacy policy draft, ESBK/Gespa licence email (sent in R2-0 week), helplines, age rating, review notes, NFR-7 gate | M | R2-0 | planned |
 | R2-10 | **StoreKit / Pro (conditional)** | Only if the owner picks "Pro at launch" in R2-0 | L | R2-0 | not built (✅ 2026-12-13: v1.0 free) |
-| R2-11 | **Squads** — [[11 Squads]] | 3–8 friends: own overall streaks, a weekly squad streak, a Weekly check-in, an opt-in "rough week" signal, cheers. Counts and states only (D6, D7) | L (slices K0–K6) | R2-0; R2-2 … R2-6 closed before its hosted deploy and Mac runs | planned |
+| R2-11 | **Squads** — [[11 Squads]] | 3–8 friends: own overall streaks, a weekly squad streak, a Weekly check-in, an opt-in "rough week" signal, cheers. Counts and states only (D6, D7) | L (slices K0–K6) | R2-0; R2-2 … R2-6 closed before its hosted deploy and Mac runs | in progress: built (K0–K5), backend deployed to hosted 2026-12-15; app side on `nuc/build10`, 3-phone test open |
 | R2-12 | **Release freeze and submission** | Final privacy label and policy, store build, screenshots, EN+DE listing, review video, submit | M | R2-1 … R2-11, R2-13 | planned |
-| R2-13 | **Partner consent for module kinds (legal L2)** | Explicit, separate consent before module kinds reach a partner, withdrawable in Settings (PA-8, P10, FL-09c) | S–M | R2-9 (✅ 2026-12-15); before R2-12 | planned (added 2026-12-15) |
+| R2-13 | **Partner consent for module kinds (legal L2)** | Explicit, separate consent before module kinds reach a partner, withdrawable in Settings (PA-8, P10, FL-09c) | S–M | R2-9 (✅ 2026-12-15); before R2-12 | built 2026-12-15 on `nuc/build10`; hosted deploy waits for the owner, right before build 10 |
 | U | **Apple URL filter lane (ships 1.1)** — [[08 Step 7 URL filter]] | NUC seam now; device spike when a Mac path exists; server and Apple onboarding in January; 1.1 after onboarding | XL, spread over time | own gates, never on the v1.0 path | planned (parallel lane, owner may say "after v1.0") |
 
 **Priority order for agents:**
@@ -234,10 +237,11 @@ Full design, stories, data model and hand-off: **[[11 Squads]]**. Summary here o
 ## R2-13 — Partner consent for module kinds (legal L2)
 
 - **Goal:** module kinds reach a partner only after an explicit, separate yes, withdrawable in Settings (✅ owner 2026-12-15, our recommendation adopted; [[12 Legal and review pack]] §1 L2).
-- **Design (Proposed — owner to confirm):** [[04 PRD]] PA-8, [[05 User Flows]] P10 + FL-09c, [[06 Wireframes]] P10. Without consent the partner gets the existing "overall state only" view (`profiles.partner_view = 'overall'`, P5-OverallOnly); the module is not hidden, so tamper and silence alerts still work.
-- **Items:** P10-Ask before P3 and before a PA-7 request; P10-NewKind once per new kind; T7 switch; write `partner_view` before the first module-state upload; P5-OverallOnly wired; existing paired testers see P10-Ask once; EN + DE strings; tests (UngoonCore payload tests, pgTAP for the `overall` read path, which exists today but is unused). Possible server change (default `partner_view` to `overall` for new profiles) and a consent record only if legal review asks for it (L2 (ii)).
+- **Design (behaviour ✅ owner 2026-12-15; wording and the PA-8 rules 1–11 Proposed):** [[04 PRD]] PA-8, [[05 User Flows]] P10 + FL-09c, [[06 Wireframes]] P10. Without consent the partner gets the existing "overall state only" view (`profiles.partner_view = 'overall'`, P5-OverallOnly); the module is not hidden, so tamper and silence alerts still work.
+- **Items:** P10-Ask before P3 and before a PA-7 request; P10-NewKind once per new kind; T7 switch; write `partner_view` before the first module-state upload; P5-OverallOnly wired; existing paired testers see P10-Ask once; EN + DE strings; tests (UngoonCore payload tests, pgTAP for the `overall` read path, which exists today but is unused).
+- **Server (one migration + functions, deployed before the app build; owner approves the deploy):** default `partner_view = 'overall'` and reset all existing profiles to it; close the `unlock_requests` gap with `partner_requests()`; neutral `unlock-respond` reply and `web_blocker_off`; `end_partnership` resets the consent ([[03 Tech Architecture]] §7 warning callout). Older builds keep working, but their users cannot say yes and a partner on an older build no longer sees open requests of a friend without consent in the app (the push still comes). A consent record only if legal review asks for it (L2 (ii)).
 - **Size / host:** S–M. NUC + 1–2 GitHub Mac runs; one two-phone check (owner).
-- **Questions:** none new; the design above is Proposed.
+- **Questions:** when to deploy. After the migration, partners on builds 8 and 9 cannot answer requests from anyone who has not agreed (at first everyone) until they update. Recommended: deploy right before build 10 goes to TestFlight and update all phones the same day.
 
 ---
 
@@ -293,7 +297,7 @@ Full design, stories, data model and hand-off: **[[11 Squads]]**. Summary here o
 | Before R2-6 / at the latest Squads K5 | App name and domain (batch 2, already open) | R2-6, R2-9 policy URL, external TestFlight | Brief §4, PRD Q1 |
 | Before R2-12 | ~~"Sensitive Info" label~~ ✅ 2026-12-15; Supabase plan; controller details in the policy; review video | R2-12 | APPLE-ACCOUNT-DAY §12.5, Tech R-13, [[12 Legal and review pack]] |
 | When R2-9 is next | NFR-7 replacement; one yes/no on the Proposed defaults; ~~crash policy~~ ✅ 2026-12-15 | R2-12 | PRD NFR-7, Q9, PR-3/4/5 |
-| When R2-13 is next | Confirm the consent design (PA-8, P10), Proposed | R2-13 | [[04 PRD]] PA-8 |
+| ~~When R2-13 is next~~ ✅ 2026-12-15 | ~~Confirm the consent design (PA-8, P10)~~ | R2-13 | [[04 PRD]] PA-8 |
 | When R2-11 is next | Group challenges: cut to the first update (default) or one preset | R2-11 scope | Brief D6; [[11 Squads]] |
 | When lane U is next | Lane U now (B) or after v1.0 (C) | U1–U3 | 08 §13, §15 |
 | Mid January 2027 | URL-filter domain + VPS (only after gate 1a) | U4 | 08 §13 answer 1 |

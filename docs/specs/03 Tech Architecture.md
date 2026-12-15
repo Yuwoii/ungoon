@@ -513,7 +513,7 @@ Module identity everywhere is `module_kind` + `module_slot`: slot **0** for the 
 
 | Table | Columns (built) | Notes |
 |---|---|---|
-| `profiles` | `id uuid PK = auth.users.id`, `display_name text CHECK (1–30 chars after trim, single line)`, `heartbeat_threshold_hours smallint CHECK (= 36) DEFAULT 36` (fixed since 2026-12-05; no client grant), `threshold_prev_hours smallint NULL` and `threshold_raised_at timestamptz NULL` (dormant, always null), `discreet_notifications bool DEFAULT false`, `partner_view partner_view DEFAULT 'per_module'`, `created_at`, `updated_at` | display name is the only user-typed text (PR-2; 30 chars = PRD ON-5). Since 2026-12-05 the threshold is a constant: the trigger `profiles_threshold_guard` and its function are dropped, `threshold_prev_*` are cleared and dormant, and `effective_threshold_hours()` returns 36 (same signature, so `watchdog_scan` and `partner_overview` compile unchanged) (TA-3) |
+| `profiles` | `id uuid PK = auth.users.id`, `display_name text CHECK (1–30 chars after trim, single line)`, `heartbeat_threshold_hours smallint CHECK (= 36) DEFAULT 36` (fixed since 2026-12-05; no client grant), `threshold_prev_hours smallint NULL` and `threshold_raised_at timestamptz NULL` (dormant, always null), `discreet_notifications bool DEFAULT false`, `partner_view partner_view DEFAULT 'per_module'` (**R2-13: default `'overall'`**, existing rows reset to `'overall'`, PA-8 rule 2), `created_at`, `updated_at` | display name is the only user-typed text (PR-2; 30 chars = PRD ON-5). Since 2026-12-05 the threshold is a constant: the trigger `profiles_threshold_guard` and its function are dropped, `threshold_prev_*` are cleared and dormant, and `effective_threshold_hours()` returns 36 (same signature, so `watchdog_scan` and `partner_overview` compile unchanged) (TA-3) |
 | `device_tokens` | `user_id`, `device_id uuid` (opaque per-install UUID), `apns_token text CHECK hex 64–200`, `apns_env apns_environment`, `updated_at`; PK `(user_id, device_id)` | owner + service role only, never the partner (§8.3) |
 | `partnerships` | `id`, `requester_id` (protected user), `partner_id NULL` (until accepted), `status partnership_status`, `invite_code_sha256 text NULL CHECK hex 64`, `invite_expires_at NULL`, `mutual bool`, `created_at`, `accepted_at`, `ended_at`, `ended_by` | **one table for invites and pairings**: a `pending` row is the invite (hash of the 8-character code; the plain code is returned once and never stored). Unique: one pending and one active row per requester (PA-1, PA-6); mutual = two rows in opposite directions (PA-3); ≤ 5 users per partner checked in `accept_invite`. Since build 8 a `pending` row without a code hash can also be a PA-7 partner-back request (requester = the active partner, `partner_id` set, 7-day expiry, migration 20261212000100). |
 | `invite_attempts` | `id bigint`, `user_id`, `attempted_at`, `succeeded bool` | PA-2 rate limit (10 failures / h, global brake). Server-internal, no client grant |
@@ -563,7 +563,7 @@ Retention (*Proposed*): the watchdog's pass deletes `tamper_events` (closed epis
 | `partnerships.invite_code_sha256` | text, hex 64 | **Exception 3.** Hash of a random server-generated code; no user input |
 | `partnerships.status`, `mutual` | enum / bool | state |
 | `invite_attempts.succeeded` | bool | state |
-| `module_kind` (in `unlock_requests`, `module_states`, `streak_counts`, `tamper_events`, `sos_pings`, `notification_outbox`) | enum | one of 5 vice categories the brief shares by design ("unlock Gaming"); never an app or a category **token**. Sensitive (reveals e.g. a gambling problem): readable only by the user and the **active** partner; pushes say "a module" when `discreet_notifications` is on or `partner_view = 'overall'` |
+| `module_kind` (in `unlock_requests`, `module_states`, `streak_counts`, `tamper_events`, `sos_pings`, `notification_outbox`) | enum | one of 5 vice categories the brief shares by design ("unlock Gaming"); never an app or a category **token**. Sensitive (reveals e.g. a gambling problem): readable only by the user and, **with the user's consent (PA-8, from R2-13)**, the **active** partner; pushes say "a module" when `discreet_notifications` is on or `partner_view = 'overall'` |
 | `module_slot` (same tables) | smallint, 0 or 1–3 | position only; the Custom **label** stays on device (MO-4) |
 | `level`, `level_from`, `level_to` | enum | state |
 | `module_states.enabled` | bool | state |
@@ -734,7 +734,19 @@ The pending change sits in the snapshot with `applyAt = trustedNow + 24 h`; `wea
 
 Helpers (security definer, `search_path = ''`): `ungoon_private.is_active_partner_of(user)` and `ungoon_private.active_partnership_since(user)` (the current pairing's `accepted_at`).
 
-**Partners never read module data straight from the tables.** They call definer functions that check the active pairing, start at its `accepted_at` (a new partner never sees an earlier pairing's history) and honour `partner_view`. v1 always uses `per_module` (brief D6: the partner sees each module's level); `overall` (aggregates only, no module kinds, change kinds or levels) stays in the schema; the app does not offer it yet. **From R2-13 (PA-8, decided 2026-12-15)** it applies until the user consents to showing module kinds: `partner_overview()`, `partner_modules(user)`, `partner_tamper_events(user, limit)`, `unlock_request_counts(user)`.
+**Partners never read module data straight from the tables.** They call definer functions that check the active pairing, start at its `accepted_at` (a new partner never sees an earlier pairing's history) and honour `partner_view`. v1 always uses `per_module` (brief D6: the partner sees each module's level); `overall` (aggregates only, no module kinds, change kinds or levels) stays in the schema; the app does not offer it yet. **From R2-13 (PA-8, ✅ owner 2026-12-15)** it applies until the user consents to showing module kinds. The functions: `partner_overview()`, `partner_modules(user)`, `partner_tamper_events(user, limit)`, `unlock_request_counts(user)`.
+
+> [!note] Closed in R2-13 (migration `20261215000200_partner_view_consent.sql`, built 2026-12-15 on `nuc/build10`, **not yet deployed to the hosted project**)
+> Until the deploy, open requests still show the module kind to the partner on the hosted backend, whatever `partner_view` says. The migration:
+> - sets every profile to `overall`, makes it the default, and masks everything unless the value is `per_module` (`ungoon_private.shows_kinds()`);
+> - lets the partner read pending `unlock_requests` rows directly only under `per_module`. `partner_requests()` returns the open requests in both views, with `module_kind`, `module_slot`, `level`, `weaken_change` and `level_to` null under `overall`;
+> - masks the same fields in the `unlock-respond` reply;
+> - tells `web_blocker_off` as a neutral `module_weakened` under `overall`, with `resolved_at` null and no `protection_restored` push (a real weakening has neither);
+> - resets the requester to `overall` in `end_partnership`;
+> - makes `partner_modules()` ignore rows from before the current pairing;
+> - adds `my_partner_sharing()`: the caller's own view and the kinds a partner could read in this pairing (nothing new is stored).
+>
+> The server knows only the current view, not which kinds were agreed; the app enforces that (PA-8 rules 1, 3, 4). A view that is not stored yet is flagged in the app's heartbeat context file, so the Safari list state is not sent meanwhile. Deploy order: migration, at once every function that bundles `_shared`, then the app build.
 
 | Table | own | partner | writes |
 |---|---|---|---|
@@ -743,7 +755,7 @@ Helpers (security definer, `search_path = ''`): `ungoon_private.is_active_partne
 | `invite_attempts`, `notification_outbox` | none | none | definer functions; service role drains the outbox |
 | `partner_notices` | read own (recipient; also after the pairing ended) | none | `end_partnership` inserts; `dismiss_partner_notice` sets `dismissed_at`; cron deletes after 30 days |
 | `module_states`, `streak_counts` | read, insert, update, delete | — (via `partner_modules()`) | `module_states`: `publish_module_states` RPC (build 8; a direct upsert fails on the column grants); `streak_counts`: direct |
-| `unlock_requests` | all own | **pending** requests addressed to you, current pairing | `unlock-request` / `unlock-respond` only |
+| `unlock_requests` | all own | **pending** requests addressed to you, current pairing (from R2-13 only with `partner_view = 'per_module'`; otherwise through `partner_requests()`, without kind or level) | `unlock-request` / `unlock-respond` only |
 | `heartbeats` | own | — (last check-in via `partner_overview()`) | `heartbeat` only |
 | `tamper_events` | own | — (via `partner_tamper_events()`) | `tamper-report`, heartbeat, watchdog |
 | `sos_pings` | own | — (`partner_overview().last_sos_at` + push) | `sos` only |
@@ -809,6 +821,8 @@ Built and deployed on the hosted project `ungoon` (first deploy 2026-12-04; late
 | `GET /rest/v1/partnerships`, `/unlock_requests`, `/tamper_events` | both apps | read own / counterpart rows (RLS; no direct writes) | RLS |
 | `GET /rest/v1/module_states`, `/streak_counts`; `POST /rest/v1/rpc/publish_module_states` | app | own module states via `publish_module_states` (build 8: replaces the caller's full set; kind, slot, enabled, level, lock_until only; direct upsert deprecated) and closed-day streaks (PA-4, ST-3) | RLS + definer function |
 | `POST /rest/v1/rpc/request_partner_back`, `/rpc/respond_partner_back`, `/rpc/cancel_partner_back`, `/rpc/pending_partner_back` | both apps | PA-7 partner-back request and its list (build 8) | same names |
+| `POST /rest/v1/rpc/my_partner_sharing` (R2-13) | protected user's app | PA-8: own `partner_view` and the kinds the partner could read; own data only | definer function |
+| `POST /rest/v1/rpc/partner_requests` (R2-13) | partner app | UR-2 / LV-11 / PA-8: open requests, module fields null without consent | definer function |
 | `POST /rest/v1/rpc/partner_overview`, `partner_modules`, `partner_tamper_events`, `unlock_request_counts` | partner app | PA-4 / ST-4 / UR-6 views: last check-in, authorisation state, per-module or overall states, recent alerts, 7/30-day counts; `partner_overview.sos_count_30d` (build 6, P5 "hard moments" count, SO-4) | definer functions |
 | Realtime `postgres_changes` on `unlock_requests`, `tamper_events` | both apps in foreground | **not built yet**: no table is in the Realtime publication; the app polls while waiting (`UnlockStatusStore`, 5 s) and refreshes on push | — |
 

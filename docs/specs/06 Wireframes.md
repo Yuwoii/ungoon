@@ -57,7 +57,7 @@ tags: [ungoon, design, wireframes, ios, v1]
 > Drawn from [[05 User Flows]] (block K, FL-11), [[04 PRD]] F6b and [[11 Squads]]. **✅ Decided 2026-12-13 (owner):** Squads in v1.0, free, no separate age gate (no age-confirm screen); F5 schedules and allowances after release. Changed: new **§7a K · Squads** (K1–K6), P1 Squad section, `P4-Squad` and `P4-InSquad`, T1 "Squad" row (was "coming soon"), M5 marked "after release", navigation map and entry points, W-Q7, §13 index.
 
 > [!important] Legal pack answers (2026-12-15, later): consent to show module kinds
-> Drawn from [[05 User Flows]] P10 and FL-09c, [[04 PRD]] PA-8 and [[12 Legal and review pack]] §1 L2. **✅ Decided 2026-12-15 (owner adopted our recommendation):** module kinds reach a partner only after an explicit, separate consent, withdrawable in Settings. **Everything drawn for it is ⚙ Wireframe proposal / Proposed — owner to confirm.** New: **P10 · Show module kinds** (`P10-Ask`, `P10-NewKind`); `P5-OverallOnly` is used from R2-13; T7 gets the "Show module kinds to {partner}" switch; §13 index. Built in step R2-13 of [[10 Round 2 to release]].
+> Drawn from [[05 User Flows]] P10 and FL-09c, [[04 PRD]] PA-8 and [[12 Legal and review pack]] §1 L2. **✅ Decided 2026-12-15 (owner adopted our recommendation):** module kinds reach a partner only after an explicit, separate consent, withdrawable in Settings. **✅ Confirmed 2026-12-15 (owner, batch 5):** asked before pairing and once more per new kind, overall state without consent, T7 switch. Layout and copy are ⚙ Wireframe proposal. Also ✅ owner the same day: `O7-Squad` and the weekly squad answer in `T7-EraseNotes`. New: **P10 · Show module kinds** (`P10-Ask`, `P10-NewKind`); `P5-OverallOnly` is used from R2-13; T7 gets the "Show module kinds to {partner}" switch; §13 index. Built in step R2-13 of [[10 Round 2 to release]].
 
 **Related:** [[00 Product Brief]] · [[02 Competitor Analysis]] · [[03 Tech Architecture]] · [[04 PRD]] · [[05 User Flows]] · [[07 Improvement Round 1]] · [[11 Squads]]
 
@@ -761,6 +761,28 @@ Retired 2026-12-05 (Step 2). Modules are added one at a time from Home through t
 └──────────────────────────────────────┘
 ```
 Also the notification ask at the end of the supporter path (FL-09b), before `M1-Supporter`.
+
+#### O7-Squad
+```text
+┌── O7-Squad ──────────────────────────┐
+│ ────────── (half sheet) ──────────   │
+│   Stay in touch with your squad      │
+│                                      │
+│   Turn on notifications to hear      │
+│   when someone joins or cheers       │
+│   you on, and to be reminded of      │
+│   your Weekly check-in.              │
+│                                      │
+│ [[          Continue            ]]   │
+└──────────────────────────────────────┘
+```
+✅ Owner 2026-12-15: offered once after a successful squad create or join, only if permission was never asked. Shown over K1 after the K2 or P4 sheet has closed. Copy (⚙ Wireframe proposal; names no person and no vice):
+
+| | EN | DE |
+|---|---|---|
+| Title | Stay in touch with your squad | Bleib mit deinem Squad in Kontakt |
+| Reason | Turn on notifications to hear when someone joins or cheers you on, and to be reminded of your Weekly check-in. | Schalte Mitteilungen ein, damit du erfährst, wenn jemand beitritt oder dich anfeuert, und an deinen Wochen-Check-in erinnert wirst. |
+| Button | Continue | Weiter |
 
 #### O7-Allowance
 ```text
@@ -2141,6 +2163,7 @@ Redirect only (2026-12-05). `S7-Paired` → `X1-Shield-Lockdown-Paired`, `S7-Sol
 │ [[           Send               ]]   │
 └──────────────────────────────────────┘
 ```
+Without consent to show module kinds (PA-8, from R2-13) the preview says what Sam really gets: "Alex asks to unlock a module for 15 min · Work" (DE "Alex bittet, ein Modul für 15 Min. zu entsperren · Arbeit").
 
 #### S8-Sending
 ```text
@@ -2799,19 +2822,25 @@ Added 2026-12-13 (SQ-3): one squad per user.
 
 #### P5-OverallOnly
 > [!note] Used from R2-13 (PA-8)
-> Until R2-13 the partner always sees per-module levels (brief D6, ✅ 2026-12-03). From R2-13 this is the view when Alex has not agreed, or no longer agrees, to show module kinds (P10, ✅ owner 2026-12-15; layout ⚙ Wireframe proposal). Alerts still arrive, worded "a module".
+> Until R2-13 the partner always sees per-module levels (brief D6, ✅ 2026-12-03). From R2-13 this is the view when Alex has not agreed, or no longer agrees, to show module kinds (P10, ✅ owner 2026-12-15; layout ⚙ Wireframe proposal). Alerts and requests still arrive, worded "a module"; no kind, level, lock end or kind of change. The server leaves them out, and this phone drops any saved copy that still has them.
 
 ```text
 ┌── P5-OverallOnly ────────────────────┐
 │ ‹ Partner    Alex                    │
 ├──────────────────────────────────────┤
 │   Last check-in 2 h ago              │
+│   You're alerted if there's no       │
+│   check-in for 36 h                  │
 ├──────────────────────────────────────┤
 │   ✓ Protected                        │
 │   3 modules on · best streak 41 d    │
 │   Alex shares only an overall        │
 │   state.                             │
 ├──────────────────────────────────────┤
+│ ⟳ Request: a module, 15 min ›        │
+├──────────────────────────────────────┤
+│ 30 DAYS  requests 2 · ✓1 ✕0          │
+│          hard moments 3              │
 │ [      Message Alex             ]    │
 └──────────────────────────────────────┘
 ```
@@ -2873,6 +2902,14 @@ Added 2026-12-13 (SQ-3): one squad per user.
 └──────────────────────────────────────┘
 ```
 
+**Without the friend's consent (PA-8, from R2-13; ⚙ Wireframe proposal)** P6 and the P9 row name no module, level or kind of change. Minutes, the preset reason and the times stay.
+
+| | EN | DE |
+|---|---|---|
+| P6-Unlock | {name} asks to unlock a module for 15 min · Work | {name} bittet, ein Modul für 15 Min. zu entsperren · Arbeit |
+| P6-Weakening | {name} asks to make a module less strict. | {name} bittet, ein Modul zu lockern. |
+| Extra line on both | {name} doesn't share which module. Message them if you're unsure. | {name} teilt nicht, um welches Modul es geht. Frag nach, wenn du unsicher bist. |
+
 #### P6-Answered
 ```text
 ┌── P6-Answered ───────────────────────┐
@@ -2904,6 +2941,10 @@ Added 2026-12-13 (SQ-3): one squad per user.
   - "(msg)" reads "Message Alex".
 - **Empty state:** P7-Empty.
 - **Item content** is only the display name, event, module kind, level change and time (TA-6).
+- **Without the friend's consent (PA-8, from R2-13; ⚙ Wireframe proposal)** the item has no module kind, level or kind of change, and is never left out because of that:
+  - P7-Weakened, and "Safari website list was switched off" (which hints at the kind): "{name} made a module less strict." · DE "{name} hat ein Modul gelockert."
+  - P7-WeakeningStarted: "{name} started a 24 h change to a module." · DE "{name} hat eine 24-h-Änderung an einem Modul gestartet." plus the "Applies …" time as today.
+  - P7-SOS: always the line without a kind. The other items never carry one.
 
 #### P7-Revoked
 ```text
@@ -3127,12 +3168,12 @@ Accept → P1-Mutual on both phones. Refused at Accept if Sam already has a part
 Answering needs a connection (P6 error pattern).
 
 ### P10 · Show module kinds
-- **Purpose:** an explicit, separate consent before any module kind reaches the partner. Added 2026-12-15 (PA-8; ✅ owner: the consent step; **⚙ Wireframe proposal** for layout and copy).
+- **Purpose:** an explicit, separate consent before any module kind reaches the partner. Added 2026-12-15 (PA-8; **✅ owner 2026-12-15:** asked before pairing, asked once more per new kind, overall state without it, switch in T7; **⚙ Wireframe proposal** for layout and copy).
 - **Stories:** PA-8, PA-4, PA-7, PR-5.
-- **Reached from:** P1 "Invite partner" before P3 (`P10-Ask`), P1 "Ask {name} to be my partner too" (`P10-Ask`), a module of a not-yet-shared kind turned on while consent is on (`P10-NewKind`), T7 switch turned on (`P10-Ask`).
-- **Components:** a sheet with the kind list, one honest line, two **equal** buttons (same style and size; neither pre-selected); no close control.
+- **Reached from:** P1 "Invite partner" after sign-in and before P3, and P1 "Ask {name} to be my partner too" (`P10-Ask`); once after the update for people already paired (`P10-Ask`); the T7 switch turned on (`P10-Ask`); a module of a new kind added while consent is on (`P10-NewKind`).
+- **Components:** a sheet with the kind list (kind + LevelBadge, every module that would be shared, on or off), the explanation, two **equal** buttons (same style and size; neither pre-selected). P10-Ask has no close button; swiping it away counts as no answer (= not shown). P10-NewKind cannot be swiped away.
 - **VoiceOver:** the list reads "Sam would see: Gambling, Lockdown. Porn, Commit."
-- **Offline:** the answer is kept on the phone; no invite is made and no kind is uploaded until it is stored.
+- **Error / offline:** inviting or asking back: the banner "Couldn't save it. Try again." on the sheet; no invite or request is made until the choice is stored. Elsewhere the sheet closes, the answer is kept on the phone and retried; until it is stored the partner sees only the overall state.
 
 #### P10-Ask
 ```text
@@ -3141,36 +3182,63 @@ Answering needs a connection (P6 error pattern).
 │   your partner?                      │
 ├──────────────────────────────────────┤
 │   Your partner would see:            │
-│     Gambling · ●●●                   │
-│     Porn · ●●○                       │
+│     Gambling   LOCKDOWN ●●●          │
+│     Porn       COMMIT ●●○            │
 │   A module's kind can show what      │
 │   you're working on. You can stop    │
 │   this any time in Settings ›        │
 │   Privacy.                           │
-│   Without it, they see only an       │
-│   overall state. Alerts still        │
-│   reach them.                        │
+│   Without it, your partner sees      │
+│   only an overall state. Alerts      │
+│   and requests still get through.    │
 ├──────────────────────────────────────┤
 │ [     Show module kinds         ]    │
 │ [     Don't show kinds          ]    │
 └──────────────────────────────────────┘
 ```
-Before any partner is known the title says "your partner"; in a PA-7 request it names them. Either answer goes on to P3 (or sends the PA-7 request).
+Before any partner is known the text says "your partner"; in every other case it names them. When inviting, either answer goes on to P3 (or sends the PA-7 request).
+
+| Text | EN | DE |
+|---|---|---|
+| Title, no name yet | Show your module kinds to your partner? | Deinem Partner deine Modularten zeigen? |
+| Title, with name | Show your module kinds to {partner}? | {partner} deine Modularten zeigen? |
+| List lead | Your partner would see: / {partner} would see: | Dein Partner würde sehen: / {partner} würde sehen: |
+| List, no module yet | No modules yet. We'll ask again before the first one is shown. | Noch keine Module. Wir fragen nochmals, bevor das erste gezeigt wird. |
+| Meaning | A module's kind can show what you're working on. You can stop this any time in Settings › Privacy. | Die Art eines Moduls kann zeigen, woran du arbeitest. Du kannst das jederzeit unter Einstellungen › Datenschutz und Info ausschalten. |
+| Without it | Without it, your partner sees only an overall state. Alerts and requests still get through. / Without it, {partner} sees only an overall state. Alerts and requests still get through. | Ohne Zustimmung sieht dein Partner nur einen Gesamtstatus. Warnungen und Anfragen kommen trotzdem an. / Ohne Zustimmung sieht {partner} nur einen Gesamtstatus. Warnungen und Anfragen kommen trotzdem an. |
+| List row for a kind without a module here, when already paired | {kind} (earlier requests and alerts) | {kind} (frühere Anfragen und Warnungen) |
+| While saving | Saving… | Wird gespeichert … |
+| Extra line when already paired (after the update, or from T7) | This also covers requests and alerts since you paired. | Das gilt auch für Anfragen und Warnungen seit eurer Verbindung. |
+| First line after the update only | New: {partner} sees your module kinds only if you agree. Right now {partner} sees only an overall state. | Neu: {partner} sieht deine Modularten nur, wenn du zustimmst. Im Moment sieht {partner} nur einen Gesamtstatus. |
+| Button yes | Show module kinds | Modularten zeigen |
+| Button no | Don't show kinds | Arten nicht zeigen |
+| Error | Couldn't save it. Try again. | Speichern hat nicht geklappt. Versuch es nochmals. |
 
 #### P10-NewKind
 ```text
 ┌── P10-NewKind ───────────────────────┐
-│   Sam will now see "Gaming".         │
+│   Show "Gaming" to Sam too?          │
 ├──────────────────────────────────────┤
-│   You turned on a Gaming module.     │
-│   Sam sees its kind and level,       │
-│   never apps or sites.               │
+│   You added a new kind of module.    │
+│   If you agree, Sam sees its kind    │
+│   and level, never apps or sites.    │
+│   "Stop showing kinds" hides the     │
+│   kinds of all your modules.         │
 ├──────────────────────────────────────┤
 │ [            Show               ]    │
 │ [     Stop showing kinds        ]    │
 └──────────────────────────────────────┘
 ```
-Once per kind. "Stop showing kinds" switches every module to the overall view (P5-OverallOnly on Sam's phone).
+Once per kind; several new kinds at once share one sheet ("Gaming" and "Porn"). The module already protects; only showing it waits. Until the answer, Sam sees the overall state (P5-OverallOnly). "Custom" counts as one kind and its name is never shown.
+
+| Text | EN | DE |
+|---|---|---|
+| Title | Show "{kind}" to {partner} too? | {partner} auch «{kind}» zeigen? |
+| Body | You added a new kind of module. If you agree, {partner} sees its kind and level, never apps or sites. | Du hast eine neue Modulart hinzugefügt. Wenn du zustimmst, sieht {partner} Art und Stufe, nie Apps oder Websites. |
+| Body, kind without a module here | Earlier requests and alerts name this kind. If you agree, {partner} sees it there, never apps or sites. | Frühere Anfragen und Warnungen nennen diese Art. Wenn du zustimmst, sieht {partner} sie dort, nie Apps oder Websites. |
+| What no means | "Stop showing kinds" hides the kinds of all your modules. | «Keine Arten mehr zeigen» blendet die Arten aller deiner Module aus. |
+| Button yes | Show | Zeigen |
+| Button no | Stop showing kinds | Keine Arten mehr zeigen |
 
 ---
 
@@ -4346,7 +4414,13 @@ Retired 2026-12-05 (Step 2, ✅ owner): the check-in is fixed at 36 h with no se
   - blocklist and app versions;
   - open-source licences;
   - the destructive row **"Erase notes and photos on this phone"** → `T7-EraseNotes` (Step 6, **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**); works signed in or not and changes nothing on the server;
-  - from R2-13, while I have a partner: a switch **"Show module kinds to {partner}"** (PA-8; off → overall view at once, on → `P10-Ask`; ⚙ Wireframe proposal; drawn in T7-Default, hidden without a partner).
+  - from R2-13, while I have a partner: a switch **"Show module kinds to {partner}"** (PA-8, ✅ owner 2026-12-15; off → overall view at once, no confirmation; on → `P10-Ask`, and the switch turns on only after "Show module kinds" is stored; drawn in T7-Default, hidden without a partner of my own). Copy (⚙ Wireframe proposal):
+
+    | Text | EN | DE |
+    |---|---|---|
+    | Switch | Show module kinds to {partner} | {partner} die Modularten zeigen |
+    | Footer | Off: {partner} sees only an overall state. Alerts and requests still get through. | Aus: {partner} sieht nur einen Gesamtstatus. Warnungen und Anfragen kommen trotzdem an. |
+    | Switched off, not stored yet | Not saved yet. Until you're online, {partner} may still see your module kinds. | Noch nicht gespeichert. Bis du online bist, sieht {partner} deine Modularten vielleicht noch. |
 - **VoiceOver:** the erase row reads "Erase notes and photos on this phone. Can't be undone."
 
 #### T7-Default
@@ -4365,6 +4439,9 @@ Retired 2026-12-05 (Step 2, ✅ owner): the check-in is fixed at 36 h with no se
 │   No ads, no analytics SDKs.         │
 ├──────────────────────────────────────┤
 │ Show module kinds to Sam    (●) on   │
+│   Off: Sam sees only an overall      │
+│   state. Alerts and requests still   │
+│   get through.                       │
 ├──────────────────────────────────────┤
 │ Privacy policy                ›      │
 │ Gambling list v1 · checked 5 Dec 2026│
@@ -4382,8 +4459,9 @@ Retired 2026-12-05 (Step 2, ✅ owner): the check-in is fixed at 36 h with no se
 ├──────────────────────────────────────┤
 │   This erases from this phone:       │
 │   your why notes, why photos and     │
-│   videos, Commit reasons and urge    │
-│   answers.                           │
+│   videos, Commit reasons, urge       │
+│   answers and your weekly squad      │
+│   answer.                            │
 │   Stays: modules, levels, streaks,   │
 │   your account.                      │
 │   This can't be undone.              │
@@ -4391,6 +4469,10 @@ Retired 2026-12-05 (Step 2, ✅ owner): the check-in is fixed at 36 h with no se
 │ [[        Erase (red)           ]]   │
 └──────────────────────────────────────┘
 ```
+The weekly squad answer is named since 2026-12-15 (✅ owner; always, also without a squad). Copy:
+- EN: "This erases from this phone: your why notes, why photos and videos, Commit reasons, urge answers and your weekly squad answer."
+- DE: "Das wird von diesem iPhone gelöscht: deine Notizen zu deinem Warum, die Fotos und Videos dazu, deine Commit-Gründe, deine Antworten zum Drang und deine Wochenantwort für den Squad."
+
 A confirmation sheet; "Erase" runs the one erase function for the private on-device journal (PR-4). The first line is future tense ("This erases …"; DE "Das wird von diesem iPhone gelöscht: …"): nothing is gone yet; "Erased from this phone." is only the T7-Erased banner (Step 6 review 2026-12-05).
 
 #### T7-Erased
@@ -4470,7 +4552,7 @@ These are wireframe-level questions. They come on top of flows Q1–Q14 in [[05 
 
 ## 13. Index of drawn screen and state IDs
 
-O1-Page1 · O1-Page2 · ~~O1-Page3~~ (retired) · O2-PreAlert · O2-Requesting · O2-Error · O2-Fake · O3-Denied · O3-Resume · ~~O4-*~~ (retired) · O5-Empty · O5-Filled · O6-Applying · O6-Protected · O6-Partial · O7-Pairing · O7-Partner · O7-Allowance · ~~O7-ShieldHandoff~~ (dropped)
+O1-Page1 · O1-Page2 · ~~O1-Page3~~ (retired) · O2-PreAlert · O2-Requesting · O2-Error · O2-Fake · O3-Denied · O3-Resume · ~~O4-*~~ (retired) · O5-Empty · O5-Filled · O6-Applying · O6-Protected · O6-Partial · O7-Pairing · O7-Partner · O7-Squad (added 2026-12-15) · O7-Allowance · ~~O7-ShieldHandoff~~ (dropped)
 
 M1-Start · M1-Supporter · M1-NeedsAccess · ~~M1-Empty~~ (retired) · M1-Protected · M1-InvitePending · M1-Repaired · M1-NotProtected · M1-NeedsRepick · M1-NoAccess · M1-UnpairedCard · M2-Empty · M2-Loaded · M2-Error · M2-Locked · M2-PendingChange · M2-RequestSent · M2-Off · M3-Picking · M3-NearCap · M3-OverCap · M3-Saved · M4-Default · M4-NeedsLockPeriod · M4-Weakening · M5-Always · M5-Windows · M5-Allowance · M5-OpenCap · M5-Invalid (M5 after release) · M6-Choose · M6-Active · M6-Ended · M7-Nudge · M7-Commit · M7-LockdownChoice · M7-LockActive · M7-Sent · M7-Denied · M7-Expired · M8-Waiting · M8-Applied · M8-Cancelled · M8-Replaced · M9-Default · M9-ListCapped · M9-InvalidDomain · M9-OwnSitesFull · M9-NoAccess · M9-SafariSetup · M10-Empty · M10-Loaded
 
