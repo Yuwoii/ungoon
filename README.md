@@ -18,7 +18,7 @@ Start with `CLAUDE.md`, then `docs/specs/00 Product Brief.md` (the Brief wins) a
 | `api/openapi.yaml` | Client ↔ backend contract (OpenAPI 3.1) |
 | `docs/` | `specs/` (read-only vault mirror), `knowledge/INDEX.md`, `decisions/` (ADR-0001…0003), `log/` (dated session logs), `APPLE-ACCOUNT-DAY.md`, `WORKING-EFFICIENTLY.md`; `issues/` (text of the `host:mac` GitHub issues), `archive/` (finished hand-offs and plans, history only) |
 | `scripts/` | `verify.sh`, `sync-specs.sh` (NUC), `app-typecheck-linux.sh` (NUC), `ci-sign-check.sh` (CI), `bootstrap-mac.sh` (Mac) |
-| `.github/workflows/ci.yml` | Linux checks on pushes to `main` and on pull requests; manual macOS jobs: `ios` (build + Simulator tests), `sign_check`, `upload` (owner only) |
+| `.github/workflows/ci.yml` | Linux checks on pushes to `main` and on pull requests; manual macOS jobs: `ios` (build + Simulator tests), `sign_check` (input `scheme`: `testflight` or `store`), `upload` (owner only) |
 | `.claude/` | agents, skills, hooks, workflows |
 
 - Mac setup: `bash scripts/bootstrap-mac.sh`

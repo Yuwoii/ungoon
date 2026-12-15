@@ -374,6 +374,54 @@ public struct StreakCountPayload: Sendable, Codable, Hashable {
   }
 }
 
+/// R2-2 (ST-3): what the device publishes after a day closes (`publish_streak_counts(p_counts jsonb)`): per module,
+/// current + best streak and the last closed local day. Counts only; never the days' outcomes, opens, reasons,
+/// targets or minutes. One entry per slot, in `ModuleSlot` order, so two snapshots of the same state are equal and
+/// the app can skip a publish when nothing changed.
+public struct StreakCountSnapshot: Sendable, Hashable {
+  public struct Entry: Sendable, Hashable {
+    public let slot: ModuleSlot
+    public let summary: StreakSummary
+    /// The last closed local day these counts include (`as_of_date`).
+    public let day: LocalDay
+
+    public init(slot: ModuleSlot, summary: StreakSummary, day: LocalDay) {
+      self.slot = slot
+      self.summary = summary
+      self.day = day
+    }
+  }
+
+  public let entries: [Entry]
+
+  /// A duplicate slot keeps its first entry.
+  public init(_ entries: [Entry]) {
+    var bySlot: [ModuleSlot: Entry] = [:]
+    for entry in entries where bySlot[entry.slot] == nil { bySlot[entry.slot] = entry }
+    self.entries = ModuleSlot.allCases.compactMap { bySlot[$0] }
+  }
+
+  /// The day a module's counts are "as of": its last closed day, or (no closed day yet) the day before the day it
+  /// is in now, so a new module reports 0 / 0 as of yesterday.
+  public static func asOfDay(closed days: [StreakDay], openDay: LocalDay, calendar: Calendar)
+    -> LocalDay
+  {
+    days.map(\.day).max() ?? openDay.previous(in: calendar)
+  }
+
+  /// The `p_counts` elements for the signed-in account. Throws `.invalidStreakCount` when a count is out of range
+  /// (the server would refuse the whole call).
+  public func payloads(userID: UUID) throws(RuleError) -> [StreakCountPayload] {
+    var list: [StreakCountPayload] = []
+    for entry in entries {
+      list.append(
+        try StreakCountPayload(
+          userID: userID, slot: entry.slot, summary: entry.summary, day: entry.day))
+    }
+    return list
+  }
+}
+
 /// Build 8 (PA-4, ST-4): one element of `publish_module_states(p_modules jsonb)` (schema `ModuleStateUpsert` without
 /// `user_id`; the RPC uses `auth.uid()`): module kind + slot, enabled, level, and the end of an ACTIVE Lockdown lock
 /// period (LV-8) or null. Never the targets, the schedule, the web filter or the Custom label.

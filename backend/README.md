@@ -192,6 +192,7 @@ Enforcement:
 | `20261210000100_account_rpcs.sql` | Build 6: `delete_my_account()` / `export_my_data()` (PR-4, T2), `register_device_token` / `unregister_device_token` / `claim_device` (ON-7); direct `device_tokens` writes revoked |
 | `20261210000200_contract_gaps.sql` | Build 6: `lookup_invite(p_code)` (PA-2, P4-Confirm), `withdraw_request(p_request_id)` (S9-Waiting, M2-RequestSent), `partner_overview` gains `sos_count_30d` (P5). No new table or column |
 | `20261212000100_build8.sql` | Build 8: `notification_type` += `partner_back_requested` (only used inside plpgsql bodies, so it stays in this file); `publish_module_states(p_modules jsonb)` (replace-the-set, D7 key allowlist); `create_request` gap rule = 10 min between **unlock** requests only (weakening never gap-limited), 6 / 24 h unchanged; partner-back (PA-3): `partnerships_pending_shape` allows a pending row with `partner_id` and no code, index `partnerships_partner_pending`, `request_partner_back`, `respond_partner_back`, `cancel_partner_back`, `pending_partner_back`; `end_partnership` also ends open partner-back rows between the pair. **Local only until a deploy is approved** |
+| `20261213000100_streak_upload.sql` | R2-2 (ST-3, ST-4): `publish_streak_counts(p_counts jsonb)` mirrors `publish_module_states` (replace-the-set, one `updated_at`, D7 key allowlist: kind, slot, current, best, `as_of_date`, optional `user_id` that must be the caller), plus a server-side gate: a non-empty list needs an ACTIVE partner of the caller's own (`UG_NO_PARTNER`); `[]` (clear) needs none. Also redefines `end_partnership` so an ended active pairing deletes the requester's `streak_counts` (D7 retention). Ranges 0–36600, best ≥ current, `as_of_date` a plain day at most one day after the server's UTC day. No new table or column. **Local only until a deploy is approved** |
 | `20261214000100_squad_enums.sql` | Squads K1 (vault "11 Squads" §5): `notification_type` += `squad_member_joined`, `squad_rough_week`, `squad_cheer`, `squad_removed`, `squad_week_complete` (permanent); new enum `squad_week_mood` (`good`, `mixed`, `rough`). Enum-only file. **Local only until a deploy is approved** |
 | `20261214000200_squads_schema.sql` | Squads K1: `squads.created_by` nullable + `ON DELETE SET NULL` (SQ-15), `squads` += `active_since`, `streak_weeks`, `best_streak_weeks`, `last_complete_week`; `squad_members` += `share_streak`, unique `user_id` (one squad per user), one owner per squad; new tables `squad_invites`, `squad_week_checkins`, `squad_stats`, `squad_cheers`, `squad_removals`, `user_blocks` (RLS forced, **no client grant**); `notification_outbox.week_count` + CHECK `notification_outbox_squad_shape` + day-truncation trigger for `squad_*` rows; the stub's `grant select on squads, squad_members` revoked. **Local only** |
 | `20261214000300_squads_functions.sql` | Squads K1: RPCs `squad_create`, `squad_invite_create`, `squad_join(p_hash)`, `squad_leave`, `squad_remove_member(p_user)`, `squad_checkin(p_week_start, p_mood)`, `squad_set_sharing(p_share_streak, p_signal)`, `squad_cheer(p_user)`, `user_block(p_user)`, `user_unblock(p_user)`, `publish_squad_stats(p_current, p_best, p_as_of)`, reader `squad_overview()`; `lookup_invite` gains `kind: partner\|squad`; AFTER DELETE trigger on `squad_members` (SQ-10 cleanup, owner promotion, empty squad deleted, Forming sync, week re-check); service-only `ungoon_private.squad_queue_digest()`, `ungoon_private.prune_squads()`; `finish_notifications` deletes delivered `squad_*` rows; `export_my_data` gains the squad sections; cron jobs `ungoon-squad-digest` (`0 16,17 * * *` UTC, runs only when it is 18:00 in Europe/Zurich, then drains via tamper-watchdog) and `ungoon-squads-retention` (`17 3 * * *`). **Local only** |
@@ -207,8 +208,9 @@ no code is a partner-back request (build 8): the active partner asks the protect
 (7-day expiry, one open invite **or** request per user).
 
 **Write model.** Clients write directly (PostgREST, column-scoped grants) only to `profiles`, `module_states`
-and `streak_counts`, own rows. `module_states` is published with `rpc/publish_module_states` since build 8 (a PostgREST
-upsert cannot work: the key columns have no UPDATE grant). `device_tokens` is read-only for clients since build 6: writes go through
+and `streak_counts`, own rows. `module_states` is published with `rpc/publish_module_states` since build 8 and
+`streak_counts` with `rpc/publish_streak_counts` since R2-2 (a PostgREST upsert cannot work: the key columns have no
+UPDATE grant; the streak RPC also refuses callers without an active partner of their own, ST-3). `device_tokens` is read-only for clients since build 6: writes go through
 `register_device_token`, `unregister_device_token` and `claim_device` (one account per install and per token). Everything else goes through SECURITY DEFINER functions (called by
 the Edge Functions with the user's JWT), so rate limits and state machines cannot be bypassed.
 
@@ -409,8 +411,7 @@ header.
 
 ## Tests
 
-- pgTAP (`supabase test db`): 12 files, **882 assertions** at Squads K1 (2026-12-14, local), of which
-  `80_squads.test.sql` has 173 (grants/RLS, D7 column and reader checks, create/invite/lookup/join incl. single
+- pgTAP (`supabase test db`): **counts to be recounted after the build9 + squads merge** (gate step). Components: R2-2 `71_streak_upload` adds 50 and `10_rls` 1 (no stale streaks for a new partner); Squads K1 `80_squads.test.sql` 173 (grants/RLS, D7 column and reader checks, create/invite/lookup/join incl. single
   use, 3-open and 8-cap limits, one squad per user, reveal rule, mood consent and opt-out, join-week cut-off, week
   window, streak increment once / on leave / exempt joiners / 0 after a missed week / Forming freeze, stats and
   share_streak, cheer limits, digest queue + idempotence + held week-complete rows, outbox CHECKs, day truncation and

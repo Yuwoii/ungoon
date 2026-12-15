@@ -15,10 +15,12 @@ protocol ShieldSubtitleWriter {
   /// TestFlight Settings › Debug "Block-screen style" (Round 1 Step 5; 06 Wireframes §2.2 "Debug switch"): writes
   /// `debug.shieldStyleVariant` (`"B"`, `"C"`, `"off"` = Plain; Hearth removes the key). The ShieldConfiguration
   /// extension only reads it. App Group only, never sent to the backend (D7). Removed before the first App Store
-  /// build.
-  func writeDebugShieldStyleVariant(_ variant: ShieldStyleVariant)
-  /// Reads the key back; missing, `"A"` or unknown = Hearth.
-  func debugShieldStyleVariant() -> ShieldStyleVariant
+  /// build: DEBUG and TestFlight (`DEBUG_TESTFLIGHT`) builds only (R2-3).
+  #if DEBUG || DEBUG_TESTFLIGHT
+    func writeDebugShieldStyleVariant(_ variant: ShieldStyleVariant)
+    /// Reads the key back; missing, `"A"` or unknown = Hearth.
+    func debugShieldStyleVariant() -> ShieldStyleVariant
+  #endif
 }
 
 /// Simulator, previews and tests: remembers the last state per slot (`.plain` removes the entry, like the key).
@@ -49,17 +51,19 @@ final class FakeShieldSubtitleWriter: ShieldSubtitleWriter {
     storedPaired = paired
   }
 
-  /// The raw `debug.shieldStyleVariant` string as the App Group would hold it (`nil` = key removed). Tests may set
-  /// an unknown value to check that it reads back as Hearth.
-  var storedDebugShieldStyleValue: String?
+  #if DEBUG || DEBUG_TESTFLIGHT
+    /// The raw `debug.shieldStyleVariant` string as the App Group would hold it (`nil` = key removed). Tests may set
+    /// an unknown value to check that it reads back as Hearth.
+    var storedDebugShieldStyleValue: String?
 
-  func writeDebugShieldStyleVariant(_ variant: ShieldStyleVariant) {
-    storedDebugShieldStyleValue = variant.appGroupValue
-  }
+    func writeDebugShieldStyleVariant(_ variant: ShieldStyleVariant) {
+      storedDebugShieldStyleValue = variant.appGroupValue
+    }
 
-  func debugShieldStyleVariant() -> ShieldStyleVariant {
-    ShieldStyleVariant(appGroupValue: storedDebugShieldStyleValue)
-  }
+    func debugShieldStyleVariant() -> ShieldStyleVariant {
+      ShieldStyleVariant(appGroupValue: storedDebugShieldStyleValue)
+    }
+  #endif
 }
 
 #if UNGOON_FAMILY_CONTROLS
@@ -73,12 +77,14 @@ final class FakeShieldSubtitleWriter: ShieldSubtitleWriter {
       ShieldSharedState.writePaired(paired)
     }
 
-    func writeDebugShieldStyleVariant(_ variant: ShieldStyleVariant) {
-      ShieldSharedState.writeDebugShieldStyleVariant(variant)
-    }
+    #if DEBUG || DEBUG_TESTFLIGHT
+      func writeDebugShieldStyleVariant(_ variant: ShieldStyleVariant) {
+        ShieldSharedState.writeDebugShieldStyleVariant(variant)
+      }
 
-    func debugShieldStyleVariant() -> ShieldStyleVariant {
-      ShieldSharedState.debugShieldStyleVariant()
-    }
+      func debugShieldStyleVariant() -> ShieldStyleVariant {
+        ShieldSharedState.debugShieldStyleVariant()
+      }
+    #endif
   }
 #endif

@@ -609,18 +609,18 @@
         }
       }
     },
-    "%@ min/day": {
+    "%@ min a day": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ min/day"
+            "value": "%@ min a day"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ Min./Tag"
+            "value": "%@ Min. am Tag"
           }
         }
       }
@@ -2505,18 +2505,18 @@
         }
       }
     },
-    "A wait that grows, a typed reason, %@ min a day.": {
+    "A wait that grows, a typed reason, %@ min of opens a day.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A wait that grows, a typed reason, %@ min a day."
+            "value": "A wait that grows, a typed reason, %@ min of opens a day."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine Wartezeit, die wächst, ein getippter Grund, %@ Min. am Tag."
+            "value": "Eine Wartezeit, die wächst, ein getippter Grund, %@ Min. zum Öffnen am Tag."
           }
         }
       }
@@ -2809,6 +2809,22 @@
         }
       }
     },
+    "All day, every day": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All day, every day"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den ganzen Tag, jeden Tag"
+          }
+        }
+      }
+    },
     "allow more opens per day": {
       "localizations": {
         "en": {
@@ -2821,22 +2837,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "mehr Öffnungen pro Tag erlauben"
-          }
-        }
-      }
-    },
-    "Allowance": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allowance"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kontingent"
           }
         }
       }
@@ -2885,22 +2885,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Schon auf deinem anderen Gerät beantwortet."
-          }
-        }
-      }
-    },
-    "Always": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Always"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Immer"
           }
         }
       }
@@ -3397,6 +3381,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Websites sperren geht nur mit Bildschirmzeit-Zugriff."
+          }
+        }
+      }
+    },
+    "Blocks": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocks"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sperrt"
           }
         }
       }
@@ -4505,6 +4505,22 @@
         }
       }
     },
+    "Each open takes up to %@ min from today's minutes when it starts. When they are used, an open lasts %@ min and today is not a clean day.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each open takes up to %@ min from today's minutes when it starts. When they are used, an open lasts %@ min and today is not a clean day."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jedes Öffnen nimmt beim Start bis zu %1$@ Min. von den Minuten von heute. Sind sie aufgebraucht, bleibt es %2$@ Min. offen, und heute wird kein sauberer Tag."
+          }
+        }
+      }
+    },
     "Edit": {
       "localizations": {
         "en": {
@@ -5509,6 +5525,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Achte darauf, was der Drang gerade macht. Du musst ihn nur beobachten."
+          }
+        }
+      }
+    },
+    "Open time": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open time"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minuten zum Öffnen"
           }
         }
       }
@@ -9428,22 +9460,6 @@
         }
       }
     },
-    "Schedule": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Schedule"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zeitplan"
-          }
-        }
-      }
-    },
     "Screen Time access for %@ was switched off, so nothing is blocked. %@ has been told. Your streaks restarted today.": {
       "localizations": {
         "en": {
@@ -12080,22 +12096,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "ausatmen"
-          }
-        }
-      }
-    },
-    "coming before release": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "coming before release"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "folgt vor dem Start"
           }
         }
       }

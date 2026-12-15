@@ -89,6 +89,11 @@ final class AppModel {
   @ObservationIgnored private(set) var publishedModuleStates: [ModuleStatePayload]?
   @ObservationIgnored private var isPublishingModuleStates = false
   @ObservationIgnored private var moduleStatesChangedWhilePublishing = false
+  /// R2-2 / ST-3: the streak counts the server last accepted (`publish_streak_counts`), same rules as above.
+  @ObservationIgnored let streakCountPublisher = ChangePublisher<StreakCountSnapshot>()
+  /// R2-2: the day-close hook's publishers (`publishOnDayClose()`): streak counts now; the kind-free squad stats
+  /// register here later (vault 11 Squads D7). Registered once, in `init`.
+  @ObservationIgnored private(set) var dayClosePublishers: [DayClosePublisher] = []
   /// UR-7 / PA-7 (build 8): P9's lists and the Partner tab badge (`refreshRequests`).
   private(set) var incomingRequests: [PartnerRequest] = []
   private(set) var partnerBackRequests: [PartnerBackRequest] = []
@@ -244,6 +249,10 @@ final class AppModel {
     } else {
       loadStoredState()
     }
+    registerDayClosePublisher(
+      DayClosePublisher(name: "streak_counts") { [weak self] in
+        await self?.publishStreakCountsIfNeeded()
+      })
   }
 
   // MARK: Time (SC-6)
@@ -344,7 +353,7 @@ final class AppModel {
     // TODO(SC-6): when `needsTimeConfirmation`, fetch server time / an HTTPS Date header → `recordTrustedTime`.
     timeReference.observe(
       deviceNow: env.clock.now, uptime: env.clock.uptime, bootID: env.clock.bootID)
-    rollOverDays()
+    let closedADay = rollOverDays()
     // G2: before any network call, so a slow or hanging backend never delays X1 · Get help.
     takeShieldHandoffsNow()
     // An open X1 keeps its guide and its X3-Ask: dropping either under it would freeze X2 at 10:00 or lose the
@@ -371,6 +380,9 @@ final class AppModel {
     // what Ungoon expects is saved before this returns, so the state read below already knows it.
     startSafariBlockerSync()
     await refreshPartner()
+    // R2-2 (ST-3): a day closed → its publishers run as soon as the partner state is known (the heartbeat below is
+    // the backstop for a failed or skipped run).
+    if closedADay { await publishOnDayClose() }
     if onboardingComplete {
       // LV-11: matured weakenings that waited for the partner state (the first foreground of this process).
       await applyMaturedChanges()
@@ -463,19 +475,24 @@ final class AppModel {
     }
   }
 
-  private func rollOverDays() {
+  /// Closes ended days (ST-1). Returns true when at least one day closed for some module (the day-close hook).
+  @discardableResult
+  private func rollOverDays() -> Bool {
+    var closedAny = false
     for slot in runtimes.keys {
       guard var runtime = runtimes[slot] else { continue }
       let module = modules[slot] ?? .withDefaults(slot)
       // Closed day + any days skipped while the app did not run (ST-1).
       let closed = runtime.rollOver(module: module, now: now, calendar: calendar)
       if !closed.isEmpty {
+        closedAny = true
         streakDays[slot, default: []].append(
           contentsOf: closed.map { StreakDay(day: $0.day, outcome: StreakRules.outcome(for: $0)) })
         streakDays[slot] = StreakCalculator.history(streakDays[slot] ?? [])
       }
       runtimes[slot] = runtime
     }
+    return closedAny
   }
 
   // MARK: Screen Time authorisation (ON-2, TA-1, TA-7)
@@ -864,8 +881,8 @@ extension AppModel {
     // Step 7: every web-filter change (also one that passed its weakening gate) rebuilds the Safari rules; they are
     // reloaded only when the bytes changed. Not waited for: `safariBlocker.isSyncing` shows it.
     startSafariBlockerSync()
-    // PA-4: the partner's P5 follows every change.
-    await publishModuleStatesIfNeeded()
+    // PA-4: the partner's P5 follows every change (R2-2: streak counts too, e.g. a module added or deleted).
+    await publishSharedState()
   }
 
   /// Adds/updates modules without gates (FL-01b: a new module is a strengthening; "needs access" saves it off).
@@ -1347,7 +1364,7 @@ extension AppModel {
     persist()
     if !promoted.isEmpty { await applyShields() }
     startSafariBlockerSync()
-    await publishModuleStatesIfNeeded()
+    await publishSharedState()
   }
 
   /// Next free custom slot (MO-1: up to 3).
@@ -1682,7 +1699,7 @@ extension AppModel {
       friends = []
       notices.forget()
       isPartnerStateKnown = true
-      publishedModuleStates = nil
+      forgetPublishedSharedState()
       clearRequestLists()
       return
     }
@@ -1695,12 +1712,13 @@ extension AppModel {
       partnerSyncError = error
       isPartnerStateKnown = false
     }
-    if isPartnerStateKnown, !hasPartner { publishedModuleStates = nil }
+    if isPartnerStateKnown, !hasPartner { forgetPublishedSharedState() }
     await loadPartnerNotices()
     await syncPushRegistration()
     // PA-4 (build 8): right after pairing (my invite was accepted, or a partner-back request), the partner's P5 gets
     // the module states at once instead of at the next change.
-    if !wasPaired, hasPartner { await publishModuleStatesIfNeeded() }
+    // R2-2: the streak counts go at the same moment.
+    if !wasPaired, hasPartner { await publishSharedState() }
   }
 
   func setAccount(_ value: Account?) { account = value }
@@ -1756,7 +1774,7 @@ extension AppModel {
     let cancelled = pendingSlotsCancelledByUnpair
     try await env.partner.unpair()
     myPartner = .none
-    publishedModuleStates = nil
+    forgetPublishedSharedState()
     await stopCheckIns()
     weakeningRequests = [:]
     cancelPendingUnlockRequests()
@@ -1774,7 +1792,7 @@ extension AppModel {
     await env.partner.signOut()
     account = nil
     myPartner = .none
-    publishedModuleStates = nil
+    forgetPublishedSharedState()
     clearRequestLists()
     await stopCheckIns()
     friends = []
@@ -2024,8 +2042,55 @@ extension AppModel {
     }
     await sendHeartbeat(heartbeatContext)
     // PA-4 (build 8): the backstop. Publishes when the set differs from what the server last accepted (a lock
-    // period that ended, a change whose publish failed, the first heartbeat of this process).
+    // period that ended, a change whose publish failed, the first heartbeat of this process). R2-2: the streak
+    // counts and the other day-close publishers too (once per launch at the latest).
+    await publishSharedState()
+  }
+
+  /// PA-4 + R2-2: everything the partner (and later the squad) sees, on the shared triggers: every change, right
+  /// after pairing, the heartbeat (at least once per launch). Each part sends only what changed.
+  func publishSharedState() async {
     await publishModuleStatesIfNeeded()
+    await publishOnDayClose()
+  }
+
+  /// R2-2: the day-close hook. Runs every registered publisher in order (streak counts; squad stats later). Called
+  /// when a day closed (`refresh`) and from `publishSharedState()`.
+  func publishOnDayClose() async {
+    for publisher in dayClosePublishers { await publisher.publish() }
+  }
+
+  /// R2-2: adds a publisher to the day-close hook (one per name; a second registration replaces the first).
+  func registerDayClosePublisher(_ publisher: DayClosePublisher) {
+    dayClosePublishers.removeAll { $0.name == publisher.name }
+    dayClosePublishers.append(publisher)
+  }
+
+  /// Unpaired, signed out or no account: the next eligible chance publishes everything again.
+  private func forgetPublishedSharedState() {
+    publishedModuleStates = nil
+    streakCountPublisher.forget()
+  }
+
+  /// R2-2 / ST-3 (ST-4): per module kind + slot, current and best streak and the last closed day; nothing about
+  /// opens, reasons, targets or minutes (D7). Only while I have a partner of my own (the server refuses it
+  /// otherwise). The whole set goes, so a deleted module's counts disappear.
+  func publishStreakCountsIfNeeded() async {
+    await streakCountPublisher.publishIfNeeded(
+      eligible: { hasPartner }, current: { streakCountSnapshot },
+      send: { try await env.partner.publishStreakCounts($0) })
+  }
+
+  /// R2-2: the snapshot `publishStreakCountsIfNeeded` sends, from the same calculator as the on-phone streaks (ST-1).
+  var streakCountSnapshot: StreakCountSnapshot {
+    StreakCountSnapshot(
+      moduleList.map { module in
+        StreakCountSnapshot.Entry(
+          slot: module.id, summary: streak(for: module.id),
+          day: StreakCountSnapshot.asOfDay(
+            closed: streakDays[module.id] ?? [], openDay: runtime(for: module.id).usage.day,
+            calendar: calendar))
+      })
   }
 
   /// PA-4 / ST-4 (build 8): the partner's P5 reads `module_states`, which only this call writes (build 7 never

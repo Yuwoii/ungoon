@@ -676,10 +676,11 @@ struct T7PrivacyView: View {
           Text("Never sent to \(AppBrand.name)").foregroundStyle(.secondaryText)
         }
         Section {
-          LabeledContent {
-            Text("coming before release")
-          } label: {
-            Text("Privacy policy")
+          // R2-3: no placeholder. The row appears once the build carries the policy address (R2-12).
+          if let policy = store.privacyPolicy {
+            Link(destination: policy) {
+              Text("Privacy policy")
+            }
           }
           LabeledContent {
             Text(PrivacyFacts.gamblingListLine())

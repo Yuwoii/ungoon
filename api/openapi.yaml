@@ -667,8 +667,12 @@ paths:
     post:
       tags: [data]
       operationId: upsertStreakCounts
-      summary: Publish closed-day streak counts per module kind (ST-3)
-      description: 'Use `Prefer: resolution=merge-duplicates` with `on_conflict=user_id,module_kind,module_slot`.'
+      summary: 'Deprecated (R2-2): use rpc/publish_streak_counts'
+      deprecated: true
+      description: |
+        Do not use. As with `module_states`, a PostgREST upsert (`Prefer: resolution=merge-duplicates`) needs UPDATE
+        on every column it writes, and `user_id`, `module_kind` and `module_slot` have no UPDATE grant, so upserting an
+        existing row fails; it also skips the "active partner" check (ST-3). Use `rpc/publish_streak_counts`.
       parameters:
         - name: on_conflict
           in: query
@@ -953,6 +957,45 @@ paths:
         '204': { description: Stored (the set now equals `p_modules`). }
         '400':
           description: '`UG_INVALID_INPUT`, `UG_INVALID_MODULE`, `UG_INVALID_LEVEL`, `UG_PROFILE_REQUIRED` or `UG_AUTH_REQUIRED` (PostgREST error object).'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rest/v1/rpc/publish_streak_counts:
+    post:
+      tags: [data]
+      operationId: publishStreakCounts
+      summary: Publish my full set of streak counts (current / best / as-of day) for the partner's P5 (ST-3, ST-4, R2-2)
+      description: |
+        Replaces the caller's `streak_counts`: every element is upserted for `auth.uid()` (all rows get the same
+        `updated_at = now()`), and the caller's rows whose (`module_kind`, `module_slot`) is not in the list are
+        deleted (`[]` deletes all). Each element has exactly the keys of `StreakCountPublish` (D7 allowlist; any other
+        key is refused). `user_id` is optional and, when sent, must be the caller; the write always uses `auth.uid()`.
+        Only callers with an ACTIVE partner of their own may publish a non-empty list (ST-3: per-kind counts go to the
+        partner only); `[]` (clear) needs no partner. `end_partnership` deletes the requester's rows when an active
+        pairing ends, so nothing stays on the server after unpairing (D7).
+        The partner reads the result through `rpc/partner_modules`. The app calls it right after pairing, after every
+        module change, when a day closes and at least once per launch (heartbeat). Returns nothing (204).
+        Errors (PostgREST 400 error object, SQLSTATE P0001, `message`): `UG_NO_PARTNER`, `UG_INVALID_INPUT` (not an
+        array, more than 15 elements, not an object, unknown/missing key, wrong JSON type, duplicate kind+slot, streak
+        not a whole number in 0–36600, best < current, `as_of_date` not a `yyyy-MM-dd` day or more than one day
+        after the server's UTC day, `user_id` not the caller), `UG_INVALID_MODULE` (unknown kind, or slot not 0 /
+        custom not 1–3, MO-1), `UG_PROFILE_REQUIRED`, `UG_AUTH_REQUIRED`. Atomic: a refused call changes nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [p_counts]
+              properties:
+                p_counts:
+                  type: array
+                  maxItems: 15
+                  items: { $ref: '#/components/schemas/StreakCountPublish' }
+      responses:
+        '204': { description: Stored (the set now equals `p_counts`). }
+        '400':
+          description: '`UG_NO_PARTNER`, `UG_INVALID_INPUT`, `UG_INVALID_MODULE`, `UG_PROFILE_REQUIRED` or `UG_AUTH_REQUIRED` (PostgREST error object).'
         '401': { $ref: '#/components/responses/Unauthorized' }
 
   /rest/v1/rpc/request_partner_back:
@@ -2170,6 +2213,18 @@ components:
         current_streak: { type: integer, minimum: 0, maximum: 36600 }
         best_streak: { type: integer, minimum: 0, maximum: 36600, description: 'Must be ≥ current_streak.' }
         as_of_date: { type: string, format: date }
+    StreakCountPublish:
+      description: 'One `rpc/publish_streak_counts` element (R2-2): `StreakCountUpsert` with `module_slot` required.'
+      type: object
+      additionalProperties: false
+      required: [module_kind, module_slot, current_streak, best_streak, as_of_date]
+      properties:
+        user_id: { type: string, format: uuid, description: 'Optional; must equal auth.uid() when sent.' }
+        module_kind: { $ref: '#/components/schemas/ModuleKind' }
+        module_slot: { $ref: '#/components/schemas/ModuleSlot' }
+        current_streak: { type: integer, minimum: 0, maximum: 36600 }
+        best_streak: { type: integer, minimum: 0, maximum: 36600, description: 'Must be ≥ current_streak.' }
+        as_of_date: { type: string, format: date, description: 'The last closed local day the counts include.' }
 
     PartnerOverviewRow:
       type: object

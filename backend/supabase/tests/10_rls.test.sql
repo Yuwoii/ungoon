@@ -148,7 +148,9 @@ select results_eq($$select public.accept_invite(current_setting('t.code'))->>'ok
 select results_eq($$select count(*)::int from public.partner_tamper_events('11111111-1111-4111-8111-111111111111')$$, array[0], 'new partner: no tamper events from before the pairing');
 select results_eq($$select count(*)::int from public.unlock_request_counts('11111111-1111-4111-8111-111111111111')$$, array[0], 'new partner: no unlock counts from the earlier pairing');
 select results_eq($$select count(*)::int from public.unlock_requests$$, array[0], 'new partner: no earlier requests');
-select results_eq($$select count(*)::int from public.partner_modules('11111111-1111-4111-8111-111111111111')$$, array[3], 'new partner: current module state is visible');
+select results_eq($$select count(*)::int from public.partner_modules('11111111-1111-4111-8111-111111111111')$$, array[1], 'new partner: current module state is visible');
+select results_eq($$select count(*)::int from public.partner_modules('11111111-1111-4111-8111-111111111111') where current_streak is not null$$,
+  array[0], 'new partner: no streak counts from the earlier pairing (end_partnership deleted them, R2-2 / D7)');
 reset role;
 select results_eq($$select count(*)::int from public.notification_outbox where recipient_id = '33333333-3333-4333-8333-333333333333' and type <> 'partner_paired'$$,
   array[0], 'new partner: no earlier alert was queued to cleo');
