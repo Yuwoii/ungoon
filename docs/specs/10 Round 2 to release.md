@@ -41,7 +41,7 @@ Same rules as [[07 Improvement Round 1]] "How this round works", with three addi
 | # | Step | Goal (one line) | Size | Depends on | Status |
 |---|---|---|---|---|---|
 | R2-0 | **Owner decision batch 1** | Pricing at launch, F5 build or descope, age policy: one message, before code starts. Plus owner actions (testers, Mac minutes, ESBK email) | XS | — | ✅ answered 2026-12-13 (callout in R2-0); owner actions still open |
-| R2-1 | **Account delete live** | `revoke-apple` deployed; RT-18 and the hosted `auth.users` delete proven on a phone | S | ✅ key `2M6C6FQQCG` has Sign in with Apple (owner, 2026-12-15) | in progress: `revoke-apple` deployed 2026-12-13; app side in build 10 (build 9 skipped), then RT-18 |
+| R2-1 | **Account delete live** | `revoke-apple` deployed; RT-18 and the hosted `auth.users` delete proven on a phone | S | ✅ key `2M6C6FQQCG` has Sign in with Apple (owner, 2026-12-15) | in progress: `revoke-apple` deployed 2026-12-13; app side from build 9 on; RT-18 on build 10 |
 | R2-2 | **Streak upload (ST-3)** | The app uploads `streak_counts` for paired users, so the partner sees real streaks. Stand-alone v1 bug fix | S | — | planned |
 | R2-3 | **App Store build path** | CI can archive the `Ungoon` (Release) scheme; TestFlight-only code and placeholders out of the store build; deprecated sign-in init fixed | S–M | — | planned |
 | R2-4 | **Schedules and allowances (F5, M5)** | Time windows and allowances that the Monitor enforces, **or** descope with honest copy | L (XS if descoped) | R2-0 | ✅ descoped 2026-12-13: XS copy fix only, M5 after release |
@@ -108,7 +108,7 @@ Same rules as [[07 Improvement Round 1]] "How this round works", with three addi
 - **Goal:** Apple token revocation on delete works on the hosted project, and the hosted `auth.users` delete is proven.
 - **Why:**
   - App Review Guideline 5.1.1(v), cited in [[04 PRD]] PR-4 status.
-  - `revoke-apple` was built 2026-12-13 (`483a8a1`) and deployed 2026-12-13 (PR #13, `20de4ba`); the app side ships in build 10, build 9 was skipped (README "Phase").
+  - `revoke-apple` was built 2026-12-13 (`483a8a1`) and deployed 2026-12-13 (PR #13, `20de4ba`); the app side ships from build 9 on (README "Phase").
   - [[04 PRD]] PR-4: "not yet proven on the hosted project: the auth.users delete (two-phone test step 11)".
   - Build 8 was accepted without the second-phone re-test ([[07 Improvement Round 1]] row 2D).
 - **Size / host:** S. Key ready (✅ 2026-12-15) → NUC deploy, owner approves (repo `CLAUDE.md` hard rules) → phone RT-18.
@@ -241,7 +241,7 @@ Full design, stories, data model and hand-off: **[[11 Squads]]**. Summary here o
 - **Items:** P10-Ask before P3 and before a PA-7 request; P10-NewKind once per new kind; T7 switch; write `partner_view` before the first module-state upload; P5-OverallOnly wired; existing paired testers see P10-Ask once; EN + DE strings; tests (UngoonCore payload tests, pgTAP for the `overall` read path, which exists today but is unused).
 - **Server (one migration + functions, deployed before the app build; owner approves the deploy):** default `partner_view = 'overall'` and reset all existing profiles to it; close the `unlock_requests` gap with `partner_requests()`; neutral `unlock-respond` reply and `web_blocker_off`; `end_partnership` resets the consent ([[03 Tech Architecture]] §7 warning callout). Older builds keep working, but their users cannot say yes and a partner on an older build no longer sees open requests of a friend without consent in the app (the push still comes). A consent record only if legal review asks for it (L2 (ii)).
 - **Size / host:** S–M. NUC + 1–2 GitHub Mac runs; one two-phone check (owner).
-- **Deployed 2026-12-15 (owner approved).** Partners on build 8 or older cannot answer requests in the app from anyone who has not agreed (at first everyone) until both phones run build 10: upload build 10 soon and update all phones the same day.
+- **Deployed 2026-12-15 (owner approved).** Partners on build 9 or older cannot answer requests in the app from anyone who has not agreed (at first everyone) until both phones run build 10: upload build 10 soon and update all phones the same day.
 
 ---
 

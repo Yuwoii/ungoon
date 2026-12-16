@@ -206,7 +206,7 @@ Guideline quotes from [App Review Guidelines](https://developer.apple.com/app-st
 - **2.1(a)** demo account or demo mode: video + single-user path (✅ owner 2026-12-15); acceptance by App Review stays UNVERIFIED.
 - **4.10** "You may not monetize … Screen Time APIs": v1.0 is free (✅ 2026-12-13); recheck before any Pro.
 - **5.1.1(i)** policy link in App Store Connect **and** in the app; policy must name data, third parties with equal protection, retention/deletion and how to revoke consent: §1 covers these; in-app link location = T7 (check in R2-12).
-- **5.1.1(v)** account deletion in the app: live; `revoke-apple` deployed 2026-12-13, app side in build 10, RT-18 pending (PR-4).
+- **5.1.1(v)** account deletion in the app: live; `revoke-apple` deployed 2026-12-13, app side from build 9 on, RT-18 pending (PR-4).
 - **1.4.1** medical apps: {{APP}} makes no health measurements or treatment claims; listing copy must stay that way (R2-9 item "no treatment claims", 07 U26 UNVERIFIED).
 
 ## 5. Helplines freshness status
