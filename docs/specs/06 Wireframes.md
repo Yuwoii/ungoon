@@ -2606,7 +2606,7 @@ Declined → "Alex said no for now. You can ask again later." Expired → "No an
 │                                      │
 │        K7P2-XQ9M       (copy)        │
 │                                      │
-│   or the link: ungoon.app/i/…        │
+│   or the link: loggout.com/i/…       │
 │   Works once · until tomorrow        │
 │   14:02                              │
 ├──────────────────────────────────────┤
@@ -4344,7 +4344,7 @@ Retired 2026-12-05 (Step 2, ✅ owner): the check-in is fixed at 36 h with no se
 │   Try these:                         │
 │   1. Check again                     │
 │   2. Re-pick Gaming's apps           │
-│   3. Restart the iPhone              │
+│   3. Close and reopen {{APP}}        │
 │ [[        Check again           ]]   │
 │ [    Re-pick Gaming apps        ]    │
 └──────────────────────────────────────┘
@@ -4544,7 +4544,7 @@ These are wireframe-level questions. They come on top of flows Q1–Q14 in [[05 
 | W-Q4 | Is the tab bar Home / Partner / Settings, with Get help as a pill on Home rather than a tab? | §1 | Yes; Get help also on every block screen, M2, M7, T1, S8-Offline and S9-NoAnswer |
 | W-Q5 | After deleting the account, do the local shields stay? | T2-DeleteConfirm | Yes, they are local; the user removes them by turning modules off under the usual gates, or by deleting the app. The private on-device journal does **not** stay: it is erased (Step 6, decision 2) |
 | W-Q6 | Title and subtitle length limits on shields | §6 | 32 and 90 characters until measured on a device |
-| W-Q7 | The invite link domain (`ungoon.app` is a placeholder; squad invites reuse it, K3-Ready, 2026-12-13) | P3-Ready, K3-Ready | Decide with the final name (brief §4); `loggout.de/.com/.store/.info` bought 2026-12-10, name not decided |
+| W-Q7 | The invite link domain (squad invites reuse it, K3-Ready, 2026-12-13) | P3-Ready, K3-Ready | ✅ `loggout.com` (2026-12-16, with the name Loggout); links stay off until the page answers (R2-6) |
 | W-Q8 | Should the Bundle ID line show in T1? | T1 | Debug builds only |
 | W-Q9 | ~~Which visual direction: A "Harbour", B "Night Watch", C "Buddy" or a mix?~~ | §2.2, S1–S3, all app screens | **✅ Decided 2026-12-06 (owner): A "Hearth"** from the picture board (brief D11); block screen = light Mist with a Sage "Close" (orchestrator, owner may overturn) |
 

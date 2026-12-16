@@ -9,14 +9,14 @@ working_name: Ungoon
 tags: [ungoon, index]
 ---
 
-# Ungoon ({{APP}}, working name): index
+# Loggout ({{APP}}; code name Ungoon): index
 
 iOS-first anti-addiction app for four vices (social, gaming, gambling, porn, plus Custom), built around an **accountability partner**. Strictness per vice (Nudge / Commit / Lockdown), partner unlock requests, tamper alerts, SOS. Solo, Basel.
 
 > [!important] Read this first
 > - [[00 Product Brief]] is the **single source of truth**. Where another document disagrees, the brief wins. Decisions are marked **✅ Decided (date)** or **Proposed — owner to confirm**.
 > - **Privacy (D7) is a hard rule:** the backend never learns which app, site, domain or category was blocked or opened. Shared data = counts, levels, states, timestamps.
-> - `{{APP}}` is the product-name token (working value **Ungoon**). The bundle prefix `ch.phish.ungoon` is **final** (D1, ✅ 2026-12-03): app + 4 extensions + App Group `group.ch.phish.ungoon`.
+> - `{{APP}}` is the product-name token (value **Loggout**, ✅ owner 2026-12-16; "Ungoon" stays the code, repo and target name). The bundle prefix `ch.phish.ungoon` is **final** (D1, ✅ 2026-12-03): app + 4 extensions + App Group `group.ch.phish.ungoon`.
 > - **Phase 1:** the paid **Apple Developer account is active since 2026-12-03** (D4). The Family Controls (Distribution) entitlement was approved account-wide within minutes on 2026-12-03. The 5 App IDs and the App Group are registered and "Family Controls (Distribution)" is enabled on each App ID (checklist, now reference only: `~/ungoon/docs/APPLE-ACCOUNT-DAY.md`). The Simulator still runs on a fake Screen Time adapter; the real FamilyControls code is compiled only behind `UNGOON_FAMILY_CONTROLS` (`project.screentime.yml`, device builds).
 
 ## At a glance
@@ -69,7 +69,7 @@ Reading order: brief → 03 → 04 → 05 → 06, then [[07 Improvement Round 1]
 | # | Decision | Recommendation | Where |
 |---|---|---|---|
 | 1 | ~~**Family Controls distribution**~~ | ✅ Done: entitlement approved account-wide 2026-12-03; 5 App IDs + App Group registered, capability enabled on each | Brief D4 |
-| 2 | **Name** | Keep "Ungoon" ({{APP}}) for development. The owner bought `loggout.de/.com/.store/.info` on 2026-12-10; whether "Loggout" is the app name is **not decided** (the privacy policy URL waits for it) | Brief §4, PRD Q1 |
+| 2 | **Name** | ✅ **Loggout** (owner, 2026-12-16). "Ungoon" stays the code name; bundle IDs unchanged. Public domain: `loggout.com` | Brief §4, PRD Q1 |
 | 3 | ~~**Hosted Supabase project**~~ | ✅ Done: project `ungoon` created 2026-12-04; schema, Edge Functions and the watchdog cron deployed (build 8 backend 2026-12-12) | Brief D8 |
 | 4 | ~~**Pricing** (D10)~~ | ✅ Decided 2026-12-13 (owner): v1.0 free, Squads included; a later Pro stays Proposed | Brief D10 |
 | 5 | Architecture questions A1–A11 (open with defaults: A3 client library, A5 retention, A6 Custom modules, A8 hosted region and plan; the rest are decided or moot) | Defaults in the table | [[03 Tech Architecture]] §14 |

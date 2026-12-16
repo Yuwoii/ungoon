@@ -46,7 +46,7 @@ Same rules as [[07 Improvement Round 1]] "How this round works", with three addi
 | R2-3 | **App Store build path** | CI can archive the `Ungoon` (Release) scheme; TestFlight-only code and placeholders out of the store build; deprecated sign-in init fixed | S–M | — | planned |
 | R2-4 | **Schedules and allowances (F5, M5)** | Time windows and allowances that the Monitor enforces, **or** descope with honest copy | L (XS if descoped) | R2-0 | ✅ descoped 2026-12-13: XS copy fix only, M5 after release |
 | R2-5 | **Streak history (F10, M10)** | 90-day calendar per module, on-device only | M | R2-2 (same calculator) | planned |
-| R2-6 | **Invite link domain** | Invite links on a domain the owner owns, with universal links, or code-only sharing | S | app name/domain (batch 2) | planned |
+| R2-6 | **Invite link domain** | Invite links on a domain the owner owns, with universal links, or code-only sharing | S | ~~app name/domain~~ ✅ Loggout, `loggout.com` (2026-12-16); domain must move to Cloudflare first | planned |
 | R2-7 | **Device proof sweep** | PF-13, PF-18/G11, PF-41 on 26.x, PF-42, #10/#11, B1 points: logged results | S | next TestFlight build (R2-2/R2-3) | planned |
 | R2-8 | **Accessibility and previews** | Issue #9 (NFR-8) and #3 (every preview renders), once, after the Squads screens exist | M | R2-3, Squads K5 | planned |
 | R2-9 | **Legal and compliance pack** | Privacy policy draft, ESBK/Gespa licence email (sent in R2-0 week), helplines, age rating, review notes, NFR-7 gate | M | R2-0 | planned |
@@ -98,7 +98,7 @@ Same rules as [[07 Improvement Round 1]] "How this round works", with three addi
   - Add at least 2 more internal testers with their own iPhones and Apple IDs (Squads need 3 phones; there are 2 today; internal testers need no Beta App Review, `docs/APPLE-ACCOUNT-DAY.md` §12 item 2).
   - Approve a GitHub Mac-minute budget for Round 2: about **13–20 runs, roughly 70–160 minutes** (5–8 min/run, `docs/log/2026-12-10-github-build6.md`). The last tally was ~58 of 100 after build 7 (`docs/archive/NUC-HANDOFF-BUILD7-PHONE-TEST.md:17`); build 8 and later runs are not tallied. The first R2-2/R2-3 run log starts a fresh tally line.
 - **Batch 2 (already open, not re-asked; these are deadlines):**
-  - **App name and domain** ([[00 Product Brief]] §4, [[04 PRD]] Q1; `loggout.*` bought 2026-12-10). **Deadline: before R2-6 starts, and at the latest before Squads K5.** It gates R2-6 invite links, the privacy policy URL (R2-9/R2-12) and any external TestFlight (external testers need Beta App Review and a policy URL, `docs/APPLE-ACCOUNT-DAY.md` §12 items 2 and 6). Squads add a new factor: up to 7 squad members learn the app's name ([[11 Squads]] privacy note).
+  - ✅ **Decided 2026-12-16: name Loggout, domain `loggout.com`.** Was: **App name and domain** ([[00 Product Brief]] §4, [[04 PRD]] Q1; `loggout.*` bought 2026-12-10). **Deadline: before R2-6 starts, and at the latest before Squads K5.** It gates R2-6 invite links, the privacy policy URL (R2-9/R2-12) and any external TestFlight (external testers need Beta App Review and a policy URL, `docs/APPLE-ACCOUNT-DAY.md` §12 items 2 and 6). Squads add a new factor: up to 7 squad members learn the app's name ([[11 Squads]] privacy note).
   - ~~**Privacy label "Sensitive Info"** for module kinds~~ **✅ 2026-12-15: Yes** (module kind and Weekly mood; Health No; [[12 Legal and review pack]] §2).
   - **Supabase paid plan** if idle pausing applies ([[03 Tech Architecture]] R-13; pausing UNVERIFIED). Deadline: R2-12.
 - **Close-out:** weekly-log entry with the answers; record the Squads decision in the weekly log and the brief (spec-keeper, see Proposed edits).
@@ -164,10 +164,11 @@ Only if R2-0 Q2 says "build before release".
 ## R2-6 — Invite link domain
 
 - **Goal:** invite links on a domain the owner owns, with associated domains and universal links, or plain code-only sharing.
-- **Why:** `AppBrand.swift:9` sets `inviteLinkHost = "ungoon.app"`, used in every shared invite (`LivePartnerService.swift:321`). [[06 Wireframes]] W-Q7: "placeholder, decide with the final name". The 07 Step 2 question "do you own `ungoon.app`?" was never answered. No associated-domains setup exists in the repo (grep). Squad invites reuse this link.
+- ✅ **2026-12-16:** host in code is now `loggout.com`; the page and universal links are still to build.
+- **Why (before that):** `AppBrand.swift:9` set `inviteLinkHost = "ungoon.app"`, used in every shared invite (`LivePartnerService.swift:321`). [[06 Wireframes]] W-Q7: "placeholder, decide with the final name". The 07 Step 2 question "do you own `ungoon.app`?" was never answered. No associated-domains setup exists in the repo (grep). Squad invites reuse this link.
 - **Size / host:** S. Owner (domain, DNS) + NUC + one GitHub Mac run.
 - **Questions:** none new (batch 2).
-- **Default:** a `loggout.*` domain the owner already holds. It must **not** be the URL-filter domain (08 §7 item 9: no invite/AASA hosting on the PIR host; see lane U4). If the name is still open at Squads K5, links fall back to code-only sharing.
+- **Default:** a `loggout.*` domain the owner already holds. It must **not** be the URL-filter domain (08 §7 item 9: no invite/AASA hosting on the PIR host; see lane U4). ✅ Host = `loggout.com` (2026-12-16). Until the page answers, links fall back to code-only sharing.
 
 ## R2-7 — Device proof sweep (owner, phone)
 
@@ -294,7 +295,7 @@ Full design, stories, data model and hand-off: **[[11 Squads]]**. Summary here o
 |---|---|---|---|
 | ~~**This week (R2-0)**~~ ✅ answered 2026-12-13 | Pricing at launch (D10, incl. Squads free), F5 build or descope, age policy Q13 | R2-4, R2-10, R2-11 | Brief §D10, PRD Q13, Brief §2 F5 |
 | This week (owner actions) | ~~SIWA checkbox~~ ✅ 2026-12-15; ESBK/Gespa email; ≥2 more internal testers; Mac-minute budget (13–20 runs) | R2-1, R2-9, R2-11, all Mac steps | APPLE-ACCOUNT-DAY §8.2, §12.2; PF-29 |
-| Before R2-6 / at the latest Squads K5 | App name and domain (batch 2, already open) | R2-6, R2-9 policy URL, external TestFlight | Brief §4, PRD Q1 |
+| Before R2-6 / at the latest Squads K5 | ~~App name and domain~~ ✅ Loggout, `loggout.com` (2026-12-16) | R2-6, R2-9 policy URL, external TestFlight | Brief §4, PRD Q1 |
 | Before R2-12 | ~~"Sensitive Info" label~~ ✅ 2026-12-15; Supabase plan; controller details in the policy; review video | R2-12 | APPLE-ACCOUNT-DAY §12.5, Tech R-13, [[12 Legal and review pack]] |
 | When R2-9 is next | NFR-7 replacement; one yes/no on the Proposed defaults; ~~crash policy~~ ✅ 2026-12-15 | R2-12 | PRD NFR-7, Q9, PR-3/4/5 |
 | ~~When R2-13 is next~~ ✅ 2026-12-15 | ~~Confirm the consent design (PA-8, P10)~~ | R2-13 | [[04 PRD]] PA-8 |

@@ -777,7 +777,7 @@ It cannot help Ungoon: block screens are drawn by iOS from 9 fixed fields (verif
 - [x] 2.1 After the intro: **straight to Home** (recommended, what you asked) / one extra question screen. **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: (B) straight to Home.
 - [x] 2.2 Real partner connection in the next build (+~1 week, **recommended**) / later (then Step 2D runs before Step 3). **Decided 2026-12-05 (overnight, orchestrator)**: later, as Step 2D; owner 2026-12-09: Step 2D = build 6; done 2026-12-13 (PR #12).
 - [x] 2.3 Safety additions: (a) no alert before any blocking is on — yes/no; (b) reminder 6 h before the alert — yes/no (**recommended: yes, yes**). **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: yes, yes.
-- [ ] Quick fact: do you own `ungoon.app`?
+- [x] Quick fact: do you own `ungoon.app`? *(Obsolete 2026-12-16: the domain is `loggout.com`.)*
 
 **Step 3 — One Get help**
 - [x] 3.1 Replace the 1–5 score with "Did you get through it? Yes / Not this time" (**recommended: yes**). **Decided 2026-12-05 (overnight, orchestrator — owner may overturn)**: yes.

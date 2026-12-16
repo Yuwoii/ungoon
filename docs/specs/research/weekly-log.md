@@ -391,3 +391,34 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
 1. Owner: move `loggout.com` to Cloudflare, Email Routing on, send a test mail.
 2. Owner: build 10 phone checks.
 3. After the name decision: rename, privacy page, invite links (R2-6).
+
+## 2026-12-16 (evening) — NUC — Name Loggout, App Review check
+
+**Decided (owner):** the app is called **Loggout**. The owner knows "LogOut – Screen Time Blocker" and keeps the name.
+
+**Finished (`nuc/build10`, build 11, not uploaded)**
+- Rename in all visible text; code name, targets and bundle IDs stay Ungoon. Invite host `loggout.com` (links still off).
+- App Review check with the `appstore-review` checklist (3 read-only reviewers): 0 critical, 14 warnings, some overlapping. Fixed in the app:
+  - sign-in screen said "a name and a login. Nothing else."; it now lists what the server stores (partner and squad wording)
+  - someone who is only a friend's partner can end it on P5 ("Stop being {name}'s partner") and report a problem
+  - contact address in Settings → Privacy; the address is shown when Mail cannot open
+  - "Restart the iPhone" tip removed (2.4.4); emergency numbers named as Swiss (1.4)
+  - joining a squad shows the relapse line and that the streak is shared by default; the Block text says both stay in the squad
+  - consent screen says the server stores the kinds either way; Sensitive Info in the privacy manifest
+- Backend migration `20261216000100` (**not deployed**): module states go when a pairing ends, ended pairings are deleted after 90 days, abusive names refused.
+- Policy draft and review notes corrected (12 §1, §4).
+
+**Accepted or open, not changed**
+- Pushes can name a module kind when the user agreed and turned Discreet off (4.5.4, low).
+- Private person as seller of a sensitive-data app (5.1.1(ix), low to medium).
+- Store countries: helplines are Swiss only.
+- Blocked members still see each other until one leaves (text now says so).
+
+**Blocked on the owner**
+- `loggout.com` is on Cloudflare, mail records still point to IONOS: turn on Email Routing, send a test mail.
+- Approval to deploy `20261216000100`.
+
+**Next 3**
+1. Mac runs (`ios`, `sign_check`) on `nuc/build10`.
+2. Deploy the migration after approval; upload build 11 after the test mail.
+3. Privacy page and invite links on `loggout.com` (R2-6, R2-12).
