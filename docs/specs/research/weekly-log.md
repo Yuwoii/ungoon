@@ -1,7 +1,7 @@
 ---
 type: log
 created: 2026-12-03
-updated: 2026-12-15
+updated: 2026-12-16
 project: Ungoon
 tags: [ungoon, log]
 ---
@@ -360,4 +360,16 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
 **Next 3**
 1. Owner: upload build 10 from `nuc/build10`, update all test phones the same day (partners on older builds cannot answer requests in the app).
 2. Owner: RT-18 (account delete) and the two-phone consent check on build 10; contact address.
+3. 3-phone squad test across a Sunday to Monday; then merge `nuc/build10` into `main`.
+
+## 2026-12-16 — NUC — Build 9 uploaded instead of build 10
+
+**Finished**
+- Owner decision: the two-phone limit (one account on two phones, PA-8 rule 10) is accepted for v1.0.
+- Build 10 upload (run 49757138727, `nuc/build10`): build and signing fine, the upload to Apple timed out.
+- Rerun 49760156373 was started on `main`, so it uploaded **build 9** (no Squads, no consent screens). It does no harm: number 10 is still free. But build 9 cannot ask for the consent, so do not test with it.
+
+**Next 3**
+1. Owner: upload again from branch `nuc/build10`, then update all test phones to build 10.
+2. Owner: RT-18 and the two-phone consent check on build 10; contact address.
 3. 3-phone squad test across a Sunday to Monday; then merge `nuc/build10` into `main`.
