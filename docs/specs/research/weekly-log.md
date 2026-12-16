@@ -405,7 +405,7 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
   - "Restart the iPhone" tip removed (2.4.4); emergency numbers named as Swiss (1.4)
   - joining a squad shows the relapse line and that the streak is shared by default; the Block text says both stay in the squad
   - consent screen says the server stores the kinds either way; Sensitive Info in the privacy manifest
-- Backend migration `20261216000100` (**not deployed**): module states go when a pairing ends, ended pairings are deleted after 90 days, abusive names refused.
+- Backend migration `20261216000100` (**deployed 2026-12-16 15:45 UTC, owner-approved**; nothing had to be deleted): module states go when a pairing ends, ended pairings are deleted after 90 days, abusive names refused.
 - Policy draft and review notes corrected (12 §1, §4).
 
 **Accepted or open, not changed**
@@ -416,9 +416,9 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
 
 **Blocked on the owner**
 - `loggout.com` is on Cloudflare, mail records still point to IONOS: turn on Email Routing, send a test mail.
-- Approval to deploy `20261216000100`.
+- GitHub billing: runs on `main` do not start ("recent account payments have failed or your spending limit needs to be increased"); the Mac run for build 11 is queued.
 
 **Next 3**
 1. Mac runs (`ios`, `sign_check`) on `nuc/build10`.
-2. Deploy the migration after approval; upload build 11 after the test mail.
+2. Upload build 11 after the test mail.
 3. Privacy page and invite links on `loggout.com` (R2-6, R2-12).
