@@ -13,7 +13,6 @@ nonisolated enum AppBrand {
   /// code only; P4 still reads a code out of a pasted link.
   static let isInviteLinkLive = false
   /// The published contact for Report (SQ-12, App Review 1.2; legal pack {{CONTACT_EMAIL}}; owner
-  /// 2026-12-16). **No build may be uploaded before a test mail to this address arrives** (loggout.com has to move to
-  /// Cloudflare Email Routing first). nil would hide the squad Report buttons.
+  /// 2026-12-16; Cloudflare Email Routing, test mail arrived the same day). nil would hide the squad Report buttons.
   static let contactEmail: String? = "support@loggout.com"
 }
