@@ -404,6 +404,13 @@ final class LivePartnerService: PartnerService {
     }
   }
 
+  func stopSupporting(friend: UUID) async throws(PartnerError) {
+    _ = try await requireUser()
+    // Already ended (by them, or by an earlier try): nothing to do.
+    guard let row = try await overviewRows().first(where: { $0.userId == friend }) else { return }
+    _ = try await invoke("pairing", LiveWire.Pairing.end(row.partnershipId), context: .pairing)
+  }
+
   func listPartnerNotices() async throws(PartnerError) -> [PartnerNotice] {
     _ = try await requireUser()
     let data = try await rpc("list_partner_notices", LiveWire.Empty())

@@ -26,6 +26,8 @@ enum PartnerErrorText {
       String(localized: "You already look out for each other.")
     case .ownPartnerExists:
       String(localized: "You already have a partner. Unpair first to ask someone else.")
+    case .nameNotAllowed:
+      String(localized: "That name can't be used. Pick another one.")
     case .server, .notFound, .cancelled:
       String(localized: "That didn't work. Try again in a moment.")
     }

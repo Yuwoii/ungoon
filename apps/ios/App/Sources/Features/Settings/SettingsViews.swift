@@ -694,6 +694,16 @@ struct T7PrivacyView: View {
               Text("Privacy policy")
             }
           }
+          // App Review 1.2 / 1.5: the published contact, for everyone (not only from a squad).
+          if let address = AppBrand.contactEmail, let url = URL(string: "mailto:\(address)") {
+            Link(destination: url) {
+              LabeledContent {
+                Text(verbatim: address)
+              } label: {
+                Text("Contact")
+              }
+            }
+          }
           LabeledContent {
             Text(PrivacyFacts.gamblingListLine())
           } label: {

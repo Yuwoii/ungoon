@@ -121,6 +121,10 @@ enum SquadSharedData {
   static var relapseLine: String {
     String(localized: "Your streak can show that a relapse happened, never which vice.")
   }
+  /// SQ-13: sharing starts on, so starting and joining both say so (App Review 5.1.2(i)).
+  static var sharedByDefaultLine: String {
+    String(localized: "Your streak is shared unless you turn it off in Squad settings.")
+  }
 }
 
 /// SquadError → plain words (wireframes §2.1; no raw codes).
@@ -143,10 +147,17 @@ enum SquadErrorText {
   }
 }
 
-/// Report (SQ-12, App Review 1.2): Mail to the published contact with opaque ids only (never a name, D7). nil while
+/// Report (SQ-12 and P5, App Review 1.2): Mail to the published contact with opaque ids only (never a name, D7). nil while
 /// no contact address is published (`AppBrand.contactEmail`).
 enum SquadReport {
-  static func mailURL(member: UUID?, reporter: UUID?) -> URL? {
+  /// Mail could not be opened (no mail app, no account): the address, to write from anywhere.
+  static var failedText: String {
+    String(localized: "Couldn't open Mail. Write to \(AppBrand.contactEmail ?? "").")
+  }
+
+  static func mailURL(
+    member: UUID?, reporter: UUID?, subject: String = String(localized: "Squad report")
+  ) -> URL? {
     guard let address = AppBrand.contactEmail else { return nil }
     var components = URLComponents()
     components.scheme = "mailto"
@@ -155,7 +166,7 @@ enum SquadReport {
     if let member { lines.append("member: \(member.uuidString)") }
     if let reporter { lines.append("reporter: \(reporter.uuidString)") }
     components.queryItems = [
-      URLQueryItem(name: "subject", value: String(localized: "Squad report")),
+      URLQueryItem(name: "subject", value: subject),
       URLQueryItem(name: "body", value: lines.joined(separator: "\n")),
     ]
     return components.url
@@ -547,6 +558,7 @@ final class SquadMemberStore {
     case cheerSent
     case cheerLimit
     case failed(SquadError)
+    case mailFailed
   }
 
   let squad: SquadStore
@@ -572,6 +584,7 @@ final class SquadMemberStore {
     case .cheerSent: String(localized: "Cheer sent. \(name) gets it this evening.")
     case .cheerLimit: String(localized: "You already cheered \(name) today.")
     case .failed(let error): SquadErrorText.message(error, calendar: squad.app.calendar)
+    case .mailFailed: SquadReport.failedText
     case nil: nil
     }
   }
@@ -627,13 +640,18 @@ final class SquadMemberStore {
   /// "Report": opens Mail on this phone (nothing goes to the backend).
   func report() async {
     guard let url = reportURL else { return }
-    _ = await squad.app.env.links.open(url)
+    if !(await squad.app.env.links.open(url)) { notice = .mailFailed }
   }
 
   var removeTitle: String { String(localized: "Remove \(name)?") }
   var removeMessage: String { String(localized: "\(name) can't rejoin this squad for 30 days.") }
   var blockTitle: String { String(localized: "Block \(name)?") }
-  var blockMessage: String { String(localized: "You can't be in a squad together. \(name) isn't told.") }
+  var blockMessage: String {
+    String(
+      localized: """
+        You can't join a squad together any more, and cheers between you stop. You both stay in this squad until one \
+        of you leaves. \(name) isn't told.""")
+  }
   var blockedMessage: String { String(localized: "\(name) is blocked.") }
   var leaveTitle: String { squad.leaveTitle }
   var leaveMessage: String { squad.leaveMessage }
@@ -689,7 +707,7 @@ final class SquadSettingsStore {
 
   func report() async {
     guard let url = reportURL else { return }
-    _ = await squad.app.env.links.open(url)
+    errorText = await squad.app.env.links.open(url) ? nil : SquadReport.failedText
   }
 
   func askLeave() { phase = .confirmLeave }

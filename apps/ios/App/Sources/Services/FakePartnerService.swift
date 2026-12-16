@@ -381,6 +381,24 @@ final class FakePartnerService: PartnerService {
         id: UUID(), friendName: account?.displayName ?? "", kind: .unpaired, at: clock()))
   }
 
+  /// PA-5 from the supporting side. Mirrors `end_partnership`: the friend is told, the reverse pairing stays.
+  func stopSupporting(friend: UUID) async throws(PartnerError) {
+    try gate()
+    guard let summary = friendList.first(where: { $0.id == friend }) else { return }
+    friendList.removeAll { $0.id == friend }
+    overviews[friend] = nil
+    alertFeed[friend] = nil
+    partnerBackRows.removeAll { $0.displayName == summary.displayName }
+    alertsToFormerPartner.append(
+      PartnerAlert(
+        id: UUID(), friendName: account?.displayName ?? "", kind: .unpaired, at: clock()))
+    guard summary.isMutual, case .paired(var link) = partnerState,
+      link.isMutual, link.displayName == summary.displayName
+    else { return }
+    link.isMutual = false
+    partnerState = .paired(link)
+  }
+
   // MARK: Partner side
 
   func overview(friend: UUID) async throws(PartnerError) -> FriendOverview {

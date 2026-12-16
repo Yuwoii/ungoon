@@ -31,6 +31,8 @@ nonisolated enum PartnerError: Error, Sendable, Equatable {
   case alreadyMutual
   /// PA-7 / PA-6 `already_has_partner` when I ask for a partner-back: I already have a partner of my own.
   case ownPartnerExists
+  /// `UG_NAME_NOT_ALLOWED` (App Review 1.2): the server refused the display name (P2).
+  case nameNotAllowed
   case server
 }
 

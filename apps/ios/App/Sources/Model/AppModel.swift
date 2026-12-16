@@ -1952,6 +1952,15 @@ extension AppModel {
     await syncPushRegistration()
   }
 
+  /// PA-5 from the supporting side (P5): I stop being this friend's partner. Never gated; the friend is told. My own
+  /// partner, if any, stays. The friend leaves my lists even when the re-read afterwards fails.
+  func stopSupporting(_ friend: FriendSummary) async throws(PartnerError) {
+    try await env.partner.stopSupporting(friend: friend.id)
+    friends.removeAll { $0.id == friend.id }
+    await refreshPartner()
+    await refreshRequests()
+  }
+
   func signOutAndForget() async {
     // §8.3: the token row is deleted while the session still exists (afterwards RLS would refuse it).
     await unregisterPushToken()

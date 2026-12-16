@@ -11,12 +11,18 @@ struct P2SignInView: View {
   let onDone: () -> Void
   /// The nav title: "Sign in to pair" from Partner; the squad sheets pass their own (K2, Join).
   let title: String
+  /// What the account is for: the data sentence must be true for it (App Review 5.1.1(ii)).
+  let purpose: Purpose
+
+  enum Purpose { case partner, squad }
 
   init(
-    store: SignInStore, title: String = String(localized: "Sign in to pair"), onDone: @escaping () -> Void
+    store: SignInStore, title: String = String(localized: "Sign in to pair"), purpose: Purpose = .partner,
+    onDone: @escaping () -> Void
   ) {
     _store = State(initialValue: store)
     self.title = title
+    self.purpose = purpose
     self.onDone = onDone
   }
 
@@ -80,9 +86,20 @@ struct P2SignInView: View {
   @ViewBuilder private var content: some View {
     switch store.phase {
     case .choose, .working:
-      Text(
-        "Pairing needs an account so your partner can reach you. We store a name and a login. Nothing else."
-      )
+      switch purpose {
+      case .partner:
+        Text("Pairing needs an account so your partner can reach you.")
+        Text(
+          "Our server stores your name, your sign-in, an ID for this phone and what pairing needs: module kinds, levels, protection states, requests, streaks and check-in times. Never which apps or sites."
+        )
+        .foregroundStyle(.secondaryText)
+      case .squad:
+        Text("A squad needs an account, so your friends can find you.")
+        Text(
+          "Our server stores your name, your sign-in, an ID for this phone and what your squad needs: weekly check-ins, cheers and, if shared, your streak. Never which apps or sites."
+        )
+        .foregroundStyle(.secondaryText)
+      }
       appleButton
       if store.supportsEmailSignIn {
         Text("or").foregroundStyle(.secondaryText).frame(maxWidth: .infinity)
@@ -134,7 +151,10 @@ struct P2SignInView: View {
         kind: .error, title: String(localized: "That link has expired or was already used."))
       PrimaryButton(title: String(localized: "Send a new link")) { Task { await store.sendLink() } }
     case .displayName:
-      Text("What should your partner see?").font(.headline)
+      switch purpose {
+      case .partner: Text("What should your partner see?").font(.headline)
+      case .squad: Text("What should your squad see?").font(.headline)
+      }
       TextField(text: $store.displayName, prompt: Text("Alex").fieldPrompt()) { Text("Your name") }
         .textContentType(.nickname)
         .hearthField()
@@ -143,7 +163,8 @@ struct P2SignInView: View {
       Text("\(String(store.trimmedName.count))/\(String(Account.displayNameLength.upperBound))")
         .font(.caption.monospacedDigit())
         .frame(maxWidth: .infinity, alignment: .trailing)
-      Text("Only this name is shared. Use a nickname if you like.").foregroundStyle(.secondaryText)
+      if let error = store.nameError { StatusBanner(kind: .error, title: error) }
+      Text("This is the name others see. Use a nickname if you like.").foregroundStyle(.secondaryText)
       PrimaryButton(title: String(localized: "Continue"), isEnabled: store.isNameValid) {
         Task { await store.saveName() }
       }

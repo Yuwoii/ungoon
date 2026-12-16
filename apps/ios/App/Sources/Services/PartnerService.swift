@@ -58,6 +58,9 @@ protocol PartnerService: AnyObject {
   /// PA-5: ends the pairing with my partner at once, at any level; never gated and never a weakening. The server
   /// tells the other person with a tamper-style alert (who and when only) and cancels the pairing's open requests.
   func unpair() async throws(PartnerError)
+  /// PA-5 from the other side (P5 "Stop being {name}'s partner"): ends my role as partner of the friend with this user
+  /// id. Same server call and same notice as `unpair()`; my own partner, if any, is not touched.
+  func stopSupporting(friend: UUID) async throws(PartnerError)
   /// PA-5 · M1-UnpairedCard (`list_partner_notices`): my undismissed notices, newest first; usually none or one.
   /// Only the person who did not unpair has one.
   func listPartnerNotices() async throws(PartnerError) -> [PartnerNotice]

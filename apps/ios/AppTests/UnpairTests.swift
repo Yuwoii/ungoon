@@ -128,4 +128,31 @@ struct UnpairTests {
     let old = try JSONSerialization.data(withJSONObject: object)
     #expect(try JSONDecoder().decode(DeviceSnapshot.self, from: old) == DeviceSnapshot())
   }
+
+  @Test("P5: I can stop being a friend's partner; the friend is told, my lists forget them (App Review 1.2)")
+  func stopSupporting() async throws {
+    let model = PreviewData.model(.partnerFor)
+    let fake = try #require(model.env.partner as? FakePartnerService)
+    await model.refreshPartner()
+    let friend = try #require(model.friends.first { $0.id == PreviewData.friendJo.id })
+    let store = FriendOverviewStore(app: model, friend: friend)
+    #expect(store.stopTitle == "Stop being Jo's partner")
+    store.stopTapped()
+    #expect(store.isConfirmingStop && !store.didStop)
+
+    await store.stop()
+    #expect(store.didStop && store.stopError == nil)
+    #expect(!model.friends.contains { $0.id == friend.id })
+    #expect(try await fake.friends().contains { $0.id == friend.id } == false)
+    #expect(fake.alertsToFormerPartner.map(\.kind) == [.unpaired])
+  }
+
+  @Test("P5 Report: opaque id only; when Mail cannot open, the address is shown")
+  func reportFriend() async throws {
+    let store = FriendOverviewStore(app: PreviewData.model(.partnerFor), friend: PreviewData.friendJo)
+    let url = try #require(store.reportURL)
+    #expect(url.scheme == "mailto")
+    #expect(!url.absoluteString.contains("Jo&") && url.absoluteString.contains(PreviewData.friendJo.id.uuidString))
+    #expect(SquadReport.failedText == "Couldn't open Mail. Write to support@loggout.com.")
+  }
 }

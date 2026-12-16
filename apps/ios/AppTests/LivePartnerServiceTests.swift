@@ -555,6 +555,24 @@ struct LivePartnerServiceTests {
     #expect(transport.calls("invoke:pairing").first?.json?["action"] as? String == "end")
   }
 
+  @Test("stopSupporting: ends the friend's pairing by its partnership id; no such friend → no call")
+  func stopSupporting() async throws {
+    try transport.answer("rpc:partner_overview", fixture: "overview")
+    transport.answer("invoke:pairing", #"{"ok":true,"was_active":true}"#)
+    try await service.stopSupporting(friend: UUID())
+    #expect(transport.calls("invoke:pairing").isEmpty)
+    try await service.stopSupporting(friend: LiveFixture.friend)
+    let json = try #require(transport.calls("invoke:pairing").first?.json)
+    #expect(json["action"] as? String == "end")
+    #expect((json["partnership_id"] as? String)?.lowercased() == "3b2a1c0d-9e8f-4a7b-8c6d-5e4f3a2b1c0d")
+  }
+
+  @Test("A refused display name → nameNotAllowed (UG_NAME_NOT_ALLOWED)")
+  func refusedName() {
+    let body = Data(#"{"code":"P0001","message":"UG_NAME_NOT_ALLOWED"}"#.utf8)
+    #expect(LiveErrorMapping.map(status: 400, body: body, now: LiveFixture.now, context: .general) == .nameNotAllowed)
+  }
+
   @Test("listPartnerNotices: rpc/list_partner_notices {} → newest first")
   func listPartnerNotices() async throws {
     try transport.answer("rpc:list_partner_notices", fixture: "notices")

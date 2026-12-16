@@ -276,7 +276,7 @@ struct GetHelpEverywhereTests {
     let keys = [
       "Get help", "Tools for a strong urge, your partner and helplines.",
       "A strong urge feels urgent, but it rises and falls. Pick one thing below. You can close this any time.",
-      "%@ isn't a crisis service. In danger right now? Call 144 or 112.",
+      "%@ isn't a crisis service. In danger right now? In Switzerland, call 144 or 112. Elsewhere, call your local emergency number.",
       "Get through the urge · 10 min", "Remember why", "Reach someone", "Did you get through it?",
       "Only you see this.", "Urge still strong? Get help", "Call", "Chat", "WhatsApp", "Write",
       "Lower %@'s level", "Wait 24 h, then it changes", "Ask %@",

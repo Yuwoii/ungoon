@@ -109,7 +109,7 @@ struct HelplineRow: View {
   }
 }
 
-/// "{{APP}} isn't a crisis service. In danger right now? Call 144 or 112." plus a call button per emergency number.
+/// "{{APP}} isn't a crisis service. …" (Swiss numbers named as Swiss, App Review 1.4) plus a call button per emergency number.
 /// Always shown, also when the helplines couldn't load.
 private struct EmergencyFooter: View {
   let store: HelplinesStore
@@ -117,10 +117,12 @@ private struct EmergencyFooter: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       Divider()
-      Text("\(AppBrand.name) isn't a crisis service. In danger right now? Call 144 or 112.")
-        .font(.footnote)
-        .foregroundStyle(.secondaryText)
-        .fixedSize(horizontal: false, vertical: true)
+      Text(
+        "\(AppBrand.name) isn't a crisis service. In danger right now? In Switzerland, call 144 or 112. Elsewhere, call your local emergency number."
+      )
+      .font(.footnote)
+      .foregroundStyle(.secondaryText)
+      .fixedSize(horizontal: false, vertical: true)
       if store.isEmergencyNotice, let title = store.noticeTitle {
         StatusBanner(kind: .info, title: title, message: store.noticeMessage)
       }

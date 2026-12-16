@@ -58,7 +58,8 @@ struct K2StartSquadView: View {
         if phase == .done { dismiss() }
       }
       .sheet(isPresented: $showsSignIn, onDismiss: store.signInFinished) {
-        P2SignInView(store: SignInStore(app: store.squad.app), title: String(localized: "Sign in to continue")) {
+        P2SignInView(
+          store: SignInStore(app: store.squad.app), title: String(localized: "Sign in to continue"), purpose: .squad) {
           showsSignIn = false
         }
         .holdsPartnerConsent()
@@ -72,6 +73,7 @@ struct K2StartSquadView: View {
       SquadSharedDataList()
       Text(verbatim: SquadSharedData.knowsYouUseApp)
       Text(verbatim: SquadSharedData.relapseLine)
+      Text(verbatim: SquadSharedData.sharedByDefaultLine)
       if let error = store.errorText { StatusBanner(kind: .error, title: error) }
       PrimaryButton(title: String(localized: "Start a squad")) { Task { await store.start() } }
     case .needsAccount:
@@ -116,7 +118,8 @@ struct SquadJoinView: View {
         if phase == .done { dismiss() }
       }
       .sheet(isPresented: $showsSignIn, onDismiss: store.signInFinished) {
-        P2SignInView(store: SignInStore(app: store.squad.app), title: String(localized: "Sign in to continue")) {
+        P2SignInView(
+          store: SignInStore(app: store.squad.app), title: String(localized: "Sign in to continue"), purpose: .squad) {
           showsSignIn = false
         }
         .holdsPartnerConsent()
@@ -171,6 +174,8 @@ struct SquadJoinView: View {
       Text("\(inviter) invites you to their squad.").font(.headline)
       SquadSharedDataList(title: String(localized: "Your squad will see"))
       Text(verbatim: SquadSharedData.knowsYouUseApp)
+      Text(verbatim: SquadSharedData.relapseLine)
+      Text(verbatim: SquadSharedData.sharedByDefaultLine)
       PrimaryButton(
         title: String(localized: "Join"), isLoading: store.phase == .joining(inviter: inviter)
       ) {

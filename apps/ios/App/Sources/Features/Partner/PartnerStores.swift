@@ -327,15 +327,25 @@ final class SignInStore {
   /// Phase 0 only: there is no mail or universal link yet, so the tester "opens" the link.
   func simulateLinkOpened() { phase = .displayName }
 
+  /// Under the name field: the server refused the name.
+  private(set) var nameError: String?
+
   func saveName() async {
     guard isNameValid else { return }
+    nameError = nil
     phase = .working
     do {
       let account = try await app.env.partner.setDisplayName(trimmedName)
       await app.accountCreated(account)
       phase = .done
     } catch {
-      phase = .error
+      // App Review 1.2: the name stays editable, with the reason.
+      if error == .nameNotAllowed {
+        nameError = PartnerErrorText.message(error, calendar: app.calendar)
+        phase = .displayName
+      } else {
+        phase = .error
+      }
     }
   }
 }
@@ -658,6 +668,46 @@ final class FriendOverviewStore {
     } catch {
       askBackError = PartnerErrorText.message(error, calendar: app.calendar)
     }
+  }
+
+  // MARK: Stop being the partner (PA-5 from this side; App Review 1.2)
+
+  var isConfirmingStop = false
+  private(set) var isStopping = false
+  private(set) var stopError: String?
+  /// The pairing ended: P5 closes.
+  private(set) var didStop = false
+
+  var stopTitle: String { String(localized: "Stop being \(friend.displayName)'s partner") }
+  var stopMessage: String {
+    String(
+      localized: "\(friend.displayName) will be told. You won't get their requests or alerts any more.")
+  }
+
+  func stopTapped() { isConfirmingStop = true }
+
+  func stop() async {
+    guard !isStopping else { return }
+    isStopping = true
+    defer { isStopping = false }
+    do {
+      try await app.stopSupporting(friend)
+      stopError = nil
+      didStop = true
+    } catch {
+      stopError = PartnerErrorText.message(error, calendar: app.calendar)
+    }
+  }
+
+  var reportURL: URL? {
+    SquadReport.mailURL(
+      member: friend.id, reporter: nil, subject: String(localized: "Partner report"))
+  }
+
+  /// Opens Mail on this phone (nothing goes to the backend).
+  func report() async {
+    guard let url = reportURL else { return }
+    stopError = await app.env.links.open(url) ? nil : SquadReport.failedText
   }
 }
 

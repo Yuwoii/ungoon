@@ -71,12 +71,12 @@ struct RewalkFixTests {
     let failing = ProtectionStatusStore(app: PreviewData.model(.notProtected))
     try #require(failing.failedSlot != nil)
     let repick = "2. Re-pick \(failing.failedName)'s apps"
-    #expect(failing.failedSteps == ["1. Check again", repick, "3. Restart the iPhone"])
+    #expect(failing.failedSteps == ["1. Check again", repick, "3. Close Loggout and open it again"])
 
     // Screen Time access is off and no single module is failing: no re-pick step, and no gap in the numbers.
     let noAccess = ProtectionStatusStore(app: PreviewData.model(.noAccess))
     try #require(noAccess.failedSlot == nil)
-    #expect(noAccess.failedSteps == ["1. Check again", "2. Restart the iPhone"])
+    #expect(noAccess.failedSteps == ["1. Check again", "2. Close Loggout and open it again"])
   }
 
   @Test("DE-01: the unpaired card is true for both sides (no 'you no longer see their modules')")

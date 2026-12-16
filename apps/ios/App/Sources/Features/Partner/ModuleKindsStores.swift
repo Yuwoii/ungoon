@@ -133,12 +133,12 @@ final class ModuleKindsAskStore {
     guard let partnerName else {
       return String(
         localized:
-          "Without it, your partner sees only an overall state. Alerts and requests still get through."
+          "Without it, your partner sees only an overall state. Alerts and requests still get through. Our server stores the kinds either way."
       )
     }
     return String(
       localized:
-        "Without it, \(partnerName) sees only an overall state. Alerts and requests still get through."
+        "Without it, \(partnerName) sees only an overall state. Alerts and requests still get through. Our server stores the kinds either way."
     )
   }
 
@@ -255,7 +255,7 @@ final class ModuleKindsSwitchStore {
   var footer: String {
     String(
       localized:
-        "Off: \(partnerName) sees only an overall state. Alerts and requests still get through.")
+        "Off: \(partnerName) sees only an overall state. Alerts and requests still get through. Our server stores the kinds either way.")
   }
 
   /// Off works at once on this phone, but the server may still answer with kinds until it has it (rule 10).

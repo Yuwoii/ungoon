@@ -79,6 +79,7 @@ nonisolated enum LiveErrorMapping {
       // The RPCs raise `UG_*` codes (PostgREST 400, SQLSTATE P0001, `message`).
       switch decoded?.message {
       case "UG_NOT_FOUND": return .notFound
+      case "UG_NAME_NOT_ALLOWED": return .nameNotAllowed
       // `withdraw_request`: answered, expired or already cancelled.
       case "UG_NOT_PENDING": return .requestClosed
       case "UG_AUTH_REQUIRED", "UG_PROFILE_REQUIRED": return .notSignedIn

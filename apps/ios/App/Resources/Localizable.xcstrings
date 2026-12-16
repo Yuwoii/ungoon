@@ -449,22 +449,6 @@
         }
       }
     },
-    "%@ isn't a crisis service. In danger right now? Call 144 or 112.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ isn't a crisis service. In danger right now? Call 144 or 112."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ist kein Krisendienst. Bist du gerade in Gefahr? Ruf 144 oder 112 an."
-          }
-        }
-      }
-    },
     "%@ isn't blocked right now.": {
       "localizations": {
         "en": {
@@ -8460,22 +8444,6 @@
         }
       }
     },
-    "Only this name is shared. Use a nickname if you like.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Only this name is shared. Use a nickname if you like."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nur dieser Name wird geteilt. Ein Spitzname geht auch."
-          }
-        }
-      }
-    },
     "Only you see this.": {
       "localizations": {
         "en": {
@@ -8744,22 +8712,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aus…"
-          }
-        }
-      }
-    },
-    "Pairing needs an account so your partner can reach you. We store a name and a login. Nothing else.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pairing needs an account so your partner can reach you. We store a name and a login. Nothing else."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zum Verbinden brauchst du ein Konto, damit dein Partner dich erreicht. Wir speichern einen Namen und eine Anmeldung. Sonst nichts."
           }
         }
       }
@@ -20530,22 +20482,6 @@
         }
       }
     },
-    "Restart the iPhone": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restart the iPhone"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iPhone neu starten"
-          }
-        }
-      }
-    },
     "“%@”": {
       "localizations": {
         "en": {
@@ -23400,22 +23336,6 @@
         }
       }
     },
-    "You can't be in a squad together. %@ isn't told.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You can't be in a squad together. %@ isn't told."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ihr könnt nicht im selben Squad sein. %@ erfährt es nicht."
-          }
-        }
-      }
-    },
     "You're already in a squad. Leave it first to join another.": {
       "localizations": {
         "en": {
@@ -25056,38 +24976,6 @@
         }
       }
     },
-    "Without it, your partner sees only an overall state. Alerts and requests still get through.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Without it, your partner sees only an overall state. Alerts and requests still get through."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ohne Zustimmung sieht dein Partner nur einen Gesamtstatus. Warnungen und Anfragen kommen trotzdem an."
-          }
-        }
-      }
-    },
-    "Without it, %@ sees only an overall state. Alerts and requests still get through.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Without it, %@ sees only an overall state. Alerts and requests still get through."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ohne Zustimmung sieht %@ nur einen Gesamtstatus. Warnungen und Anfragen kommen trotzdem an."
-          }
-        }
-      }
-    },
     "This also covers requests and alerts since you paired.": {
       "localizations": {
         "en": {
@@ -25228,22 +25116,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ die Modularten zeigen"
-          }
-        }
-      }
-    },
-    "Off: %@ sees only an overall state. Alerts and requests still get through.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Off: %@ sees only an overall state. Alerts and requests still get through."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aus: %@ sieht nur einen Gesamtstatus. Warnungen und Anfragen kommen trotzdem an."
           }
         }
       }
@@ -25436,6 +25308,294 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der Name wird nie an %@ gesendet."
+          }
+        }
+      }
+    },
+    "Without it, your partner sees only an overall state. Alerts and requests still get through. Our server stores the kinds either way.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without it, your partner sees only an overall state. Alerts and requests still get through. Our server stores the kinds either way."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Zustimmung sieht dein Partner nur einen Gesamtstatus. Warnungen und Anfragen kommen trotzdem an. Unser Server speichert die Modularten in jedem Fall."
+          }
+        }
+      }
+    },
+    "Without it, %@ sees only an overall state. Alerts and requests still get through. Our server stores the kinds either way.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without it, %@ sees only an overall state. Alerts and requests still get through. Our server stores the kinds either way."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Zustimmung sieht %@ nur einen Gesamtstatus. Warnungen und Anfragen kommen trotzdem an. Unser Server speichert die Modularten in jedem Fall."
+          }
+        }
+      }
+    },
+    "Off: %@ sees only an overall state. Alerts and requests still get through. Our server stores the kinds either way.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off: %@ sees only an overall state. Alerts and requests still get through. Our server stores the kinds either way."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus: %@ sieht nur einen Gesamtstatus. Warnungen und Anfragen kommen trotzdem an. Unser Server speichert die Modularten in jedem Fall."
+          }
+        }
+      }
+    },
+    "Close %@ and open it again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close %@ and open it again"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ schliessen und wieder öffnen"
+          }
+        }
+      }
+    },
+    "%@ isn't a crisis service. In danger right now? In Switzerland, call 144 or 112. Elsewhere, call your local emergency number.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ isn't a crisis service. In danger right now? In Switzerland, call 144 or 112. Elsewhere, call your local emergency number."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist kein Krisendienst. Bist du gerade in Gefahr? Ruf in der Schweiz 144 oder 112 an, sonst die Notrufnummer an deinem Ort."
+          }
+        }
+      }
+    },
+    "This is the name others see. Use a nickname if you like.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is the name others see. Use a nickname if you like."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Namen sehen andere. Ein Spitzname geht auch."
+          }
+        }
+      }
+    },
+    "What should your squad see?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What should your squad see?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was soll deine Squad sehen?"
+          }
+        }
+      }
+    },
+    "Pairing needs an account so your partner can reach you.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairing needs an account so your partner can reach you."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Verbinden brauchst du ein Konto, damit dein Partner dich erreicht."
+          }
+        }
+      }
+    },
+    "Our server stores your name, your sign-in, an ID for this phone and what pairing needs: module kinds, levels, protection states, requests, streaks and check-in times. Never which apps or sites.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Our server stores your name, your sign-in, an ID for this phone and what pairing needs: module kinds, levels, protection states, requests, streaks and check-in times. Never which apps or sites."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unser Server speichert deinen Namen, deine Anmeldung, eine ID für dieses iPhone und was die Verbindung braucht: Modularten, Stufen, Schutzzustände, Anfragen, Serien und Check-in-Zeiten. Nie, welche Apps oder Websites."
+          }
+        }
+      }
+    },
+    "Our server stores your name, your sign-in, an ID for this phone and what your squad needs: weekly check-ins, cheers and, if shared, your streak. Never which apps or sites.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Our server stores your name, your sign-in, an ID for this phone and what your squad needs: weekly check-ins, cheers and, if shared, your streak. Never which apps or sites."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unser Server speichert deinen Namen, deine Anmeldung, eine ID für dieses iPhone und was deine Squad braucht: Wochen-Check-ins, Anfeuerungen und, falls geteilt, deine Serie. Nie, welche Apps oder Websites."
+          }
+        }
+      }
+    },
+    "You can't join a squad together any more, and cheers between you stop. You both stay in this squad until one of you leaves. %@ isn't told.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can't join a squad together any more, and cheers between you stop. You both stay in this squad until one of you leaves. %@ isn't told."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ihr könnt keiner Squad mehr gemeinsam beitreten, und Anfeuerungen zwischen euch hören auf. In dieser Squad bleibt ihr beide, bis jemand von euch geht. %@ erfährt es nicht."
+          }
+        }
+      }
+    },
+    "That name can't be used. Pick another one.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That name can't be used. Pick another one."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Name geht nicht. Wähl einen anderen."
+          }
+        }
+      }
+    },
+    "Stop being %@'s partner": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop being %@'s partner"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht mehr Partner von %@ sein"
+          }
+        }
+      }
+    },
+    "%@ will be told. You won't get their requests or alerts any more.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ will be told. You won't get their requests or alerts any more."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ erfährt es. Du bekommst keine Anfragen und Warnungen mehr."
+          }
+        }
+      }
+    },
+    "Partner report": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partner report"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partner-Meldung"
+          }
+        }
+      }
+    },
+    "Your streak is shared unless you turn it off in Squad settings.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your streak is shared unless you turn it off in Squad settings."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Serie wird geteilt, ausser du schaltest es in den Squad-Einstellungen aus."
+          }
+        }
+      }
+    },
+    "Couldn't open Mail. Write to %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't open Mail. Write to %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mail liess sich nicht öffnen. Schreib an %@."
+          }
+        }
+      }
+    },
+    "Contact": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contact"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontakt"
           }
         }
       }

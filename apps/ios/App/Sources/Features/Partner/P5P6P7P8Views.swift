@@ -4,6 +4,7 @@ import UngoonCore
 /// P5 · Friend overview. Never on this screen: app or site names, Custom labels, reasons, minutes used.
 struct P5FriendOverviewView: View {
   @State private var store: FriendOverviewStore
+  @Environment(\.dismiss) private var dismiss
 
   init(store: FriendOverviewStore) {
     _store = State(initialValue: store)
@@ -25,6 +26,8 @@ struct P5FriendOverviewView: View {
         case .loaded(let overview):
           loaded(overview)
         }
+        // Also offline or after an error: the way out never depends on the overview (App Review 1.2).
+        if store.phase != .loading { leaveSection }
       }
       .hearthRows()
     }
@@ -35,6 +38,9 @@ struct P5FriendOverviewView: View {
       if store.phase == .loading { await store.load() }
     }
     .refreshable { await store.load() }
+    .onChange(of: store.didStop) { _, didStop in
+      if didStop { dismiss() }
+    }
     .sheet(item: $store.openRequest) { request in
       P6RequestDecisionView(store: RequestDecisionStore(app: store.app, request: request))
         .holdsPartnerConsent()
@@ -50,6 +56,37 @@ struct P5FriendOverviewView: View {
           Task { await store.askBack() }
         }
         .holdsPartnerConsent()
+      }
+    }
+  }
+
+  /// PA-5 from the supporting side, and Report.
+  private var leaveSection: some View {
+    Section {
+      if let error = store.stopError { StatusBanner(kind: .error, title: error) }
+      if store.reportURL != nil {
+        Button {
+          Task { await store.report() }
+        } label: {
+          Text("Report a problem").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        }
+      }
+      Button(role: .destructive, action: store.stopTapped) {
+        Text(verbatim: store.stopTitle)
+          .foregroundStyle(Color.errorText)
+          .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+      }
+      .disabled(store.isStopping)
+      .confirmationDialog(
+        Text(verbatim: store.stopTitle), isPresented: $store.isConfirmingStop, titleVisibility: .visible
+      ) {
+        Button(role: .destructive) {
+          Task { await store.stop() }
+        } label: {
+          Text("Unpair")
+        }
+      } message: {
+        Text(verbatim: store.stopMessage)
       }
     }
   }
