@@ -980,7 +980,7 @@ All stories below: **v1 (v1.0) · backend · iOS** unless noted. A squad has 3�
 
 | # | Question | Source | Proposed default |
 |---|---|---|---|
-| Q1 | Final name and a collision check (still open; the owner bought loggout.de / .com / .store / .info on 2026-12-10, the app name is not decided) | Brief §4 | Keep "Ungoon" for development; `{{APP}}` token everywhere |
+| Q1 | Final name and a collision check (still open; the owner bought loggout.de / .com / .store / .info on 2026-12-10, the app name is not decided; near-identical competitor "LogOut – Screen Time Blocker" found 2026-12-16, Brief §4) | Brief §4 | Keep "Ungoon" for development; `{{APP}}` token everywhere |
 | Q2 | ~~Heartbeat threshold for the "app deleted" alert~~ **Decided 2026-12-03** (brief D6); **changed 2026-12-05 (✅ owner)** | Brief D6 | **Fixed 36 h**, not user-changeable, the server rejects changes; partner sees it as information (TA-3). The 24/36/48/72 h choice of 2026-12-03 is retired |
 | Q3 | ~~Does the partner see each module's level or only the overall state?~~ **Decided 2026-12-03** (brief D6) | Brief D6 | Per-module level in v1, not a setting; "overall state only" is a possible later privacy option (PA-4) |
 | Q4 | ~~Family Controls distribution entitlement timing~~ **Resolved 2026-12-03** | Brief D4 | ✅ Entitlement approved within minutes, account-wide (PF-02, PF-03); capability enabled on the 5 App IDs and used by the signed TestFlight builds |
