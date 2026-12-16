@@ -266,7 +266,7 @@ Total about L (roughly 1.5–2× Step 2D). About 5–8 Mac runs, inside the R2-0
 - **Week-edge and DST bugs:** tests and the ±1-day window.
 - **n = 3:** a drop in a shared overall streak reveals that a relapse happened, not the kind. `share_streak` off and honest K2/K6 copy.
 - **Lock screen:** the Rough push names the person but no vice, and they opted in; discreet mode sends the unnamed key.
-- **The app name itself hints at the vice** to up to 7 people (privacy review). Input to the open app-name decision (batch 2), not a new question.
+- **The app name itself hints at the vice** to up to 7 people (privacy review). Settled by the name Loggout (✅ 2026-12-16), which names no vice.
 - **Supabase free-tier idle pause** ([[03 Tech Architecture]] R-13, UNVERIFIED) matters more once real squads exist.
 
 ## 14. Owner question (asked only when R2-11 is next)

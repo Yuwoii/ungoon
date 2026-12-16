@@ -25,7 +25,7 @@ tags: [ungoon, product, brief, source-of-truth]
 ## 1. Decisions
 
 ### D1. Name and identifiers — ✅ Decided 2026-12-03
-**Ungoon** is the working name for development. It may be renamed before store launch or kept. Use the token `{{APP}}` in user-facing copy, so a rename is a search-and-replace.
+**Loggout** is the product name (✅ owner, 2026-12-16). **Ungoon** stays the code name (repo, targets, bundle IDs). Use the token `{{APP}}` in user-facing copy, so a rename is a search-and-replace.
 
 The bundle ID prefix **`ch.phish.ungoon` is final** (✅ 2026-12-03). Users never see it, so it stays even if the product is renamed. The Family Controls (Distribution) capability must be enabled on every App ID that uses Screen Time (PF-02; the entitlement itself was granted account-wide on 2026-12-03), so the identifiers are fixed and the app has **at most 4 extensions**:
 
@@ -168,7 +168,7 @@ The look fixes the owner's TestFlight feedback #1 (block-screen icon barely visi
 > - **Build-4 screenshots dropped** (not taken).
 > - **Backend deploys approved:** migrations `20261205000100` … `20261210000200` and all 7 Edge Functions went to the hosted project on 2026-12-10.
 > - **Build 6 signs in with Apple only** (native, no secret key; email sign-in hidden in the live build). Apple token revocation on "Delete account" is an App Store blocker, not a TestFlight one ([[04 PRD]] PR-4).
-> - **The owner bought `loggout.de`, `.com`, `.store` and `.info`.** The app name is **not decided** ({{APP}} stays a token; §4).
+> - **The owner bought `loggout.de`, `.com`, `.store` and `.info`.** The app name was decided on 2026-12-16: **Loggout** (§4).
 
 > [!success] Owner decisions 2026-12-12 (build 7 two-phone test)
 > Evidence: repo `docs/log/2026-12-11-build7-phone-test.md`. Detail in [[04 PRD]], [[05 User Flows]], [[06 Wireframes]], [[09 Step 7 Safari blocker]].
@@ -197,7 +197,7 @@ The look fixes the owner's TestFlight feedback #1 (block-screen icon barely visi
 5. **Licence of the ESBK/Gespa lists** is inferred from URG Art. 5, not granted. Attribute the source and list dates, and confirm by email before shipping them (PF-29).
 
 ## 4. Open questions
-- Final name, and a collision check. The owner bought `loggout.de/.com/.store/.info` on 2026-12-10; whether "Loggout" is the app name is **not decided**. **Collision found 2026-12-16:** "LogOut – Screen Time Blocker" (App Store id 6766398365, seller Jack Grant, released 2026-07-19, live in CH and DE) does the same job under almost the same name. No exact "Loggout" app found in the US, DE and CH App Store search; trademark registers (IGE, DPMA, EUIPO) not checked.
+- ~~Final name~~ ✅ **Loggout** (owner, 2026-12-16). The owner knows about the similar app below and keeps the name ("LogOut is different"). Trademark register check still open. **Similar app found 2026-12-16:** "LogOut – Screen Time Blocker" (App Store id 6766398365, seller Jack Grant, released 2026-07-19, live in CH and DE) does the same job under almost the same name. No exact "Loggout" app found in the US, DE and CH App Store search; trademark registers (IGE, DPMA, EUIPO) not checked.
 - ~~Pricing (D10), before store launch.~~ **Resolved for v1.0 2026-12-13:** free, Squads included (D10). A later Pro stays Proposed.
 - App Store privacy label: declare **Health / Sensitive info** for the module kinds? (asked 2026-12-10; decide before the App Store submission.)
 - ~~Visual direction (D11; owner question 5.1).~~ **Resolved 2026-12-06:** "Hearth" (D11).

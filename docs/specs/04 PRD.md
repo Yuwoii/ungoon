@@ -768,7 +768,7 @@ All stories below: **v1 (v1.0) · backend · iOS** unless noted. A squad has 3�
   - **Pro Juventute 147**: "for young people" (no age is stated); free, confidential, around the clock; WhatsApp and mail (https://www.147.ch/de/, accessed 2026-12-05).
   - **SafeZone.ch**: write instead of call; free, anonymous online addiction counselling, first reply within 3 working days (https://www.safezone.ch/, accessed 2026-12-05).
 - **Given** the context, **then** the order is: from a Gambling block screen or a Gambling module's M2 / M7 → **SOS Spielsucht first**; otherwise **143 first**. No Swiss helpline just for porn or gaming was found (research, accessed 2026-12-05).
-- **Given** any helpline list, **then** the emergency footer is always visible: "In danger right now? Call 144 or 112." (144 = ambulance, 112 = European emergency number, connects to the police emergency centre; verified on https://www.ch.ch/en/safety-and-justice/emergencies-and-danger/ and the BAKOM page above, accessed 2026-12-05).
+- **Given** any helpline list, **then** the emergency footer is always visible: "In danger right now? In Switzerland, call 144 or 112. Elsewhere, call your local emergency number." (wording 2026-12-16, App Review 1.4) (144 = ambulance, 112 = European emergency number, connects to the police emergency centre; verified on https://www.ch.ch/en/safety-and-justice/emergencies-and-danger/ and the BAKOM page above, accessed 2026-12-05).
 - **Given** a helpline row, **then** "Call" / "Chat" / "WhatsApp" / "Write" open from the device only (`tel:` or https), with **no backend event** and nothing logged (PR-2, PF-30).
 - **Given** the helpline file cannot load or fails validation, **then** X1 fails closed: it still shows the emergency line and "Helplines couldn't load".
 - **Given** the bundled helpline data, **then** it carries a `checked` date and is re-checked against each operator's site before every release; the release fails if `checked` is older than 90 days (PF-30).
@@ -980,7 +980,7 @@ All stories below: **v1 (v1.0) · backend · iOS** unless noted. A squad has 3�
 
 | # | Question | Source | Proposed default |
 |---|---|---|---|
-| Q1 | Final name and a collision check (still open; the owner bought loggout.de / .com / .store / .info on 2026-12-10, the app name is not decided; near-identical competitor "LogOut – Screen Time Blocker" found 2026-12-16, Brief §4) | Brief §4 | Keep "Ungoon" for development; `{{APP}}` token everywhere |
+| Q1 | ~~Final name~~ ✅ **Loggout** (owner, 2026-12-16); trademark registers not checked (similar app "LogOut – Screen Time Blocker" found 2026-12-16, Brief §4) | Brief §4 | "Loggout" in all visible text; "Ungoon" stays the code name; `{{APP}}` token everywhere |
 | Q2 | ~~Heartbeat threshold for the "app deleted" alert~~ **Decided 2026-12-03** (brief D6); **changed 2026-12-05 (✅ owner)** | Brief D6 | **Fixed 36 h**, not user-changeable, the server rejects changes; partner sees it as information (TA-3). The 24/36/48/72 h choice of 2026-12-03 is retired |
 | Q3 | ~~Does the partner see each module's level or only the overall state?~~ **Decided 2026-12-03** (brief D6) | Brief D6 | Per-module level in v1, not a setting; "overall state only" is a possible later privacy option (PA-4) |
 | Q4 | ~~Family Controls distribution entitlement timing~~ **Resolved 2026-12-03** | Brief D4 | ✅ Entitlement approved within minutes, account-wide (PF-02, PF-03); capability enabled on the 5 App IDs and used by the signed TestFlight builds |
