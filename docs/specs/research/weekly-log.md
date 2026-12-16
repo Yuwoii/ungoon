@@ -368,8 +368,9 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
 - Owner decision: the two-phone limit (one account on two phones, PA-8 rule 10) is accepted for v1.0.
 - Build 10 upload (run 49757138727, `nuc/build10`): build and signing fine, the upload to Apple timed out.
 - Rerun 49760156373 was started on `main`, so it uploaded **build 9** (no Squads, no consent screens). It does no harm: number 10 is still free. But build 9 cannot ask for the consent, so do not test with it.
+- **Build 10 uploaded** to App Store Connect 10:02 UTC (run 49768722291, `nuc/build10` `b1491e4`, at the owner's request). Apple's processing not checked from here.
 
 **Next 3**
-1. Owner: upload again from branch `nuc/build10`, then update all test phones to build 10.
+1. Owner: once TestFlight shows build 10, update all test phones the same day.
 2. Owner: RT-18 and the two-phone consent check on build 10; contact address.
 3. 3-phone squad test across a Sunday to Monday; then merge `nuc/build10` into `main`.
