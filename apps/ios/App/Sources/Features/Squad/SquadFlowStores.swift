@@ -650,7 +650,8 @@ final class SquadMemberStore {
     String(
       localized: """
         You can't join a squad together any more, and cheers between you stop. You both stay in this squad until one \
-        of you leaves. \(name) isn't told.""")
+        of you leaves. \(name) isn't told.
+        """)
   }
   var blockedMessage: String { String(localized: "\(name) is blocked.") }
   var leaveTitle: String { squad.leaveTitle }
