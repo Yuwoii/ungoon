@@ -53,7 +53,7 @@ Same rules as [[07 Improvement Round 1]] "How this round works", with three addi
 | R2-10 | **StoreKit / Pro (conditional)** | Only if the owner picks "Pro at launch" in R2-0 | L | R2-0 | not built (✅ 2026-12-13: v1.0 free) |
 | R2-11 | **Squads** — [[11 Squads]] | 3–8 friends: own overall streaks, a weekly squad streak, a Weekly check-in, an opt-in "rough week" signal, cheers. Counts and states only (D6, D7) | L (slices K0–K6) | R2-0; R2-2 … R2-6 closed before its hosted deploy and Mac runs | in progress: built (K0–K5), backend deployed to hosted 2026-12-15; app side on `nuc/build10`, 3-phone test open |
 | R2-12 | **Release freeze and submission** | Final privacy label and policy, store build, screenshots, EN+DE listing, review video, submit | M | R2-1 … R2-11, R2-13 | planned |
-| R2-13 | **Partner consent for module kinds (legal L2)** | Explicit, separate consent before module kinds reach a partner, withdrawable in Settings (PA-8, P10, FL-09c) | S–M | R2-9 (✅ 2026-12-15); before R2-12 | built and deployed to hosted 2026-12-15; app side in build 10 (Mac tests and signing check green), upload + two-phone check open (owner) |
+| R2-13 | **Partner consent for module kinds (legal L2)** | Explicit, separate consent before module kinds reach a partner, withdrawable in Settings (PA-8, P10, FL-09c) | S–M | R2-9 (✅ 2026-12-15); before R2-12 | built and deployed to hosted 2026-12-15; app side in build 10, uploaded to App Store Connect 2026-12-16; two-phone check open (owner) |
 | U | **Apple URL filter lane (ships 1.1)** — [[08 Step 7 URL filter]] | NUC seam now; device spike when a Mac path exists; server and Apple onboarding in January; 1.1 after onboarding | XL, spread over time | own gates, never on the v1.0 path | planned (parallel lane, owner may say "after v1.0") |
 
 **Priority order for agents:**
@@ -241,7 +241,7 @@ Full design, stories, data model and hand-off: **[[11 Squads]]**. Summary here o
 - **Items:** P10-Ask before P3 and before a PA-7 request; P10-NewKind once per new kind; T7 switch; write `partner_view` before the first module-state upload; P5-OverallOnly wired; existing paired testers see P10-Ask once; EN + DE strings; tests (UngoonCore payload tests, pgTAP for the `overall` read path, which exists today but is unused).
 - **Server (one migration + functions, deployed before the app build; owner approves the deploy):** default `partner_view = 'overall'` and reset all existing profiles to it; close the `unlock_requests` gap with `partner_requests()`; neutral `unlock-respond` reply and `web_blocker_off`; `end_partnership` resets the consent ([[03 Tech Architecture]] §7 warning callout). Older builds keep working, but their users cannot say yes and a partner on an older build no longer sees open requests of a friend without consent in the app (the push still comes). A consent record only if legal review asks for it (L2 (ii)).
 - **Size / host:** S–M. NUC + 1–2 GitHub Mac runs; one two-phone check (owner).
-- **Deployed 2026-12-15 (owner approved).** Partners on build 9 or older cannot answer requests in the app from anyone who has not agreed (at first everyone) until both phones run build 10: upload build 10 soon and update all phones the same day.
+- **Deployed 2026-12-15 (owner approved).** Partners on build 9 or older cannot answer requests in the app from anyone who has not agreed (at first everyone) until both phones run build 10 (uploaded 2026-12-16): update all phones the same day.
 
 ---
 
