@@ -31,7 +31,7 @@ packages:
 # build 6 = real partner connection (Round 1 Step 2D), build 7 = build 6 with a working Sign in with Apple button.
 settings:
   base:
-    CURRENT_PROJECT_VERSION: "10"
+    CURRENT_PROJECT_VERSION: "11"
 targets:
   Ungoon:
     settings:

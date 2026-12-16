@@ -367,10 +367,17 @@ struct SquadFlowStoreTests {
     #expect(sheet.phase == .actions)
   }
 
-  @Test("Report: hidden while no contact is published; the mail carries opaque ids only")
-  func report() {
-    #expect(AppBrand.contactEmail == nil)
-    #expect(SquadReport.mailURL(member: UUID(), reporter: UUID()) == nil)
+  @Test("Report: a mail to the published contact that carries opaque ids only")
+  func report() throws {
+    let contact = try #require(AppBrand.contactEmail)
+    let (member, reporter) = (UUID(), UUID())
+    let url = try #require(SquadReport.mailURL(member: member, reporter: reporter))
+    let parts = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
+    #expect(parts.scheme == "mailto")
+    #expect(parts.path == contact)
+    #expect(
+      parts.queryItems?.first { $0.name == "body" }?.value
+        == "member: \(member.uuidString)\nreporter: \(reporter.uuidString)")
   }
 
   // MARK: K6

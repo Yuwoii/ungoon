@@ -11,7 +11,8 @@ nonisolated enum AppBrand {
   /// a domain nobody controls must not be sent to a friend (it is dead today and could be someone else's page
   /// tomorrow). While false, P3 and the share text carry the code only; P4 still reads a code out of a pasted link.
   static let isInviteLinkLive = false
-  /// The published contact for Report (SQ-12, App Review 1.2; legal pack {{CONTACT_EMAIL}}). nil until the owner
-  /// publishes one: while nil, the squad Report buttons are hidden (a mail to nobody must not be offered).
-  static let contactEmail: String? = nil
+  /// The published contact for Report (SQ-12, App Review 1.2; legal pack {{CONTACT_EMAIL}}; owner
+  /// 2026-12-16). **No build may be uploaded before a test mail to this address arrives** (loggout.com has to move to
+  /// Cloudflare Email Routing first). nil would hide the squad Report buttons.
+  static let contactEmail: String? = "support@loggout.com"
 }
