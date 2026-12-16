@@ -374,3 +374,20 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
 1. Owner: once TestFlight shows build 10, update all test phones the same day.
 2. Owner: RT-18 and the two-phone consent check on build 10; contact address.
 3. 3-phone squad test across a Sunday to Monday; then merge `nuc/build10` into `main`.
+
+## 2026-12-16 (later) — NUC — Contact address, Report on, name collision
+
+**Finished**
+- Contact address: `support@loggout.com` (owner: loggout domain + Cloudflare Email Routing as for chat-recap; Resend only if the app ever has to send mail). Squad **Report** switched on in code on `nuc/build10`, build number 11. 972 app tests pass on Linux; no Mac run yet.
+- Name check: "LogOut – Screen Time Blocker" already exists in our category (Brief §4).
+
+**Blocked on the owner**
+- `loggout.com` is still on IONOS name servers. **Do not upload build 11 before a test mail to the address arrives.**
+
+**Open owner questions**
+- App name: Loggout or another one.
+
+**Next 3**
+1. Owner: move `loggout.com` to Cloudflare, Email Routing on, send a test mail.
+2. Owner: build 10 phone checks.
+3. After the name decision: rename, privacy page, invite links (R2-6).

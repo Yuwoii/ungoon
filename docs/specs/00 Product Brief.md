@@ -197,7 +197,7 @@ The look fixes the owner's TestFlight feedback #1 (block-screen icon barely visi
 5. **Licence of the ESBK/Gespa lists** is inferred from URG Art. 5, not granted. Attribute the source and list dates, and confirm by email before shipping them (PF-29).
 
 ## 4. Open questions
-- Final name, and a collision check. The owner bought `loggout.de/.com/.store/.info` on 2026-12-10; whether "Loggout" is the app name is **not decided**.
+- Final name, and a collision check. The owner bought `loggout.de/.com/.store/.info` on 2026-12-10; whether "Loggout" is the app name is **not decided**. **Collision found 2026-12-16:** "LogOut – Screen Time Blocker" (App Store id 6766398365, seller Jack Grant, released 2026-07-19, live in CH and DE) does the same job under almost the same name. No exact "Loggout" app found in the US, DE and CH App Store search; trademark registers (IGE, DPMA, EUIPO) not checked.
 - ~~Pricing (D10), before store launch.~~ **Resolved for v1.0 2026-12-13:** free, Squads included (D10). A later Pro stays Proposed.
 - App Store privacy label: declare **Health / Sensitive info** for the module kinds? (asked 2026-12-10; decide before the App Store submission.)
 - ~~Visual direction (D11; owner question 5.1).~~ **Resolved 2026-12-06:** "Hearth" (D11).
