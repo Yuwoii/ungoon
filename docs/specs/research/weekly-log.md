@@ -415,10 +415,10 @@ Session notes for [[Ungoon/README|Ungoon]], newest at the bottom. One entry per 
 - Blocked members still see each other until one leaves (text now says so).
 
 **Blocked on the owner**
-- `loggout.com` is on Cloudflare, mail records still point to IONOS: turn on Email Routing, send a test mail.
-- GitHub billing: runs on `main` do not start ("recent account payments have failed or your spending limit needs to be increased"); the Mac run for build 11 is queued.
+- ~~Email Routing and test mail~~ ✅ done 2026-12-16 (MX on Cloudflare, owner's test mail arrived).
+- GitHub billing: runs on `main` do not start ("recent account payments have failed or your spending limit needs to be increased"); two Mac runs got no runner. December usage of this repo so far: 162 Mac + 214 Linux minutes, about $11.3 of the $12 a free account includes (macOS $0.062/min, Linux $0.006/min).
 
 **Next 3**
 1. Mac runs (`ios`, `sign_check`) on `nuc/build10`.
-2. Upload build 11 after the test mail.
+2. Upload build 11 once the Mac runs pass (mail is live).
 3. Privacy page and invite links on `loggout.com` (R2-6, R2-12).
