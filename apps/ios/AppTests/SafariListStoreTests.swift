@@ -376,7 +376,7 @@ struct SafariListStoreTests {
     #expect(
       screen.store.noticeText
         == "Settings did not open. Go to Settings › Apps › Safari › Extensions › "
-        + "Ungoon Web Blocker.")
+        + "Loggout Web Blocker.")
   }
 
   // MARK: "Test now"

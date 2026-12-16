@@ -147,7 +147,7 @@ struct T1SettingsView: View {
         Text(
           verbatim:
             "TestFlight only. \"Opens left today = 0\" uses up today's opens of every Pause first module. "
-            + "\"Check-in reminder after 2 min\" needs a partner and notifications; leave Ungoon closed until it "
+            + "\"Check-in reminder after 2 min\" needs a partner and notifications; leave Loggout closed until it "
             + "arrives (opening it checks in and moves the reminder back to 30 h). Pairing is simulated until the "
             + "partner service ships, so on a TestFlight build this row stays off. \"Token expiries\" counts "
             + "iOS token-expiry messages and how many modules refreshed or need re-picking (no app or site data). "

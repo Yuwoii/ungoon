@@ -173,7 +173,7 @@ struct SafariBlockerBundleTests {
     let target = String(rest[..<(end ?? rest.endIndex)])
     #expect(target.contains("com.apple.Safari.content-blocker"))
     #expect(target.contains("PRODUCT_BUNDLE_IDENTIFIER: \(SafariBlockerFiles.extensionIdentifier)"))
-    #expect(target.contains("CFBundleDisplayName: Ungoon Web Blocker"))
+    #expect(target.contains("CFBundleDisplayName: Loggout Web Blocker"))
     #expect(target.contains("TARGETED_DEVICE_FAMILY: \"1\""))
     #expect(target.contains("group.ch.phish.ungoon"))
     #expect(!target.contains("family-controls"), "no Family Controls entitlement on this target")

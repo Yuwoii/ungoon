@@ -2,7 +2,7 @@
 
 Built only by `../../project.screentime.yml`. Extension point `com.apple.Safari.content-blocker`; principal class
 `ContentBlockerRequestHandler` (`NSExtensionRequestHandling`). Bundle ID `ch.phish.ungoon.SafariBlocker` (final,
-brief D1), display name "Ungoon Web Blocker". Entitlement: App Group `group.ch.phish.ungoon` only, **no** Family
+brief D1), display name "Loggout Web Blocker". Entitlement: App Group `group.ch.phish.ungoon` only, **no** Family
 Controls. Plan: `docs/specs/09 Step 7 Safari blocker.md` §6.2; decision: ADR-0003.
 
 Job: hand Safari one file.

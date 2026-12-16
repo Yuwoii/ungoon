@@ -176,7 +176,7 @@ struct Round1WalkFixTests {
   func inviteShareTextWithoutLink() {
     let invite = PreviewData.invite
     let codeOnly = InviteText.share(invite, from: "Alex", withLink: false)
-    #expect(codeOnly == "Be my Ungoon partner? Code Q4ZK-8M2T (valid 24 h). — Alex")
+    #expect(codeOnly == "Be my Loggout partner? Code Q4ZK-8M2T (valid 24 h). — Alex")
     #expect(!codeOnly.contains("http"))
     #expect(!codeOnly.contains(AppBrand.inviteLinkHost))
     #expect(InviteCode.extract(codeOnly) == invite.code)

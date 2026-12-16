@@ -83,7 +83,7 @@ targets:
     info:
       path: Extensions/SafariBlocker/Info.plist
       properties:
-        CFBundleDisplayName: Ungoon Web Blocker   # the name Safari's Extensions settings show
+        CFBundleDisplayName: Loggout Web Blocker   # the name Safari's Extensions settings show
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
@@ -113,7 +113,7 @@ targets:
     info:
       path: Extensions/ShieldConfiguration/Info.plist
       properties:
-        CFBundleDisplayName: Ungoon Shield
+        CFBundleDisplayName: Loggout Shield
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
@@ -142,7 +142,7 @@ targets:
     info:
       path: Extensions/ShieldAction/Info.plist
       properties:
-        CFBundleDisplayName: Ungoon Shield Action
+        CFBundleDisplayName: Loggout Shield Action
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
@@ -172,7 +172,7 @@ targets:
     info:
       path: Extensions/DeviceActivityMonitor/Info.plist
       properties:
-        CFBundleDisplayName: Ungoon Monitor
+        CFBundleDisplayName: Loggout Monitor
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:

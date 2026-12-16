@@ -34,8 +34,8 @@ struct ShieldPreviewContentTests {
     #expect(
       contents.map(\.secondaryLabel) == ["Open after 8 seconds", "Give a reason to open", "Ask partner to open"])
     let solo = ShieldPreviewContent(level: .lockdown, variant: variant, paired: false)
-    #expect(solo.secondaryLabel == "Open Ungoon")
-    #expect(solo.subtitle == "Open Ungoon for help with the urge.")
+    #expect(solo.secondaryLabel == "Open Loggout")
+    #expect(solo.subtitle == "Open Loggout for help with the urge.")
     #expect(!(contents + [solo]).contains { ($0.secondaryLabel + $0.subtitle).contains("Get help") })
   }
 
@@ -51,7 +51,7 @@ struct ShieldPreviewContentTests {
       ShieldPreviewContent.subtitle(level: .commit)
         == "Write a reason while you wait. Then it opens for 10 min.")
     #expect(ShieldPreviewContent.subtitle(level: .lockdown) == "Only your partner can open it.")
-    #expect(ShieldPreviewContent.secondaryLabel(.openApp) == "Open Ungoon")
+    #expect(ShieldPreviewContent.secondaryLabel(.openApp) == "Open Loggout")
     for level in Self.levels {
       #expect(ShieldPreviewContent.title(level: level, module: "Custom 3").count <= 32)
       #expect(ShieldPreviewContent.subtitle(level: level).count <= 90)

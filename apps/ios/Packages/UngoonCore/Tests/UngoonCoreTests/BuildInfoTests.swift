@@ -3,7 +3,7 @@ import Testing
 @testable import UngoonCore
 
 @Test func productNameIsWorkingName() {
-  #expect(BuildInfo.product == "Ungoon")
+  #expect(BuildInfo.product == "Loggout")
 }
 
 @Test func phaseOneWithFinalBundleIDPrefix() {

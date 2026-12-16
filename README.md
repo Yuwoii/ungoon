@@ -1,12 +1,12 @@
 # Ungoon
 
-Working name (`{{APP}}` in copy). iOS-first anti-addiction app (social, gaming, gambling, porn) built around an
+Product name **Loggout** (owner, 2026-12-16; `{{APP}}` in specs). Code name **Ungoon**: repo, targets, bundle IDs. iOS-first anti-addiction app (social, gaming, gambling, porn) built around an
 accountability partner. Native Swift 6 + SwiftUI, Screen Time APIs, Supabase backend.
 
 **PHASE 1 since 2026-12-03** (paid Apple Developer account, Family Controls (Distribution) enabled on the App IDs).
 Device and TestFlight builds use `apps/ios/project.screentime.yml` (real FamilyControls code behind
 `UNGOON_FAMILY_CONTROLS`). Simulator builds keep `project.yml` with the fake Screen Time adapter. iOS builds run on
-GitHub Actions macOS runners (`.github/workflows/ci.yml`). Latest build: 8 (built and signed on GitHub 2026-12-12).
+GitHub Actions macOS runners (`.github/workflows/ci.yml`). Latest upload: build 10 (TestFlight, 2026-12-16).
 
 Start with `CLAUDE.md`, then `docs/specs/00 Product Brief.md` (the Brief wins) and `docs/knowledge/INDEX.md`.
 

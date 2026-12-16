@@ -66,7 +66,7 @@ targets:
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: Ungoon
+        CFBundleDisplayName: Loggout
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false   # no own cryptography: skips the export-compliance question per build

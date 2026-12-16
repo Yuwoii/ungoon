@@ -1,6 +1,6 @@
 # Ungoon — agent context
 
-Ungoon (working name, `{{APP}}` in user-facing copy, brief D1) is an iOS-first anti-addiction app for four vices
+**Loggout** (product name, owner 2026-12-16, `{{APP}}` in specs; code name **Ungoon** for repo, targets and bundle IDs — never rename those) is an iOS-first anti-addiction app for four vices
 (social, gaming, gambling, porn, plus Custom) built around an **accountability partner**. Native **Swift 6 + SwiftUI**
 client, Screen Time APIs (FamilyControls / ManagedSettings / DeviceActivity) for blocking, **Supabase** backend
 (brief D8). Android comes later (Kotlin + Compose) from the same spec and `api/openapi.yaml`.

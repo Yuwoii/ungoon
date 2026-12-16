@@ -109,7 +109,7 @@ struct Build5ReviewFixTests {
     let lines = screen.store.setupLines
     #expect(lines.count == 2)
     #expect(
-      lines[1] == "The list is never sent to Ungoon. Ungoon never learns which sites you visit.")
+      lines[1] == "The list is never sent to Loggout. Loggout never learns which sites you visit.")
     #expect(!lines.contains { $0.contains("stays on this phone") })
   }
 }

@@ -278,7 +278,7 @@ extension SafariListStore {
 /// Words shared by the Safari list's row, sheet and module tip.
 enum SafariListText {
   /// The name Safari's Extensions settings show (`CFBundleDisplayName` of the extension, project.screentime.yml).
-  static let extensionName = "Ungoon Web Blocker"
+  static let extensionName = "Loggout Web Blocker"
 
   static var openSettings: String { String(localized: "Open Safari settings") }
 

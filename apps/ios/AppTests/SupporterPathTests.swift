@@ -27,7 +27,7 @@ struct SupporterPathTests {
 
   /// The share message InviteText builds for Alex's invite `K7P2XQ9M`.
   nonisolated static let sharedMessage =
-    "Be my Ungoon partner? Code K7P2-XQ9M or tap the link (valid 24 h). https://ungoon.app/i/K7P2XQ9M — Alex"
+    "Be my Loggout partner? Code K7P2-XQ9M or tap the link (valid 24 h). https://loggout.com/i/K7P2XQ9M — Alex"
 
   /// Walks the whole signed-out path with the Paste button; returns the Home store after the sheet closed.
   private func walkPath(_ harness: Harness) async -> HomeStore {
@@ -226,7 +226,7 @@ struct SupporterPathTests {
       ("  K7P2-XQ9M\n", "K7P2XQ9M"),
       ("k7p2 xq9m", "K7P2XQ9M"),
       (SupporterPathTests.sharedMessage, "K7P2XQ9M"),
-      ("https://ungoon.app/i/Q4ZK8M2T", "Q4ZK8M2T"),
+      ("https://loggout.com/i/Q4ZK8M2T", "Q4ZK8M2T"),
       ("K7P2-XQ", "K7P2XQ"),
       ("K7P2XQ9MAB", "K7P2XQ9M"),
     ])

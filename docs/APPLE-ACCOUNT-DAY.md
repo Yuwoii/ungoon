@@ -311,8 +311,8 @@ Anything that contradicts a PF entry → update `research/platform-facts.md` in 
 Can be prepared on the day; uploading Screen Time builds to TestFlight needs **step 6 done on all 5 App IDs** (capability
 enabled, profiles refreshed) (PF-02).
 
-1. **App record:** <https://appstoreconnect.apple.com/apps> → **+** → New App → iOS, name (working name; must be
-   unique on the store; `Ungoon` is a working name, brief D1 / §4 open question), primary language English,
+1. **App record:** <https://appstoreconnect.apple.com/apps> → **+** → New App → iOS, name **Loggout** (✅ owner 2026-12-16; must be
+   unique on the store; if the record was created as "Ungoon", change it under App Information → Name), primary language English,
    Bundle ID `ch.phish.ungoon` (pick from the list; **permanent** after this), SKU `ungoon-ios`, User Access: Full.
 2. **Internal testers = owner + friends:** internal testers must be **users of the App Store Connect team**
    (<https://appstoreconnect.apple.com/access/users> → invite each friend with a minimal role, e.g. "Customer
