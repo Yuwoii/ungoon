@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Gate 0 test target, never shipped. Exported components are for adb only. -->
+    <application android:label="Spike Victim" android:icon="@android:drawable/ic_menu_gallery"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <activity android:name=".VictimActivity" android:exported="true" android:resizeableActivity="true"
+            android:supportsPictureInPicture="true"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- Share and link targets: review attacks (opened inside another app's task). -->
+        <activity android:name=".SecondActivity" android:exported="true" android:resizeableActivity="true">
+            <intent-filter android:label="Spike Victim">
+                <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="spikevictim" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
