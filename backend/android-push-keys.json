@@ -1,0 +1,136 @@
+{
+  "$comment": "Contract between _shared/push.ts buildAndroidPush() and the Android app (checked by functions/tests/fcm_test.ts). Every key is sent WITHOUT arguments: its text must not contain a placeholder. The app needs a string for every key and a notification channel for every channel. Keys ending in _generic are the argument-free twins of the iPhone texts; proposed texts: backend/README.md.",
+  "messages": {
+    "unlock_requested": {
+      "body": "push_unlock_requested_discreet_generic",
+      "channel": "request",
+      "high": true
+    },
+    "unlock_approved": {
+      "body": "push_unlock_approved_discreet_generic",
+      "channel": "request",
+      "high": true
+    },
+    "unlock_denied": {
+      "body": "push_unlock_denied_discreet_generic",
+      "channel": "request",
+      "high": true
+    },
+    "unlock_expired": {
+      "body": "push_unlock_expired_discreet_generic",
+      "channel": "request",
+      "high": false
+    },
+    "weakening_requested": {
+      "body": "push_weakening_requested_discreet_change_generic",
+      "channel": "request",
+      "high": true
+    },
+    "weakening_approved": {
+      "body": "push_weakening_approved_discreet_generic",
+      "channel": "request",
+      "high": true
+    },
+    "weakening_denied": {
+      "body": "push_weakening_denied_discreet_generic",
+      "channel": "request",
+      "high": true
+    },
+    "weakening_expired": {
+      "body": "push_weakening_expired_discreet_generic",
+      "channel": "request",
+      "high": false
+    },
+    "partner_paired": {
+      "body": "push_partner_paired_generic",
+      "channel": "partner",
+      "high": false
+    },
+    "partner_back_requested": {
+      "body": "push_partner_back_requested_generic",
+      "channel": "partner",
+      "high": false
+    },
+    "partner_unpaired": {
+      "body": "push_partner_unpaired_generic",
+      "channel": "partner",
+      "high": false
+    },
+    "auth_revoked": {
+      "body": "push_auth_revoked_generic",
+      "channel": "partner",
+      "high": false
+    },
+    "web_blocker_off": {
+      "body": "push_module_weakened_discreet_change_generic",
+      "channel": "partner",
+      "high": false
+    },
+    "heartbeat_missing": {
+      "body": "push_heartbeat_missing_generic",
+      "channel": "partner",
+      "high": false
+    },
+    "back_online": {
+      "body": "push_back_online_generic",
+      "channel": "partner",
+      "high": false
+    },
+    "protection_restored": {
+      "body": "push_protection_restored_generic",
+      "channel": "partner",
+      "high": false
+    },
+    "module_weakened": {
+      "body": "push_module_weakened_discreet_change_generic",
+      "channel": "partner",
+      "high": false
+    },
+    "weakening_started": {
+      "body": "push_weakening_started_discreet_change_generic",
+      "channel": "partner",
+      "high": false
+    },
+    "weakening_cancelled": {
+      "body": "push_weakening_cancelled_discreet_change_generic",
+      "channel": "partner",
+      "high": false
+    },
+    "threshold_raised": {
+      "body": "push_threshold_raised_generic",
+      "channel": "partner",
+      "high": false
+    },
+    "sos": {
+      "body": "push_sos_none_generic",
+      "title": "push_sos_title",
+      "channel": "hard_moment",
+      "high": true
+    },
+    "squad_member_joined": {
+      "body": "push_squad_member_joined_generic",
+      "channel": "squad",
+      "high": false
+    },
+    "squad_rough_week": {
+      "body": "push_squad_rough_week_discreet",
+      "channel": "squad",
+      "high": false
+    },
+    "squad_cheer": {
+      "body": "push_squad_cheer_generic",
+      "channel": "squad",
+      "high": false
+    },
+    "squad_removed": {
+      "body": "push_squad_removed",
+      "channel": "squad",
+      "high": false
+    },
+    "squad_week_complete": {
+      "body": "push_squad_week_complete_generic",
+      "channel": "squad",
+      "high": false
+    }
+  }
+}

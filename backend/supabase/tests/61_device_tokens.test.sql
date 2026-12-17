@@ -30,7 +30,8 @@ select results_eq($$select count(*)::int from pg_proc where oid = 'public.claim_
 select ok(not has_any_column_privilege('authenticated', 'public.device_tokens', 'INSERT'), 'lockdown: authenticated has no INSERT on any device_tokens column');
 select ok(not has_any_column_privilege('authenticated', 'public.device_tokens', 'UPDATE'), 'lockdown: no UPDATE on any column');
 select ok(not has_table_privilege('authenticated', 'public.device_tokens', 'DELETE'), 'lockdown: no DELETE');
-select ok(has_table_privilege('authenticated', 'public.device_tokens', 'SELECT'), 'lockdown: SELECT (own rows via RLS) kept');
+-- B3: SELECT is per column now; the five columns of the iPhone contract stay readable (the Android ones are not, see 91).
+select ok((select bool_and(has_column_privilege('authenticated', 'public.device_tokens', c, 'SELECT')) from unnest(array['user_id', 'device_id', 'apns_token', 'apns_env', 'updated_at']) c), 'lockdown: SELECT (own rows via RLS) kept');
 select ok(has_table_privilege('service_role', 'public.device_tokens', 'DELETE'), 'service_role keeps DELETE (push sender drops dead tokens)');
 select results_eq($$select prorettype::regtype::text from pg_proc where oid = 'public.register_device_token(uuid, text, public.apns_environment)'::regprocedure$$,
                   array['void'], 'register returns nothing (the token is never echoed)');

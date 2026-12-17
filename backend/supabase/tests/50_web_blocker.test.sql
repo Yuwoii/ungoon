@@ -39,18 +39,18 @@ select results_eq(
   $$select p.oid from pg_proc p
      where p.pronamespace in ('public'::regnamespace, 'ungoon_private'::regnamespace)
        and 'p_web_blocker_state' = any (coalesce(p.proargnames, '{}'))$$,
-  $$select 'public.record_heartbeat(uuid,timestamptz,public.auth_status,smallint,smallint,smallint,smallint,smallint,text,public.web_blocker_state)'::regprocedure::oid$$,
+  $$select 'public.record_heartbeat(uuid,timestamptz,public.auth_status,smallint,smallint,smallint,smallint,smallint,text,public.web_blocker_state,public.device_platform)'::regprocedure::oid$$,
   'D7: p_web_blocker_state exists only on record_heartbeat, typed web_blocker_state');
-select ok(has_function_privilege('authenticated', 'public.record_heartbeat(uuid,timestamptz,public.auth_status,smallint,smallint,smallint,smallint,smallint,text,public.web_blocker_state)'::regprocedure, 'execute'),
+select ok(has_function_privilege('authenticated', 'public.record_heartbeat(uuid,timestamptz,public.auth_status,smallint,smallint,smallint,smallint,smallint,text,public.web_blocker_state,public.device_platform)'::regprocedure, 'execute'),
   'record_heartbeat: authenticated may execute');
-select ok(has_function_privilege('service_role', 'public.record_heartbeat(uuid,timestamptz,public.auth_status,smallint,smallint,smallint,smallint,smallint,text,public.web_blocker_state)'::regprocedure, 'execute'),
+select ok(has_function_privilege('service_role', 'public.record_heartbeat(uuid,timestamptz,public.auth_status,smallint,smallint,smallint,smallint,smallint,text,public.web_blocker_state,public.device_platform)'::regprocedure, 'execute'),
   'record_heartbeat: service_role may execute');
-select ok(not has_function_privilege('anon', 'public.record_heartbeat(uuid,timestamptz,public.auth_status,smallint,smallint,smallint,smallint,smallint,text,public.web_blocker_state)'::regprocedure, 'execute'),
+select ok(not has_function_privilege('anon', 'public.record_heartbeat(uuid,timestamptz,public.auth_status,smallint,smallint,smallint,smallint,smallint,text,public.web_blocker_state,public.device_platform)'::regprocedure, 'execute'),
   'record_heartbeat: anon may not execute');
-select ok((select prosecdef from pg_proc where oid = 'public.record_heartbeat(uuid,timestamptz,public.auth_status,smallint,smallint,smallint,smallint,smallint,text,public.web_blocker_state)'::regprocedure),
+select ok((select prosecdef from pg_proc where oid = 'public.record_heartbeat(uuid,timestamptz,public.auth_status,smallint,smallint,smallint,smallint,smallint,text,public.web_blocker_state,public.device_platform)'::regprocedure),
   'record_heartbeat is still SECURITY DEFINER');
 select ok(exists (select 1 from pg_proc p, unnest(p.proconfig) c
-                   where p.oid = 'public.record_heartbeat(uuid,timestamptz,public.auth_status,smallint,smallint,smallint,smallint,smallint,text,public.web_blocker_state)'::regprocedure
+                   where p.oid = 'public.record_heartbeat(uuid,timestamptz,public.auth_status,smallint,smallint,smallint,smallint,smallint,text,public.web_blocker_state,public.device_platform)'::regprocedure
                      and c like 'search_path=%'),
   'record_heartbeat still pins search_path');
 select ok(not has_table_privilege('authenticated', 'public.heartbeats', 'INSERT') and not has_table_privilege('authenticated', 'public.heartbeats', 'UPDATE'),

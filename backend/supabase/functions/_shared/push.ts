@@ -1,6 +1,6 @@
 // Notification catalogue + fan-out (PR-5, TA-6, UR-2, PA-2, PA-5, NFR-9).
 //
-// Payloads carry ONLY: a localisation key, the subject's display name, minutes/hours numbers, the squad streak
+// iPhone payloads (Android: buildAndroidPush, far less) carry ONLY: a localisation key, the subject's display name, minutes/hours numbers, the squad streak
 // count (squad_week_complete), and opaque ids for
 // the in-app deep link. The module kind is encoded in the loc-key (so the app's String Catalog words it), and is
 // replaced by `discreet` when the module owner turned on discreet notifications (PR-5) or did not
@@ -9,6 +9,7 @@
 // domain, token, reason text or Custom label (PR-1, PR-2). The app's catalog must define every key built here
 // (pattern documented in backend/README.md "Push catalogue").
 import type { DeviceTarget, PushSender } from "./apns.ts";
+import type { AndroidPush, AndroidPushSender, AndroidTarget } from "./fcm.ts";
 import type { Level, ModuleKind, WeakenChange } from "./validate.ts";
 import type { Logger } from "./log.ts";
 
@@ -203,13 +204,53 @@ export function buildPayload(msg: Message, subject: Subject): Record<string, unk
   return { aps, ungoon: data };
 }
 
+// Priority high = someone is waiting for it right now: a partner who can answer, the person who asked, a hard moment.
+const ANDROID_HIGH: ReadonlySet<Message["type"]> = new Set<Message["type"]>([
+  "unlock_requested", "unlock_approved", "unlock_denied",
+  "weakening_requested", "weakening_approved", "weakening_denied", "sos",
+]);
+
+/**
+ * The same message for Android, through Google. Google can read it, so it is ALWAYS the neutral variant, whatever the
+ * person agreed to share with the partner: no name, no number, no module kind, no change kind; a switched-off Safari
+ * list is told as "a module". The app shows the details after a tap, from its own data.
+ * Key = the iPhone key with dots → underscores. Where the iPhone text takes arguments, `_generic` is added: the
+ * Android text of that key must work without any (backend/android-push-keys.json lists them all).
+ */
+export function buildAndroidPush(msg: Message): AndroidPush {
+  const neutral: Message = msg.type === "sos" ? { ...msg, moduleKind: null } : msg;
+  const payload = buildPayload(neutral, { displayName: "", discreet: true, overall: true });
+  const aps = payload.aps as { alert: Record<string, unknown>; "thread-id": "request" | "partner" | "squad" };
+  const key = (k: unknown) => String(k).replaceAll(".", "_");
+  const title = aps.alert["title-loc-key"];
+  const thread = aps["thread-id"];
+  const channel = msg.type === "sos" ? "hard_moment" : thread;
+  return {
+    ...(title ? { titleKey: key(title) } : {}),
+    bodyKey: key(aps.alert["loc-key"]) + ((aps.alert["loc-args"] as string[]).length ? "_generic" : ""),
+    channel,
+    high: ANDROID_HIGH.has(msg.type),
+    // A request expires after 30 min; a hard moment told a day later would mislead; the rest may wait for a day.
+    ttlSeconds: msg.type === "unlock_requested" || msg.type === "weakening_requested" ? 1800 : msg.type === "sos" ? 3600 : 86400,
+    collapseKey: channel,
+    tag: collapseIdFor(msg),
+    data: payload.ungoon as Record<string, string>,
+  };
+}
+
+export type Platform = "ios" | "android";
+export type PushTarget = DeviceTarget | AndroidTarget;
+const isAndroid = (t: PushTarget): t is AndroidTarget => "platform" in t;
+
 export interface PushStore {
   /** Display name + discreet flag (service role). */
   subject(userId: string): Promise<Subject | null>;
-  /** APNs tokens of these users (service role). */
-  deviceTokens(userIds: string[]): Promise<DeviceTarget[]>;
+  /** APNs tokens and Android push addresses of these users (service role). */
+  deviceTokens(userIds: string[]): Promise<PushTarget[]>;
   /** Remove tokens APNs reported as unregistered. */
   deleteDeviceTokens(tokens: string[]): Promise<void>;
+  /** Remove Android addresses Google reported as unregistered. */
+  deletePushAddresses(addresses: string[]): Promise<void>;
 }
 
 export interface DeliverySummary {
@@ -218,6 +259,8 @@ export interface DeliverySummary {
   skipped: number;
   failed: number;
   unregistered: number;
+  /** Set when only this platform failed and the person also has a device on the other one: retry only here. */
+  retryOnly?: Platform;
 }
 
 /** "Delivered" for idempotency purposes: nothing failed transiently (skips and dead tokens are final). */
@@ -230,11 +273,12 @@ export function settled(s: DeliverySummary): boolean {
  * discreet flag applies (defaults to nameOf). Never throws for delivery problems.
  */
 export async function notify(
-  deps: { store: PushStore; push: PushSender; log: Logger },
+  deps: { store: PushStore; push: PushSender; androidPush: AndroidPushSender; log: Logger },
   recipients: string[],
   msg: Message,
   nameOf: string,
   moduleOwner: string = nameOf,
+  onlyPlatform: Platform | null = null,
 ): Promise<DeliverySummary> {
   const summary: DeliverySummary = { targets: 0, sent: 0, skipped: 0, failed: 0, unregistered: 0 };
   if (recipients.length === 0) return summary;
@@ -243,15 +287,30 @@ export async function notify(
   const subject: Subject = { displayName: named?.displayName ?? "", discreet: owner?.discreet ?? true,
     overall: owner?.overall ?? true }; // PA-8: unknown consent never names a module
   const payload = buildPayload(msg, subject);
-  const targets = await deps.store.deviceTokens(recipients);
+  const targets = (await deps.store.deviceTokens(recipients))
+    .filter((t) => !onlyPlatform || isAndroid(t) === (onlyPlatform === "android"));
+  const iphones = targets.filter((t): t is DeviceTarget => !isAndroid(t));
+  const androids = targets.filter(isAndroid);
   summary.targets = targets.length;
-  const dead: string[] = [];
-  for (const t of targets) {
+  const deadTokens: string[] = [];
+  const failed = new Set<Platform>();
+  for (const t of iphones) { // first, so a slow Google never delays an iPhone
     const r = await deps.push.send(t, payload, { collapseId: collapseIdFor(msg) });
     summary[r.status]++;
-    if (r.status === "unregistered") dead.push(t.token);
+    if (r.status === "unregistered") deadTokens.push(t.token);
+    if (r.status === "failed") failed.add("ios");
   }
-  if (dead.length) await deps.store.deleteDeviceTokens(dead);
+  const deadAddresses: string[] = [];
+  const androidPush = androids.length ? buildAndroidPush(msg) : null;
+  for (const t of androids) {
+    const r = await deps.androidPush.send(t, androidPush!);
+    summary[r.status]++;
+    if (r.status === "unregistered") deadAddresses.push(t.address);
+    if (r.status === "failed") failed.add("android");
+  }
+  if (deadTokens.length) await deps.store.deleteDeviceTokens(deadTokens);
+  if (deadAddresses.length) await deps.store.deletePushAddresses(deadAddresses);
+  if (failed.size === 1 && iphones.length && androids.length) summary.retryOnly = [...failed][0];
   deps.log.info("push.fanout", { type: msg.type, targets: summary.targets, sent: summary.sent,
     skipped: summary.skipped, failed: summary.failed, unregistered: summary.unregistered });
   return summary;
@@ -281,6 +340,8 @@ export interface OutboxRow {
   event_id: string | null;
   /** Squads K1: the squad streak count, set only on `squad_week_complete` rows (1..5300). */
   week_count?: number | null;
+  /** Set after a partly failed send: only this platform is still owed the message. */
+  only_platform?: Platform | null;
 }
 
 /** Map an outbox row to its push message; null = nothing to send (malformed row, settled without a push). */

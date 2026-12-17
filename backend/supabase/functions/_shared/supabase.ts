@@ -1,7 +1,9 @@
 // Real dependencies for deployed / `supabase start` Edge Functions. Not imported by unit tests.
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
 import { pushFromEnv } from "./apns.ts";
-import { appleFromEnv } from "./apple.ts";
+import { appleFromEnv, appleSubOf } from "./apple.ts";
+import { androidPushFromEnv } from "./fcm.ts";
+import type { PushTarget } from "./push.ts";
 import type { Deps, RevokeDeps, RpcResult, Store } from "./deps.ts";
 import { consoleLogger } from "./log.ts";
 
@@ -35,15 +37,20 @@ function storeFor(db: SupabaseClient): Store {
     },
     async deviceTokens(userIds) {
       if (!userIds.length) return [];
-      const { data, error } = await db.from("device_tokens").select("apns_token, apns_env").in("user_id", userIds);
+      const { data, error } = await db.from("device_tokens")
+        .select("platform, apns_token, apns_env, push_address, push_address_kind").in("user_id", userIds);
       if (error) throw new Error("store_tokens");
-      return (data ?? []).map((r: { apns_token: string; apns_env: "sandbox" | "production" }) => ({
-        token: r.apns_token,
-        env: r.apns_env,
-      }));
+      return (data ?? []).map((r): PushTarget =>
+        r.platform === "android"
+          ? { platform: "android", address: r.push_address, kind: r.push_address_kind }
+          : { token: r.apns_token, env: r.apns_env }
+      );
     },
     async deleteDeviceTokens(tokens) {
       if (tokens.length) await db.from("device_tokens").delete().in("apns_token", tokens);
+    },
+    async deletePushAddresses(addresses) {
+      if (addresses.length) await db.from("device_tokens").delete().in("push_address", addresses);
     },
   };
 }
@@ -65,6 +72,7 @@ export function realDeps(fn: string): Deps {
     },
     store: storeFor(serviceClient()),
     push: pushFromEnv(log),
+    androidPush: androidPushFromEnv(log),
     log,
   };
 }
@@ -83,13 +91,7 @@ export function realRevokeDeps(fn: string): RevokeDeps {
       // An auth error (bad / revoked session) is null -> 401; a thrown network error ends as 500 `internal`.
       const { data, error } = await client.auth.getUser(jwt);
       if (error || !data?.user) return null;
-      const apple = (data.user.identities ?? []).filter((i) => i.provider === "apple");
-      // Exactly one Apple identity, else fail closed (never revoke when the binding is ambiguous).
-      if (apple.length !== 1) return { appleSub: null };
-      const sub = apple[0].identity_data?.sub;
-      // supabase-js `UserIdentity.id` = GoTrue provider_id, which for Apple is the `sub`.
-      const appleSub = typeof sub === "string" && sub ? sub : apple[0].id;
-      return { appleSub: appleSub || null };
+      return { appleSub: appleSubOf(data.user.identities) };
     },
     apple: appleFromEnv(),
     log: consoleLogger(fn),

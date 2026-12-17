@@ -38,6 +38,8 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     // Sent only when the app sent it (the SQL argument defaults to null), so a check-in from an app version before
     // build 5 makes exactly the call it made before migration 20261209000200.
     if (hb.web_blocker_state !== null) args.p_web_blocker_state = hb.web_blocker_state;
+    // B3: sent by Android only; the SQL argument left out means iPhone.
+    if (hb.platform !== null) args.p_platform = hb.platform;
     const { data, error } = await deps.userRpc<HeartbeatResult>(auth, "record_heartbeat", args);
     if (error || !data) throw fromDbError(error ?? { message: "" });
     const notes = data.notifications ?? [];

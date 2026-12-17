@@ -265,6 +265,12 @@ paths:
         already sent ends (an alert still queued is withdrawn instead), `protection_restored` when authorisation
         returns after a revocation the partner was or will be told about, `auth_revoked` on the first non-approved
         state after an approved one (backstop for TA-1).
+        **Several devices:** "approved before" and "returns" are judged per `device_id`, so a new Android phone beside
+        an iPhone raises no `auth_revoked` before it was set up, and a healthy phone does not end the revocation of
+        another one. The first check-in of an unknown `device_id` continues the newest install on the same `platform`
+        (delete + reinstall): without access it raises `auth_revoked`, with access it ends the old install's episode.
+        A check-in with access and modules on makes this device the watched one for the 36 h silence rule; a device
+        without modules or without access does not end the silence of the watched device.
         Since build 5 the optional `web_blocker_state` reports the Safari content blocker: `off` opens one
         `web_blocker_off` episode (the partner is told once), `on` ends it (`protection_restored` if the partner was
         or will be told), `not_set_up` ends it without any push (the list is no longer wanted), `fault` / a missing
@@ -436,7 +442,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '409':
-          description: '`not_apple_user`: the account has no (or no unambiguous) Apple identity.'
+          description: '`not_apple_user`: the account has no (or no unambiguous) Apple identity, e.g. Google only. Nothing to revoke: the app goes on with the deletion.'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -561,8 +567,9 @@ paths:
         Called every 15 min by pg_cron/pg_net (migration `20261203000400`). No user JWT: the caller presents the
         vault-held cron secret, which the database verifies. Opens one `heartbeat_missing` episode per paired user
         silent longer than the fixed 36 h threshold (TA-3, decided 2026-12-05; not user-changeable), except when the
-        user's newest heartbeat reports 0 enabled modules (no alert before any blocking is on; a user with no
-        heartbeat since pairing is still alerted), expires stale requests, deletes data past
+        user's counting check-in reports 0 enabled modules (no alert before any blocking is on; a user with no
+        heartbeat since pairing is still alerted). With several devices the one that last reported access and modules on counts.
+        It also expires stale requests, deletes data past
         retention (tamper events, requests, hard-moment messages: 90 days; invite attempts: 1 h, *Proposed*), then sends every
         queued push not yet delivered (leased, so overlapping runs never send twice). Idempotent.
       security:
@@ -651,10 +658,18 @@ paths:
     get:
       tags: [data]
       operationId: listDeviceTokens
-      summary: The caller's own APNs tokens (never visible to the partner)
+      summary: The caller's own push rows (never visible to the partner)
       description: |
         Read-only for clients since build 6: `authenticated` has no INSERT, UPDATE or DELETE on this table. Writes
-        go through `rpc/register_device_token`, `rpc/unregister_device_token` and `rpc/claim_device`.
+        go through `rpc/register_device_token` (iPhone), `rpc/register_android_push` (Android),
+        `rpc/unregister_device_token` and `rpc/claim_device`.
+        Since migration `20261217000100` SELECT is granted on the five columns below only, so `select` must name
+        them (`select=*` is refused with 42501). The Android push address is not readable, not even one's own.
+      parameters:
+        - name: select
+          in: query
+          required: true
+          schema: { type: string, const: 'user_id,device_id,apns_token,apns_env,updated_at' }
       responses:
         '200':
           description: Own tokens.
@@ -1323,6 +1338,42 @@ paths:
           description: '`UG_INVALID_INPUT` / `UG_PROFILE_REQUIRED` / `UG_AUTH_REQUIRED` (PostgREST error object).'
         '401': { $ref: '#/components/responses/Unauthorized' }
 
+  /rest/v1/rpc/register_android_push:
+    post:
+      tags: [account]
+      operationId: registerAndroidPush
+      summary: Register or refresh this Android install's push address
+      description: |
+        The Android counterpart of `rpc/register_device_token`. Caller only (`auth.uid()`); `anon` cannot execute it;
+        needs a profile. In one transaction:
+        1. deletes every row of OTHER accounts with the same `p_device_id` or the same `p_address` (same phone, new
+           account: the old account's pushes must not reach the new person);
+        2. upserts the caller's one row for this `p_device_id`;
+        3. deletes the caller's other installs that still hold the same address.
+        Call it on every app start while signed in and whenever Firebase hands out a new address; call
+        `rpc/claim_device` after EVERY sign-in and `rpc/unregister_device_token` before signing out, as on the iPhone.
+        Use the same per-install UUID as in the heartbeat. The address is never returned, exported or logged.
+        Errors (PostgREST 400, SQLSTATE P0001, `message`): `UG_INVALID_INPUT` (null argument, address not 16–512 of
+        `A-Z a-z 0-9 _ : -`), `UG_PROFILE_REQUIRED`, `UG_AUTH_REQUIRED`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [p_device_id, p_address]
+              properties:
+                p_device_id: { type: string, format: uuid, description: 'Opaque per-install UUID generated by the app.' }
+                p_address: { type: string, minLength: 16, maxLength: 512, pattern: '^[A-Za-z0-9_:-]+$', description: 'Firebase Installation ID, or the older FCM registration id.' }
+                p_address_kind: { type: string, enum: [fid, fcm_token], default: fid, description: 'Which of the two `p_address` is; they go into different fields of the FCM request.' }
+      responses:
+        '204':
+          description: Stored. No body.
+        '400':
+          description: '`UG_INVALID_INPUT` / `UG_PROFILE_REQUIRED` / `UG_AUTH_REQUIRED` (PostgREST error object).'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
   /rest/v1/rpc/claim_device:
     post:
       tags: [account]
@@ -1355,11 +1406,12 @@ paths:
     post:
       tags: [account]
       operationId: unregisterDeviceToken
-      summary: "Sign-out: remove this install's APNs token row"
+      summary: "Sign-out: remove this install's push row (iPhone and Android)"
       description: |
         Deletes the caller's row for `p_device_id`. No such row (already removed, or another account's install)
         is still a success and changes nothing; another account's row is never touched. Call it before signing
-        out; if the phone is offline, the next `register_device_token` on this phone removes the stale row anyway.
+        out; if the phone is offline, the next `register_device_token` / `register_android_push` on this phone removes the
+        stale row anyway.
       requestBody:
         required: true
         content:
@@ -1386,7 +1438,7 @@ paths:
         Caller only (`auth.uid()`; there is no argument that could name another user); `anon` cannot execute it.
         The app passes the response body unchanged to the share sheet. Every section is always present (empty
         array when there is nothing; `account` / `profile` null only for a deleted or profile-less account).
-        Deliberately left out: the APNs token, the invite-code hash and every auth secret (password hash, refresh
+        Deliberately left out: the APNs token and Android push address, the invite-code hash and every auth secret (password hash, refresh
         tokens, identity-provider tokens). `answered_requests` are requests the caller could answer as partner and
         carry only the caller's own part (state, granted minutes, times), never the other user's module kind,
         level or reason code. Brief D7: counts, levels, states, timestamps, ids and the display name only.
@@ -2314,7 +2366,7 @@ components:
       required: [targets, sent]
       properties:
         targets: { type: integer, minimum: 0, description: 'Recipient devices.' }
-        sent: { type: integer, minimum: 0, description: 'Accepted by APNs (0 when the APNs secrets are not set, e.g. on the local stack).' }
+        sent: { type: integer, minimum: 0, description: 'Accepted by APNs or FCM (0 when the push secrets are not set, e.g. on the local stack).' }
 
     Heartbeat:
       type: object
@@ -2334,6 +2386,12 @@ components:
         enabled_lockdown_count: { type: integer, minimum: 0, maximum: 50, default: 0 }
         app_version: { type: string, pattern: '^[0-9]{1,4}(\.[0-9]{1,4}){0,3}( \([0-9]{1,8}\))?$' }
         web_blocker_state: { $ref: '#/components/schemas/WebBlockerState' }
+        platform:
+          type: string
+          enum: [ios, android]
+          description: |
+            Left out = `ios` (the iPhone app does not send it). **Android must send `android` with every check-in**,
+            otherwise its first check-in is taken as a reinstall of the person's iPhone app.
 
     TamperReport:
       type: object
@@ -2458,8 +2516,8 @@ components:
       properties:
         user_id: { type: string, format: uuid }
         device_id: { type: string, format: uuid }
-        apns_token: { type: string, pattern: '^[0-9a-f]{64,200}$' }
-        apns_env: { type: string, enum: [sandbox, production] }
+        apns_token: { type: [string, 'null'], pattern: '^[0-9a-f]{64,200}$', description: 'Null for an Android install.' }
+        apns_env: { type: [string, 'null'], enum: [sandbox, production, null], description: 'Null for an Android install.' }
         updated_at: { $ref: '#/components/schemas/Timestamp' }
     Partnership:
       type: object
@@ -2532,7 +2590,7 @@ components:
             - $ref: '#/components/schemas/AuthStatus'
             - type: 'null'
         heartbeat_threshold_hours: { type: integer, enum: [36], readOnly: true, description: 'Always 36 (TA-3, fixed since 2026-12-05); shown to the partner as information.' }
-        silent: { type: boolean, description: 'Last check-in older than 36 h.' }
+        silent: { type: boolean, description: 'Last check-in older than 36 h. With several devices: of the device that last reported access and modules on (the other check-in fields of this row are that device too).' }
         partner_view: { $ref: '#/components/schemas/PartnerView' }
         last_sos_at: { type: [string, 'null'], format: date-time, description: 'Last SO-4 ping in this pairing.' }
         sos_count_30d:
@@ -2622,6 +2680,19 @@ components:
             email: { type: [string, 'null'], description: 'Sign-in email (Apple relay address with Sign in with Apple).' }
             created_at: { $ref: '#/components/schemas/Timestamp' }
             last_sign_in_at: { type: [string, 'null'], format: date-time }
+            sign_in_methods:
+              type: array
+              description: Every linked sign-in method, oldest first. `name` and `picture` are what Google or Apple sent along at sign-in.
+              items:
+                type: object
+                additionalProperties: false
+                properties:
+                  provider: { type: string, description: '`apple`, `google` or `email`.' }
+                  email: { type: [string, 'null'] }
+                  name: { type: [string, 'null'] }
+                  picture: { type: [string, 'null'] }
+                  created_at: { type: [string, 'null'], format: date-time }
+                  last_sign_in_at: { type: [string, 'null'], format: date-time }
         profile:
           type: [object, 'null']
           additionalProperties: false
@@ -2634,13 +2705,15 @@ components:
             updated_at: { $ref: '#/components/schemas/Timestamp' }
         devices:
           type: array
-          description: One per install; the APNs token is never exported.
+          description: One per install; the APNs token and the Android push address are never exported.
           items:
             type: object
             additionalProperties: false
             properties:
               device_id: { type: string, format: uuid }
-              apns_env: { type: string, enum: [sandbox, production] }
+              platform: { type: string, enum: [ios, android] }
+              apns_env: { type: [string, 'null'], enum: [sandbox, production, null], description: 'iPhone only.' }
+              push_address_kind: { type: [string, 'null'], enum: [fid, fcm_token, null], description: 'Android only.' }
               updated_at: { $ref: '#/components/schemas/Timestamp' }
         partnerships:
           type: array

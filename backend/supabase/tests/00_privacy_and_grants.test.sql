@@ -30,13 +30,13 @@ $$, 'D7: no json/jsonb/bytea/xml/hstore/array columns');
 select set_eq($$
   select table_name || '.' || column_name from information_schema.columns
    where table_schema = 'public' and data_type in ('text', 'character varying', 'character')
-$$, array['profiles.display_name', 'device_tokens.apns_token', 'partnerships.invite_code_sha256', 'heartbeats.app_version',
+$$, array['profiles.display_name', 'device_tokens.apns_token', 'device_tokens.push_address', 'partnerships.invite_code_sha256', 'heartbeats.app_version',
          'partner_notices.counterpart_name', 'partner_notices.kind', 'squad_invites.code_sha256'],
  'PR-2: text columns are exactly the allowlist');
 
 -- 4. Each allowlisted text column is shape-constrained by a CHECK.
 select is_empty($$
-  select c from unnest(array['profiles.display_name', 'device_tokens.apns_token',
+  select c from unnest(array['profiles.display_name', 'device_tokens.apns_token', 'device_tokens.push_address',
                              'partnerships.invite_code_sha256', 'heartbeats.app_version',
                              'partner_notices.counterpart_name', 'partner_notices.kind',
                              'squad_invites.code_sha256']) c
@@ -60,7 +60,7 @@ create temp view d7_bad_args as
     from pg_proc p, unnest(coalesce(p.proargnames, '{}')) with ordinality as n(a, i)
    where p.pronamespace in ('public'::regnamespace, 'ungoon_private'::regnamespace)
      and not coalesce(
-           p.oid = 'public.record_heartbeat(uuid,timestamptz,public.auth_status,smallint,smallint,smallint,smallint,smallint,text,public.web_blocker_state)'::regprocedure::oid
+           p.oid = 'public.record_heartbeat(uuid,timestamptz,public.auth_status,smallint,smallint,smallint,smallint,smallint,text,public.web_blocker_state,public.device_platform)'::regprocedure::oid
            and n.a = 'p_web_blocker_state'
            and p.proallargtypes is null
            and p.proargtypes[n.i::int - 1] = 'public.web_blocker_state'::regtype::oid, false)
@@ -112,6 +112,8 @@ select is_empty($$
                              'ungoon_private.prune_partner_notices()',
                              'ungoon_private.squad_queue_digest()', 'ungoon_private.prune_squads()',
                              'ungoon_private.run_squad_digest()',
+                             'public.limit_notification_platform(bigint[],device_platform)',
+                             'ungoon_private.watched_check_in(uuid)',
                              'ungoon_private.squad_enqueue(notification_type,uuid,uuid,smallint,boolean)',
                              'ungoon_private.squad_eval_week(uuid,date)', 'ungoon_private.squad_sync_state(uuid)',
                              'ungoon_private.create_request(uuid,request_kind,module_kind,smallint,protection_level,smallint,weaken_change,protection_level,unlock_reason_code)',
@@ -129,6 +131,10 @@ select set_eq($$
 $$, array[
   -- privacy-allowlist:begin
   'device_tokens.apns_env:apns_environment', 'device_tokens.apns_token:text', 'device_tokens.device_id:uuid',
+  'device_tokens.platform:device_platform', 'device_tokens.push_address:text',
+  'device_tokens.push_address_kind:push_address_kind', 'heartbeats.auth_lost:boolean', 'heartbeats.watched:boolean',
+  'heartbeats.install_role:install_role', 'heartbeats.platform:device_platform',
+  'notification_outbox.only_platform:device_platform',
   'device_tokens.updated_at:timestamp with time zone', 'device_tokens.user_id:uuid', 'heartbeats.app_version:text',
   'heartbeats.auth_status:auth_status', 'heartbeats.device_id:uuid', 'heartbeats.enabled_commit_count:smallint',
   'heartbeats.enabled_lockdown_count:smallint', 'heartbeats.enabled_nudge_count:smallint',

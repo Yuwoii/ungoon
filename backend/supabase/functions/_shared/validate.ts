@@ -166,6 +166,9 @@ export function parseUnlockRespond(body: Record<string, unknown>): UnlockRespond
   return { request_id: uuid(body, "request_id"), approve: decision === "approve", granted_minutes: granted };
 }
 
+export const DEVICE_PLATFORMS = ["ios", "android"] as const;
+export type DevicePlatform = typeof DEVICE_PLATFORMS[number];
+
 export interface HeartbeatInput {
   device_id: string;
   sent_at: string;
@@ -178,15 +181,18 @@ export interface HeartbeatInput {
   app_version: string;
   /** Note 09 §8; null = not sent (app versions before build 5). */
   web_blocker_state: WebBlockerState | null;
+  /** B3; null = not sent (the iPhone app). Android always sends it. */
+  platform: DevicePlatform | null;
 }
 /**
  * TA-2: exactly timestamp, authorisation state, counts and app version, plus (note 09 §8, optional) the Safari
- * content blocker's state as one of four enum words.
+ * content blocker's state as one of four enum words and (B3, optional) the platform, ios or android.
  */
 export function parseHeartbeat(body: Record<string, unknown>): HeartbeatInput {
   onlyKeys(body, [
     "device_id", "sent_at", "auth_status", "shields_expected_count", "shields_applied_count",
     "enabled_nudge_count", "enabled_commit_count", "enabled_lockdown_count", "app_version", "web_blocker_state",
+    "platform",
   ]);
   const v = body.app_version;
   if (typeof v !== "string" || !APP_VERSION.test(v)) bad("app_version");
@@ -201,6 +207,7 @@ export function parseHeartbeat(body: Record<string, unknown>): HeartbeatInput {
     enabled_lockdown_count: optInt(body, "enabled_lockdown_count", 0, 50, 0) as number,
     app_version: v,
     web_blocker_state: optOneOf(body, "web_blocker_state", WEB_BLOCKER_STATES),
+    platform: optOneOf(body, "platform", DEVICE_PLATFORMS),
   };
 }
 

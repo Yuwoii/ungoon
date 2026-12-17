@@ -2,6 +2,7 @@
 // the Deno unit tests (functions/tests) pass fakes. Handlers never import supabase-js directly.
 import type { AppleClient } from "./apple.ts";
 import type { PushSender } from "./apns.ts";
+import type { AndroidPushSender } from "./fcm.ts";
 import type { Logger } from "./log.ts";
 import type { PushStore } from "./push.ts";
 
@@ -20,6 +21,7 @@ export interface Deps {
   serviceRpc<T = unknown>(fn: string, args: Record<string, unknown>): Promise<RpcResult<T>>;
   store: Store;
   push: PushSender;
+  androidPush: AndroidPushSender;
   log: Logger;
 }
 

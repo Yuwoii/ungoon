@@ -215,3 +215,15 @@ export function appleFromEnv(get?: (k: string) => string | undefined): AppleClie
   const cfg = appleConfigFromEnv(get);
   return cfg ? new AppleRestClient(cfg) : null;
 }
+
+/** The caller's Apple `sub`, also when Google or email is linked to the same account. Null with no Apple identity, or
+ *  with more than one: fail closed, never revoke when the binding is ambiguous. supabase-js `UserIdentity.id` is
+ *  GoTrue's provider_id, which for Apple is the `sub`. */
+export function appleSubOf(
+  identities: ReadonlyArray<{ id: string; provider: string; identity_data?: Record<string, unknown> }> | null | undefined,
+): string | null {
+  const apple = (identities ?? []).filter((i) => i.provider === "apple");
+  if (apple.length !== 1) return null;
+  const sub = apple[0].identity_data?.sub;
+  return (typeof sub === "string" && sub ? sub : apple[0].id) || null;
+}

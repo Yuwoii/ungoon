@@ -2,7 +2,8 @@
 import type { DeviceTarget, PushResult, PushSender } from "../_shared/apns.ts";
 import type { AppleClient, AppleFailure, AppleTokens } from "../_shared/apple.ts";
 import type { Deps, RevokeDeps, RpcResult, Store } from "../_shared/deps.ts";
-import type { OutboxRow } from "../_shared/push.ts";
+import type { AndroidPush, AndroidPushSender, AndroidTarget } from "../_shared/fcm.ts";
+import type { OutboxRow, PushTarget } from "../_shared/push.ts";
 import { memoryLogger } from "../_shared/log.ts";
 
 export const ALICE = "11111111-1111-4111-8111-111111111111";
@@ -24,6 +25,16 @@ export class FakePush implements PushSender {
   }
 }
 
+export class FakeAndroidPush implements AndroidPushSender {
+  readonly configured = true;
+  sent: Array<{ target: AndroidTarget; push: AndroidPush }> = [];
+  constructor(public result: PushResult["status"] = "sent") {}
+  send(target: AndroidTarget, push: AndroidPush): Promise<PushResult> {
+    this.sent.push({ target, push });
+    return Promise.resolve({ status: this.result } as PushResult);
+  }
+}
+
 export type RpcHandler = (fn: string, args: Record<string, unknown>, auth?: string) => RpcResult;
 
 export function fakeDeps(opts: {
@@ -32,18 +43,20 @@ export function fakeDeps(opts: {
   /** Rows public.claim_notifications returns (filtered by p_subject like the database does). */
   outbox?: OutboxRow[];
   names?: Record<string, { displayName: string; discreet: boolean; overall?: boolean }>;
-  tokens?: Record<string, DeviceTarget[]>;
+  tokens?: Record<string, PushTarget[]>;
   push?: FakePush;
+  androidPush?: AndroidPushSender;
 } = {}) {
   const calls: Array<{ kind: "user" | "service"; fn: string; args: Record<string, unknown> }> = [];
   const deleted: string[] = [];
+  const deletedAddresses: string[] = [];
   const names = opts.names ?? {
     // PA-8: Alice, Bob and Cleo agreed to share kinds (a missing `overall` means no consent).
     [ALICE]: { displayName: "Alice", discreet: false, overall: false },
     [BOB]: { displayName: "Bob", discreet: false, overall: false },
     [CLEO]: { displayName: "Cleo", discreet: true, overall: false },
   };
-  const tokens = opts.tokens ?? {
+  const tokens: Record<string, PushTarget[]> = opts.tokens ?? {
     [ALICE]: [{ token: "a".repeat(64), env: "sandbox" }],
     [BOB]: [{ token: "b".repeat(64), env: "sandbox" }],
     [CLEO]: [{ token: "c".repeat(64), env: "production" }],
@@ -55,8 +68,13 @@ export function fakeDeps(opts: {
       deleted.push(...t);
       return Promise.resolve();
     },
+    deletePushAddresses: (a) => {
+      deletedAddresses.push(...a);
+      return Promise.resolve();
+    },
   };
   const push = opts.push ?? new FakePush();
+  const androidPush = opts.androidPush ?? new FakeAndroidPush();
   const log = memoryLogger();
   const deps: Deps = {
     userRpc: <T>(auth: string, fn: string, args: Record<string, unknown>) => {
@@ -73,9 +91,10 @@ export function fakeDeps(opts: {
     },
     store,
     push,
+    androidPush,
     log,
   };
-  return { deps, calls, deleted, push, log };
+  return { deps, calls, deleted, deletedAddresses, push, log };
 }
 
 export function post(body: unknown, headers: Record<string, string> = { authorization: "Bearer test.jwt.token" }) {

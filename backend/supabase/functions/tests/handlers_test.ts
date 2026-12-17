@@ -142,6 +142,18 @@ Deno.test("heartbeat: web_blocker_state goes to the RPC only when the app sent i
   assertEquals(r.status, 400);
   assertEquals(bad.calls.length, 0);
 });
+Deno.test("heartbeat: platform goes to the RPC only when the app sent it (B3)", async () => {
+  const quiet = () => ({ data: { ok: true, user_id: ALICE, notifications: [] }, error: null });
+  const iphone = fakeDeps({ userRpc: quiet });
+  await heartbeat(post(HB), iphone.deps);
+  assert(!("p_platform" in iphone.calls[0].args), "installed iPhone app: same RPC call as before");
+  const android = fakeDeps({ userRpc: quiet });
+  assertEquals((await heartbeat(post({ ...HB, platform: "android" }), android.deps)).status, 200);
+  assertEquals(android.calls[0].args.p_platform, "android");
+  const bad = fakeDeps({ userRpc: quiet });
+  assertEquals((await heartbeat(post({ ...HB, platform: "Pixel 9" }), bad.deps)).status, 400);
+  assertEquals(bad.calls.length, 0);
+});
 Deno.test("heartbeat: queued web_blocker_off and its restore are delivered to the partner and settled", async () => {
   const off = fakeDeps({
     userRpc: () => ({ data: { ok: true, user_id: ALICE, notifications: [{ type: "web_blocker_off", event_id: "e3" }] }, error: null }),

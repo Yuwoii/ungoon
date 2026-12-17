@@ -117,10 +117,11 @@ Only after that is green, and only when the owner asks for it: the three migrati
 The backend stores **only**: accounts (display name, threshold, partner view, notification style), pairings,
 requests (unlock: module kind/slot, level, minutes; weakening: module kind/slot, level, change KIND, target level for
 lower_level; preset reason code, status, timestamps), one heartbeat row per device (timestamp, authorisation state,
-counts, app version, and since build 5 the state of the Safari content blocker as one enum word), module states (enabled, level, lock end), streak counts per module kind, tamper events (type,
+counts, app version, since build 5 the state of the Safari content blocker as one enum word, and since B3 the platform and three
+state flags per install), module states (enabled, level, lock end), streak counts per module kind, tamper events (type,
 module kind + change kind + level change for weakenings, threshold hours, a count for self-check mismatches,
-timestamps; `web_blocker_off` carries the times only), SOS pings (time, opt-in module kind), the push outbox (the same enum/number/id fields) and APNs device
-tokens.
+timestamps; `web_blocker_off` carries the times only), SOS pings (time, opt-in module kind), the push outbox (the same enum/number/id fields), APNs device tokens and, for Android, one random
+Firebase address per install.
 
 It **never** receives which app, site, domain or Screen Time token was blocked or opened, browsing data,
 screenshots, per-app usage, typed reasons, "why" notes, urge ratings, Custom module labels or custom domains.
@@ -128,7 +129,7 @@ screenshots, per-app usage, typed reasons, "why" notes, urge ratings, Custom mod
 Enforcement:
 - `supabase/tests/00_privacy_and_grants.test.sql` scans `information_schema` for identity-carrying column and
   argument names, forbids json/jsonb/bytea/array columns, and pins the **exact** text-column allowlist
-  (`profiles.display_name`, `device_tokens.apns_token`, `partnerships.invite_code_sha256`, `heartbeats.app_version`,
+  (`profiles.display_name`, `device_tokens.apns_token`, `device_tokens.push_address`, `partnerships.invite_code_sha256`, `heartbeats.app_version`,
   each shape-checked), and pins **every** column of every `public` table with its type to
   [`privacy-allowlist.json`](privacy-allowlist.json) (test 13: a new column of any type fails until it is added
   there; `scripts/check-privacy-allowlist.sh` keeps the JSON and the test list equal). The name scans (tests 1
@@ -206,6 +207,7 @@ Enforcement:
 | `20261215000100_squad_overview_week_complete.sql` | Squads: `squad_overview()` gains two top-level fields, no new table or column. `last_complete_week` (K1-WeekComplete, SQ-7): the Monday of the last completed week, only this or last week, never from before the caller's join week, null while Forming and for the marker week a resumed streak is moved to (before `active_since`). `next_owner_id` (K6, SQ-10): for the owner only, the member who joined first after her (same order as the promotion trigger); the join time is never returned. **Deployed 2026-12-15** |
 | `20261215000200_partner_view_consent.sql` | PA-8: `profiles.partner_view` default `overall`, every existing row set to `overall`; `ungoon_private.shows_kinds(p_user)`; new reader `partner_requests()`; policy `unlock_requests_select_partner_pending` needs `per_module`; `respond_unlock_request`, `partner_tamper_events`, `unlock_request_counts` mask and fail closed; `end_partnership` resets the requester. No new table or column. Deploy with every Edge Function that sends pushes (`_shared/push.ts`, `_shared/supabase.ts` changed) and **before** the app build that calls `partner_requests`. **Deployed 2026-12-15**. Also `my_partner_sharing()` (own data: my view and the kinds the server has of the current pairing); without consent `partner_tamper_events` gives no `resolved_at` for the Safari list and `record_heartbeat` queues no `protection_restored` for it; `partner_modules` ignores rows from before the pairing |
 | `20261216000100_review_fixes.sql` | App Review check (deployed 2026-12-16): `end_partnership` also deletes the requester's `module_states`; `ungoon_private.prune_partnerships()` + daily cron deletes pairings 90 days after they ended; triggers on `profiles` refuse abusive display names (`UG_NAME_NOT_ALLOWED`, `is_name_allowed`) |
+| `20261217000100_android_support.sql` | B3 Android (**not deployed**): `device_tokens.platform` / `push_address` / `push_address_kind`, `register_android_push()`; `notification_outbox.only_platform` + `limit_notification_platform()`; `heartbeats.platform` / `install_role` / `auth_lost` / `watched`, optional argument `p_platform`, per-device `record_heartbeat`, `watchdog_scan`, `partner_overview`; `export_my_data` with the new columns and `sign_in_methods` |
 
 Tables: `profiles`, `device_tokens`, `partnerships`, `invite_attempts` (server-internal), `squads` +
 `squad_members` + `squad_invites`, `squad_week_checkins`, `squad_stats`, `squad_cheers`, `squad_removals`, `user_blocks`
@@ -250,7 +252,7 @@ client grant: a write fails with 42501). The old raise-guard trigger is dropped;
 | Table | own | partner | other | anon | writes |
 |---|---|---|---|---|---|
 | profiles | read, insert (id, name, discreet, partner_view), update (name, discreet, partner_view); no threshold grant | read (active counterpart either direction) | — | — | direct |
-| device_tokens | read (writes: `register_device_token` / `unregister_device_token` / `claim_device`, build 6) | — | — | — | definer fn only |
+| device_tokens | read the five iPhone columns only (writes: `register_device_token` / `register_android_push` / `unregister_device_token` / `claim_device`, build 6) | — | — | — | definer fn only |
 | partnerships | read all own (as requester) | read **active** rows where they are partner | — | — | `pairing` fn only |
 | invite_attempts | — | — | — | — | definer fn only |
 | squads, squad_members, squad_invites, squad_week_checkins, squad_stats, squad_cheers, squad_removals, user_blocks | — (no grant; read via `squad_overview()`) | — | — | — | squad definer fns only (K1) |
@@ -269,7 +271,7 @@ Read RPCs (partner = active partner only, else `UG_NOT_FOUND`): `partner_overvie
 `partner_view` and the current pairing's `accepted_at`. Own notices: `list_partner_notices()` (undismissed, newest
 first: `id`, `kind`, `counterpart_name`, `occurred_at`) and `dismiss_partner_notice(p_id)` (own rows only,
 idempotent; anything else → `UG_NOT_FOUND`). Partners therefore get no Realtime feed of tamper events
-(push + refetch instead). Service-role only: `watchdog_scan()`, `claim_notifications()`, `finish_notifications()`,
+(push + refetch instead). Service-role only: `watchdog_scan()`, `claim_notifications()`, `finish_notifications()`, `limit_notification_platform()`,
 `verify_cron_secret()`, `ungoon_private.prune_partner_notices()`, `ungoon_private.squad_queue_digest()`,
 `ungoon_private.prune_squads()`.
 
@@ -346,7 +348,7 @@ squad table, the stub's direct read grant is revoked). Display names reach other
 
 Each function = `index.ts` (wires real deps) + `handler.ts` (logic, tested with fakes). Shared modules in
 `_shared/`: `validate.ts` (strict allowlisted input), `errors.ts` (`UG_*` → HTTP), `push.ts` (catalogue + fan-out),
-`apns.ts` (APNs HTTP/2 ES256 provider token), `apple.ts` (Sign in with Apple token exchange + revoke, ES256 client secret), `outbox.ts` (lease-based outbox drain), `log.ts` (privacy-safe
+`apns.ts` (APNs HTTP/2 ES256 provider token), `fcm.ts` (FCM HTTP v1 for Android), `apple.ts` (Sign in with Apple token exchange + revoke, ES256 client secret), `outbox.ts` (lease-based outbox drain), `log.ts` (privacy-safe
 logs), `deps.ts` / `supabase.ts` (seam).
 
 **Limits (all Proposed — owner to confirm, from the PRD):** invite 24 h single use; 10 failed codes/h → 1 h lock
@@ -365,6 +367,58 @@ failed codes/h across all accounts, and only verified accounts (confirmed email 
 key and team accepted). The .p8 lives only at `/mnt/data/ungoon/secrets/` (NUC, 600) and in the owner's password
 manager. Locally they stay unset, so every push is logged as `push.skipped` and dropped. Never commit a key; in production set them as function secrets
 (owner). Each device token carries its own `apns_env` (sandbox/production). 410/BadDeviceToken → token deleted.
+
+### Push to Android (FCM) — B3, local only
+`push.ts` reads `device_tokens.platform` per row: `ios` → `apns.ts`, unchanged; `android` → `fcm.ts`
+(`POST https://fcm.googleapis.com/v1/projects/<id>/messages:send`, OAuth token from a service account, RS256).
+One secret: `FCM_SERVICE_ACCOUNT`, the service-account JSON. Not set or unreadable → `push.skipped`, the outbox row is
+done, iPhones are served as usual.
+
+**What Google sees.** Google can read a push, so Android always gets the neutral variant (`buildAndroidPush`),
+whatever the person shares with the partner: text key, message type, `request_id` / `event_id`, channel. No name, number,
+module kind, level or change; a switched-off Safari list goes out as "a module". The app fetches the details after a
+tap. The message type itself (e.g. `sos`) is visible to Google.
+
+**Answers.** Only `UNREGISTERED`, or `INVALID_ARGUMENT` on the address field, deletes an address; a plain 404 or 403
+can be our own wrong project and deletes nothing. 401 → one new OAuth token, one retry. 429 → pause (Retry-After, at
+most 15 min). 5xx / network → failed, pause of 60 s after three in a row. Failed sends go back to the outbox; if only
+one platform failed and the person has both, `limit_notification_platform` marks the row so that the other phone
+does not ring twice.
+
+**Priority** `high` only where a person is waiting: unlock / weakening requested, approved, denied, and hard moment.
+**Channels** the app must create: `hard_moment`, `request`, `partner`, `squad` (also the four collapse keys).
+TTL: requests 30 min, hard moment 1 h, everything else 24 h.
+
+**Keys.** The iPhone key with dots → underscores; `_generic` is added where the iPhone text takes arguments. The list
+the app must implement is [`android-push-keys.json`](android-push-keys.json), checked by `functions/tests/fcm_test.ts`.
+Without arguments on the iPhone too, so they exist already: `push_sos_title`, `push_squad_rough_week_discreet`,
+`push_squad_removed`. New for Android (*texts proposed, owner to confirm*):
+
+| Key | Message type | English | German |
+|---|---|---|---|
+| `push_unlock_requested_discreet_generic` | unlock_requested | Someone you support asks to unlock a module. | Eine Person, die du unterstützt, bittet, ein Modul zu entsperren. |
+| `push_unlock_approved_discreet_generic` | unlock_approved | Your request to unlock a module was approved. | Deine Anfrage, ein Modul zu entsperren, wurde bewilligt. |
+| `push_unlock_denied_discreet_generic` | unlock_denied | Your request to unlock a module was denied. | Deine Anfrage, ein Modul zu entsperren, wurde abgelehnt. |
+| `push_unlock_expired_discreet_generic` | unlock_expired | No answer to your unlock request. | Keine Antwort auf deine Entsperranfrage. |
+| `push_weakening_requested_discreet_change_generic` | weakening_requested | Someone you support asks to make a module less strict. | Eine Person, die du unterstützt, bittet, ein Modul zu lockern. |
+| `push_weakening_approved_discreet_generic` | weakening_approved | Your change was approved. | Deine Änderung wurde bewilligt. |
+| `push_weakening_denied_discreet_generic` | weakening_denied | Your change was denied. Nothing changed. | Deine Änderung wurde abgelehnt. Nichts wurde geändert. |
+| `push_weakening_expired_discreet_generic` | weakening_expired | No answer to your change request. Nothing changed. | Keine Antwort auf deine Änderungsanfrage. Nichts wurde geändert. |
+| `push_partner_paired_generic` | partner_paired | You are now connected as partners. | Ihr seid jetzt als Partner verbunden. |
+| `push_partner_back_requested_generic` | partner_back_requested | Someone you support asks you to be their partner too. | Eine Person, die du unterstützt, fragt, ob du auch Partner·in sein möchtest. |
+| `push_partner_unpaired_generic` | partner_unpaired | Someone unpaired from you. You no longer see their modules or alerts. | Jemand hat die Verbindung mit dir beendet. Du siehst die Module und Warnungen nicht mehr. |
+| `push_auth_revoked_generic` | auth_revoked | The protection of someone you support was switched off. | Der Schutz einer Person, die du unterstützt, wurde ausgeschaltet. |
+| `push_module_weakened_discreet_change_generic` | module_weakened, web_blocker_off | Someone you support made a module less strict. | Eine Person, die du unterstützt, hat ein Modul gelockert. |
+| `push_heartbeat_missing_generic` | heartbeat_missing | The phone of someone you support hasn't checked in for a while. It may be off or offline, or the app may have been stopped or removed. | Das Handy einer Person, die du unterstützt, hat sich länger nicht gemeldet. Vielleicht ist es aus oder offline, oder die App wurde gestoppt oder entfernt. |
+| `push_back_online_generic` | back_online | Someone you support is back online. | Eine Person, die du unterstützt, ist wieder online. |
+| `push_protection_restored_generic` | protection_restored | The protection of someone you support is back on. | Der Schutz einer Person, die du unterstützt, ist wieder an. |
+| `push_weakening_started_discreet_change_generic` | weakening_started | Someone you support started a 24 h change to a module. | Eine Person, die du unterstützt, hat eine 24-h-Änderung an einem Modul gestartet. |
+| `push_weakening_cancelled_discreet_change_generic` | weakening_cancelled | Someone you support cancelled a 24 h change to a module. | Eine Person, die du unterstützt, hat eine 24-h-Änderung an einem Modul abgebrochen. |
+| `push_threshold_raised_generic` | threshold_raised (dormant) | Someone you support raised the check-in alert. | Eine Person, die du unterstützt, hat die Check-in-Warnung erhöht. |
+| `push_sos_none_generic` | sos | Someone you support is having a hard moment. | Eine Person, die du unterstützt, hat es gerade schwer. |
+| `push_squad_member_joined_generic` | squad_member_joined | Someone joined your squad. | Jemand ist deinem Squad beigetreten. |
+| `push_squad_cheer_generic` | squad_cheer | Someone in your squad is cheering you on. | Jemand aus deinem Squad feuert dich an. |
+| `push_squad_week_complete_generic` | squad_week_complete | Everyone in your squad did the Weekly check-in. | Alle in deinem Squad haben den Wochen-Check-in gemacht. |
 
 ### Sign in with Apple revocation (`revoke-apple`)
 App Store guideline 5.1.1(v): deleting an account must also revoke the Sign in with Apple authorization. In T2
@@ -432,6 +486,40 @@ unique index (idempotent); the next heartbeat resolves it and sends "back online
 still queued is withdrawn instead). Users whose **newest** heartbeat reports 0 enabled modules are skipped
 (decision 3a: no alert before protection); a paired user who never sent a heartbeat is still alerted.
 
+**Several devices (B3, local only).** Android sends `platform: "android"` with **every** check-in; left out = iPhone.
+
+*Reinstall or second phone?* Deleting and reinstalling gives a new `device_id`. The first check-in of an unknown
+install therefore continues the newest install on the **same platform**: it is compared with that install's last state
+and takes over its open episode and its watch. The older rows of that platform are marked
+`heartbeats.install_role = replaced` and ignored until they check in themselves. So for a person with one iPhone nothing
+changes: reinstalled without access = the partner is warned at once (PA-5, TA-1; phone test of build 7), reinstalled with
+access = "protection is back on" at once. A first Android phone beside an iPhone is compared with nothing.
+- **Trade-off:** a *second* phone of the same platform (iPhone + iPad) that starts without access looks like a reinstall
+  and raises one alert, as today. It ends when the first phone checks in; after that the two are judged apart.
+
+*Silence.* The check-in that counts is the one of the *watched* device: the device that last reported access **and** at
+least one module on (`heartbeats.watched`, at most one per person). With no watched device (rows from before the
+migration, or modules switched off there) the newest check-in of any device counts, as before. The partner view shows
+the same check-in. Consequences:
+- A phone that was put away, sold or signed out raises nothing once another phone protects.
+- A second phone that protects nothing (no modules, or no access) neither hides nor ends the silence of the protecting
+  phone. Losing access does not end the watch.
+- The watched phone switches its modules off: the watch goes to the newest other phone that still protects and was heard
+  from in the last 36 h. **Trade-off:** one that was already silent for longer raises nothing then, it may be in a drawer.
+- **Trade-off:** if two phones both protect, only silence of both is noticed. A dead Android phone stays hidden while
+  the iPhone with modules on keeps checking in. The other choice, an alert per device, would alarm for every old phone
+  in a drawer. Owner to confirm.
+- **Trade-off:** someone who moves to a phone of the other platform and switches nothing on there gets one alert after
+  36 h: from the partner's side that is the same as protection that stopped.
+
+*Permission lost (`auth_revoked`).* Compared per device (`heartbeats.auth_lost`): only a device that was approved, or
+continues an install that was, can lose it. The episode ends when the device that lost it is approved again; while
+another device heard from in the last 36 h is still switched off it stays open. A lost device silent for longer no
+longer holds it open; the episode then closes without "protection is back on", and if that device comes back still
+switched off the partner is told again. A fresh loss on one phone while the open episode is about another one is told
+too: the old episode ends silently, a new one starts. `report_tamper_event` carries no device, so after such a report
+another device ends the episode only once every device has been heard from again (36 h at most).
+
 Agent-only test hook (local stack only, never shipped): `supabase/snippets/move_heartbeat_37h.sql` moves one
 `@ungoon.test` user's newest heartbeat (and pairing baseline) to 37 h ago and runs `watchdog_scan()`; usage in its
 header.
@@ -468,6 +556,31 @@ header.
   `web_blocker_off` input rules and payload, outbox row mapping, APNs ES256
   token verified with a key generated at test time, sender status mapping, and every handler with fake deps
   (auth, limits, outbox drain/lease settlement/retry).
+
+- **B3 Android (2026-12-17, local):** pgTAP 1205 assertions in 16 files (`91_android.test.sql`: iPhone calls
+  unchanged, address validation and takeover, grants, iPhone + Android on one account and reinstalls for permission, silence and
+  partner view, retry per platform, export and deletion with Google only and Apple + Google). Deno 119 tests
+  (`tests/fcm_test.ts`: fake Google with success, unregistered, 401, 429, 5xx, no credentials; payload; mixed devices).
+
+## Android support: deploy steps (B3) — NOT DONE
+Nothing of this is on the hosted project. The order is safe for the installed iPhone app; each step works without the
+next one.
+1. **NOT DONE** Database first: `20261217000100_android_support.sql`. Old calls keep working:
+   `record_heartbeat` gets one optional argument, the others keep their signature. A person with one iPhone gets the same
+   answers as before, also across a reinstall. With several iPhones on one account the answers change as described under
+   "Several devices". The functions that are live today keep working on the new schema.
+2. **NOT DONE** Then the functions that send pushes: `pairing`, `unlock-request`, `unlock-respond`, `heartbeat`,
+   `tamper-report`, `sos`, `squad`, `tamper-watchdog` (and `revoke-apple`, refactor only). **Never before step 1:** the
+   new sender reads the new columns and would fail for iPhones too.
+3. **NOT DONE** Check with the iPhone app: one push arrives, one check-in is accepted. Android is still a no-op.
+4. **NOT DONE** Firebase project and a service account of its own with the role Firebase Cloud Messaging API Admin, then
+   the function secret `FCM_SERVICE_ACCOUNT` (the JSON; never in git or chat).
+5. **NOT DONE** Auth: Google provider, linked to the same account by verified email. Privacy policy: Google as push and
+   sign-in processor; Supabase copies the Google name and picture address into the auth record.
+6. **NOT DONE** Only then an Android build that calls `register_android_push` and sends `platform: "android"` with every
+   check-in (the live `heartbeat` function refuses that field until step 2).
+Back out: deploy the previous functions again; the migration can stay (additive). With Android rows present, delete
+those first, the old sender does not know them.
 
 ## Open items
 - PR-4 account deletion/export: built in build 6 (`delete_my_account`, `export_my_data`, migration `20261210000100`,

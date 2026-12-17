@@ -34,7 +34,12 @@ def snake(name: str) -> str:
 
 
 # Client half of the D7 boundary: the outbound payload types and the app's backend services (PR-1, PR-2).
-CLIENT_DIRS = ("apps/ios/Packages/UngoonCore/Sources/UngoonCore/Privacy", "apps/ios/App/Sources/Services")
+CLIENT_DIRS = (
+    "apps/ios/Packages/UngoonCore/Sources/UngoonCore/Privacy",
+    "apps/ios/App/Sources/Services",
+    "apps/android/core/src/main/kotlin/ch/phish/ungoon/core/privacy",
+    "apps/android/data/src/main",
+)
 
 
 def in_scope(path: str) -> bool:
