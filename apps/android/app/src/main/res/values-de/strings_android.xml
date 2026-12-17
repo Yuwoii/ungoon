@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hand-written: texts only Android needs. Checked by scripts/android/strings/convert.py. Never claim that
+     websites are blocked. Permission names follow the wording of the Android settings. -->
+<resources>
+
+    <!-- Permissions: two steps, asked only when a module is being set up -->
+    <string name="android_access_next">Danach öffnen sich die Android-Einstellungen. Schalte dort %1$s ein und komm dann zurück.</string>
+    <string name="android_access_step">Schritt %1$d von %2$d</string>
+    <string name="android_access_open">Einstellung öffnen</string>
+    <string name="android_access_on">An</string>
+    <string name="android_access_missing">Noch aus</string>
+    <string name="android_access_private">Was %1$s dort sieht, bleibt auf diesem Handy.</string>
+    <string name="android_usage_title">Zugriff auf Nutzungsdaten</string>
+    <!-- The disclosure Google Play asks for: always show it in full, above the button that opens the setting -->
+    <string name="android_usage_why">Android zeigt %1$s dann, welche App gerade offen ist, und zwar bei allen Apps. %1$s nutzt das nur, um deine ausgewählten Apps zu erkennen. Welche Apps du öffnest, bleibt auf diesem Handy. Ohne diesen Zugriff kann nichts gesperrt werden.</string>
+    <string name="android_usage_steps">Tippe in der Liste auf %1$s und schalte «Zugriff auf Nutzungsdaten gewähren» ein.</string>
+    <string name="android_usage_off">Der Zugriff auf Nutzungsdaten ist aus, darum ist nichts gesperrt.</string>
+    <string name="android_overlay_title">Über anderen Apps einblenden</string>
+    <string name="android_overlay_why">Damit kann %1$s die Pause oder die Sperre vor eine ausgewählte App stellen.</string>
+    <string name="android_overlay_steps">Tippe auf %1$s, falls du eine Liste siehst, und schalte dann «Einblendung über anderen Apps zulassen» ein.</string>
+    <string name="android_overlay_off">«Über anderen Apps einblenden» ist aus, darum ist nichts gesperrt.</string>
+    <string name="android_settings_names_differ">Auf deinem Handy können die Namen etwas anders lauten.</string>
+    <string name="android_settings_not_opened">Die Einstellung liess sich nicht öffnen. Such in den Android-Einstellungen nach «%1$s».</string>
+
+    <!-- Restricted settings: only after an install outside Google Play -->
+    <string name="android_restricted_title">«Eingeschränkte Einstellung»?</string>
+    <string name="android_restricted_intro">Android hält diese Berechtigung bei Apps zurück, die nicht aus einem App-Laden kommen. Du kannst sie für %1$s einmal erlauben.</string>
+    <string name="android_restricted_step_try">Versuch einmal, die Einstellung einzuschalten, und schliess die Meldung von Android.</string>
+    <string name="android_restricted_step_allow">Öffne die App-Info von %1$s, tippe auf die drei Punkte und wähle «Eingeschränkte Einstellungen zulassen».</string>
+    <string name="android_restricted_step_back">Komm hierher zurück und schalte die Berechtigung ein.</string>
+    <string name="android_restricted_open_info">App-Info öffnen</string>
+    <string name="android_restricted_no_menu">Keine drei Punkte? Versuch zuerst, die Einstellung einzuschalten. Danach erscheinen sie.</string>
+    <string name="android_restricted_trust">Mach das nur bei Apps, denen du vertraust.</string>
+
+    <!-- Battery and blocking paused by the system -->
+    <string name="android_battery_title">Lass %1$s weiterlaufen</string>
+    <string name="android_battery_why">Manche Handys stoppen Apps im Hintergrund, um Akku zu sparen. Dann hört auch das Sperren auf.</string>
+    <!-- Android 12 and later (API 31+), opens the app info -->
+    <string name="android_battery_steps">Öffne die App-Info von %1$s, tippe auf den Eintrag zum Akku und wähle «Uneingeschränkt».</string>
+    <!-- Android 10 and 11 (API 29 and 30) have no “Unrestricted”; opens the battery optimization list -->
+    <string name="android_battery_steps_api29_30">Wähle oben in der Liste «Alle Apps», tippe auf %1$s und wähle «Nicht optimieren».</string>
+    <string name="android_battery_optional">Das ist freiwillig. %1$s funktioniert auch ohne, aber dein Handy pausiert es vielleicht.</string>
+    <string name="android_battery_maker_autostart">Erlaube %1$s auf diesem Handy auch, selbst zu starten. Such in den Einstellungen nach «Autostart» oder «App-Start».</string>
+    <string name="android_battery_maker_sleeping">Füge %1$s auf diesem Handy zu den Apps hinzu, die nie in den Ruhezustand gehen. Such in den Akku-Einstellungen nach «Nie im Ruhezustand».</string>
+    <string name="android_battery_cannot_check">%1$s kann diese Einstellung nicht prüfen.</string>
+    <string name="android_paused_title">Das Sperren ist pausiert</string>
+    <string name="android_paused_by_system">Dein Handy hat %1$s im Hintergrund gestoppt. Deine Module sind noch gespeichert.</string>
+    <string name="android_paused_resume">Sperren wieder einschalten</string>
+    <string name="android_paused_was_stopped">%1$s war eine Zeit lang gestoppt. Das Sperren ist wieder an.</string>
+    <!-- %1$d = hours until the silence alarm of the server -->
+    <string name="android_paused_partner_not_told">Dein Partner erfährt davon nichts. Er bekommt nur eine Warnung, wenn sich dein Handy %1$d Stunden lang nicht meldet.</string>
+    <string name="android_checkin_reminder">Öffne %1$s für den Check-in, damit dein Partner keinen Fehlalarm bekommt.</string>
+
+    <!-- Foreground service and notification channels (Android settings show these names) -->
+    <string name="android_service_title">Das Sperren ist an</string>
+    <string name="android_service_text">%1$s achtet auf die Apps, die du ausgewählt hast.</string>
+    <string name="android_service_tap_to_resume">Das Sperren ist pausiert. Tippe, um es wieder einzuschalten.</string>
+    <string name="android_service_permission_missing">Eine Berechtigung fehlt, darum ist nichts gesperrt. Tippe, um es zu beheben.</string>
+    <string name="android_channel_service">Status der Sperre</string>
+    <string name="android_channel_service_about">Bleibt sichtbar, solange das Sperren an ist.</string>
+    <string name="android_channel_problem">Probleme beim Sperren</string>
+    <string name="android_channel_problem_about">Wenn das Sperren aufhört oder deine Hilfe braucht.</string>
+    <string name="android_channel_partner">Partner</string>
+    <string name="android_channel_partner_about">Wenn sich der Schutz einer Person ändert, die du unterstützt.</string>
+    <string name="android_channel_request">Anfragen</string>
+    <string name="android_channel_request_about">Anfragen, die auf deine Antwort warten, und Antworten auf deine.</string>
+    <string name="android_channel_hard_moment">Schwerer Moment</string>
+    <string name="android_channel_hard_moment_about">Wenn dich jemand, den du unterstützt, gerade braucht.</string>
+    <string name="android_channel_squad">Squad</string>
+    <string name="android_channel_squad_about">Anfeuerungen, Beitritte und der Wochen-Check-in.</string>
+    <string name="android_channel_reminder">Erinnerungen</string>
+    <string name="android_channel_reminder_about">Check-ins und übrige Minuten.</string>
+
+    <!-- Picker and what is not covered -->
+    <string name="android_picker_search">Apps suchen</string>
+    <string name="android_picker_group_games">Spiele</string>
+    <string name="android_picker_group_social">Social Media</string>
+    <string name="android_picker_group_browsers">Browser</string>
+    <string name="android_picker_group_other">Andere Apps</string>
+    <string name="android_picker_select_group">Alle %1$d auswählen</string>
+    <string name="android_picker_group_note">Das fügt die Apps hinzu, die du jetzt hast. Später installierte Apps sind nicht dabei.</string>
+    <string name="android_picker_new_games">Neue Spiele, die du installierst, sind nicht gesperrt. Füge sie hier hinzu.</string>
+    <string name="android_picker_private">Deine Auswahl bleibt auf diesem Handy.</string>
+    <string name="android_picker_hidden">Telefon, Einstellungen, Tastatur und die Startbildschirm-App lassen sich nicht sperren, darum fehlen sie hier.</string>
+    <string name="android_picker_messages_warning">Das ist deine App für SMS. Wenn du sie sperrst, verpasst du vielleicht Codes und Nachrichten.</string>
+    <string name="android_picker_all_browsers_warning">Wenn du jeden Browser sperrst, öffnen sich auch die Websites der Beratungsstellen nicht. Anrufe gehen weiterhin.</string>
+    <string name="android_apps_gone">Einige ausgewählte Apps sind nicht mehr installiert.</string>
+    <string name="android_apps_none_left">Keine der ausgewählten Apps ist installiert. Wähle andere, damit du geschützt bleibst.</string>
+    <string name="android_websites_title">Browser und Websites</string>
+    <string name="android_websites_note">%1$s kann auf Android keine einzelnen Websites sperren. Du kannst aber die Browser sperren, die du benutzt.</string>
+    <string name="android_websites_inside_apps">Websites in anderen Apps sind nicht gesperrt.</string>
+    <string name="android_websites_new_browser">Ein Browser, den du später installierst, ist erst gesperrt, wenn du ihn hinzufügst.</string>
+    <string name="android_not_covered_title">Nicht abgedeckt</string>
+    <string name="android_not_covered_profile">Apps in einem Arbeitsprofil, in einem privaten Bereich oder als zweite Kopie sind nicht gesperrt.</string>
+    <string name="android_not_covered_display">Apps auf einem zweiten Bildschirm sind nicht gesperrt.</string>
+    <string name="android_pinned">Diese App ist am Bildschirm fixiert. Löse sie zuerst, dann funktioniert Schliessen wieder.</string>
+
+    <!-- Google sign-in -->
+    <string name="android_google_continue">Weiter mit Google</string>
+    <string name="android_google_signed_in">Mit Google angemeldet</string>
+    <string name="android_google_cancelled">Die Anmeldung wurde abgebrochen.</string>
+    <string name="android_google_no_account">Auf diesem Handy ist noch kein Google-Konto. Füge in den Android-Einstellungen eines hinzu und versuch es nochmals.</string>
+    <string name="android_google_unavailable">Die Anmeldung mit Google funktioniert auf diesem Handy nicht. Vielleicht brauchen die Google Play-Dienste ein Update.</string>
+    <string name="android_google_failed">Die Anmeldung mit Google hat nicht geklappt. Versuch es gleich nochmals.</string>
+    <string name="android_google_other_account">Hast du %1$s schon auf einem iPhone benutzt? Mit einer anderen oder verborgenen E-Mail bekommst du hier ein neues, getrenntes Konto.</string>
+
+    <!-- Notification permission -->
+    <string name="android_notifications_why">Das Sperren funktioniert auch ohne Benachrichtigungen. Aber du verpasst Antworten und Warnungen.</string>
+    <string name="android_notifications_denied">Benachrichtigungen sind für %1$s aus. Du kannst sie in den Android-Einstellungen einschalten.</string>
+    <string name="android_notifications_channel_off">Partner-Benachrichtigungen sind in den Android-Einstellungen aus.</string>
+
+    <!-- Honesty: what the app cannot prevent -->
+    <string name="android_honest_uninstall">Du kannst %1$s jederzeit entfernen oder stoppen. Die App kann und will das nicht verhindern.</string>
+    <string name="android_honest_silence">Wenn %1$s entfernt oder gestoppt wird, sieht dein Partner nur, dass sich dein Handy seit %2$d Stunden nicht gemeldet hat.</string>
+    <string name="android_honest_force_stop">Nach «Beenden erzwingen» ist nichts gesperrt, bis du %1$s wieder öffnest.</string>
+    <string name="android_honest_glimpse">Vielleicht siehst du eine App kurz, bevor die Sperre erscheint.</string>
+    <string name="android_honest_erased">Wenn du die App entfernst, werden auch deine Module, Serien und Notizen von diesem Handy gelöscht.</string>
+
+    <!-- Push texts without names: the server sends only the key, so Google never learns who or what (buildAndroidPush) -->
+    <string name="push_unlock_requested_discreet_generic">Jemand, den du unterstützt, bittet, ein Modul zu entsperren.</string>
+    <string name="push_unlock_approved_discreet_generic">Deine Entsperranfrage wurde bewilligt.</string>
+    <string name="push_unlock_denied_discreet_generic">Deine Entsperranfrage wurde abgelehnt.</string>
+    <string name="push_unlock_expired_discreet_generic">Keine Antwort auf deine Entsperranfrage.</string>
+    <string name="push_weakening_requested_discreet_change_generic">Jemand, den du unterstützt, bittet, ein Modul zu lockern.</string>
+    <string name="push_weakening_approved_discreet_generic">Deine Änderung wurde bewilligt.</string>
+    <string name="push_weakening_denied_discreet_generic">Deine Änderung wurde abgelehnt. Nichts wurde geändert.</string>
+    <string name="push_weakening_expired_discreet_generic">Keine Antwort auf deine Änderungsanfrage. Nichts wurde geändert.</string>
+    <string name="push_module_weakened_discreet_change_generic">Jemand, den du unterstützt, hat ein Modul gelockert.</string>
+    <string name="push_weakening_started_discreet_change_generic">Jemand, den du unterstützt, hat eine 24-h-Änderung an einem Modul gestartet.</string>
+    <string name="push_weakening_cancelled_discreet_change_generic">Jemand, den du unterstützt, hat eine 24-h-Änderung an einem Modul abgebrochen.</string>
+    <string name="push_heartbeat_missing_generic">Jemand, den du unterstützt, hat sich schon länger nicht gemeldet.</string>
+    <string name="push_threshold_raised_generic">Jemand, den du unterstützt, hat die Check-in-Warnung geändert.</string>
+    <string name="push_auth_revoked_generic">Bei jemandem, den du unterstützt, wurde der Schutz ausgeschaltet.</string>
+    <string name="push_back_online_generic">Jemand, den du unterstützt, ist wieder online.</string>
+    <string name="push_protection_restored_generic">Bei jemandem, den du unterstützt, ist der Schutz wieder an.</string>
+    <string name="push_sos_none_generic">Jemand, den du unterstützt, hat es gerade schwer.</string>
+    <string name="push_partner_paired_generic">Du bist jetzt mit deinem Partner verbunden.</string>
+    <string name="push_partner_unpaired_generic">Jemand hat die Verbindung mit dir beendet.</string>
+    <string name="push_partner_back_requested_generic">Jemand fragt, ob du auch Partner·in sein möchtest.</string>
+    <string name="push_squad_member_joined_generic">Jemand ist deinem Squad beigetreten.</string>
+    <string name="push_squad_cheer_generic">Jemand aus deinem Squad feuert dich an.</string>
+    <string name="push_squad_week_complete_generic">Alle in deinem Squad haben den Wochen-Check-in gemacht.</string>
+</resources>

@@ -1,0 +1,675 @@
+{
+ "entries": [
+  {
+   "action": "text",
+   "key": "To block %@, Apple asks you to allow Screen Time access.",
+   "en": "To block %1$s, %2$s needs two permissions.",
+   "de": "Um %1$s zu sperren, braucht %2$s zwei Berechtigungen.",
+   "args": [
+    "s",
+    "s"
+   ],
+   "reason": "Two Android permissions replace the Screen Time access. %1$s = module, %2$s = app name."
+  },
+  {
+   "action": "text",
+   "key": "To block apps and sites, Apple asks you to allow Screen Time access.",
+   "en": "To block apps, %1$s needs two permissions.",
+   "de": "Um Apps zu sperren, braucht %1$s zwei Berechtigungen.",
+   "args": [
+    "s"
+   ],
+   "reason": "Two Android permissions replace the Screen Time access. No websites."
+  },
+  {
+   "action": "text",
+   "key": "You can switch it off in Settings at any time. %@ can't stop that. If you have a partner, they'll be told.",
+   "en": "You can switch them off in Settings at any time. %1$s can't stop that. If you have a partner, they'll be told.",
+   "de": "Du kannst sie jederzeit in den Einstellungen ausschalten. %1$s kann das nicht verhindern. Wenn du einen Partner hast, erfährt er davon.",
+   "keeps": [
+    "Settings path"
+   ],
+   "reason": "Two Android permissions replace the Screen Time access."
+  },
+  {
+   "action": "text",
+   "key": "You turned it on in Settings. Let's pick what to block.",
+   "en": "Both permissions are on. Let's pick what to block.",
+   "de": "Beide Berechtigungen sind an. Wählen wir aus, was gesperrt wird.",
+   "reason": "Two Android permissions replace the Screen Time access."
+  },
+  {
+   "action": "text",
+   "key": "You turned it on in Settings. Let's pick what %@ blocks.",
+   "en": "Both permissions are on. Let's pick what %1$s blocks.",
+   "de": "Beide Berechtigungen sind an. Wählen wir aus, was %1$s sperrt.",
+   "reason": "Two Android permissions replace the Screen Time access."
+  },
+  {
+   "action": "text",
+   "key": "Screen Time access is on.",
+   "en": "The permissions are on.",
+   "de": "Die Berechtigungen sind an.",
+   "reason": "Two Android permissions replace the Screen Time access."
+  },
+  {
+   "action": "text",
+   "key": "Screen Time access is off.",
+   "en": "A permission is missing.",
+   "de": "Eine Berechtigung fehlt.",
+   "reason": "Two Android permissions replace the Screen Time access. One of the two is enough to stop blocking."
+  },
+  {
+   "action": "text",
+   "key": "Screen Time is off.",
+   "en": "A permission is missing.",
+   "de": "Eine Berechtigung fehlt.",
+   "reason": "Two Android permissions replace the Screen Time access."
+  },
+  {
+   "action": "text",
+   "key": "Blocking needs Screen Time access.",
+   "en": "Blocking needs two permissions.",
+   "de": "Zum Sperren braucht es zwei Berechtigungen.",
+   "reason": "Two Android permissions replace the Screen Time access."
+  },
+  {
+   "action": "text",
+   "key": "Couldn't turn on Screen Time access",
+   "en": "Couldn't turn on the permission",
+   "de": "Die Berechtigung liess sich nicht einschalten",
+   "reason": "Two Android permissions replace the Screen Time access."
+  },
+  {
+   "action": "text",
+   "key": "Waiting for Apple's prompt…",
+   "en": "Waiting for the permission…",
+   "de": "Warte auf die Berechtigung …",
+   "reason": "Two Android permissions replace the Screen Time access."
+  },
+  {
+   "action": "text",
+   "key": "How to turn it on in Settings",
+   "en": "How to turn them on in Settings",
+   "de": "So schaltest du sie in den Einstellungen ein",
+   "keeps": [
+    "Settings path"
+   ],
+   "reason": "Two Android permissions replace the Screen Time access."
+  },
+  {
+   "action": "text",
+   "key": "Screen Time access for %@ was switched off, so nothing is blocked. %@ has been told. Your streaks restarted today.",
+   "en": "A permission %1$s needs was switched off, so nothing is blocked. %2$s has been told. Your streaks restarted today.",
+   "de": "Eine Berechtigung für %1$s wurde ausgeschaltet, darum ist nichts gesperrt. %2$s wurde informiert. Deine Serien haben heute neu begonnen.",
+   "reason": "Two Android permissions replace the Screen Time access."
+  },
+  {
+   "action": "text",
+   "key": "Screen Time access for %@ was switched off, so nothing is blocked. Your streaks restarted today.",
+   "en": "A permission %1$s needs was switched off, so nothing is blocked. Your streaks restarted today.",
+   "de": "Eine Berechtigung für %1$s wurde ausgeschaltet, darum ist nichts gesperrt. Deine Serien haben heute neu begonnen.",
+   "reason": "Two Android permissions replace the Screen Time access."
+  },
+  {
+   "action": "text",
+   "key": "✕ with “Protection was off”: Screen Time access was switched off that day.",
+   "en": "✕ with “Protection was off”: a permission for blocking was switched off that day.",
+   "de": "✕ mit «Schutz war aus»: An diesem Tag war eine Berechtigung zum Sperren ausgeschaltet.",
+   "reason": "Two Android permissions replace the Screen Time access."
+  },
+  {
+   "action": "drop",
+   "reason": "iPhone path to Screen Time; Android has its own steps per permission.",
+   "instead": "android_usage_steps",
+   "keys": [
+    "Open Settings › Screen Time and allow %@ under apps with Screen Time access."
+   ]
+  },
+  {
+   "action": "drop",
+   "reason": "No Face ID sheet; Android opens the settings page.",
+   "instead": "android_access_next",
+   "keys": [
+    "Next, Apple asks for Face ID or your passcode.",
+    "Approve with Face ID or your passcode to turn on blocking."
+   ]
+  },
+  {
+   "action": "drop",
+   "reason": "Android asks nobody's server for a permission, so it cannot fail this way.",
+   "keys": [
+    "Apple couldn't be reached. Check your connection.",
+    "Something went wrong on Apple's side."
+   ]
+  },
+  {
+   "action": "drop",
+   "reason": "The Android counterpart is a restricted setting after an install outside Play.",
+   "instead": "android_restricted_intro",
+   "keys": [
+    "Screen Time is restricted on this iPhone, so Apple wouldn't ask. Check Settings › Screen Time, then try again."
+   ]
+  },
+  {
+   "action": "text",
+   "key": "Checking that iOS really put the shields in place.",
+   "en": "Checking that blocking really works.",
+   "de": "Wir prüfen, ob das Sperren wirklich funktioniert.",
+   "reason": "Names iOS; on Android our own app does the blocking."
+  },
+  {
+   "action": "text",
+   "key": "iOS didn't apply its shield.",
+   "en": "Blocking didn't start.",
+   "de": "Das Sperren ist nicht gestartet.",
+   "reason": "Names iOS; on Android our own app does the blocking."
+  },
+  {
+   "action": "text",
+   "key": "iOS didn't apply %@'s shield. Try again, or re-pick its apps from Home.",
+   "en": "Blocking didn't start for %1$s. Try again, or check its apps from Home.",
+   "de": "Das Sperren ist für %1$s nicht gestartet. Versuch es nochmals oder prüf die Apps in der Übersicht.",
+   "reason": "Names iOS; on Android our own app does the blocking. No token to re-pick."
+  },
+  {
+   "action": "text",
+   "key": "Open iOS Settings",
+   "en": "Open Android settings",
+   "de": "Android-Einstellungen öffnen",
+   "keeps": [
+    "Settings path"
+   ],
+   "reason": "Names iOS."
+  },
+  {
+   "action": "text",
+   "key": "Open %@ from your Home Screen. It stays open until %@.",
+   "en": "Open %1$s again. It stays open until %2$s.",
+   "de": "Öffne %1$s nochmals. Es bleibt bis %2$s offen.",
+   "reason": "Android opens the app itself; this line is only the fallback."
+  },
+  {
+   "action": "text",
+   "key": "Open it from your Home Screen.",
+   "en": "Open it again.",
+   "de": "Öffne es nochmals.",
+   "reason": "Android opens the app itself; this line is only the fallback."
+  },
+  {
+   "action": "text",
+   "key": "Read aloud by VoiceOver. Never uploaded.",
+   "en": "Read aloud by TalkBack. Never uploaded.",
+   "de": "Wird von TalkBack vorgelesen. Wird nie hochgeladen.",
+   "reason": "The Android screen reader is TalkBack."
+  },
+  {
+   "action": "text",
+   "key": "This photo is still in iCloud. Try again with internet.",
+   "en": "This photo is still in the cloud. Try again with internet.",
+   "de": "Dieses Foto ist noch in der Cloud. Versuch es nochmals mit Internet.",
+   "reason": "Android's photo picker also offers cloud photos, but not from iCloud."
+  },
+  {
+   "action": "text",
+   "key": "This video is still in iCloud. Try again with internet.",
+   "en": "This video is still in the cloud. Try again with internet.",
+   "de": "Dieses Video ist noch in der Cloud. Versuch es nochmals mit Internet.",
+   "reason": "Android's photo picker also offers cloud videos, but not from iCloud."
+  },
+  {
+   "action": "text",
+   "key": "Couldn't open Mail. Write to %@.",
+   "en": "Couldn't open a mail app. Write to %1$s.",
+   "de": "Es liess sich keine Mail-App öffnen. Schreib an %1$s.",
+   "reason": "Mail is the iPhone app."
+  },
+  {
+   "action": "text",
+   "key": "%@ contains no third-party code.",
+   "en": "%1$s uses open-source software. The licences are listed here.",
+   "de": "%1$s verwendet Open-Source-Software. Die Lizenzen stehen hier.",
+   "reason": "Not true on Android: the app ships AndroidX, Kotlin and OkHttp."
+  },
+  {
+   "action": "text",
+   "key": "%@'s phone hasn't checked in for %@ h. The app may have been removed.",
+   "en": "%1$s's phone hasn't checked in for %2$s h. It may be off or offline, or the app may have been stopped or removed.",
+   "de": "Das Handy von %1$s hat sich seit %2$s h nicht gemeldet. Vielleicht ist es aus oder offline, oder die App wurde gestoppt oder entfernt.",
+   "reason": "Android cannot see an uninstall; a stopped app or a maker's battery saver looks the same. OWNER: the same sentence should go into the iPhone app."
+  },
+  {
+   "action": "text",
+   "key": "push.heartbeat_missing",
+   "en": "%1$s's phone hasn't checked in for %2$s h. It may be off or offline, or the app may have been stopped or removed.",
+   "de": "Das Handy von %1$s hat sich seit %2$s h nicht gemeldet. Vielleicht ist es aus oder offline, oder die App wurde gestoppt oder entfernt.",
+   "reason": "Android cannot see an uninstall; a stopped app or a maker's battery saver looks the same. OWNER: the same sentence should go into the iPhone app."
+  },
+  {
+   "action": "text",
+   "key": "The app may have been removed, or the phone is off.",
+   "en": "The phone may be off or offline, or the app may have been stopped or removed.",
+   "de": "Vielleicht ist das Handy aus oder offline, oder die App wurde gestoppt oder entfernt.",
+   "reason": "Android cannot see an uninstall; a stopped app or a maker's battery saver looks the same. OWNER: the same sentence should go into the iPhone app."
+  },
+  {
+   "action": "text",
+   "key": "%@ puts a pause, a wait or a lock in front of the apps and sites you pick. You choose how strict, separately for social, gaming, gambling and porn.",
+   "en": "%1$s puts a pause, a wait or a lock in front of the apps you pick. You choose how strict, separately for social, gaming, gambling and porn.",
+   "de": "%1$s stellt eine Pause, eine Wartezeit oder eine Sperre vor die Apps, die du auswählst. Du bestimmst, wie streng, getrennt für Social Media, Gaming, Glücksspiel und Pornos.",
+   "reason": "Android cannot block websites; only chosen apps are blocked."
+  },
+  {
+   "action": "text",
+   "key": "Apple hands %@ sealed tokens, not app names. The apps and sites you block are never sent to %@'s servers. A partner, if you add one, sees levels, streaks and states. No apps, no sites, no screenshots.",
+   "en": "%1$s sees which apps you pick and, once you allow it, every app you open, picked or not. This stays on this phone. App names are never sent to %2$s's servers. A partner, if you add one, sees levels, streaks and states. No apps, no sites, no screenshots.",
+   "de": "%1$s sieht, welche Apps du auswählst und, sobald du es erlaubst, jede App, die du öffnest, ausgewählt oder nicht. Das bleibt auf diesem Handy. App-Namen werden nie an die Server von %2$s gesendet. Ein Partner, falls du einen hinzufügst, sieht Stufen, Serien und Status. Keine Apps, keine Websites, keine Screenshots.",
+   "keeps": [
+    "website"
+   ],
+   "reason": "Sealed tokens exist only on iPhone; on Android the app knows the names, usage access also shows it every opened app, and both stay on the phone. OWNER: please confirm this text."
+  },
+  {
+   "action": "text",
+   "key": "Pick apps here. Apple's filter already blocks most adult sites.",
+   "en": "Pick apps here, browsers too. Only the apps you pick are blocked, not adult websites.",
+   "de": "Wähle hier Apps aus, auch Browser. Nur diese Apps werden gesperrt, nicht Websites für Erwachsene.",
+   "keeps": [
+    "website"
+   ],
+   "reason": "Android cannot block websites; only chosen apps are blocked."
+  },
+  {
+   "action": "text",
+   "key": "Pick apps here. %@'s list already blocks the main Swiss and foreign gambling sites; add others in Web blocking.",
+   "en": "Pick apps here, browsers too. Only the apps you pick are blocked, not gambling websites.",
+   "de": "Wähle hier Apps aus, auch Browser. Nur diese Apps werden gesperrt, nicht Glücksspiel-Websites.",
+   "args": [],
+   "keeps": [
+    "website"
+   ],
+   "reason": "Android cannot block websites; only chosen apps are blocked."
+  },
+  {
+   "action": "text",
+   "key": "%@: fewer apps and sites",
+   "en": "%1$s: fewer apps",
+   "de": "%1$s: weniger Apps",
+   "reason": "Android cannot block websites; only chosen apps are blocked."
+  },
+  {
+   "action": "text",
+   "key": "Pick apps or a whole category.",
+   "en": "Pick the apps to block.",
+   "de": "Wähle die Apps, die gesperrt werden sollen.",
+   "reason": "Android has no system categories to block; a group in the picker only adds the apps installed now."
+  },
+  {
+   "action": "drop",
+   "reason": "No website blocking on Android (web filter, own sites, gambling list).",
+   "keys": [
+    "%lld sites · List v%lld · checked %@. Updates come with app updates.",
+    "Add a site, like example.com",
+    "web.addPrompt",
+    "Blocking sites needs Screen Time access.",
+    "Blocks this site right away.",
+    "Goes through the same check as other changes that make it less strict.",
+    "iOS lets an app block %lld sites by name. %lld are kept for your own.",
+    "Remove %@",
+    "Screen Time access is off, so no sites are blocked.",
+    "Sites are never sent to %@.",
+    "Swiss gambling sites + top foreign casinos",
+    "That site is already on your list.",
+    "Top %lld",
+    "Updates come with app updates.",
+    "Use %@",
+    "Use just the site, like example.com (no https, no /…)",
+    "You can add %lld sites. Remove one first.",
+    "You can add %lld sites across all modules. Remove one in %@ first.",
+    "Your own sites",
+    "Off. Adult websites are not filtered.",
+    "Adult websites: blocked by Apple's filter. Catches most adult sites, not all. Add one it misses below.",
+    "Every browser and app",
+    "The first %lld sites you add are blocked by Screen Time in every browser and app, and in Safari. Later ones are blocked in Safari only.",
+    "%lld of your own sites",
+    "Add sites",
+    "Apple adult filter",
+    "Gambling list",
+    "Gambling list (%lld)",
+    "Swiss + top foreign gambling sites (%lld)",
+    "v%lld · checked %@",
+    "not available",
+    "filter + shield",
+    "filter on",
+    "%@: remove one of your own sites",
+    "%@: web filter off",
+    "%lld sites",
+    "Websites",
+    "%@ of %@ sites",
+    "Bundled website lists",
+    "Adult sites: Sinfonietta and StevenBlack/hosts, MIT License.",
+    "Gambling sites: blocklists of ESBK and Gespa, Art. 86 BGS.",
+    "List of %@."
+   ]
+  },
+  {
+   "action": "drop",
+   "reason": "No website blocking on Android (web filter, own sites, gambling list).",
+   "instead": "android_websites_title",
+   "keys": [
+    "Web blocking",
+    "Opens web blocking"
+   ]
+  },
+  {
+   "action": "drop",
+   "reason": "Safari blocker, iPhone only.",
+   "keys": [
+    "Safari",
+    "Safari list",
+    "Safari list (1 site)",
+    "Safari list (%@ sites)",
+    "Safari only",
+    "The Safari list is not on, so sites marked “Safari only” are not blocked.",
+    "The Safari list doesn't work in Chrome or other browsers. You can block those apps here.",
+    "Opens the setup",
+    "Not set up",
+    "Switched off in Settings",
+    "Not working",
+    "Checking…",
+    "Nothing is on the Safari list right now.",
+    "Safari needs you to switch the list on once. Until then it blocks nothing.",
+    "Safari refuses the listed sites and shows its own error page.",
+    "The listed sites open in Safari again.",
+    "The listed sites open in Safari again. Your partner was told that it is off.",
+    "Safari did not load the list, so it may block nothing.",
+    "Open Safari settings",
+    "Open Safari extension settings",
+    "Test now",
+    "Checking that Safari uses the list. Safari opens for a moment.",
+    "Loading the list into Safari…",
+    "It works.",
+    "The list is not active.",
+    "Could not check.",
+    "Safari blocked the test page.",
+    "Safari opened the test page. Tap “Try again” to load the list again.",
+    "The test page gave no answer. Check your connection and test again.",
+    "Safari settings were just opened. Wait a few seconds, then tap again.",
+    "Settings did not open. Go to Settings › Apps › Safari › Extensions › %@.",
+    "Works in Safari. Not in Chrome or other browsers, and not inside other apps. Safari lets you switch it off for one site, for private tabs or for one profile; %@ can't see that.",
+    "Your partner is told only when the main switch in Settings is turned off. Never which sites are listed.",
+    "List v%lld · %@. Updates come with app updates.",
+    "Block listed sites in Safari",
+    "%@ gives Safari a list of %@ sites. Safari then refuses to open them.",
+    "%@ gives Safari a list of sites. Safari then refuses to open them.",
+    "In Settings, turn on “Allow Extension”, then “Allow in Private Browsing”. Then come back here.",
+    "Still off.",
+    "Turn on “Allow Extension” in Settings, then come back here.",
+    "The Safari list is not working yet.",
+    "The Safari list is on.",
+    "Checked: Safari blocked the test page.",
+    "The check gave no answer. You can run it later with “Test now”.",
+    "The list is never sent to %@. %@ never learns which sites you visit."
+   ]
+  },
+  {
+   "action": "drop",
+   "reason": "Token re-pick: Android app names do not expire. An uninstalled app is only shown as gone.",
+   "instead": "android_apps_gone",
+   "keys": [
+    "%@'s picks stopped working (iOS changed them).",
+    "Needs re-picking",
+    "Re-pick %@",
+    "Re-pick %@ apps",
+    "Re-pick %@'s apps",
+    "Re-pick apps",
+    "Re-pick its apps in %@",
+    "Re-pick to keep it protected.",
+    "This block needs a refresh.",
+    "Its picks may have changed."
+   ]
+  },
+  {
+   "action": "drop",
+   "reason": "Screen Time limit of 50 per kind; Android has none.",
+   "keys": [
+    "%@ of %@ apps",
+    "%@. Remove %@ to save.",
+    "%@. iOS stops shielding past the limit.",
+    "iOS can shield at most %@ of each kind per module.",
+    "Most of one kind: %@"
+   ]
+  },
+  {
+   "action": "drop",
+   "reason": "Android has no categories to block; saying so would be untrue.",
+   "instead": "android_picker_group_note",
+   "keys": [
+    "%@ of %@ categories",
+    "%lld categories",
+    "Categories",
+    "Tip: a category counts as one.",
+    "Pick a whole category instead of single apps."
+   ]
+  },
+  {
+   "action": "drop",
+   "reason": "About Apple's own picker sheet.",
+   "keys": [
+    "The Websites list comes from this phone, not from %@. You can ignore it."
+   ]
+  },
+  {
+   "action": "drop",
+   "reason": "Debug screen of the iPhone Simulator build.",
+   "keys": [
+    "Apps (Simulator fake)",
+    "Simulated extra apps: %@",
+    "Shown only when the build flag UNGOON_FAMILY_CONTROLS is off.",
+    "This build has no Family Controls. Pick what Apple “answers”:",
+    "Throw: network",
+    "Throw: restricted"
+   ]
+  },
+  {
+   "action": "drop",
+   "reason": "Not used by any iPhone screen any more.",
+   "keys": [
+    "(%lld min between requests)"
+   ]
+  },
+  {
+   "action": "drop",
+   "reason": "Apple sign-in is replaced by Google on Android.",
+   "instead": "android_google_continue",
+   "keys": [
+    "Continue with Apple"
+   ]
+  },
+  {
+   "action": "drop",
+   "reason": "Apple sign-in is replaced by Google on Android.",
+   "instead": "android_google_signed_in",
+   "keys": [
+    "Signed in with Apple"
+   ]
+  },
+  {
+   "action": "drop",
+   "reason": "The confirmation with Apple before deleting an account needs the iPhone app.",
+   "keys": [
+    "You'll confirm with Sign in with Apple one more time, so we can also remove your Apple sign-in.",
+    "The Apple confirmation didn't finish. You can still delete your account without it. Your Apple sign-in then stays, and we'll show you how to remove it in iPhone Settings.",
+    "Delete without Apple confirmation"
+   ]
+  },
+  {
+   "action": "text",
+   "key": "We couldn't remove your Apple sign-in. To do it yourself, open iPhone Settings, tap your name, then Sign-In & Security, then Sign in with Apple, and stop using it for %@.",
+   "en": "Your account also had an Apple sign-in, which can't be removed from here. On your iPhone, open Settings, tap your name, then Sign-In & Security, then Sign in with Apple, and stop using it for %1$s.",
+   "de": "Dein Konto hatte auch eine Anmeldung mit Apple. Sie lässt sich von hier aus nicht entfernen. Öffne auf deinem iPhone die Einstellungen, tippe auf deinen Namen, dann auf «Anmelden & Sicherheit» und «Mit Apple anmelden» und beende die Nutzung für %1$s.",
+   "keeps": [
+    "Apple service",
+    "Apple device or system",
+    "Settings path"
+   ],
+   "reason": "Only for an account that was also used on an iPhone."
+  },
+  {
+   "action": "text",
+   "key": "We sent a link to %@. Open it on this iPhone. It works once, for 1 hour.",
+   "en": "We sent a link to %1$s. Open it on this phone. It works once, for 1 hour.",
+   "de": "Wir haben einen Link an %1$s gesendet. Öffne ihn auf diesem Handy. Er funktioniert einmal, 1 Stunde lang.",
+   "reason": "Email sign-in is hidden as on iPhone; used by the local test stack only."
+  },
+  {
+   "action": "swap",
+   "de": {
+    "iPhone": "Handy"
+   },
+   "reason": "German says iPhone where English says phone.",
+   "keys": [
+    "Counted on this phone. Your partner sees requests, approvals and denials, never your reasons.",
+    "Erase from this phone?",
+    "Erase notes and photos on this phone",
+    "Erased from this phone.",
+    "Its picks, settings and streak history are removed from this phone.",
+    "Leaves this phone (if signed in)",
+    "This erases from this phone: your why notes, why photos and videos, Commit reasons, urge answers and your weekly squad answer.",
+    "This request isn't on this phone any more.",
+    "You're signed out. %@ keeps working on this phone.",
+    "Your notes and photos on this phone couldn't be erased. Try again.",
+    "Your why, its photos and videos, reasons and urge answers are erased from this phone now. Shields on this phone stay until you remove %@."
+   ]
+  },
+  {
+   "action": "swap",
+   "de": {
+    "iPhone": "Handy"
+   },
+   "reason": "German says iPhone where English says phone.",
+   "keeps": [
+    "website"
+   ],
+   "keys": [
+    "Our server stores your name, your sign-in, an ID for this phone and what pairing needs: module kinds, levels, protection states, requests, streaks and check-in times. Never which apps or sites.",
+    "Our server stores your name, your sign-in, an ID for this phone and what your squad needs: weekly check-ins, cheers and, if shared, your streak. Never which apps or sites."
+   ]
+  },
+  {
+   "action": "swap",
+   "de": {
+    "Mitteilung": "Benachrichtigung"
+   },
+   "reason": "Android's German word is Benachrichtigung; the user looks for it in the settings.",
+   "keys": [
+    "Let my squad see my weekly answer. A Rough answer shows on the squad screen and sends them one notification that evening.",
+    "Notifications",
+    "Notifications are off.",
+    "Notifications haven't been turned on yet.",
+    "They'll see it on the squad screen and get one notification this evening.",
+    "Turn on notifications to hear back on unlock requests right away.",
+    "Turn on notifications to hear when someone joins or cheers you on, and to be reminded of your Weekly check-in.",
+    "Unlock requests and alerts only reach you in time with notifications on."
+   ]
+  },
+  {
+   "action": "allow",
+   "reason": "Privacy promise, true on Android: sites are never known or sent.",
+   "keys": [
+    "A few friends, one small weekly ritual. They see your check-in and one streak number. Never apps, sites or which vice.",
+    "A partner approves unlocks and hears if protection goes off. They never see apps or sites.",
+    "Apps, sites, your why and its photos and videos, reasons, Custom names, urge answers.",
+    "Earlier requests and alerts name this kind. If you agree, %@ sees it there, never apps or sites.",
+    "Never apps, sites or which vice.",
+    "You added a new kind of module. If you agree, %@ sees its kind and level, never apps or sites.",
+    "You'll get %@'s unlock requests, hard-moment messages and alerts if protection goes off. You'll see levels, streaks and states. Never apps, sites or screenshots."
+   ]
+  },
+  {
+   "action": "allow",
+   "reason": "The partner's phone may be an iPhone, where this exists.",
+   "keys": [
+    "%@'s Safari website list was switched off. It covers Safari only; switching it off for one site, for private tabs or for one profile is not seen.",
+    "remove a blocked website",
+    "removed a blocked website",
+    "switch the web filter off",
+    "switched the web filter off"
+   ],
+   "partner_phone": true
+  },
+  {
+   "action": "allow",
+   "reason": "Push about the partner's phone, which may be an iPhone.",
+   "match": [
+    "push.*.remove_custom_domain",
+    "push.*.web_filter_off",
+    "push.web_blocker_off"
+   ],
+   "partner_phone": true
+  },
+  {
+   "action": "allow",
+   "reason": "A helpline's website, opened in the browser.",
+   "keys": [
+    "The website didn't open.",
+    "Website"
+   ]
+  },
+  {
+   "action": "allow",
+   "reason": "Placeholder of an email field.",
+   "keys": [
+    "you@example.com"
+   ]
+  },
+  {
+   "action": "allow",
+   "reason": "Path inside our own app.",
+   "keys": [
+    "A module's kind can show what you're working on. You can stop this any time in Settings › Privacy."
+   ]
+  },
+  {
+   "action": "allow",
+   "reason": "Opens the Android settings.",
+   "keys": [
+    "Open Settings"
+   ]
+  },
+  {
+   "action": "text",
+   "key": "Shield help, partner answers and alerts won't reach you.",
+   "en": "Partner answers and alerts won't reach you.",
+   "de": "Antworten deines Partners und Warnungen erreichen dich nicht.",
+   "reason": "On Android the block screen opens help directly, without a notification."
+  },
+  {
+   "action": "text",
+   "key": "Without it, %@ can't put anything in front of your apps.",
+   "en": "Without it, %1$s can't put anything in front of your apps.",
+   "de": "Ohne sie kann %1$s nichts vor deine Apps stellen.",
+   "reason": "Two Android permissions replace the Screen Time access. Only the German pronoun changes."
+  },
+  {
+   "action": "swap",
+   "de": {
+    "Telefon": "Handy"
+   },
+   "reason": "Same German word for phone everywhere.",
+   "keys": [
+    "Your phone's date looks off. Try again later."
+   ]
+  }
+ ],
+ "android": {
+  "android_usage_steps": "The list of apps in the Android settings, not a website list.",
+  "android_battery_steps_api29_30": "The list of apps in the Android settings, not a website list.",
+  "android_battery_maker_autostart": "Points to the settings of the phone maker.",
+  "android_picker_all_browsers_warning": "About helpline pages that stop opening; no claim that a filter exists.",
+  "android_websites_title": "Title of the honest note about websites.",
+  "android_websites_note": "Says plainly that websites are not blocked.",
+  "android_websites_inside_apps": "Says plainly that websites are not blocked.",
+  "android_google_other_account": "Explains an account first made on an iPhone."
+ }
+}

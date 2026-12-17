@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- Texts: a missing language, a wrong placeholder or a wrong plural must break the build. -->
+    <issue id="MissingTranslation" severity="fatal" />
+    <issue id="ExtraTranslation" severity="fatal" />
+    <issue id="StringFormatInvalid" severity="error" />
+    <issue id="StringFormatMatches" severity="error" />
+    <issue id="StringFormatCount" severity="error" />
+    <issue id="MissingQuantity" severity="error" />
+    <issue id="ImpliedQuantity" severity="error" />
+    <issue id="StringEscaping" severity="error" />
+    <!-- Swiss spelling (ss) is right here; this check only knows the German one. -->
+    <issue id="Typos" severity="ignore" />
+    <!-- These crash lint on Kotlin files ("Unexpected owner function: null"). The Kotlin compiler checks opt-in itself. -->
+    <issue id="UnsafeOptInUsageError" severity="ignore" />
+    <issue id="UnsafeOptInUsageWarning" severity="ignore" />
+</lint>

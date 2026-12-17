@@ -1,0 +1,7 @@
+<!-- The mark at 60 % of the 72 dp a launcher shows; also the monochrome layer. Numbers from core BrandMarkGeometry, checked by IconGeometryTest. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#2F6B5E" android:strokeWidth="6.48" android:strokeLineCap="round"
+        android:pathData="M63.18,38.0998 A18.36,18.36 0 1 1 44.82,38.0998" />
+    <path android:fillColor="#2F6B5E" android:pathData="M50.76,35.64 a3.24,3.24 0 1 1 6.48,0 a3.24,3.24 0 1 1 -6.48,0 Z" />
+</vector>

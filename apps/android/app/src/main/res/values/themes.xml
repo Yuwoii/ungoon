@@ -1,3 +1,5 @@
 <resources>
-    <style name="Theme.Loggout" parent="@android:style/Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Loggout" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_ground</item>
+    </style>
 </resources>

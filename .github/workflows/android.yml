@@ -3,7 +3,7 @@ name: android
 on:
   push:
     branches: [nuc/android]
-    paths: ["apps/android/**", "testvectors/**", "scripts/android/**", "apps/ios/Packages/UngoonCore/**", "backend/**", ".github/workflows/android.yml"]
+    paths: ["apps/android/**", "testvectors/**", "apps/ios/App/Resources/**", "api/**", "scripts/android/**", "apps/ios/Packages/UngoonCore/**", "backend/**", ".github/workflows/android.yml"]
   workflow_dispatch:
 permissions: { contents: read }
 concurrency: { group: "android-${{ github.ref }}", cancel-in-progress: true }
@@ -25,6 +25,8 @@ jobs:
           restore-keys: gradle-
       - name: SDK platform
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0" >/dev/null
+      - name: Texts match the iPhone catalog
+        run: python3 -m unittest discover -s scripts/android/strings && python3 scripts/android/strings/convert.py --check
       - name: Unit tests, lint, debug APK
         run: scripts/android/gradle.sh test lintDebug assembleDebug
       - uses: actions/upload-artifact@v6

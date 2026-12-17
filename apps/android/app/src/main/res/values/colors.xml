@@ -1,0 +1,6 @@
+<!-- Only what Android needs before Compose runs (window, splash, icon). Values: core BrandTokens, checked by a test. -->
+<resources>
+    <color name="hearth_oat">#FBF6F0</color>
+    <color name="window_ground">#FBF6F0</color>
+    <color name="notification_accent">#2F6B5E</color>
+</resources>

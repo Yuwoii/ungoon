@@ -19,7 +19,16 @@ android {
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-    testOptions.unitTests.isIncludeAndroidResources = true
+    testOptions.unitTests {
+        isIncludeAndroidResources = true
+        all { test ->
+            test.maxHeapSize = "2g"
+            // Robolectric downloads one Android image per API level: keep it in Gradle's home (cached in CI), not ~/.m2.
+            test.systemProperty("maven.repo.local", gradle.gradleUserHomeDir.resolve("caches/robolectric").path)
+            // A changed reference picture must run the tests again.
+            test.inputs.dir(layout.projectDirectory.dir("src/test/screenshots")).withPropertyName("screenshots").optional()
+        }
+    }
     dependenciesInfo { includeInApk = false; includeInBundle = false }
 }
 
