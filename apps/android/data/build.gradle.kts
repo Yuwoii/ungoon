@@ -28,5 +28,7 @@ tasks.test {
     // Shared Swift/Kotlin vectors and the live server replies live outside apps/android.
     val repo = rootDir.resolve("../..").canonicalPath
     inputs.dir("$repo/testvectors").optional().withPropertyName("testvectors")
+    inputs.dir("$repo/apps/ios/AppTests/Fixtures/live").withPropertyName("liveAnswers")
+    inputs.file("$repo/api/openapi.yaml").withPropertyName("contract")
     systemProperty("ungoon.repo", repo)
 }
