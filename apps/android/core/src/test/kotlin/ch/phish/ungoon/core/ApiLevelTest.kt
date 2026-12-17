@@ -29,8 +29,10 @@ class ApiLevelTest {
         .let { checkNotNull(Regex("minSdk = \"(\\d+)\"").find(it)) }.groupValues[1].toInt()
 
     private val api: Map<String, ApiClass> by lazy {
-        val versions = sdk.resolve("platforms").listFiles().orEmpty().map { it.resolve("data/api-versions.xml") }
-            .filter(File::exists).maxBy { it.parentFile.parentFile.name.removePrefix("android-").toDouble() }
+        // Also skips folders such as android-36-ext19, which hold an extension of a version that is there anyway.
+        val versions = sdk.resolve("platforms").listFiles().orEmpty()
+            .mapNotNull { dir -> dir.name.removePrefix("android-").toDoubleOrNull()?.let { it to dir.resolve("data/api-versions.xml") } }
+            .filter { it.second.exists() }.maxBy { it.first }.second
         val classes = mutableMapOf<String, ApiClass>()
         SAXParserFactory.newInstance().newSAXParser().parse(versions, object : DefaultHandler() {
             private var current = ApiClass(1)
