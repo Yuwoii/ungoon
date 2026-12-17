@@ -644,7 +644,12 @@ struct PayloadContractTests {
     .subtracting(squadControl)
     let stats = try Self.inlineRequestProperties("/rest/v1/rpc/publish_squad_stats")
     #expect(stats == ["p_current", "p_best", "p_as_of"])
-    #expect(all.union(squad).union(stats) == OutboundPayloadKeys.allowlist)
+    // Only Android sends `platform`; left out means iPhone (see Heartbeat in the spec).
+    let androidOnly: Set<String> = ["platform"]
+    #expect(all.isSuperset(of: androidOnly))
+    #expect(OutboundPayloadKeys.allowlist.isDisjoint(with: androidOnly))
+    #expect(
+      all.union(squad).union(stats).subtracting(androidOnly) == OutboundPayloadKeys.allowlist)
   }
 
   /// The `properties` of an operation's inline JSON request body (`publish_squad_stats` has no named schema).

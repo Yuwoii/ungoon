@@ -20,9 +20,19 @@ dependencies {
     testImplementation(libs.junit4)
 }
 
+// The shared vectors also check InviteCode. It lives in :data, which :core cannot depend on, so the tests compile
+// that one file themselves.
+val inviteCodeSource = tasks.register<Sync>("inviteCodeSource") {
+    from(rootDir.resolve("data/src/main/kotlin")) { include("**/partner/InviteCode.kt") }
+    includeEmptyDirs = false
+    into(layout.buildDirectory.dir("generated/inviteCode"))
+}
+kotlin.sourceSets.test { kotlin.srcDir(inviteCodeSource) }
+
 tasks.test {
     // Shared Swift/Kotlin vectors and the live server replies live outside apps/android.
     val repo = rootDir.resolve("../..").canonicalPath
-    inputs.dir("$repo/testvectors").optional().withPropertyName("testvectors")
+    inputs.dir("$repo/testvectors").withPropertyName("testvectors")
+    inputs.file("$repo/apps/ios/App/Resources/helplines.json").withPropertyName("helplines")
     systemProperty("ungoon.repo", repo)
 }
