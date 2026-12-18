@@ -262,15 +262,9 @@ def _a3():
     ans = ivy.respond(req["id"], "approve")
     check("a3", ans.status == 200 and ans.body["request"]["status"] == "approved", f"iPhone approves: {ans.status} {ans.body['request']['status'] if ans.status == 200 else ans}")
     people["lock_until"] = time.time() + 300
+    # S9 stays in front: the poll that finds the approval applies it, no return to the app needed.
     opened = until(lambda: shows(GALLERY) or find(r"^Gambling is open until "), 25)
-    if not opened:
-        bug("a3", "S9 stays at 'Ivy said yes. Opening Gambling... (checking with the server)' for 25 s after the approval "
-            "while the screen is in front; the opening only applies on the next return to the app. Likely cause: the poll's "
-            "refresh stores the approved row, the phase leaves Waiting, PollWhileResumed(enabled=false) leaves the "
-            "composition and cancels that refresh before UnlockRequests.apply runs. Workaround: leave the app, come back.")
-        home(); open_app()
-        opened = until(lambda: shows(GALLERY) or find(r"^Gambling is open until "), 20)
-    check("a3", bool(opened), "the approval opened Gambling")
+    check("a3", bool(opened), "the approval opened Gambling while S9 stayed in front")
     shot("a3-approved")
     start(GALLERY)
     check("a3", until(lambda: shows(GALLERY), 10), f"Gallery in front while the 5 min run ({focus()})")
@@ -367,9 +361,10 @@ def _b5():
     sh(f"appops set {APP} GET_USAGE_STATS allow")
     back_on = wait(r"^Protection is back on\.$", 30)
     check("b5", back_on is not None, "Android: 'Protection is back on.'")
-    n = find(r"^\d+ modules? protected")
-    if n and n.label.startswith("0 "):
-        bug("b5", f"T6-Restored says '{n.label}' while 3 modules are on and blocking works")
+    n = wait(r"^\d+ modules? protected", 15)
+    # a1-a3 each turned one module on (3 in a full run): none of them may be counted as unprotected.
+    on = sum(1 for k in ("a1", "a2", "a3") if k in done)
+    check("b5", n is not None and n.label.startswith(f"{on} "), f"T6-Restored counts the {on} modules on: '{n.label if n else None}'")
     shot("b5-on")
     ok = until(lambda: next((o for o in ivy.overview().body if o["user_id"] == andy), {}).get("auth_status") == "approved", 120, 5)
     check("b5", bool(ok), "iPhone partner_overview: auth_status approved again")

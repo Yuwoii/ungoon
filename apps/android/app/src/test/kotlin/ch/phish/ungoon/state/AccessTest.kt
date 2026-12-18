@@ -105,6 +105,24 @@ class AccessTest {
         assertNull(core.access.state.value.takeover)
     }
 
+    /**
+     * e2e b5: access comes back while T6 is in front, without "Turn back on" (the permission was given elsewhere).
+     * T6-Restored counts the protected modules: they must be read after the shields are back, not from the check that
+     * ran while access was off (iOS: `restoreProtection` applies and self-checks before `.restored`).
+     */
+    @Test fun accessBackByItselfCountsTheModulesAsProtected() = protectedApp {
+        blocking.setPermissions(switchedOff)
+        refresh()
+        pass(secondLook)
+        core.access.selfCheck(reportRepairs = false) // the app was opened while access was off
+        blocking.setPermissions(allowed)
+        pass(Duration.ofSeconds(5))
+        assertEquals(TakeoverPhase.RESTORED, core.access.state.value.takeover)
+        val enabled = snapshot.modules.filter { it.isEnabled }
+        assertTrue(enabled.isNotEmpty())
+        assertEquals(enabled.map { ProtectionStatus.PROTECTED }, enabled.map { core.access.protection(it) })
+    }
+
     @Test fun aSecondSwitchOffIsANewOne() = protectedApp {
         blocking.setPermissions(switchedOff)
         refresh()

@@ -49,4 +49,13 @@ adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 shot=0
 for _ in $(seq 30); do shot="$(adb exec-out screencap 2>/dev/null | wc -c)"; [ "$shot" -gt 1000000 ] && break; sleep 2; done
 [ "$shot" -gt 1000000 ] || { echo "screencap broken on this emulator ($shot bytes): $(adb exec-out screencap 2>&1 | head -c 200)" >&2; exit 1; }
+# On API 35 runners adb can drop the device for a moment after boot ("device offline"): wait until it answers
+# three times in a row before the command starts.
+ok=0
+for _ in $(seq 60); do
+  if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then ok=$((ok + 1)); [ "$ok" -ge 3 ] && break
+  else ok=0; adb reconnect offline >/dev/null 2>&1 || true; fi
+  sleep 1
+done
+[ "$ok" -ge 3 ] || { echo "emulator does not answer steadily over adb" >&2; exit 1; }
 "$@"

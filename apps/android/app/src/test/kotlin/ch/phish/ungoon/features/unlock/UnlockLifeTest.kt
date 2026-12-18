@@ -85,6 +85,30 @@ class UnlockLifeTest {
         assertEquals(2, reads)
     }
 
+    /**
+     * e2e a3: the poll's read finds "approved" and stores it, S9 stops polling, and the poll must still finish the
+     * check: the approval is applied while S9 stays in front (iOS: `checkUnlockRequest` applies in the same call).
+     */
+    @Test fun anApprovalFoundByThePollOpensWhileS9StaysInFront() {
+        val screen = Screen().apply { registry.currentState = Lifecycle.State.RESUMED }
+        runBlocking { assertTrue(AskPartnerModel(core, ModuleSlot.PORN).send()) }
+        val model = UnlockStatusModel(core, ModuleSlot.PORN)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            CompositionLocalProvider(LocalLifecycleOwner provides screen) {
+                LoggoutTheme(darkTheme = false) { UnlockStatusScreen(core, model, UnlockStatusExits({}, {}, {}, {}, {})) }
+            }
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        assertEquals("S9-Waiting", model.stateId(core.device.now()))
+        // Each read of the server takes a moment, as on a phone: the screen draws again in between.
+        app.partners.duringUnlockRead = { kotlinx.coroutines.delay(300) }
+        app.partners.answerMine(core.unlocks.request(ModuleSlot.PORN)!!.id, isApproved = true, minutes = 5)
+        repeat(30) { compose.mainClock.advanceTimeBy(500) }
+        assertEquals("S9-Active", model.stateId(core.device.now()))
+        assertEquals(null, model.problem)
+    }
+
     @Test fun theModelOutlivesARebuildOfTheScreen() {
         val store = object : ViewModelStoreOwner {
             override val viewModelStore = ViewModelStore()

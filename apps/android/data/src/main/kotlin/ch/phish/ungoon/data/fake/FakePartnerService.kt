@@ -63,6 +63,9 @@ class FakePartnerService(var now: () -> Instant = Instant::now) : PartnerService
     /** Something else that happens while a report or a check-in is on its way. Once. */
     var duringReport: (suspend () -> Unit)? = null
     var duringHeartbeat: (suspend () -> Unit)? = null
+
+    /** Runs at each read of an own unlock request, before the answer: the time the call takes on a real network. */
+    var duringUnlockRead: (suspend () -> Unit)? = null
     val unlockPayloads = mutableListOf<UnlockRequestPayload>()
     val weakeningPayloads = mutableListOf<WeakeningRequestPayload>()
     val moduleStates = mutableListOf<List<ModuleStatePayload>>()
@@ -228,8 +231,10 @@ class FakePartnerService(var now: () -> Instant = Instant::now) : PartnerService
     private fun OutgoingUnlockRequest.answered(status: UnlockRequestStatus, minutes: Int? = null) =
         OutgoingUnlockRequest(id, slot, requestedMinutes, reason, sentAt, expiresAt, status, minutes, now())
 
-    override suspend fun unlockRequest(id: UUID): Outcome<OutgoingUnlockRequest, PartnerError> =
-        call { myRequests[id] ?: refuse(PartnerError.NotFound) }
+    override suspend fun unlockRequest(id: UUID): Outcome<OutgoingUnlockRequest, PartnerError> {
+        duringUnlockRead?.invoke()
+        return call { myRequests[id] ?: refuse(PartnerError.NotFound) }
+    }
 
     override suspend fun withdrawUnlockRequest(id: UUID): Outcome<Unit, PartnerError> = call {
         val request = myRequests[id] ?: refuse(PartnerError.NotFound)

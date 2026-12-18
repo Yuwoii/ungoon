@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
@@ -14,6 +15,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ch.phish.ungoon.state.AppCore
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import java.time.Instant
 
 /** Carries one screen model in the ViewModelStore. Internal only because [rememberScreenModel] is inline. */
@@ -59,17 +61,21 @@ internal fun rememberClock(core: AppCore, everyMillis: Long): Instant {
 /**
  * [action] every [millis] while [enabled] and the screen is in front. A plain `LaunchedEffect` would go on in the
  * background (Compose pauses only drawing, not `delay`), so it stops at `onPause` and starts again at `onResume`.
+ *
+ * An [action] under way when [enabled] turns false finishes: its own result is often what ends the polling (S9: the
+ * read that finds "approved" must still apply it). Only leaving the front, or the screen, stops it.
  */
 @Composable
 internal fun PollWhileResumed(enabled: Boolean, millis: Long, action: suspend () -> Unit) {
-    if (!enabled) return
     val owner = LocalLifecycleOwner.current
     val latest by rememberUpdatedState(action)
+    val isOn by rememberUpdatedState(enabled)
     LaunchedEffect(owner, millis) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
+                snapshotFlow { isOn }.first { it }
                 delay(millis)
-                latest()
+                if (isOn) latest()
             }
         }
     }

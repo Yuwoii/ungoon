@@ -124,15 +124,27 @@ class Access(
         when (permissions.authorization(everApproved)) {
             BlockingAuthorization.APPROVED -> {
                 device.update { it.copy(everApproved = true, revokedAt = null, isTakeoverOwed = false) }
-                mutable.update {
-                    if (it.takeover == TakeoverPhase.REVOKED) it.copy(takeover = TakeoverPhase.RESTORED) else it
+                // Back without "Turn back on" (given in the settings while T6 is open): T6-Restored counts the
+                // protected modules, so the shields go back and are checked first, as in [confirmPermissions] and
+                // iOS `restoreProtection`. Otherwise the count comes from the check that ran while access was off.
+                val isBack = state.value.takeover == TakeoverPhase.REVOKED
+                if (isBack) mutable.update { it.moved(TakeoverPhase.REVOKED, TakeoverPhase.RESTORING) }
+                evaluateHealth()
+                if (isBack) {
+                    applyPlan()
+                    selfCheck(reportRepairs = false)
+                    mutable.update { it.moved(TakeoverPhase.RESTORING, TakeoverPhase.RESTORED) }
                 }
+                return
             }
             null -> return
             else -> if (wasExpected) noteRevoked() else showOwedTakeover()
         }
         evaluateHealth()
     }
+
+    /** Only from [from]: "Not now" or another path may have moved T6 on meanwhile. */
+    private fun AccessState.moved(from: TakeoverPhase, to: TakeoverPhase) = if (takeover == from) copy(takeover = to) else this
 
     /** The state cannot be read, so nothing can be concluded: only what the phone says now, for the check-in. */
     internal suspend fun readForCheckIn() = take(services.blocking.settledPermissions())

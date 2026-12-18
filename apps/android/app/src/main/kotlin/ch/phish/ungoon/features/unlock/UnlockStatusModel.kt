@@ -10,6 +10,8 @@ import ch.phish.ungoon.data.partner.PartnerError
 import ch.phish.ungoon.state.AppCore
 import ch.phish.ungoon.state.module
 import ch.phish.ungoon.state.ApplyResult
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import java.time.Instant
 
 /**
@@ -71,7 +73,10 @@ class UnlockStatusModel(private val core: AppCore, val slot: ModuleSlot) {
         if (isWorking) return
         isWorking = true
         try {
-            val checked = core.unlocks.check(slot)
+            // Once started, the read and the applying of an approval it finds finish together: the read stores
+            // "approved", which ends the polling and may close the screen, and a cancelled apply would leave the
+            // module shut until the next return to the app.
+            val checked = withContext(NonCancellable) { core.unlocks.check(slot) }
             problem = when {
                 checked.errorOrNull != null -> Problem.CHECK_FAILED
                 // Still "approved" right after applying: the block did not lift, or the time is not valid yet.

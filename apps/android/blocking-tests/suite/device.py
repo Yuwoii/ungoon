@@ -18,7 +18,14 @@ def adb(*a, timeout=60, binary=False):
 def sh(cmd, **k): return adb("shell", cmd, **k)
 
 
-API = int(sh("getprop ro.build.version.sdk") or 0)
+def _api():
+    # adb may report "device offline" for a moment right after boot.
+    for _ in range(30):
+        v = sh("getprop ro.build.version.sdk").strip()
+        if v.isdigit(): return int(v)
+        time.sleep(1)
+    raise SystemExit("device does not answer: " + v)
+API = _api()
 
 
 class Trace:
