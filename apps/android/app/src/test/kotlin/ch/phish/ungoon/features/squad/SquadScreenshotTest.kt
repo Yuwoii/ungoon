@@ -39,8 +39,8 @@ import java.time.ZoneId
 import java.util.UUID
 
 /**
- * The squad screens in their states, as pictures in src/test/screenshots/squad. Every drawn state in light; the busiest
- * ones also dark, German and German at 200 % text. Record: `:app:recordRoborazziDebug --tests '…squad.*'`.
+ * The squad screens in their states, as pictures in src/test/screenshots/squad. Every drawn state in light, dark and
+ * German at 200 % text; the busiest ones also in plain German. Record: `:app:recordRoborazziDebug --tests '…squad.*'`.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -64,7 +64,8 @@ class SquadScreenshotTest(private val shot: SquadShot) {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
         fun shots(): List<SquadShot> = samples.flatMap { sample ->
-            val looks = if (sample.isKey) SquadLook.entries else listOf(SquadLook.Light)
+            // Every state also dark (contrast) and German at 200 % (reflow); the busiest ones in plain German too.
+            val looks = if (sample.isKey) SquadLook.entries else listOf(SquadLook.Light, SquadLook.Dark, SquadLook.Large)
             looks.map { SquadShot(sample, it) }
         }
     }

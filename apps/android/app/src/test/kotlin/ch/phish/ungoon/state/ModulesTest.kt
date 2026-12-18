@@ -11,6 +11,7 @@ import ch.phish.ungoon.core.rules.Module
 import ch.phish.ungoon.core.rules.ModuleSlot
 import ch.phish.ungoon.core.rules.RuleError
 import ch.phish.ungoon.core.rules.WeakeningReason
+import ch.phish.ungoon.data.partner.MyPartner
 import ch.phish.ungoon.data.state.CommitReason
 import ch.phish.ungoon.fake.FakeApp
 import org.junit.Assert.assertEquals
@@ -101,6 +102,33 @@ class ModulesTest {
         assertEquals(TamperEventKind.MODULE_WEAKENED, reports.last())
         core.modules.maturedSeen(ModuleSlot.PORN)
         assertTrue(core.modules.matured.value.applied.isEmpty())
+    }
+
+    /** Signing out must not turn a weakening into a silent one: sign out, change Lockdown, 24 h, sign in. */
+    @Test fun aChangeMadeWhileSignedOutReachesThePartnerAfterTheNextSignIn() = protectedApp {
+        assertTrue(core.accounts.signOut())
+        assertNotNull(core.modules.startWaiting(module(ModuleSlot.PORN).at(Level.COMMIT)))
+        pass(Duration.ofHours(25))
+        refresh()
+        assertEquals(Level.COMMIT, module(ModuleSlot.PORN).level)
+        assertTrue(reports.isEmpty())
+        assertNull(core.accounts.signInWithGoogle("token", "nonce").errorOrNull)
+        agree()
+        refresh()
+        assertEquals(listOf(TamperEventKind.WEAKENING_STARTED, TamperEventKind.MODULE_WEAKENED), reports)
+        assertFalse(snapshot.keepsReportsSignedOut)
+    }
+
+    @Test fun withoutAPartnerAfterSigningInTheKeptReportsGo() = protectedApp {
+        assertTrue(core.accounts.signOut())
+        core.modules.startWaiting(module(ModuleSlot.PORN).at(Level.COMMIT))
+        assertEquals(1, snapshot.tamperQueue.size)
+        partners.partner = MyPartner.None
+        assertNull(core.accounts.signInWithGoogle("token", "nonce").errorOrNull)
+        refresh()
+        assertTrue(snapshot.tamperQueue.isEmpty())
+        assertTrue(reports.isEmpty())
+        assertFalse(snapshot.keepsReportsSignedOut)
     }
 
     @Test fun settingThePhoneClockForwardDoesNotShortenTheWait() = protectedApp {

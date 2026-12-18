@@ -24,7 +24,7 @@
 
     <!-- Restricted settings: only after an install outside Google Play -->
     <string name="android_restricted_title">“Restricted setting”?</string>
-    <string name="android_restricted_intro">Android holds back this permission for apps that don\'t come from an app store. You can allow it once for %1$s.</string>
+    <string name="android_restricted_intro">Android holds back this permission for apps that don\'t come from an app store like Google Play. You can allow it once for %1$s.</string>
     <string name="android_restricted_step_try">Try to turn the setting on once and close Android\'s message.</string>
     <string name="android_restricted_step_allow">Open the app info of %1$s, tap the three dots and choose “Allow restricted settings”.</string>
     <string name="android_restricted_step_back">Come back here and turn the permission on.</string>
@@ -111,7 +111,7 @@
 
     <!-- Honesty: what the app cannot prevent -->
     <string name="android_honest_uninstall">You can remove or stop %1$s at any time. It can\'t and won\'t prevent that.</string>
-    <string name="android_honest_silence">If %1$s is removed or stopped, your partner only sees that your phone hasn\'t checked in for %2$d hours.</string>
+    <string name="android_honest_silence">If %1$s is stopped or removed, your partner isn\'t told. At most they see that your phone hasn\'t checked in for %2$d hours, and after a reinstall not even that.</string>
     <string name="android_honest_force_stop">After “Force stop”, nothing is blocked until you open %1$s again.</string>
     <string name="android_honest_glimpse">You may see an app for a moment before the block appears.</string>
     <string name="android_honest_erased">Removing the app also deletes your modules, streaks and notes from this phone.</string>

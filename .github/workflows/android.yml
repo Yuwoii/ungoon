@@ -106,6 +106,57 @@ jobs:
           path: /home/runner/engine-out
           retention-days: 7
           if-no-files-found: ignore
+  # End to end (apps/android/e2e): the debug app built against a local Supabase stack started here (no hosted
+  # project, no secrets: the stack's well-known local keys come from `supabase status`), simulated iPhone users,
+  # one emulator. Blocking with the shipped app at all three levels, sign-in, pairing, unlocks both ways, squad,
+  # tamper report, privacy scan of the whole database, account deletion.
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        api: ["36"]
+    env:
+      ANDROID_AVD_HOME: /home/runner/.android/avd
+      E2E_OUT: /home/runner/e2e-out
+      UNGOON_BOOT_WAIT: "600"
+      UNGOON_EMU_MB: "3072"
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "21" }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('apps/android/gradle/**', 'apps/android/**/*.gradle.kts') }}
+          restore-keys: gradle-
+      - uses: supabase/setup-cli@v1
+        with: { version: 3.5.0 }
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: SDK platform, emulator and system image
+        run: |
+          case "${{ matrix.api }}" in 37) img="system-images;android-37.0;default;x86_64" ;; *) img="system-images;android-${{ matrix.api }};default;x86_64" ;; esac
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0" emulator platform-tools "$img" >/dev/null
+          { echo "$ANDROID_HOME/emulator"; echo "$ANDROID_HOME/platform-tools"; echo "$ANDROID_HOME/cmdline-tools/latest/bin"; } >> "$GITHUB_PATH"
+      - name: End to end on API ${{ matrix.api }}
+        run: apps/android/e2e/run.sh ${{ matrix.api }}
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: e2e-${{ matrix.api }}
+          path: |
+            /home/runner/e2e-out
+            !/home/runner/e2e-out/stack
+          retention-days: 7
+          if-no-files-found: ignore
   core-swift-vectors:
     runs-on: ubuntu-24.04
     container: swift:6.4.2-noble

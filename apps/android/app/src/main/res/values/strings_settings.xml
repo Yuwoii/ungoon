@@ -10,15 +10,17 @@
     <string name="settings_android_permissions">Permissions</string>
     <string name="settings_android_pick_again">Pick apps again</string>
     <string name="settings_android_battery_unrestricted">Unrestricted</string>
-    <string name="settings_android_battery_optimised">Optimised</string>
+    <string name="settings_android_battery_optimised">Optimized</string>
     <string name="settings_android_battery_restricted">Restricted</string>
     <string name="settings_android_check_permissions">Check the permissions below.</string>
     <string name="settings_android_something_not_covered">Right now something on this phone is not covered.</string>
     <!-- T5-Failed: a module is failing; its apps are picked again on its page -->
-    <string name="settings_android_repick_step">Re-pick %1$s\'s apps</string>
-    <string name="settings_android_repick_button">Re-pick %1$s apps</string>
+    <string name="settings_android_repick_step">Pick %1$s apps again</string>
+    <string name="settings_android_repick_button">Pick %1$s apps again</string>
     <!-- T7: the published contact (App Review 1.2 / 1.5 on iPhone; same address on Android) -->
     <string name="settings_android_contact_address" translatable="false">support@loggout.com</string>
+    <!-- T6 before the second check: nobody was told yet (BlockingHealth.secondCheckAfter) -->
+    <string name="settings_android_access_lost_partner_not_yet">A permission %1$s needs was switched off, so nothing is blocked. If it stays off for a minute, %2$s will be told and your streaks will restart.</string>
     <string name="settings_android_usage_is_off">Usage access is off.</string>
     <string name="settings_android_overlay_is_off">“Display over other apps” is off.</string>
 </resources>

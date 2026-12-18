@@ -32,6 +32,14 @@ android {
         }
     }
     dependenciesInfo { includeInApk = false; includeInBundle = false }
+    // Store builds are shrunk: the debug-only fakes in :data and everything unused stay out of the APK.
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
 }
 
 // Which server the app talks to: -Ploggout.backendUrl=… -Ploggout.backendKey=… (the publishable key), or the same two

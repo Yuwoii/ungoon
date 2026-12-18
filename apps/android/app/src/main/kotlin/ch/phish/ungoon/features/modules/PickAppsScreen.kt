@@ -149,6 +149,7 @@ internal fun AppPicker(
             value = state.query,
             onValueChange = { state.query = it },
             label = stringResource(R.string.android_picker_search),
+            isPrivate = true,
         )
         for ((group, list) in choice.groups(groupOrder(kind), state.query)) {
             SectionLabel(stringResource(group.titleRes()))

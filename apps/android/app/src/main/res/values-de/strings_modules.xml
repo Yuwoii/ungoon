@@ -2,7 +2,7 @@
 <!-- Handgeschriebene Texte von Home und den Modul-Screens auf Android (features/modules). Du-Form, Schweizer Schreibweise (ss). -->
 <resources>
     <string name="modules_android_status_checking">Wird geprüft …</string>
-    <string name="modules_android_status_repick">Apps neu auswählen</string>
+    <string name="modules_android_status_repick">Apps neu wählen</string>
     <string name="modules_android_checking">Wird geprüft …</string>
     <string name="modules_android_sending">Wird gesendet …</string>
     <string name="modules_android_loading_apps">Deine Apps werden geladen</string>
@@ -12,7 +12,7 @@
     <string name="modules_android_not_covered_window">Eine App in einem kleinen oder schwebenden Fenster wird vielleicht nicht gesperrt. Schliess dieses Fenster.</string>
     <string name="modules_android_not_covered_clock">Die Uhr deines Handys ist zu weit zurückgestellt, darum sind Apps nicht sichtbar. Stell die Zeit auf automatisch.</string>
     <string name="modules_android_not_covered_not_watching">Android sagt %1$s gerade nicht, welche App offen ist, darum kann nichts gesperrt werden. Ein Neustart des Handys hilft oft.</string>
-    <string name="modules_android_not_covered_refused">Dein Handy stoppt den Sperrbildschirm immer wieder. Gesperrte Apps werden verdeckt, laufen darunter aber weiter. Erlaube %1$s in den App-Infos, aus dem Hintergrund zu öffnen.</string>
+    <string name="modules_android_not_covered_refused">Dein Handy stoppt die Sperre immer wieder. Gesperrte Apps werden verdeckt, laufen darunter aber weiter. Erlaube %1$s in den App-Infos, aus dem Hintergrund zu öffnen.</string>
     <string name="modules_android_not_covered_no_protected">Bis das behoben ist, zeigt kein Modul «Geschützt».</string>
     <string name="modules_android_open_app_info">App-Infos öffnen</string>
     <string name="modules_android_pick_one_installed">Wähle mindestens eine installierte App aus.</string>

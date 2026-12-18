@@ -679,7 +679,7 @@
    "action": "text",
    "key": "Try opening one of its apps to see the shield.",
    "en": "Try opening one of its apps to see the block screen.",
-   "de": "Öffne eine der Apps, um den Sperrbildschirm zu sehen.",
+   "de": "Öffne eine der Apps, um die Sperre zu sehen.",
    "reason": "Android has no 'shield'; the app speaks of blocking and the block screen."
   },
   {
@@ -717,8 +717,8 @@
   {
    "action": "text",
    "key": "Your why, its photos and videos, reasons and urge answers are erased from this phone now. Shields on this phone stay until you remove %@.",
-   "en": "Your why, its photos and videos, reasons and urge answers are erased from this phone now. Blocking on this phone stays until you remove %1$s.",
-   "de": "Dein Warum, seine Fotos und Videos, Gründe und Antworten zum Drang werden jetzt von diesem Handy gelöscht. Die Sperren auf diesem Handy bleiben, bis du %1$s entfernst.",
+   "en": "Your why, its photos and videos, reasons and urge answers are erased from this phone now. This doesn't change your blocking in %1$s.",
+   "de": "Dein Warum, seine Fotos und Videos, Gründe und Antworten zum Drang werden jetzt von diesem Handy gelöscht. An deinen Sperren in %1$s ändert das nichts.",
    "args": [
     "s"
    ],
@@ -743,6 +743,9 @@
   "android_websites_title": "Title of the honest note about websites.",
   "android_websites_note": "Says plainly that websites are not blocked.",
   "android_websites_inside_apps": "Says plainly that websites are not blocked.",
-  "android_google_other_account": "Explains an account first made on an iPhone."
+  "android_google_other_account": "Explains an account first made on an iPhone.",
+  "help_android_open_from_home_screen": "Android's own home screen (the launcher), not the iPhone Home Screen.",
+  "unlock_open_it_yourself": "Android's own home screen (the launcher), not the iPhone Home Screen.",
+  "android_restricted_intro": "A generic app store such as Google Play, not Apple's App Store."
  }
 }

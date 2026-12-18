@@ -1,13 +1,16 @@
 package ch.phish.ungoon.features.unlock
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -23,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import ch.phish.ungoon.R
@@ -100,6 +104,24 @@ fun CommitReasonScreen(core: AppCore, model: CommitReasonModel, onLeave: () -> U
     }
 }
 
+/**
+ * What TalkBack hears by itself (S6, wireframes): the whole minutes left while waiting, so at most once a minute, then
+ * once that the wait is over. Its words are fixed when the wait ends: "You can open it now" when the reason was already
+ * long enough, else "Write your reason". One hidden node, so the change from waiting to over is a change it hears.
+ */
+@Composable
+private fun WaitAnnouncement(model: CommitReasonModel, now: Instant) {
+    val isOver = model.isWaitOver(now)
+    val wasLongEnough = remember(isOver) { model.isLongEnough }
+    val minutes = (model.remainingSeconds(now) + 59) / 60
+    val spoken = when {
+        !isOver -> pluralStringResource(R.plurals.help_minutes_left, minutes, minutes)
+        wasLongEnough -> stringResource(R.string.help_the_wait_is_over_you_can_open)
+        else -> stringResource(R.string.help_the_wait_is_over_write_your_reason)
+    }
+    Box(Modifier.size(1.dp).semantics { liveRegion = LiveRegionMode.Polite; contentDescription = spoken })
+}
+
 @Composable
 private fun CoolingPart(model: CommitReasonModel, now: Instant) {
     val words = LocalContext.current
@@ -130,16 +152,20 @@ private fun EntryPart(model: CommitReasonModel, now: Instant, module: String) {
     val focus = LocalFocusManager.current
     val isOver = model.isWaitOver(now)
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(Spacing.s)) {
-        // Read once when the wait ends: what is still missing.
-        Column(Modifier.semantics(mergeDescendants = true) { if (isOver) liveRegion = LiveRegionMode.Polite }) {
-            Text(
-                stringResource(R.string.help_why_open_it_now),
-                Modifier.semantics { heading() },
-                style = if (isOver) LoggoutType.title else LoggoutType.headline,
-            )
-            if (isOver && !model.isLongEnough) {
-                Text(stringResource(R.string.help_the_wait_is_over_write_your_reason), color = LoggoutTheme.colors.textSecondary)
+        // A Box, not another row of the column: the hidden announcement takes no room.
+        Box {
+            // The end of the wait is announced by WaitAnnouncement.
+            Column(Modifier.semantics(mergeDescendants = true) {}) {
+                Text(
+                    stringResource(R.string.help_why_open_it_now),
+                    Modifier.semantics { heading() },
+                    style = if (isOver) LoggoutType.title else LoggoutType.headline,
+                )
+                if (isOver && !model.isLongEnough) {
+                    Text(stringResource(R.string.help_the_wait_is_over_write_your_reason), color = LoggoutTheme.colors.textSecondary)
+                }
             }
+            WaitAnnouncement(model, now)
         }
         val count = model.characterCount
         val least = RuleConstants.COMMIT_REASON_MINIMUM_CHARACTERS
@@ -158,6 +184,7 @@ private fun EntryPart(model: CommitReasonModel, now: Instant, module: String) {
             minLines = 3,
             keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+            isPrivate = true,
         )
         Text(
             stringResource(R.string.help_only_you_see_this) + " " +

@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.phish.ungoon.R
+import ch.phish.ungoon.app.PrivateScreen
 import ch.phish.ungoon.core.rules.HistoryDay
 import ch.phish.ungoon.core.rules.HistoryDayState
 import ch.phish.ungoon.core.rules.HistoryWeek
@@ -64,7 +65,8 @@ internal fun StreakHistoryScreen(core: AppCore, slot: ModuleSlot, onHelp: () -> 
     var chosenCode by rememberSaveable { mutableStateOf(slot.code) }
     val slots = snapshot?.modules.orEmpty().map { it.id }.sorted()
     val shown = slots.firstOrNull { it.code == chosenCode } ?: slots.firstOrNull { it == slot } ?: slots.firstOrNull() ?: slot
-    PrivateIfCustom(slots + slot) // custom labels in the picker, own reasons below
+    // Own typed reasons below (and custom labels in the picker): private with any module, like S6 and M7.
+    PrivateScreen()
     val calendar = core.device.calendar()
     val view = snapshot?.let { historyView(it, shown, now, calendar) }
 

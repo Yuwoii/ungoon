@@ -46,6 +46,11 @@ data class AccessState(
     val blockableInstalled: Set<String> = emptySet(),
     /** The second check for a switched-off permission is still to come; nobody was told. */
     val isRevocationPending: Boolean = false,
+    /**
+     * My partner was told about the last switch-off (`auth_revoked` went out). Kept after access is back, for T6
+     * "restored"; false again when a new switch-off starts. T6 never says "told" without it.
+     */
+    val isPartnerTold: Boolean = false,
 ) {
     override fun toString(): String = "AccessState(authorization=$authorization, notice=$notice)"
 }
@@ -168,11 +173,17 @@ class Access(
                 device.update { it.copy(revocationWatch = status.watch) }
             }
         }
+        val isOff = status.notice == BlockingNotice.USAGE_ACCESS_OFF || status.notice == BlockingNotice.OVERLAY_OFF
         mutable.update {
             it.copy(
                 notice = if (status.notice == BlockingNotice.KEEP_LAST) it.notice else status.notice,
                 warnNotifications = status.warnNotifications,
                 isRevocationPending = status.checkAgainIn != null,
+                isPartnerTold = when {
+                    status.tellPartner -> true
+                    isOff -> status.watch.isReported
+                    else -> it.isPartnerTold
+                },
             )
         }
         secondCheck?.cancel()

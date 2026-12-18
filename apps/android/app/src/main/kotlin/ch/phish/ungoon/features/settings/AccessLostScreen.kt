@@ -61,7 +61,11 @@ internal fun AccessLostScreen(context: FeatureContext) {
     // No close button (T6), but Back must not leave the takeover owed: it is "Not now" (or "Go to Home" once
     // restored). While the shields are being put back it does nothing, so the answer is not lost.
     BackHandler { if (access.takeover != TakeoverPhase.RESTORING) close() }
-    LoggoutScreen(stringResource(R.string.settings_protection_is_off), help = helpButton { nav.navigate(GetHelp()) }) {
+    LoggoutScreen(
+        stringResource(R.string.settings_protection_is_off),
+        help = helpButton { nav.navigate(GetHelp()) },
+        focusTitle = true, // T6: TalkBack starts on the title
+    ) {
         when (access.takeover) {
             TakeoverPhase.RESTORING -> LoadingRow(stringResource(R.string.settings_putting_your_shields_back))
             TakeoverPhase.RESTORED -> {
@@ -70,7 +74,8 @@ internal fun AccessLostScreen(context: FeatureContext) {
                 val partner = people.partnerName
                 StatusBanner(
                     BannerKind.Success, stringResource(R.string.settings_protection_is_back_on),
-                    message = if (partner != null) {
+                    // "was told" only when a report really went out: a short switch-off is not reported.
+                    message = if (partner != null && access.isPartnerTold) {
                         pluralStringResource(R.plurals.settings_modules_protected_was_told, count, count, partner)
                     } else {
                         pluralStringResource(R.plurals.settings_modules_protected, count, count)
@@ -82,10 +87,11 @@ internal fun AccessLostScreen(context: FeatureContext) {
             else -> {
                 val partner = people.partnerName
                 Text(
-                    if (partner != null) {
-                        stringResource(R.string.settings_access_lost_partner_told, app, partner)
-                    } else {
-                        stringResource(R.string.settings_access_lost, app)
+                    when {
+                        partner == null -> stringResource(R.string.settings_access_lost, app)
+                        access.isPartnerTold -> stringResource(R.string.settings_access_lost_partner_told, app, partner)
+                        // Before the second check nobody was told and the streaks still run: say what will happen.
+                        else -> stringResource(R.string.settings_android_access_lost_partner_not_yet, app, partner)
                     },
                     style = LoggoutType.body,
                 )

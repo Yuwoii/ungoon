@@ -89,6 +89,51 @@ class BlockingHealthTest {
         assertFalse(evaluate(fine.copy(overlay = false), back.watch, start + 70.seconds).tellPartner)
     }
 
+    /** Off for 55 s, on for a moment, off again: the short switch-offs add up, so the gap cannot be repeated for ever. */
+    @Test
+    fun repeatedShortSwitchOffsAddUp() {
+        val off = fine.copy(usageAccess = false)
+        val first = evaluate(off)
+        val back = evaluate(fine, first.watch, start + 55.seconds)
+        assertFalse(back.tellPartner)
+        val again = evaluate(off, back.watch, start + 56.seconds)
+        assertFalse(again.tellPartner)
+        assertEquals(5.seconds, again.checkAgainIn)
+        assertTrue(evaluate(off, again.watch, start + 61.seconds).tellPartner)
+    }
+
+    /** The second one ends before its check: the partner is told as it ends, once. */
+    @Test
+    fun shortSwitchOffsThatReachTheMinuteAreToldWhenTheyEnd() {
+        val off = fine.copy(overlay = false)
+        val first = evaluate(off)
+        val back = evaluate(fine, first.watch, start + 40.seconds)
+        val again = evaluate(off, back.watch, start + 50.seconds)
+        val backAgain = evaluate(fine, again.watch, start + 75.seconds)
+        assertTrue(backAgain.tellPartner)
+        assertEquals(RevocationWatch(), backAgain.watch)
+        assertFalse(evaluate(fine, backAgain.watch, start + 80.seconds).tellPartner)
+    }
+
+    /** A day later a short switch-off is forgotten. */
+    @Test
+    fun shortSwitchOffsAreForgottenAfterADay() {
+        val off = fine.copy(usageAccess = false)
+        val back = evaluate(fine, evaluate(off).watch, start + 50.seconds)
+        val later = start + Duration.ofHours(25)
+        val again = evaluate(off, back.watch, later)
+        assertEquals(60.seconds, again.checkAgainIn)
+        assertFalse(evaluate(off, again.watch, later + 59.seconds).tellPartner)
+    }
+
+    @Test
+    fun theSumSurvivesBeingStored() {
+        val off = fine.copy(usageAccess = false)
+        val back = evaluate(fine, evaluate(off).watch, start + 50.seconds)
+        val stored = SnapshotJson.decodeFromString<RevocationWatch>(SnapshotJson.encodeToString(back.watch))
+        assertEquals(10.seconds, evaluate(off, stored, start + 60.seconds).checkAgainIn)
+    }
+
     @Test
     fun unclearReadingsNeitherReportNorClear() {
         val off = fine.copy(usageAccess = false)

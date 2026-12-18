@@ -169,19 +169,22 @@ class Consent internal constructor(
         sharing.gate.storeView()
     }
 
-    /** Unpaired or signed out: nothing of the answer stays, nor do reports for that partner. */
-    internal suspend fun forget() {
+    /**
+     * Unpaired or signed out: nothing of the answer stays, nor do reports for that partner, except those kept for
+     * after a sign-in ([keepReports], see `DeviceSnapshot.keepsReportsSignedOut`).
+     */
+    internal suspend fun forget(keepReports: Boolean = false) {
         saving?.cancel()
         sharing.gate.forget()
         presenter.dropSheet { it.isConsent }
         change { PartnerKindConsent() }
-        sharing.reports.clear()
+        if (!keepReports) sharing.reports.clear()
     }
 
     /** It may be another account. An answer bound to a pairing is checked against it at the next refresh. */
     internal suspend fun signedIn() {
         sharing.gate.forget()
-        if (consent.pairedSince == null) forget()
+        if (consent.pairedSince == null) forget(keepReports = device.snapshot?.keepsReportsSignedOut == true)
     }
 
     private suspend fun change(work: (PartnerKindConsent) -> PartnerKindConsent): Boolean {

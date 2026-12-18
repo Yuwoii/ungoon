@@ -2,6 +2,8 @@ package ch.phish.ungoon.features.modules
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -15,6 +17,7 @@ import ch.phish.ungoon.core.rules.ModuleSlot
 import ch.phish.ungoon.fake.FakeApp
 import ch.phish.ungoon.ui.theme.LoggoutTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,6 +50,27 @@ class HomeScreenTest {
         compose.mainClock.autoAdvance = false
         compose.setContent { LoggoutTheme { HomeScreen(app.core, actions) } }
         compose.mainClock.advanceTimeBy(200)
+    }
+
+    /** NFR-8, SO-1: Get help is one swipe after the title; the "+" next to the title comes after it. */
+    @Test fun talkBackReachesGetHelpBeforeTheAddButton() {
+        show(FakeApp.standard())
+        val add = compose.onNodeWithContentDescription(text(R.string.modules_add_module), useUnmergedTree = true)
+            .fetchSemanticsNode()
+        val chain = generateSequence(add) { it.parent }.toList()
+        val indexed = chain.indexOfFirst { SemanticsProperties.TraversalIndex in it.config }
+        assertTrue(indexed >= 0)
+        assertEquals(1f, chain[indexed].config[SemanticsProperties.TraversalIndex])
+        // The group it is ordered in holds the title and Get help too.
+        assertTrue(chain.drop(indexed + 1).any { it.config.getOrNull(SemanticsProperties.IsTraversalGroup) == true })
+    }
+
+    /** "Not covered" never reaches the partner: the banner says so instead of letting the person count on it. */
+    @Test fun aNotCoveredBannerSaysThePartnerIsNotTold() {
+        val app = FakeApp.standard()
+        app.blocking.setNotCovered(setOf(NotCoveredReason.NOT_WATCHING))
+        show(app)
+        compose.onNodeWithText(text(R.string.android_paused_partner_not_told, 36), substring = true).assertExists()
     }
 
     @Test fun protectedModulesSayIt() {

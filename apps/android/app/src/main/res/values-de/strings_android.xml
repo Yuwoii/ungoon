@@ -24,7 +24,7 @@
 
     <!-- Restricted settings: only after an install outside Google Play -->
     <string name="android_restricted_title">«Eingeschränkte Einstellung»?</string>
-    <string name="android_restricted_intro">Android hält diese Berechtigung bei Apps zurück, die nicht aus einem App-Laden kommen. Du kannst sie für %1$s einmal erlauben.</string>
+    <string name="android_restricted_intro">Android hält diese Berechtigung bei Apps zurück, die nicht aus einem App-Store wie Google Play kommen. Du kannst sie für %1$s einmal erlauben.</string>
     <string name="android_restricted_step_try">Versuch einmal, die Einstellung einzuschalten, und schliess die Meldung von Android.</string>
     <string name="android_restricted_step_allow">Öffne die App-Info von %1$s, tippe auf die drei Punkte und wähle «Eingeschränkte Einstellungen zulassen».</string>
     <string name="android_restricted_step_back">Komm hierher zurück und schalte die Berechtigung ein.</string>
@@ -111,7 +111,7 @@
 
     <!-- Honesty: what the app cannot prevent -->
     <string name="android_honest_uninstall">Du kannst %1$s jederzeit entfernen oder stoppen. Die App kann und will das nicht verhindern.</string>
-    <string name="android_honest_silence">Wenn %1$s entfernt oder gestoppt wird, sieht dein Partner nur, dass sich dein Handy seit %2$d Stunden nicht gemeldet hat.</string>
+    <string name="android_honest_silence">Wenn %1$s gestoppt oder entfernt wird, erfährt dein Partner das nicht. Höchstens sieht er, dass sich dein Handy %2$d Stunden lang nicht gemeldet hat, nach einer Neuinstallation nicht einmal das.</string>
     <string name="android_honest_force_stop">Nach «Beenden erzwingen» ist nichts gesperrt, bis du %1$s wieder öffnest.</string>
     <string name="android_honest_glimpse">Vielleicht siehst du eine App kurz, bevor die Sperre erscheint.</string>
     <string name="android_honest_erased">Wenn du die App entfernst, werden auch deine Module, Serien und Notizen von diesem Handy gelöscht.</string>

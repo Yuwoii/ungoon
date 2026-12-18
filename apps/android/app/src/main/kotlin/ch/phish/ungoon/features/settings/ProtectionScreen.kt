@@ -28,6 +28,7 @@ import ch.phish.ungoon.core.blocking.BlockingAuthorization
 import ch.phish.ungoon.core.blocking.ProtectionStatus
 import ch.phish.ungoon.core.blocking.SelfCheckResult
 import ch.phish.ungoon.core.rules.Module
+import ch.phish.ungoon.core.rules.RuleConstants
 import ch.phish.ungoon.core.blocking.visibility.NotCoveredReason
 import ch.phish.ungoon.data.state.StoredState
 import ch.phish.ungoon.features.FeatureContext
@@ -242,6 +243,8 @@ private fun Honesty(app: String, notCovered: Set<NotCoveredReason>) {
         add(InfoItem(stringResource(R.string.android_honest_glimpse), R.drawable.ic_info))
         add(InfoItem(stringResource(R.string.android_honest_force_stop, app), R.drawable.ic_info))
         add(InfoItem(stringResource(R.string.android_honest_uninstall, app), R.drawable.ic_info))
+        add(InfoItem(stringResource(R.string.android_honest_silence, app, RuleConstants.HEARTBEAT_THRESHOLD_HOURS), R.drawable.ic_info))
+        add(InfoItem(stringResource(R.string.android_honest_erased), R.drawable.ic_info))
     }
     if (notCovered.isNotEmpty()) {
         StatusBanner(BannerKind.Warning, stringResource(R.string.settings_android_something_not_covered))

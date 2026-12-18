@@ -540,7 +540,7 @@
         <item quantity="one">%1$s: %2$s → %3$d Öffnung pro Tag</item>
         <item quantity="other">%1$s: %2$s → %3$d Öffnungen pro Tag</item>
     </plurals>
-    <string name="modules_try_opening_one_of_its_apps_to">Öffne eine der Apps, um den Sperrbildschirm zu sehen.</string>
+    <string name="modules_try_opening_one_of_its_apps_to">Öffne eine der Apps, um die Sperre zu sehen.</string>
     <string name="modules_turn_off">%1$s ausschalten</string>
     <string name="modules_turn_off_locked_until">Ausschalten (gesperrt bis %1$s)</string>
     <string name="modules_turn_on_again">Wieder einschalten</string>
@@ -898,7 +898,7 @@
     <string name="settings_your_account_pairing_requests_and_streak_counts">Dein Konto, deine Verbindung, Anfragen und Serien werden sofort von unserem Server gelöscht.</string>
     <string name="settings_your_notes_and_photos_on_this_phone">Deine Notizen und Fotos auf diesem Handy konnten nicht gelöscht werden. Versuch es nochmals.</string>
     <string name="settings_your_why_is_empty_now">Dein Warum ist jetzt leer.</string>
-    <string name="settings_your_why_its_photos_and_videos_reasons">Dein Warum, seine Fotos und Videos, Gründe und Antworten zum Drang werden jetzt von diesem Handy gelöscht. Die Sperren auf diesem Handy bleiben, bis du %1$s entfernst.</string>
+    <string name="settings_your_why_its_photos_and_videos_reasons">Dein Warum, seine Fotos und Videos, Gründe und Antworten zum Drang werden jetzt von diesem Handy gelöscht. An deinen Sperren in %1$s ändert das nichts.</string>
     <string name="settings_youre_signed_out_keeps_working_on_this">Du bist abgemeldet. %1$s funktioniert auf diesem Handy weiter.</string>
     <string name="squad_a_few_friends_one_small_weekly_ritual">Ein paar Freunde, ein kleines Ritual pro Woche. Sie sehen deinen Check-in und eine Zahl für deine Serie. Nie Apps, Websites oder welcher Bereich.</string>
     <string name="squad_answer_hidden_until_you_check_in">Antwort verborgen, bis du eingecheckt hast</string>

@@ -18,7 +18,10 @@ data class DeletedAccount(
     val isJournalErased: Boolean,
 )
 
-/** P2, T2, ON-5, PR-4: my account. Signing out or deleting it never loosens a block (W-Q5). */
+/**
+ * P2, T2, ON-5, PR-4: my account. Signing out or deleting it never loosens a block (W-Q5). Signing out while paired
+ * does not silence reports either: they are kept and sent after the next sign-in, if there is a partner then.
+ */
 class Accounts internal constructor(
     private val services: Services,
     private val device: DeviceState,
@@ -64,14 +67,31 @@ class Accounts internal constructor(
         notifications.syncPrivacy()
         partners.refresh()
         requests.refresh()
+        // Reports kept while signed out went out in the refresh. Without a partner now there is nobody to tell.
+        if (device.snapshot?.keepsReportsSignedOut == true && people.now.isKnown) {
+            if (!people.now.hasPartner) sharing.reports.clear()
+            device.update { it.copy(keepsReportsSignedOut = false) }
+        }
     }
 
     /** False: signed out, but the stored session could not be deleted and would be back later. Call it again. */
     suspend fun signOut(): Boolean {
         // While the session still exists: afterwards nobody could remove the address.
         push.willSignOut()
+        val wasPaired = sharing.isPaired()
+        val held = device.snapshot
         val isForgotten = services.accounts.signOut()
         forget()
+        // The pairing itself is not over: what happens meanwhile is still reported, after the next sign-in.
+        if (wasPaired) {
+            device.update {
+                it.copy(
+                    keepsReportsSignedOut = true,
+                    tamperQueue = held?.tamperQueue.orEmpty(),
+                    tamperTried = held?.tamperTried.orEmpty(),
+                )
+            }
+        }
         return isForgotten
     }
 

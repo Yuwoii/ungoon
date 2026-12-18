@@ -27,11 +27,11 @@ class TamperQueue(
 ) {
     private val sending = Mutex()
 
-    /** Nothing is reported, or kept, without a partner. */
-    suspend fun report(event: TamperEventPayload, hasPartner: Boolean, now: Instant) {
+    /** Nothing is reported, or kept, without a partner. [canSend] false (signed out): only kept, for later. */
+    suspend fun report(event: TamperEventPayload, hasPartner: Boolean, now: Instant, canSend: Boolean = true) {
         if (!hasPartner) return
         store.update { it.copy(tamperQueue = (it.tamperQueue + event).takeLast(LIMIT)) }
-        flush(hasPartner, now)
+        if (canSend) flush(hasPartner, now)
     }
 
     /** At every start, return to the front, regained connection and check-in. */

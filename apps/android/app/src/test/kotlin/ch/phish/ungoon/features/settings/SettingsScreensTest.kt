@@ -1,6 +1,7 @@
 package ch.phish.ungoon.features.settings
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -93,6 +94,20 @@ class SettingsScreensTest {
         tap(R.string.common_not_now)
         assertNull(app.core.access.state.value.takeover)
         assertTrue(nav.currentDestination!!.hasRoute(Home::class))
+    }
+
+    /** Before the second check nobody was told: T6 must not say so. TalkBack starts on its title. */
+    @Test fun theTakeoverSaysWhatWillHappenAndStartsOnItsTitle() {
+        val app = FakeApp.standard()
+        app.blocking.setPermissions(BlockingPermissions(usageAccess = false, overlay = true))
+        show(app)
+        compose.runOnIdle { app.core.access.openTakeover() }
+        compose.waitForIdle()
+        val name = text(R.string.app_name)
+        val partner = app.core.people.value.partnerName!!
+        node(R.string.settings_android_access_lost_partner_not_yet, name, partner)
+        compose.onNodeWithText(text(R.string.settings_access_lost_partner_told, name, partner)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.settings_protection_is_off)).assertIsFocused()
     }
 
     @Test fun eraseEmptiesTheWhyOnThisPhone() {

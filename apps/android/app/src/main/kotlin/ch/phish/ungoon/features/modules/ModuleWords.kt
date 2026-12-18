@@ -2,11 +2,7 @@ package ch.phish.ungoon.features.modules
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -20,7 +16,7 @@ import ch.phish.ungoon.core.rules.ModuleSlot
 import ch.phish.ungoon.state.AppCore
 import ch.phish.ungoon.ui.components.GetHelpAction
 import ch.phish.ungoon.ui.components.ProtectionLook
-import kotlinx.coroutines.delay
+import ch.phish.ungoon.features.unlock.rememberClock
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -159,16 +155,8 @@ private const val HOUR = 3600L
 
 /** Trusted time, read again every [every]: waits and countdowns change by the clock alone. */
 @Composable
-internal fun rememberNow(core: AppCore, every: Duration = Duration.ofSeconds(30)): Instant {
-    var now by remember(core) { mutableStateOf(core.device.now()) }
-    LaunchedEffect(core, every) {
-        while (true) {
-            delay(every.toMillis())
-            now = core.device.now()
-        }
-    }
-    return now
-}
+internal fun rememberNow(core: AppCore, every: Duration = Duration.ofSeconds(30)): Instant =
+    rememberClock(core, every.toMillis())
 
 /** "Get help", read with what it offers. [onClick] opens X1. */
 @Composable

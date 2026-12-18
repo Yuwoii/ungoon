@@ -6,12 +6,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import ch.phish.ungoon.R
 import ch.phish.ungoon.blocking.api.BlockScreenRequest
 import ch.phish.ungoon.blocking.api.BlockScreenTap
 import ch.phish.ungoon.blocking.api.BlockedApp
@@ -106,6 +109,26 @@ class UnlockScreensTest {
         compose.onNodeWithText("Write your reason while you wait.").assertExists()
         compose.onNodeWithContentDescription("Open for 10 minutes").assertIsNotEnabled()
         compose.onNodeWithContentDescription("0 of 15 characters").assertExists()
+    }
+
+    /** S6: TalkBack hears the whole minutes left, then once that the wait is over, with words that are new. */
+    @Test fun theWaitIsAnnouncedByTheMinuteAndAtItsEnd() {
+        core.blockScreens.tapped(BlockScreenTap.Second(ModuleSlot.GAMING, "com.example.blocks"))
+        val model = CommitReasonModel(core, ModuleSlot.GAMING)
+        runBlocking { model.resumed() }
+        var frame by mutableIntStateOf(0)
+        show { key(frame) { CommitReasonScreen(core, model, {}, {}) } }
+        fun announced() = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion), useUnmergedTree = true)
+            .fetchSemanticsNodes().map { it.config[SemanticsProperties.ContentDescription].single() }
+        val left = model.remainingSeconds(core.device.now())
+        val minutes = (left + 59) / 60
+        val words = compose.activity.resources
+        assertEquals(listOf(words.getQuantityString(R.plurals.help_minutes_left, minutes, minutes)), announced())
+        compose.runOnIdle { model.type("I promised to play with my brother tonight") }
+        app.clock.advance(Duration.ofSeconds(left.toLong()))
+        frame += 1
+        compose.waitForIdle()
+        assertEquals(listOf(words.getString(R.string.help_the_wait_is_over_you_can_open)), announced())
     }
 
     @Test fun offlineSaysNothingWasKept() {

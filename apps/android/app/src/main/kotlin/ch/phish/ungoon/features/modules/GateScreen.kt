@@ -211,6 +211,7 @@ private fun ReasonField(model: GateModel) {
         label = stringResource(R.string.modules_why_at_least_characters, "$minimum"),
         counter = FieldCounter(shown, stringResource(R.string.common_of_characters, count, minimum)),
         minLines = 3,
+        isPrivate = true,
     )
     Quiet(stringResource(R.string.common_never_sent_to, stringResource(R.string.app_name)))
 }

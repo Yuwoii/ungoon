@@ -202,6 +202,13 @@ class UnlockRequests internal constructor(
         val server = services.partners.unlockRequest(id).getOrElse { return Outcome.Refused(it) }
         val newer = request(server.slot)?.let { it.sentAt > server.sentAt } == true
         if (newer || device.snapshot?.module(server.slot) == null) return Outcome.Success(null)
+        // This phone already had it and closed S9 on it: an old push must not apply the same yes a second time. The
+        // server keeps no "applied" mark, the history line here does.
+        val record = server.historyRecord
+        val known = device.snapshot?.unlockHistory.orEmpty()
+            .firstOrNull { it.slot == record.slot && it.sentAt == record.sentAt && it.kind == record.kind }
+        if (known != null && known.status != UnlockRequestStatus.PENDING) return Outcome.Success(null)
+        if (known == null) device.update { it.copy(unlockHistory = it.unlockHistory + record) }
         store(server)
         if (phase(server.slot) is UnlockRequestPhase.Approved) apply(server.slot)
         return Outcome.Success(server.slot)

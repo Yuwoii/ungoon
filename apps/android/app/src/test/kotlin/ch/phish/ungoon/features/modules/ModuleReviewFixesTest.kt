@@ -341,6 +341,13 @@ class ModuleReviewFixesTest {
 
     // M10
 
+    @Test fun streakHistoryIsPrivateWithPresetModulesOnly() {
+        // It shows the person's own typed reasons: private even without a custom label.
+        show { StreakHistoryScreen(FakeApp.standard().core, ModuleSlot.GAMING, none, none) }
+        val flags = compose.activity.window.attributes.flags
+        assertTrue(flags and WindowManager.LayoutParams.FLAG_SECURE != 0)
+    }
+
     @Test fun streaksWithoutClosedDaysShowTheEmptyState() {
         show { StreakHistoryScreen(FakeApp.standard().core, ModuleSlot.GAMING, none, none) }
         compose.onNodeWithText(text(R.string.modules_no_days_yet)).assertExists()

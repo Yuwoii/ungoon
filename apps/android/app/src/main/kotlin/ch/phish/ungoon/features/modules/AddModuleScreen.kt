@@ -215,6 +215,7 @@ internal fun AddModuleScreen(
                         stringResource(R.string.common_of_characters, count, CUSTOM_LABEL_MAX),
                     ),
                     error = if (count > CUSTOM_LABEL_MAX) stringResource(R.string.modules_android_name_too_long) else null,
+                    isPrivate = true,
                 )
                 Note(
                     stringResource(

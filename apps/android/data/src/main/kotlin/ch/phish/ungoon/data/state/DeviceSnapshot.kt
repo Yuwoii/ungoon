@@ -140,6 +140,11 @@ data class DeviceSnapshot(
     /** Those of [tamperQueue] that were sent at least once: the server may have them although no answer came. */
     @Serializable(with = TamperListSerializer::class)
     val tamperTried: List<TamperEventPayload> = emptyList(),
+    /**
+     * Signed out while paired: reports are still kept (not sent), and go out after the next sign-in if there is a
+     * partner then. Otherwise signing out would make every weakening a silent one.
+     */
+    val keepsReportsSignedOut: Boolean = false,
     val squad: SquadLocalState? = null,
 
     val journal: PrivateJournal = PrivateJournal(),

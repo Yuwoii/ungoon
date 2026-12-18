@@ -203,6 +203,7 @@ private fun CaptionSheet(current: String, onDone: () -> Unit, save: suspend (Str
                 failed -> stringResource(R.string.common_couldnt_save_it_try_again)
                 else -> null
             },
+            isPrivate = true,
         )
         PrimaryButton(
             stringResource(R.string.common_save),
@@ -234,6 +235,7 @@ private fun EditWhy(
             ),
             error = stringResource(R.string.help_thats_over_1_000_characters).takeIf { count > limit },
             minLines = 5,
+            isPrivate = true,
         )
         Text(stringResource(R.string.help_never_uploaded), color = LoggoutTheme.colors.textSecondary, style = LoggoutType.footnote)
         if (failed) StatusBanner(BannerKind.Error, stringResource(R.string.common_couldnt_save_it_try_again))

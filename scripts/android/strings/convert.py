@@ -223,8 +223,44 @@ def check_handwritten(root: pathlib.Path, allowed: dict[str, str], problems: lis
                 used.add(name)
         except TextError as error:
             problems.append(f"{HANDWRITTEN}: {name}: {error}")
+    used |= check_feature_files(root, allowed, problems)
     problems += [f"orphan `android` entry in overrides.json: {name}" for name in sorted(set(allowed) - used)]
     return set(texts["en"])
+
+
+def feature_files(root: pathlib.Path) -> list[str]:
+    """The other hand-written files (strings_settings.xml, strings_modules.xml, ...): every strings_*.xml in values/
+    that is neither generated nor one of the two above."""
+    skip = {HANDWRITTEN, HANDWRITTEN_PUSH, APP_FILE, PUSH_FILE}
+    return sorted(p.name for p in (root / RES / DIRS["en"]).glob("strings_*.xml") if p.name not in skip)
+
+
+def check_feature_files(root: pathlib.Path, allowed: dict[str, str], problems: list[str]) -> set[str]:
+    """The same text rules as for HANDWRITTEN: no sharp s, no website-blocking claim, iPhone words only with a reason.
+    Returns the names whose words needed their `android` entry."""
+    used = set()
+    for file in feature_files(root):
+        try:
+            texts = {lang: read_handwritten(root / RES / DIRS[lang] / file) for lang in LANGS}
+        except (TextError, ET.ParseError, FileNotFoundError) as error:
+            problems.append(f"{file}: {error}")
+            continue
+        fixed = {n.get("name") for n in ET.parse(root / RES / DIRS["en"] / file).getroot() if n.get("translatable") == "false"}
+        for name in sorted((set(texts["en"]) ^ set(texts["de"])) - fixed):
+            problems.append(f"{file}: {name} is in one language only")
+        for name in sorted(set(texts["en"]) & set(texts["de"])):
+            said = {lang: "\n".join(unescaped(t) for t in texts[lang][name].values()) for lang in LANGS}
+            joined = "\n".join(said.values())
+            if rules.SHARP_S.search(joined):
+                problems.append(f"{file}: {name}: sharp s")
+            if any(rules.false_claim(t) for t in said.values()):
+                problems.append(f"{file}: {name}: claims that websites are blocked")
+            flags = rules.flagged(joined)
+            if flags and name not in allowed:
+                problems.append(f"{file}: {name}: needs a reason under `android` in overrides.json ({', '.join(flags)})")
+            if flags:
+                used.add(name)
+    return used
 
 
 def assign_names(resources: dict, usage: dict, old: dict, reserved: set[str], problems: list[str]) -> dict[str, dict[str, str]]:

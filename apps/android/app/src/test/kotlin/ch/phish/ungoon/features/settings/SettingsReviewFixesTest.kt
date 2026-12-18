@@ -72,7 +72,7 @@ class SettingsReviewFixesTest {
             }
         }
         show(app) { navigate(ProtectionStatusInfo) }
-        val buttons = compose.onAllNodesWithText("Re-pick", substring = true)
+        val buttons = compose.onAllNodesWithText("Pick Gaming apps again", substring = true)
         buttons.onLast().performScrollTo().performClick()
         compose.waitForIdle()
         assertTrue(nav.currentDestination!!.hasRoute(ModuleDetail::class))

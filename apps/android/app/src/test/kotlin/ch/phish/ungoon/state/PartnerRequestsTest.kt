@@ -138,6 +138,34 @@ class UnlockRequestsTest {
         assertNotNull(core.unlocks.request(slot))
     }
 
+    @Test fun anOldApprovalPushDoesNotOpenASecondTime() = protectedApp {
+        val request = ask(minutes = 5)
+        partners.answerMine(request.id, isApproved = true, minutes = 5)
+        assertTrue(core.unlocks.check(slot).valueOrNull is UnlockRequestPhase.Active)
+        pass(Duration.ofMinutes(6))
+        assertNotNull(blocking.blocking(browser))
+        core.unlocks.acknowledge(slot)
+        // The push is still in the shade, and the 10 minutes to apply the yes are not over.
+        core.pushes.open(PushMessage("unlock_approved", request.id))
+        assertNotNull(blocking.blocking(browser))
+        assertEquals(1, today(slot).approvedUnlocks)
+    }
+
+    @Test fun anAdoptedApprovalOpensOnlyOnce() = protectedApp {
+        val request = ask(minutes = 5)
+        // Sent from another phone: this one knows nothing of it.
+        core.device.update { it.copy(unlockRequests = emptyMap(), unlockHistory = emptyList()) }
+        partners.answerMine(request.id, isApproved = true, minutes = 5)
+        core.pushes.open(PushMessage("unlock_approved", request.id))
+        assertNull(blocking.blocking(browser))
+        pass(Duration.ofMinutes(6))
+        assertNotNull(blocking.blocking(browser))
+        core.unlocks.acknowledge(slot)
+        core.pushes.open(PushMessage("unlock_approved", request.id))
+        assertNotNull(blocking.blocking(browser))
+        assertEquals(1, today(slot).approvedUnlocks)
+    }
+
     @Test fun unpairingEndsAWaitingRequest() = protectedApp {
         val request = ask()
         core.partners.unpair()

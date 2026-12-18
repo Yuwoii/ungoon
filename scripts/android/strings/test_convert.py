@@ -295,6 +295,21 @@ class Handwritten(Case):
         self.assertProblem(self.run_with(text.format("A"), ""), "in one language only")
         self.assertProblem(self.run_with("", "", android={"android_x": "r"}), "orphan `android` entry")
 
+    def test_feature_files_follow_the_same_rules(self):
+        """strings_modules.xml and the other hand-written feature files: a later edit must not ship these."""
+        text = '<string name="modules_android_a">{}</string>'
+        for en, de, problem in (
+            ("Street", "Straße", "sharp s"),
+            ("Blocks all adult websites.", "Gut", "claims that websites are blocked"),
+            ("Open Screen Time on your iPhone.", "Los", "needs a reason under `android`"),
+        ):
+            with self.subTest(en=en):
+                for lang, said in (("en", en), ("de", de)):
+                    self.project.write(f"{RES}/{convert.DIRS[lang]}/strings_modules.xml", ANDROID.format(text.format(said)))
+                self.assertProblem(self.run_with("", ""), "strings_modules.xml: modules_android_a")
+        self.project.write(f"{RES}/{convert.DIRS['de']}/strings_modules.xml", ANDROID.format(""))
+        self.assertProblem(self.run_with("", ""), "in one language only")
+
     def test_generated_name_never_shadows_a_handwritten_one(self):
         text = '<string name="modules_hi">x</string>'
         self.project.add("Hi", "Hi", "Hallo")

@@ -1,6 +1,9 @@
 package ch.phish.ungoon.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -31,17 +35,24 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import ch.phish.ungoon.R
 import ch.phish.ungoon.ui.theme.LoggoutTheme
 import ch.phish.ungoon.ui.theme.LoggoutType
@@ -66,11 +77,12 @@ fun LoggoutScaffold(
     leave: LeaveAction? = null,
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
+    focusTitle: Boolean = false,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     Scaffold(
         modifier = modifier.semantics { paneTitle = title },
-        topBar = { TopArea(title, help, leave, actions) },
+        topBar = { TopArea(title, help, leave, actions, focusTitle) },
         bottomBar = bottomBar,
         containerColor = LoggoutTheme.colors.ground,
         contentColor = LoggoutTheme.colors.text,
@@ -88,15 +100,16 @@ fun LoggoutScreen(
     leave: LeaveAction? = null,
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
+    focusTitle: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    LoggoutScaffold(title, help, modifier, leave, actions, bottomBar) { padding ->
+    LoggoutScaffold(title, help, modifier, leave, actions, bottomBar, focusTitle) { padding ->
         Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding), Alignment.TopCenter) {
             Column(
                 Modifier.widthIn(max = Spacing.contentWidth).fillMaxWidth().padding(Spacing.m),
                 Arrangement.spacedBy(Spacing.m),
             ) {
-                if (leave != null) ScreenTitle(title)
+                if (leave != null) ScreenTitle(title, focusFirst = focusTitle)
                 content()
             }
         }
@@ -104,8 +117,16 @@ fun LoggoutScreen(
 }
 
 @Composable
-fun ScreenTitle(text: String, modifier: Modifier = Modifier) =
-    Text(text, modifier.semantics { heading() }, style = LoggoutType.largeTitle)
+fun ScreenTitle(text: String, modifier: Modifier = Modifier, focusFirst: Boolean = false) {
+    if (!focusFirst) {
+        Text(text, modifier.semantics { heading() }, style = LoggoutType.largeTitle)
+        return
+    }
+    // A takeover (T6): TalkBack starts on the title, not wherever it was before the screen came.
+    val focus = remember { FocusRequester() }
+    Text(text, modifier.semantics { heading() }.focusRequester(focus).focusable(), style = LoggoutType.largeTitle)
+    LaunchedEffect(focus) { focus.requestFocus() }
+}
 
 @Composable
 private fun TopArea(
@@ -113,11 +134,15 @@ private fun TopArea(
     help: GetHelpAction?,
     leave: LeaveAction?,
     actions: @Composable RowScope.() -> Unit,
+    focusTitle: Boolean,
 ) {
     val insets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
     Box(Modifier.fillMaxWidth().windowInsetsPadding(insets), Alignment.TopCenter) {
+        // One traversal group: TalkBack reads the title, then Get help (NFR-8, SO-1: one swipe from the top), then the
+        // buttons next to the title.
         Column(
-            Modifier.widthIn(max = Spacing.contentWidth).fillMaxWidth().padding(vertical = Spacing.xs),
+            Modifier.widthIn(max = Spacing.contentWidth).fillMaxWidth().padding(vertical = Spacing.xs)
+                .semantics { isTraversalGroup = true },
             Arrangement.spacedBy(Spacing.xs),
         ) {
             Row(
@@ -126,8 +151,12 @@ private fun TopArea(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (leave == null) {
-                    ScreenTitle(title, Modifier.weight(1f))
-                    actions()
+                    ScreenTitle(title, Modifier.weight(1f), focusFirst = focusTitle)
+                    Row(
+                        Modifier.semantics { isTraversalGroup = true; traversalIndex = AFTER_GET_HELP },
+                        verticalAlignment = Alignment.CenterVertically,
+                        content = actions,
+                    )
                 } else {
                     IconAction(if (leave.isClose) R.drawable.ic_close else R.drawable.ic_back, leave.label, leave.onClick)
                     // The pill takes what the other buttons leave and wraps its label rather than cutting it.
@@ -142,6 +171,9 @@ private fun TopArea(
     }
 }
 
+/** The title's buttons come after Get help for TalkBack. */
+private const val AFTER_GET_HELP = 1f
+
 /** One tab. [badge] = number of open requests with its spoken form ("2 requests"). */
 data class TabItem(
     val label: String,
@@ -155,15 +187,23 @@ data class TabBadge(val text: String, val spoken: String)
 @Composable
 fun LoggoutTabBar(tabs: List<TabItem>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val density = LocalDensity.current
-    val capped = Density(density.density, density.fontScale.coerceAtMost(MAX_TAB_FONT_SCALE))
-    CompositionLocalProvider(LocalDensity provides capped) { TabBar(tabs, selected, onSelect, modifier) }
+    // Three labels share one row: up to 130 % all of them grow. Above, only the selected tab keeps its label, and that
+    // one grows on up to 200 % (Android has no large-content viewer, which makes the cap acceptable on iPhone).
+    val isLarge = density.fontScale > MAX_TAB_FONT_SCALE
+    val scale = density.fontScale.coerceAtMost(if (isLarge) MAX_LARGE_TAB_FONT_SCALE else MAX_TAB_FONT_SCALE)
+    CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) {
+        TabBar(tabs, selected, onSelect, modifier, showAllLabels = !isLarge)
+    }
 }
 
-/** Tabs share one row, so their labels stop growing here, like tab bars everywhere; larger ones would be cut. */
+/** Up to here every tab label grows with the text size. */
 private const val MAX_TAB_FONT_SCALE = 1.3f
 
+/** The selected label at large text sizes. */
+private const val MAX_LARGE_TAB_FONT_SCALE = 2f
+
 @Composable
-private fun TabBar(tabs: List<TabItem>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier) {
+private fun TabBar(tabs: List<TabItem>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier, showAllLabels: Boolean) {
     val colors = LoggoutTheme.colors
     NavigationBar(modifier, containerColor = colors.card, contentColor = colors.text) {
         tabs.forEachIndexed { index, tab ->
@@ -173,15 +213,39 @@ private fun TabBar(tabs: List<TabItem>, selected: Int, onSelect: (Int) -> Unit, 
                 // Here and not on the badge: NavigationBarItem hides its icon slot from TalkBack.
                 modifier = Modifier.semantics { if (tab.badge != null) stateDescription = tab.badge.spoken },
                 icon = {
-                    BadgedBox(badge = { if (tab.badge != null) TabBadgeView(tab.badge) }) {
-                        Icon(
-                            painterResource(if (index == selected) tab.selectedIcon else tab.icon),
-                            contentDescription = null,
-                            Modifier.size(24.dp),
+                    // The badge stays at the size all labels have; only the selected label grows past it.
+                    val density = LocalDensity.current
+                    val small = Density(density.density, density.fontScale.coerceAtMost(MAX_TAB_FONT_SCALE))
+                    CompositionLocalProvider(LocalDensity provides small) {
+                        BadgedBox(badge = { if (tab.badge != null) TabBadgeView(tab.badge) }) {
+                            Icon(
+                                painterResource(if (index == selected) tab.selectedIcon else tab.icon),
+                                contentDescription = null,
+                                Modifier.size(24.dp),
+                            )
+                        }
+                    }
+                },
+                label = {
+                    if (showAllLabels) {
+                        Text(tab.label, style = LoggoutType.caption, textAlign = TextAlign.Center)
+                    } else {
+                        // Up to 200 %, but a single word must never break: shrinks to fit its third of a narrow phone,
+                        // never below the 130 % all labels have.
+                        BasicText(
+                            tab.label,
+                            style = LoggoutType.caption.copy(color = LocalContentColor.current, textAlign = TextAlign.Center),
+                            maxLines = 1,
+                            softWrap = false,
+                            autoSize = TextAutoSize.StepBased(
+                                minFontSize = LoggoutType.caption.fontSize * (MAX_TAB_FONT_SCALE / MAX_LARGE_TAB_FONT_SCALE),
+                                maxFontSize = LoggoutType.caption.fontSize,
+                                stepSize = 0.25.sp,
+                            ),
                         )
                     }
                 },
-                label = { Text(tab.label, style = LoggoutType.caption, textAlign = TextAlign.Center) },
+                alwaysShowLabel = showAllLabels,
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = colors.primary.fill,
                     selectedTextColor = colors.primary.fill,

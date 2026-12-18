@@ -3,11 +3,6 @@ package ch.phish.ungoon.features.help
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
@@ -18,9 +13,9 @@ import ch.phish.ungoon.core.rules.ModuleKind
 import ch.phish.ungoon.core.rules.ModuleSlot
 import ch.phish.ungoon.features.modules.Home
 import ch.phish.ungoon.state.AppCore
-import ch.phish.ungoon.state.module as moduleOf
 import ch.phish.ungoon.ui.components.GetHelpAction
-import kotlinx.coroutines.delay
+import ch.phish.ungoon.features.unlock.rememberClock
+import ch.phish.ungoon.state.module as moduleOf
 import java.time.Instant
 
 /** The module's own name: the person's label for a Custom one, else the kind. Shown on this phone only. */
@@ -53,16 +48,7 @@ internal fun minutesAndSeconds(seconds: Long): String = "%d:%02d".format(seconds
 
 /** The app's clock, read again every second while the screen is there. */
 @Composable
-internal fun rememberTick(core: AppCore, everyMillis: Long = 1_000): Instant {
-    var now by remember { mutableStateOf(core.device.now()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(everyMillis)
-            now = core.device.now()
-        }
-    }
-    return now
-}
+internal fun rememberTick(core: AppCore, everyMillis: Long = 1_000): Instant = rememberClock(core, everyMillis)
 
 /** "Get help" from screens of this package that are not Get help itself. */
 @Composable

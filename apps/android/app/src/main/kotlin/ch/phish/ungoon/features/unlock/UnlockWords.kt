@@ -2,11 +2,6 @@ package ch.phish.ungoon.features.unlock
 
 import android.content.Context
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.res.stringResource
 import ch.phish.ungoon.R
@@ -16,7 +11,6 @@ import ch.phish.ungoon.core.rules.Module
 import ch.phish.ungoon.core.rules.ModuleSlot
 import ch.phish.ungoon.state.AppCore
 import ch.phish.ungoon.ui.components.GetHelpAction
-import kotlinx.coroutines.delay
 import java.time.Instant
 
 /**
@@ -79,12 +73,5 @@ internal val LocalClockRuns = staticCompositionLocalOf { true }
 internal fun rememberNow(core: AppCore, everyMillis: Long = 1_000): Instant {
     // Tests: read whenever the screen is drawn; they move the fake clock themselves.
     if (!LocalClockRuns.current) return core.device.now()
-    var now by remember { mutableStateOf(core.device.now()) }
-    LaunchedEffect(everyMillis) {
-        while (true) {
-            delay(everyMillis)
-            now = core.device.now()
-        }
-    }
-    return now
+    return rememberClock(core, everyMillis)
 }

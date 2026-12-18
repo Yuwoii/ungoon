@@ -24,6 +24,7 @@ import ch.phish.ungoon.core.rules.Level
 import ch.phish.ungoon.core.rules.Module
 import ch.phish.ungoon.core.rules.ModuleSlot
 import ch.phish.ungoon.core.rules.OutgoingUnlockRequest
+import ch.phish.ungoon.core.rules.RuleConstants
 import ch.phish.ungoon.core.rules.UnlockRequestPhase
 import ch.phish.ungoon.data.state.DeviceSnapshot
 import ch.phish.ungoon.data.state.StoredState
@@ -225,6 +226,10 @@ private fun NoticeBanner(core: AppCore, notice: HomeNotice, actions: HomeActions
     val app = stringResource(R.string.app_name)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val people by core.people.collectAsStateWithLifecycle()
+    // Paused and "not covered" never reach the partner (BlockingHealth): say so, so nobody counts on it.
+    val notTold = stringResource(R.string.android_paused_partner_not_told, RuleConstants.HEARTBEAT_THRESHOLD_HOURS)
+        .takeIf { people.hasPartner }
     when (notice) {
         is HomeNotice.AccessOff -> StatusBanner(
             BannerKind.Error,
@@ -241,7 +246,7 @@ private fun NoticeBanner(core: AppCore, notice: HomeNotice, actions: HomeActions
         is HomeNotice.Paused -> StatusBanner(
             BannerKind.Warning,
             stringResource(R.string.android_paused_title),
-            message = stringResource(R.string.android_paused_by_system, app),
+            message = listOfNotNull(stringResource(R.string.android_paused_by_system, app), notTold).joinToString("\n"),
             action = UiAction(stringResource(R.string.android_paused_resume)) {
                 scope.launch {
                     val isBack = core.access.confirmPermissions()
@@ -258,7 +263,8 @@ private fun NoticeBanner(core: AppCore, notice: HomeNotice, actions: HomeActions
                 BannerKind.Warning,
                 stringResource(R.string.android_not_covered_title),
                 message = (notice.reasons.map { notCoveredText(it, app) } +
-                    stringResource(R.string.modules_android_not_covered_no_protected)).joinToString("\n"),
+                    stringResource(R.string.modules_android_not_covered_no_protected) + listOfNotNull(notTold))
+                    .joinToString("\n"),
                 action = if (refused) {
                     UiAction(stringResource(R.string.modules_android_open_app_info)) {
                         context.open(core.services.blocking.settingsIntent(SettingsScreen.APP_INFO))

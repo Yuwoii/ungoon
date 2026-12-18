@@ -3,13 +3,18 @@ package ch.phish.ungoon.features.unlock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import ch.phish.ungoon.state.AppCore
 import kotlinx.coroutines.delay
+import java.time.Instant
 
 /** Carries one screen model in the ViewModelStore. Internal only because [rememberScreenModel] is inline. */
 internal class ScreenModelHolder(val model: Any) : ViewModel()
@@ -29,6 +34,26 @@ internal fun OnEachResume(action: suspend () -> Unit) {
     val owner = LocalLifecycleOwner.current
     val latest by rememberUpdatedState(action)
     LaunchedEffect(owner) { owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { latest() } }
+}
+
+/**
+ * The app's trusted clock, read when the screen starts and then every [everyMillis], but only while it is started
+ * (visible). A screen left on the back stack or behind another app wakes nothing: the process lives on for the
+ * blocking service, and a plain `LaunchedEffect` loop would go on in it.
+ */
+@Composable
+internal fun rememberClock(core: AppCore, everyMillis: Long): Instant {
+    var now by remember(core) { mutableStateOf(core.device.now()) }
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(core, owner, everyMillis) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                now = core.device.now()
+                delay(everyMillis)
+            }
+        }
+    }
+    return now
 }
 
 /**

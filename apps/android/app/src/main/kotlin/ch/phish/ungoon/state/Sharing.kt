@@ -46,7 +46,20 @@ class Sharing(private val services: Services, private val device: DeviceState, p
      * On the disk first, then sent; offline it goes with the next check-in. At a cold start the partner is not loaded
      * yet, so the last known answer counts: otherwise a switch-off seen right then would never be reported.
      */
-    internal suspend fun report(event: TamperEventPayload) = reports.report(event, hasPartner(), device.now())
+    internal suspend fun report(event: TamperEventPayload) {
+        if (isKeepingReportsSignedOut()) {
+            reports.report(event, hasPartner = true, device.now(), canSend = false)
+        } else {
+            reports.report(event, hasPartner(), device.now())
+        }
+    }
+
+    /** Signed out while paired: kept for the next sign-in (see `DeviceSnapshot.keepsReportsSignedOut`). */
+    private fun isKeepingReportsSignedOut() =
+        !people.now.isSignedIn && device.snapshot?.keepsReportsSignedOut == true
+
+    /** For signing out: whether reports must be kept. "Not known" counts the last certain answer. */
+    internal suspend fun isPaired(): Boolean = hasPartner()
 
     internal suspend fun flushReports() = reports.flush(people.now.hasPartner, device.now())
 
