@@ -116,28 +116,11 @@
     <string name="android_honest_glimpse">Vielleicht siehst du eine App kurz, bevor die Sperre erscheint.</string>
     <string name="android_honest_erased">Wenn du die App entfernst, werden auch deine Module, Serien und Notizen von diesem Handy gelöscht.</string>
 
-    <!-- Push texts without names: the server sends only the key, so Google never learns who or what (buildAndroidPush) -->
-    <string name="push_unlock_requested_discreet_generic">Jemand, den du unterstützt, bittet, ein Modul zu entsperren.</string>
-    <string name="push_unlock_approved_discreet_generic">Deine Entsperranfrage wurde bewilligt.</string>
-    <string name="push_unlock_denied_discreet_generic">Deine Entsperranfrage wurde abgelehnt.</string>
-    <string name="push_unlock_expired_discreet_generic">Keine Antwort auf deine Entsperranfrage.</string>
-    <string name="push_weakening_requested_discreet_change_generic">Jemand, den du unterstützt, bittet, ein Modul zu lockern.</string>
-    <string name="push_weakening_approved_discreet_generic">Deine Änderung wurde bewilligt.</string>
-    <string name="push_weakening_denied_discreet_generic">Deine Änderung wurde abgelehnt. Nichts wurde geändert.</string>
-    <string name="push_weakening_expired_discreet_generic">Keine Antwort auf deine Änderungsanfrage. Nichts wurde geändert.</string>
-    <string name="push_module_weakened_discreet_change_generic">Jemand, den du unterstützt, hat ein Modul gelockert.</string>
-    <string name="push_weakening_started_discreet_change_generic">Jemand, den du unterstützt, hat eine 24-h-Änderung an einem Modul gestartet.</string>
-    <string name="push_weakening_cancelled_discreet_change_generic">Jemand, den du unterstützt, hat eine 24-h-Änderung an einem Modul abgebrochen.</string>
-    <string name="push_heartbeat_missing_generic">Jemand, den du unterstützt, hat sich schon länger nicht gemeldet.</string>
-    <string name="push_threshold_raised_generic">Jemand, den du unterstützt, hat die Check-in-Warnung geändert.</string>
-    <string name="push_auth_revoked_generic">Bei jemandem, den du unterstützt, wurde der Schutz ausgeschaltet.</string>
-    <string name="push_back_online_generic">Jemand, den du unterstützt, ist wieder online.</string>
-    <string name="push_protection_restored_generic">Bei jemandem, den du unterstützt, ist der Schutz wieder an.</string>
-    <string name="push_sos_none_generic">Jemand, den du unterstützt, hat es gerade schwer.</string>
-    <string name="push_partner_paired_generic">Du bist jetzt mit deinem Partner verbunden.</string>
-    <string name="push_partner_unpaired_generic">Jemand hat die Verbindung mit dir beendet.</string>
-    <string name="push_partner_back_requested_generic">Jemand fragt, ob du auch Partner·in sein möchtest.</string>
-    <string name="push_squad_member_joined_generic">Jemand ist deinem Squad beigetreten.</string>
-    <string name="push_squad_cheer_generic">Jemand aus deinem Squad feuert dich an.</string>
-    <string name="push_squad_week_complete_generic">Alle in deinem Squad haben den Wochen-Check-in gemacht.</string>
+    <!-- The stored state cannot be read, or was lost -->
+    <string name="android_state_unreadable_title">Deine Einstellungen lassen sich gerade nicht lesen</string>
+    <string name="android_state_unreadable_text">%1$s kann die eigene Datei auf diesem Handy nicht öffnen. Es wurde nichts gelöscht. Versuche es nochmal oder starte dein Handy neu.</string>
+    <string name="android_state_lost_title">Deine Einstellungen sind weg</string>
+    <string name="android_state_lost_text">Die Datei mit deinen Modulen, Serien und Notizen war beschädigt. Bis du deine Module neu einrichtest, ist nichts gesperrt.</string>
+    <!-- A name in a running text -->
+    <string name="android_quoted">«%1$s»</string>
 </resources>

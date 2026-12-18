@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by hand: the texts of pushes without arguments (backend/android-push-keys.json; proposals in
+     backend/README.md). Google can read a push, so these say nothing about who or what. Android shows them itself while
+     the app is closed: never rename or remove one that the server sends. -->
+<resources>
+    <string name="push_unlock_requested_discreet_generic">Eine Person, die du unterstützt, bittet, ein Modul zu entsperren.</string>
+    <string name="push_unlock_approved_discreet_generic">Deine Anfrage, ein Modul zu entsperren, wurde bewilligt.</string>
+    <string name="push_unlock_denied_discreet_generic">Deine Anfrage, ein Modul zu entsperren, wurde abgelehnt.</string>
+    <string name="push_unlock_expired_discreet_generic">Keine Antwort auf deine Entsperranfrage.</string>
+    <string name="push_weakening_requested_discreet_change_generic">Eine Person, die du unterstützt, bittet, ein Modul zu lockern.</string>
+    <string name="push_weakening_approved_discreet_generic">Deine Änderung wurde bewilligt.</string>
+    <string name="push_weakening_denied_discreet_generic">Deine Änderung wurde abgelehnt. Nichts wurde geändert.</string>
+    <string name="push_weakening_expired_discreet_generic">Keine Antwort auf deine Änderungsanfrage. Nichts wurde geändert.</string>
+    <string name="push_partner_paired_generic">Ihr seid jetzt als Partner verbunden.</string>
+    <string name="push_partner_back_requested_generic">Eine Person, die du unterstützt, fragt, ob du auch Partner·in sein möchtest.</string>
+    <string name="push_partner_unpaired_generic">Jemand hat die Verbindung mit dir beendet. Du siehst die Module und Warnungen nicht mehr.</string>
+    <string name="push_auth_revoked_generic">Der Schutz einer Person, die du unterstützt, wurde ausgeschaltet.</string>
+    <string name="push_module_weakened_discreet_change_generic">Eine Person, die du unterstützt, hat ein Modul gelockert.</string>
+    <string name="push_heartbeat_missing_generic">Das Handy einer Person, die du unterstützt, hat sich länger nicht gemeldet. Vielleicht ist es aus oder offline, oder die App wurde gestoppt oder entfernt.</string>
+    <string name="push_back_online_generic">Eine Person, die du unterstützt, ist wieder online.</string>
+    <string name="push_protection_restored_generic">Der Schutz einer Person, die du unterstützt, ist wieder an.</string>
+    <string name="push_weakening_started_discreet_change_generic">Eine Person, die du unterstützt, hat eine 24-h-Änderung an einem Modul gestartet.</string>
+    <string name="push_weakening_cancelled_discreet_change_generic">Eine Person, die du unterstützt, hat eine 24-h-Änderung an einem Modul abgebrochen.</string>
+    <string name="push_threshold_raised_generic">Eine Person, die du unterstützt, hat die Check-in-Warnung erhöht.</string>
+    <string name="push_sos_none_generic">Eine Person, die du unterstützt, hat es gerade schwer.</string>
+    <string name="push_squad_member_joined_generic">Jemand ist deinem Squad beigetreten.</string>
+    <string name="push_squad_cheer_generic">Jemand aus deinem Squad feuert dich an.</string>
+    <string name="push_squad_week_complete_generic">Alle in deinem Squad haben den Wochen-Check-in gemacht.</string>
+</resources>

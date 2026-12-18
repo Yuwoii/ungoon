@@ -34,6 +34,7 @@ CATALOGS = {  # id -> (catalog, Swift sources that use it)
     "block": ("apps/ios/Extensions/Shared/Localizable.xcstrings", ["apps/ios/Extensions"]),
 }
 HANDWRITTEN = "strings_android.xml"
+HANDWRITTEN_PUSH = "strings_push_generic.xml"  # argument-free push texts, checked like HANDWRITTEN
 APP_FILE = "strings_generated.xml"
 PUSH_FILE = "strings_push_generated.xml"
 
@@ -176,6 +177,17 @@ def read_handwritten(path: pathlib.Path) -> dict[str, dict[str, str]]:
     return found
 
 
+def read_own(root: pathlib.Path, lang: str) -> dict[str, dict[str, str]]:
+    """All hand-written texts of one language."""
+    found = read_handwritten(root / RES / DIRS[lang] / HANDWRITTEN)
+    push = root / RES / DIRS[lang] / HANDWRITTEN_PUSH
+    for name, items in (read_handwritten(push) if push.exists() else {}).items():
+        if name in found:
+            raise TextError(f"{HANDWRITTEN_PUSH}: {name} is also in {HANDWRITTEN}")
+        found[name] = items
+    return found
+
+
 def unescaped(text: str) -> str:
     return re.sub(r"\\(['\"@?])", r"\1", text).replace("\\n", "\n")
 
@@ -186,7 +198,7 @@ def check_handwritten(root: pathlib.Path, allowed: dict[str, str], problems: lis
         problems.append(f"{HANDWRITTEN} is missing in {' or '.join(DIRS.values())}")
         return set()
     try:
-        texts = {lang: read_handwritten(path) for lang, path in paths.items()}
+        texts = {lang: read_own(root, lang) for lang in LANGS}
     except (TextError, ET.ParseError) as error:
         problems.append(str(error))
         return set()
@@ -295,7 +307,7 @@ def report(result: Result, root: pathlib.Path) -> str:
         lines.append("")
     lines += ["## Dropped: not on Android", "", "| iPhone text (EN) | Reason | Instead |", "|---|---|---|"]
     lines += [f"| {cell(old['en'])} | {cell(reason)} | {instead or ''} |" for _, reason, instead, old in result.dropped]
-    own = {lang: read_handwritten(root / RES / DIRS[lang] / HANDWRITTEN) for lang in LANGS}
+    own = {lang: read_own(root, lang) for lang in LANGS}
     lines += ["", "## New: only on Android", "", "| Name | EN | DE |", "|---|---|---|"]
     for name in own["en"]:
         en, de = (cell(unescaped(" / ".join(own[lang][name].values()))) for lang in LANGS)

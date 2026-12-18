@@ -1,3 +1,5 @@
+import com.android.build.api.variant.BuildConfigField
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -32,6 +34,41 @@ android {
     dependenciesInfo { includeInApk = false; includeInBundle = false }
 }
 
+// Which server the app talks to: -Ploggout.backendUrl=… -Ploggout.backendKey=… (the publishable key), or the same two
+// lines in ~/.gradle/gradle.properties. Never in this public repo. Debug builds use the local test stack of
+// `supabase start` without them, as the emulator sees it; its key is the same on every computer.
+val localBackend = mapOf(
+    "loggout.backendUrl" to "http://10.0.2.2:54321",
+    "loggout.backendKey" to "sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH",
+)
+
+/** A task and not an exception in the value itself: the configuration cache works every value out, used or not. */
+abstract class CheckBackend : DefaultTask() {
+    /** What is missing. Never the values. */
+    @get:Input abstract val missing: ListProperty<String>
+
+    @TaskAction fun check() {
+        if (missing.get().isNotEmpty()) throw GradleException("This build needs ${missing.get().joinToString(" and ")}")
+    }
+}
+
+androidComponents.onVariants { variant ->
+    fun given(property: String) = providers.gradleProperty(property).map(String::trim).filter(String::isNotEmpty)
+    val isDebug = variant.buildType == "debug"
+    fun field(property: String): Provider<BuildConfigField<String>> =
+        given(property).orElse(if (isDebug) localBackend.getValue(property) else "")
+            .map { BuildConfigField("String", "\"$it\"", null) }
+    variant.buildConfigFields?.put("BACKEND_URL", field("loggout.backendUrl"))
+    variant.buildConfigFields?.put("BACKEND_KEY", field("loggout.backendKey"))
+    if (isDebug) return@onVariants
+    val name = variant.name.replaceFirstChar(Char::uppercase)
+    val check = tasks.register<CheckBackend>("check${name}Backend") {
+        if (!given("loggout.backendUrl").orElse("").get().startsWith("https://")) missing.add("-Ploggout.backendUrl=https://…")
+        if (!given("loggout.backendKey").isPresent) missing.add("-Ploggout.backendKey=…")
+    }
+    tasks.configureEach { if (this.name == "generate${name}BuildConfig") dependsOn(check) }
+}
+
 kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }
 
 dependencies {
@@ -42,6 +79,9 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.compose)
     implementation(libs.androidx.lifecycle.viewmodel)
+    implementation(libs.androidx.navigation)
+    implementation(libs.androidx.work)
+    implementation(libs.kotlinx.coroutines.android)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
@@ -58,6 +98,7 @@ dependencies {
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.test.junit4)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.androidx.work.testing)
 
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.runner)

@@ -14,6 +14,7 @@ python3 -m unittest discover -s scripts/android/strings  # tests, includes --che
 | `app/src/main/res/values{,-de}/strings_generated.xml` | app and block-screen texts (`block_*`); never edit |
 | `app/src/main/res/values{,-de}/strings_push_generated.xml` | server push texts, `push.a.b` -> `push_a_b`; never edit |
 | `app/src/main/res/values{,-de}/strings_android.xml` | hand-written texts only Android needs, `android_*` |
+| `app/src/main/res/values{,-de}/strings_push_generic.xml` | hand-written push texts without arguments (`backend/android-push-keys.json`) |
 | `names.json` | iPhone key -> Android name. Written by the converter, committed, so names never move |
 | `overrides.json` | every decision about a text that does not fit Android |
 

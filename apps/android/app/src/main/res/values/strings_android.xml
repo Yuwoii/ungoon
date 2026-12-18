@@ -116,28 +116,11 @@
     <string name="android_honest_glimpse">You may see an app for a moment before the block appears.</string>
     <string name="android_honest_erased">Removing the app also deletes your modules, streaks and notes from this phone.</string>
 
-    <!-- Push texts without names: the server sends only the key, so Google never learns who or what (buildAndroidPush) -->
-    <string name="push_unlock_requested_discreet_generic">Someone you support asks to unlock a module.</string>
-    <string name="push_unlock_approved_discreet_generic">Your unlock request was approved.</string>
-    <string name="push_unlock_denied_discreet_generic">Your unlock request was denied.</string>
-    <string name="push_unlock_expired_discreet_generic">No answer to your unlock request.</string>
-    <string name="push_weakening_requested_discreet_change_generic">Someone you support asks to make a module less strict.</string>
-    <string name="push_weakening_approved_discreet_generic">Your change was approved.</string>
-    <string name="push_weakening_denied_discreet_generic">Your change was denied. Nothing changed.</string>
-    <string name="push_weakening_expired_discreet_generic">No answer to your change request. Nothing changed.</string>
-    <string name="push_module_weakened_discreet_change_generic">Someone you support made a module less strict.</string>
-    <string name="push_weakening_started_discreet_change_generic">Someone you support started a 24 h change to a module.</string>
-    <string name="push_weakening_cancelled_discreet_change_generic">Someone you support cancelled a 24 h change to a module.</string>
-    <string name="push_heartbeat_missing_generic">Someone you support hasn\'t checked in for a while.</string>
-    <string name="push_threshold_raised_generic">Someone you support changed their check-in alert.</string>
-    <string name="push_auth_revoked_generic">Protection was switched off for someone you support.</string>
-    <string name="push_back_online_generic">Someone you support is back online.</string>
-    <string name="push_protection_restored_generic">Protection is back on for someone you support.</string>
-    <string name="push_sos_none_generic">Someone you support is having a hard moment.</string>
-    <string name="push_partner_paired_generic">You\'re paired with your partner now.</string>
-    <string name="push_partner_unpaired_generic">Someone unpaired from you.</string>
-    <string name="push_partner_back_requested_generic">Someone asks you to be their partner too.</string>
-    <string name="push_squad_member_joined_generic">Someone joined your squad.</string>
-    <string name="push_squad_cheer_generic">Someone in your squad is cheering you on.</string>
-    <string name="push_squad_week_complete_generic">Everyone in your squad did the Weekly check-in.</string>
+    <!-- The stored state cannot be read, or was lost -->
+    <string name="android_state_unreadable_title">Your settings can\'t be read right now</string>
+    <string name="android_state_unreadable_text">%1$s can\'t open its file on this phone. Nothing was deleted. Try again, or restart your phone.</string>
+    <string name="android_state_lost_title">Your settings are gone</string>
+    <string name="android_state_lost_text">The file with your modules, streaks and notes was damaged. Until you set up your modules again, nothing is blocked.</string>
+    <!-- A name in a running text -->
+    <string name="android_quoted">“%1$s”</string>
 </resources>

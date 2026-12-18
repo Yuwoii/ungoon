@@ -1,7 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Debug builds only: adb shell am start -n ch.phish.ungoon/.ui.gallery.GalleryActivity -->
+<!-- Debug builds only.
+     adb shell am start -n ch.phish.ungoon/.ui.gallery.GalleryActivity
+     adb shell am start -n ch.phish.ungoon/.app.ClientsActivity -e clients fake     (or live)
+     … -e firstrun done     skips the first run -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application>
+    <application android:networkSecurityConfig="@xml/network_local_stack">
         <activity android:name=".ui.gallery.GalleryActivity" android:exported="true" />
+        <activity
+            android:name=".app.ClientsActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay" />
     </application>
 </manifest>
