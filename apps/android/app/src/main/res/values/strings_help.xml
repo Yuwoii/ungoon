@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hand-written for Get help (features/help): texts only Android needs. Never claim that websites are blocked. -->
+<resources>
+    <!-- X1-Shield-Open: our screen does not start the app itself here -->
+    <string name="help_android_open_from_home_screen">Open it from your home screen.</string>
+    <!-- X1-Shield-Generic -->
+    <string name="help_android_block_needs_refresh">This block needs a refresh.</string>
+    <string name="help_android_repick_in">Pick its apps again in %1$s</string>
+    <!-- A short wait: "30 s" -->
+    <string name="help_android_seconds">%1$d s</string>
+    <!-- X5 offline: nothing is kept to send later, so nothing is promised -->
+    <string name="help_android_offline_not_sent">You\'re offline, so the message wasn\'t sent. Try again when you\'re online.</string>
+    <!-- S6 / S10 without the app of the block screen (the app was restarted meanwhile) -->
+    <string name="help_android_open_from_block_screen">Open the app again and tap the button where it is blocked.</string>
+    <string name="help_android_changed_meanwhile">Something changed meanwhile. Open the app again.</string>
+</resources>

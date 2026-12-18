@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="help_android_open_from_home_screen">Öffne die App auf deinem Startbildschirm.</string>
+    <string name="help_android_block_needs_refresh">Diese Sperre muss erneuert werden.</string>
+    <string name="help_android_repick_in">Apps in %1$s neu wählen</string>
+    <string name="help_android_seconds">%1$d s</string>
+    <string name="help_android_offline_not_sent">Du bist offline, darum wurde die Nachricht nicht gesendet. Versuch es nochmals, wenn du online bist.</string>
+    <string name="help_android_open_from_block_screen">Öffne die App nochmals und tippe dort, wo sie gesperrt ist, auf den Knopf.</string>
+    <string name="help_android_changed_meanwhile">Inzwischen hat sich etwas geändert. Öffne die App nochmals.</string>
+</resources>
