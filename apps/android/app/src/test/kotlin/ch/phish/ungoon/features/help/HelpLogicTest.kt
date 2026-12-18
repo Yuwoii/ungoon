@@ -22,4 +22,12 @@ class HelpLogicTest {
     @Test fun talkBackReadsNumbersDigitByDigit() {
         assertEquals("1 4 3", HelplineWords.digits("143"))
     }
+
+    /** Gate 2 X4-Importing: the bar follows the copied part of the video, never outside 0..1. */
+    @Test fun importProgressIsAShareOfTheLength() {
+        assertEquals(0f, importProgress(5_000_000, 0), 0f)
+        assertEquals(0.5f, importProgress(5_000_000, 10_000_000), 0.0001f)
+        assertEquals(1f, importProgress(12_000_000, 10_000_000), 0f)
+        assertEquals(0f, importProgress(-1, 10_000_000), 0f)
+    }
 }

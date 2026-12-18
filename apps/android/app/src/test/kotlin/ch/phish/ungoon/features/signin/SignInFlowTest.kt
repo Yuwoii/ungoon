@@ -117,4 +117,32 @@ class SignInFlowTest {
         assertFalse(nonce.raw in nonce.toString())
         assertFalse("secret" in GoogleAnswer.Token("secret").toString())
     }
+
+    /** Gate 2 P2-Error: "Try again" repeats the call that failed, and only for a failure that may pass. */
+    @Test fun tryAgainRepeatsTheFailedCall() = runTest {
+        val accounts = Accounts().apply { error = SignInError.OFFLINE }
+        val flow = SignInFlow(accounts)
+        flow.typeEmail("sam@example.com")
+        flow.sendCode()
+        val look = SignInLook(isGoogleSetUp = false, showsEmailCode = true)
+        var sent = 0
+        val actions = SignInActions(sendCode = { sent++ })
+        assertTrue(flow.state.value.canRetry)
+        retryAction(flow.state.value, look, actions)!!.invoke()
+        assertEquals(1, sent)
+
+        accounts.error = SignInError.CODE_REFUSED
+        flow.sendCode()
+        assertFalse(flow.state.value.canRetry)
+        assertEquals(null, retryAction(flow.state.value, look, actions))
+    }
+
+    @Test fun googleCannotBeRetriedWhileItIsNotSetUp() = runTest {
+        val flow = SignInFlow(Accounts())
+        flow.googleStarted()
+        flow.google(GoogleAnswer.Failed, Nonce.make())
+        assertTrue(flow.state.value.canRetry)
+        assertEquals(null, retryAction(flow.state.value, SignInLook(false, false), SignInActions()))
+        assertTrue(retryAction(flow.state.value, SignInLook(true, false), SignInActions()) != null)
+    }
 }

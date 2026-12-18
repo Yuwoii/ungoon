@@ -37,7 +37,9 @@ import ch.phish.ungoon.ui.components.LoggoutScreen
 import ch.phish.ungoon.ui.components.PrimaryButton
 import ch.phish.ungoon.ui.components.StatusBanner
 import ch.phish.ungoon.ui.theme.LoggoutTheme
+import java.time.Duration
 import java.time.Instant
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** The steps of "Invite a partner": P2 when signed out, P10-Ask (every time, PA-8 rule 5), then P3. */
@@ -49,6 +51,15 @@ internal sealed interface InviteStep {
     data object Expired : InviteStep
     data object Offline : InviteStep
     data object Failed : InviteStep
+}
+
+/** P3-Expired while the screen is open (Gate 2 N5): a Ready invite past its end is Expired. */
+internal fun InviteStep.at(now: Instant): InviteStep =
+    if (this is InviteStep.Ready && invite.expiresAt <= now) InviteStep.Expired else this
+
+/** How long to wait before looking again: until the end, at most a minute (the trusted clock may be corrected). */
+internal fun InviteStep.nextLookIn(now: Instant): Duration? = (this as? InviteStep.Ready)?.let {
+    Duration.between(now, it.invite.expiresAt).coerceIn(Duration.ZERO, Duration.ofMinutes(1))
 }
 
 /** Keeps the step over a rotation or process death; the code may be kept, the window is FLAG_SECURE. */
@@ -120,6 +131,19 @@ internal fun InviteScreen(core: AppCore, nav: NavController) {
             }
             // O7-Pairing waits until this flow is closed (the presenter is held).
             if (invite != null) core.notifications.offerPrePrompt(PrePromptTrigger.PAIRING)
+        }
+    }
+
+    // P3-Ready turns into P3-Expired at its end, also while the person is looking at it.
+    LaunchedEffect(step) {
+        while (true) {
+            val wait = step.nextLookIn(core.device.now()) ?: return@LaunchedEffect
+            delay(wait.toMillis())
+            val next = step.at(core.device.now())
+            if (next != step) {
+                step = next
+                return@LaunchedEffect
+            }
         }
     }
 

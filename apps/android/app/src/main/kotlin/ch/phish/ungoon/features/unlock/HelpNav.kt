@@ -20,8 +20,3 @@ internal fun NavController.toHelp(slot: ModuleSlot) {
         }
     }
 }
-
-/** S10 "Not now", "Close" after Done: the gate and the Get help it was opened from close together (iOS `closeHelp()`). */
-internal fun NavController.closeHelp() {
-    if (!popBackStack<GetHelp>(inclusive = true)) popBackStack()
-}

@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ch.phish.ungoon.ui.theme.FilledColors
+import ch.phish.ungoon.ui.theme.LoggoutColors
 import ch.phish.ungoon.ui.theme.LoggoutShapes
 import ch.phish.ungoon.ui.theme.LoggoutTheme
 import ch.phish.ungoon.ui.theme.LoggoutType
@@ -148,6 +149,9 @@ fun IconAction(
     }
 }
 
+/** Outline of a disabled pill: the secondary text colour, which keeps >= 3:1 on every ground. */
+internal fun disabledOutline(colors: LoggoutColors): Color = colors.textSecondary
+
 @Composable
 internal fun PillButton(
     text: String,
@@ -161,7 +165,8 @@ internal fun PillButton(
     contentPadding: PaddingValues = PaddingValues(horizontal = Spacing.l, vertical = Spacing.s),
     fullWidth: Boolean = true,
 ) {
-    val shown = if (enabled || loadingText != null) colors else LoggoutTheme.colors.disabled
+    val isDisabled = !enabled && loadingText == null
+    val shown = if (isDisabled) LoggoutTheme.colors.disabled else colors
     Surface(
         onClick = onClick,
         modifier = modifier
@@ -174,7 +179,8 @@ internal fun PillButton(
         shape = LoggoutShapes.pill,
         color = shown.fill,
         contentColor = shown.content,
-        border = border,
+        // A disabled pill is beige on a beige ground; the outline keeps its shape visible (graphic >= 3:1).
+        border = border ?: if (isDisabled) BorderStroke(1.dp, disabledOutline(LoggoutTheme.colors)) else null,
     ) {
         Row(
             Modifier.heightIn(min = 52.dp).padding(contentPadding),

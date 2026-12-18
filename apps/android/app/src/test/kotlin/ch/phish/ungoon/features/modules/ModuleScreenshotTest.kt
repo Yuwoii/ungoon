@@ -126,7 +126,9 @@ enum class Screen(val id: String, val prepare: (FakeApp) -> Unit = {}, val conte
                 FirstProtection(core, Module(ModuleSlot.CUSTOM_1, targets = FakeApp.targets("com.example.blocks")), null)
                     .also { runBlocking { it.run() } }
             }
-            LoggoutScreen(title = "", help = null) { FirstProtectionContent(core, o6, "Custom 1", none) }
+            LoggoutScreen(title = "", help = null) {
+                FirstProtectionContent(core, o6, "Custom 1", none, FirstProtectionLinks(hasPartner = false, none, none))
+            }
         },
     ),
     ADD("add", content = { AddModuleScreen(it, none, {}, none, none, none, AddModuleDraft()) }),

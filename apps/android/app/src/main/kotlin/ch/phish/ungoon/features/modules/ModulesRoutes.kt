@@ -3,23 +3,27 @@ package ch.phish.ungoon.features.modules
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.phish.ungoon.app.Tab
 import ch.phish.ungoon.app.openTab
 import ch.phish.ungoon.core.rules.ModuleSlot
 import ch.phish.ungoon.features.FeatureContext
 import ch.phish.ungoon.features.help.GetHelp
+import ch.phish.ungoon.features.help.MyWhy
 import ch.phish.ungoon.features.onboarding.BlockingAccess
 import ch.phish.ungoon.features.onboarding.SupporterStart
 import ch.phish.ungoon.features.partner.AnswerRequest
 import ch.phish.ungoon.features.partner.FriendOverview
 import ch.phish.ungoon.features.settings.ProtectionStatusInfo
 import ch.phish.ungoon.features.slotOf
+import ch.phish.ungoon.features.unlock.UnlockStatus
 import kotlinx.serialization.Serializable
 
 /** M1, the first tab. */
@@ -100,7 +104,16 @@ fun NavGraphBuilder.modulesRoutes(context: FeatureContext) {
     fun help(slot: ModuleSlot?) = { nav.navigate(GetHelp(slot?.code)) }
     fun back() = { nav.popBackStack(); Unit }
 
-    composable<Home> {
+    composable<Home> { entry ->
+        // N1: O2 / O3 opened from M1-NeedsAccess answers here. "Continue with X" (approved) goes on to M3 for the
+        // module that waited, as the add flow does; any other answer leaves Home as it is.
+        val accessAnswer by entry.savedStateHandle.getStateFlow<String?>(BlockingAccess.RESULT, null)
+            .collectAsStateWithLifecycle()
+        LaunchedEffect(accessAnswer) {
+            val answer = accessAnswer ?: return@LaunchedEffect
+            entry.savedStateHandle.remove<String>(BlockingAccess.RESULT)
+            HomeRules.slotAfterAccess(answer, core.device.snapshot)?.let { nav.navigate(PickApps(it)) }
+        }
         HomeScreen(
             core,
             HomeActions(
@@ -115,6 +128,8 @@ fun NavGraphBuilder.modulesRoutes(context: FeatureContext) {
                 friend = { nav.navigate(FriendOverview(it)) },
                 request = { nav.navigate(AnswerRequest(it)) },
                 supporterStart = { nav.navigate(SupporterStart) },
+                unlockStatus = { nav.navigate(UnlockStatus(it)) },
+                why = { nav.navigate(MyWhy) },
             ),
         )
     }
@@ -132,6 +147,8 @@ fun NavGraphBuilder.modulesRoutes(context: FeatureContext) {
             onDone = back(),
             onLeave = back(),
             accessAnswers = entry.savedStateHandle.getStateFlow<String?>(BlockingAccess.RESULT, null),
+            // O6-Partial "Re-pick": the module is saved, so M3 edits it; the add flow is over.
+            onRepick = { slot -> nav.navigate(PickApps(slot)) { popUpTo<AddModule> { inclusive = true } } },
         )
     }
     slotScreen<ModuleDetail>(nav, { it.slot }) { slot, entry ->
@@ -162,7 +179,11 @@ fun NavGraphBuilder.modulesRoutes(context: FeatureContext) {
     slotScreen<ChangeLevel>(nav, { it.slot }) { slot, _ ->
         LevelScreen(core, slot, help(slot), onLockPeriod = {
             nav.navigate(LockPeriodEditor(slot)) { popUpTo<ChangeLevel> { inclusive = true } }
-        }, onAddPartner = { nav.openTab(Tab.PARTNER) }, onBack = back())
+        }, onAddPartner = {
+            // N3: "Add a partner first" ends M4 (as the add flow does), so M4 is not left under Home.
+            nav.popBackStack()
+            nav.openTab(Tab.PARTNER)
+        }, onBack = back())
     }
     slotScreen<LockPeriodEditor>(nav, { it.slot }) { slot, _ ->
         LockPeriodScreen(core, slot, help(slot), onChangeLevel = { nav.navigate(ChangeLevel(slot)) }, onBack = back())

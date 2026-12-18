@@ -3,10 +3,12 @@ package ch.phish.ungoon.features.modules
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.text.format.DateUtils
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -21,8 +23,12 @@ import ch.phish.ungoon.core.blocking.visibility.NotCoveredReason
 import ch.phish.ungoon.core.rules.Level
 import ch.phish.ungoon.core.rules.Module
 import ch.phish.ungoon.core.rules.ModuleSlot
+import ch.phish.ungoon.core.rules.OutgoingUnlockRequest
+import ch.phish.ungoon.core.rules.UnlockRequestPhase
 import ch.phish.ungoon.data.state.DeviceSnapshot
 import ch.phish.ungoon.data.state.StoredState
+import ch.phish.ungoon.features.unlock.headline
+import ch.phish.ungoon.features.unlock.time
 import ch.phish.ungoon.state.AppCore
 import ch.phish.ungoon.data.partner.MyPartner
 import ch.phish.ungoon.state.module
@@ -61,6 +67,10 @@ internal class HomeActions(
     /** P6 for an open request of a friend. */
     val request: (String) -> Unit,
     val supporterStart: () -> Unit,
+    /** S9 for an own unlock request (the M1 banner). */
+    val unlockStatus: (ModuleSlot) -> Unit = {},
+    /** X4, from M1-NoAccess. */
+    val why: () -> Unit = {},
 )
 
 /** M1 Home: notices, the modules (failing first), the partner line. Calm by order and tone; no sound, no red rows. */
@@ -100,13 +110,19 @@ internal fun HomeScreen(core: AppCore, actions: HomeActions) {
         actions = { IconAction(R.drawable.ic_add, addLabel, actions.add) },
     ) {
         notices.forEach { NoticeBanner(core, it, actions) { slot -> moduleName(snapshot?.module(slot), slot) } }
+        HomeRules.unlockBanners(snapshot?.unlockRequests?.values.orEmpty(), now).forEach { (request, phase) ->
+            UnlockBanner(request, phase, moduleName(snapshot?.module(request.slot), request.slot), people.partnerName) {
+                actions.unlockStatus(request.slot)
+            }
+        }
         partnerNotices.card?.let { card ->
             val scope = rememberCoroutineScope()
             val dates = rememberDates(core)
+            // M1-UnpairedCard (PA-5): "{name} unpaired from you on {date, time}." and "Got it", which ends it for good.
             StatusBanner(
-                BannerKind.Info,
-                stringResource(R.string.modules_unpaired_from_you_on_you_two_no, card.counterpartName, dates.day(card.occurredAt)),
-                action = UiAction(stringResource(R.string.modules_dismiss)) {
+                BannerKind.Warning,
+                stringResource(R.string.modules_unpaired_from_you_on_you_two_no, card.counterpartName, dates.dayTime(card.occurredAt)),
+                action = UiAction(stringResource(R.string.common_got_it)) {
                     scope.launch { core.partners.notices.dismiss(card.id) }
                 },
             )
@@ -114,7 +130,11 @@ internal fun HomeScreen(core: AppCore, actions: HomeActions) {
         when (layout) {
             HomeLayout.START -> StartCards(actions)
             HomeLayout.SUPPORTER -> SupporterBody(core, people.friends, actions, offerSetUp = true)
-            HomeLayout.NONE -> Unit
+            // M1-NoAccess without modules: no module list, but "Your why ›" and the partner line stay.
+            HomeLayout.NONE -> {
+                WhyLink(actions.why)
+                PartnerCard(core, people.partner, actions.partnerTab)
+            }
             HomeLayout.MODULES -> {
                 SectionLabel(stringResource(R.string.modules_your_modules))
                 val order = core.access.homeOrder()
@@ -126,7 +146,8 @@ internal fun HomeScreen(core: AppCore, actions: HomeActions) {
                     row
                 }
                 CardList(rows)
-                PartnerCard(people.partner, actions.partnerTab)
+                if (layout == HomeLayout.MODULES && access.authorization == BlockingAuthorization.DENIED) WhyLink(actions.why)
+                PartnerCard(core, people.partner, actions.partnerTab)
                 if (people.friends.isNotEmpty()) SupporterBody(core, people.friends, actions, offerSetUp = false)
             }
         }
@@ -136,8 +157,34 @@ internal fun HomeScreen(core: AppCore, actions: HomeActions) {
 /** How long M1 keeps "Protection repaired" (map-ios 5: one day). */
 private const val REPAIR_SHOWN_SECONDS = 24 * 3600L
 
+/** M1-NoAccess "Your why ›" (iPhone M1HomeView). */
 @Composable
-private fun PartnerCard(partner: MyPartner, openTab: () -> Unit) {
+private fun WhyLink(open: () -> Unit) {
+    LoggoutCard(onClick = open) { Text(stringResource(R.string.modules_android_your_why_link), style = LoggoutType.subhead) }
+}
+
+/** One own unlock request in flight or open: S9's headline and first line; "Details" opens S9. */
+@Composable
+private fun UnlockBanner(request: OutgoingUnlockRequest, phase: UnlockRequestPhase, module: String, partnerName: String?, open: () -> Unit) {
+    val context = LocalContext.current
+    val partner = partnerName ?: stringResource(R.string.common_your_partner)
+    val message = when (phase) {
+        is UnlockRequestPhase.Waiting ->
+            stringResource(R.string.unlock_min_sent, module, request.requestedMinutes, context.time(request.sentAt))
+        is UnlockRequestPhase.Approved -> stringResource(R.string.unlock_checking_with_the_server)
+        is UnlockRequestPhase.Active -> stringResource(R.string.unlock_approved_min, partner, phase.minutes)
+        else -> null
+    }
+    StatusBanner(
+        if (phase is UnlockRequestPhase.Active) BannerKind.Success else BannerKind.Info,
+        context.headline(phase, module, partner, isChecking = false),
+        message = message,
+        action = UiAction(stringResource(R.string.modules_details), open),
+    )
+}
+
+@Composable
+private fun PartnerCard(core: AppCore, partner: MyPartner, openTab: () -> Unit) {
     val line = when (partner) {
         is MyPartner.Paired -> stringResource(R.string.modules_partner_paired, partner.displayName)
         is MyPartner.InviteOpen -> stringResource(R.string.modules_partner_invite_sent)
@@ -145,6 +192,24 @@ private fun PartnerCard(partner: MyPartner, openTab: () -> Unit) {
     }
     LoggoutCard(onClick = openTab) {
         Text(line, style = LoggoutType.subhead)
+        if (partner is MyPartner.Paired) {
+            // M1-Protected "last check-in 2 min ago": this phone's last check-in the server took (what the partner sees).
+            val now = rememberNow(core)
+            val last by produceState<Instant?>(null, core, now) { value = core.services.contexts.load()?.lastAccepted }
+            Text(
+                last?.let {
+                    if (java.time.Duration.between(it, now) < java.time.Duration.ofMinutes(1)) {
+                        return@let stringResource(R.string.modules_android_checked_in_just_now)
+                    }
+                    stringResource(
+                        R.string.common_last_check_in,
+                        DateUtils.getRelativeTimeSpanString(it.toEpochMilli(), now.toEpochMilli(), DateUtils.MINUTE_IN_MILLIS),
+                    )
+                } ?: stringResource(R.string.common_no_check_in_yet),
+                color = LoggoutTheme.colors.textSecondary,
+                style = LoggoutType.footnote,
+            )
+        }
         if (partner is MyPartner.None) {
             Text(
                 stringResource(R.string.modules_add_in_the_partner_tab),

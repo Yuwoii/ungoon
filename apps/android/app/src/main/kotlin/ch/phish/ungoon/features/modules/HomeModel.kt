@@ -5,6 +5,11 @@ import ch.phish.ungoon.core.blocking.BlockingNotice
 import ch.phish.ungoon.core.blocking.ProtectionStatus
 import ch.phish.ungoon.core.blocking.visibility.NotCoveredReason
 import ch.phish.ungoon.core.rules.ModuleSlot
+import ch.phish.ungoon.core.rules.OutgoingUnlockRequest
+import ch.phish.ungoon.core.rules.UnlockRequestPhase
+import ch.phish.ungoon.data.state.DeviceSnapshot
+import ch.phish.ungoon.features.onboarding.BlockingAccess
+import java.time.Instant
 
 /**
  * What M1 shows as its body (wireframe 5, M1 variants). NONE = M1-NoAccess without modules: only its red notice, no
@@ -91,6 +96,25 @@ internal object HomeRules {
         }
         return found
     }
+
+    /**
+     * N1: the module M3 opens for after O2 / O3 answered Home. Only "approved"; the module that waits for the
+     * permissions (the add flow kept it, FL-01b 6b), the lowest slot first as M1-NeedsAccess names it.
+     */
+    fun slotAfterAccess(answer: String?, snapshot: DeviceSnapshot?): ModuleSlot? =
+        if (answer == BlockingAccess.APPROVED) snapshot?.awaitingAccessSlots?.minOrNull() else null
+
+    /**
+     * M1's banners for own unlock requests (S9 "reached as an M1 banner while a request is active", iPhone
+     * HomeStore.unlockBanners): waiting, being applied or open now, the newest first. Finished ones show none.
+     */
+    fun unlockBanners(requests: Collection<OutgoingUnlockRequest>, now: Instant): List<Pair<OutgoingUnlockRequest, UnlockRequestPhase>> =
+        requests.mapNotNull { request ->
+            when (val phase = request.phase(now)) {
+                is UnlockRequestPhase.Waiting, is UnlockRequestPhase.Approved, is UnlockRequestPhase.Active -> request to phase
+                else -> null
+            }
+        }.sortedByDescending { it.first.sentAt }
 
     /**
      * The dot of a row. `Access.protection` already says "not protected" while the blocking is paused; the engine's

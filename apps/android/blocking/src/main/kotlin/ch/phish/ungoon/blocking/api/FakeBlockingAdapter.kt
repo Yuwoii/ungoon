@@ -128,8 +128,8 @@ class FakeBlockingAdapter(
 
     override suspend fun label(pkg: String): String? = apps.firstOrNull { it.pkg == pkg }?.label
 
-    override suspend fun icon(pkg: String, sizePx: Int): Bitmap? =
-        if (label(pkg) == null) null else Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+    /** No icon, like an app whose icon cannot be loaded: screens then show their letter fallback, not a blank. */
+    override suspend fun icon(pkg: String, sizePx: Int): Bitmap? = null
 
     override fun launchIntent(pkg: String): Intent? =
         if (apps.any { it.pkg == pkg }) Intent(Intent.ACTION_MAIN).setPackage(pkg) else null

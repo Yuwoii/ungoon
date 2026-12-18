@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -17,6 +19,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,6 +41,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -63,7 +67,8 @@ internal val THUMB: Dp = 88.dp
 /** What the strip of one why shows besides its items. */
 internal sealed interface StripState {
     data object Idle : StripState
-    data class Importing(val isVideo: Boolean) : StripState
+    /** [progress]: 0..1 for a video being copied; null = not known (a photo), the bar then just runs. */
+    data class Importing(val isVideo: Boolean, val progress: Float? = null) : StripState
     data class Failed(val reason: ImportFailure, val limit: Int) : StripState
 }
 
@@ -122,11 +127,33 @@ internal fun WhyMediaStrip(
                 style = LoggoutType.footnote,
             )
         }
+        if (state is StripState.Importing) ImportingProgress(state.progress)
         if (state is StripState.Failed) {
             StatusBanner(BannerKind.Error, failureText(state))
             PrimaryButton(stringResource(R.string.common_ok), actions::dismissFailure)
         }
     }
+}
+
+/** X4-Importing: the bar with its percentage, and that the app stays usable meanwhile. */
+@Composable
+private fun ImportingProgress(progress: Float?) {
+    val colors = LoggoutTheme.colors
+    if (progress == null) {
+        LinearProgressIndicator(Modifier.fillMaxWidth(), color = colors.primary.fill, trackColor = colors.fill)
+    } else {
+        val percent = stringResource(R.string.help_android_percent, (progress * 100).toInt())
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            LinearProgressIndicator(
+                { progress },
+                Modifier.weight(1f).semantics { stateDescription = percent },
+                color = colors.primary.fill,
+                trackColor = colors.fill,
+            )
+            Text(percent, color = colors.textSecondary, style = LoggoutType.footnote)
+        }
+    }
+    Text(stringResource(R.string.help_you_can_keep_using, appName()), color = colors.textSecondary, style = LoggoutType.footnote)
 }
 
 @Composable

@@ -76,6 +76,7 @@ internal fun LockPeriodScreen(
     PrivateIfCustom(listOf(slot))
     val stored by core.stored.collectAsStateWithLifecycle()
     val module = (stored as? StoredState.Ready)?.snapshot?.module(slot)
+    val people by core.people.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val now = rememberNow(core)
     val dates = rememberDates(core)
@@ -119,6 +120,8 @@ internal fun LockPeriodScreen(
                 Text(stringResource(R.string.common_stays_at_lockdown, name))
                 PrimaryButton(stringResource(R.string.modules_start_a_new_lock), { restart = true })
                 SecondaryButton(stringResource(R.string.modules_change_level), onChangeLevel)
+                // M6-Ended "(solo: 24 h wait)": without a partner, lowering it waits 24 h (brief D5).
+                if (!people.hasPartner) Note(stringResource(R.string.modules_android_solo_wait))
             }
             else -> LockChooser(core, holder.lock) { length ->
                 val period = length.periodFrom(core.device.now(), core.device.calendar())

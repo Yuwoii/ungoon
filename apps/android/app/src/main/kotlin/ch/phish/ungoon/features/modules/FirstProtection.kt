@@ -19,8 +19,12 @@ import ch.phish.ungoon.state.module
 import ch.phish.ungoon.ui.components.BannerKind
 import ch.phish.ungoon.ui.components.LoadingRow
 import ch.phish.ungoon.ui.components.PrimaryButton
+import ch.phish.ungoon.ui.components.ProtectionLabel
+import ch.phish.ungoon.ui.components.QuietButton
+import ch.phish.ungoon.ui.components.ReflowRow
 import ch.phish.ungoon.ui.components.SecondaryButton
 import ch.phish.ungoon.ui.components.StatusBanner
+import ch.phish.ungoon.ui.theme.LoggoutTheme
 import ch.phish.ungoon.ui.theme.LoggoutType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -55,6 +59,10 @@ internal class FirstProtection(private val core: AppCore, val proposed: Module, 
 
     val canRetry: Boolean
         get() = (phase as? ApplyPhase.Partial)?.status != ProtectionStatus.NO_TARGETS && phase is ApplyPhase.Partial
+
+    /** O6-Partial "Re-pick {X} apps": only for a module that was saved, so M3 has something to edit. */
+    val canRepick: Boolean
+        get() = phase is ApplyPhase.Partial && core.device.snapshot?.module(proposed.id) != null
 
     /** Saves + applies + checks. Runs in the app's scope: it must finish even if the screen goes away meanwhile. */
     suspend fun run() {
@@ -94,6 +102,13 @@ internal class FirstProtection(private val core: AppCore, val proposed: Module, 
     }
 }
 
+/** What O6 can lead to besides Home. [hasPartner] hides O6-Protected's "Add one ›" line. */
+internal class FirstProtectionLinks(
+    val hasPartner: Boolean,
+    val addPartner: () -> Unit,
+    val repick: () -> Unit,
+)
+
 /** O6-Applying, -Protected, -Partial. [onHome] = "Go to Home". */
 @Composable
 internal fun ColumnScope.FirstProtectionContent(
@@ -101,6 +116,7 @@ internal fun ColumnScope.FirstProtectionContent(
     model: FirstProtection,
     name: String,
     onHome: () -> Unit,
+    links: FirstProtectionLinks,
 ) {
     when (val phase = model.phase) {
         ApplyPhase.Applying -> {
@@ -111,6 +127,10 @@ internal fun ColumnScope.FirstProtectionContent(
             StatusBanner(BannerKind.Success, stringResource(R.string.modules_is_protected, name))
             Text(stringResource(R.string.modules_try_opening_one_of_its_apps_to))
             PrimaryButton(stringResource(R.string.common_go_to_home), onHome)
+            if (!links.hasPartner) {
+                Text(stringResource(R.string.modules_android_partner_no_lock_period), color = LoggoutTheme.colors.textSecondary)
+                QuietButton(stringResource(R.string.modules_android_add_partner_link), links.addPartner)
+            }
         }
         is ApplyPhase.Partial -> {
             StatusBanner(
@@ -122,7 +142,15 @@ internal fun ColumnScope.FirstProtectionContent(
                     stringResource(R.string.modules_blocking_didnt_start_for_try_again_or, name)
                 },
             )
+            // One row per module of this flow (one module here), as the O6 progress rows.
+            ReflowRow(
+                leading = { Text(name) },
+                trailing = { ProtectionLabel(phase.status.look(), stringResource(phase.status.textRes())) },
+            )
             if (model.canRetry) PrimaryButton(stringResource(R.string.common_try_again), { core.inApp { model.retry() } })
+            if (model.canRepick) {
+                SecondaryButton(stringResource(R.string.settings_android_repick_button, name), links.repick)
+            }
             SecondaryButton(stringResource(R.string.common_go_to_home), onHome)
         }
         ApplyPhase.NotSaved -> {

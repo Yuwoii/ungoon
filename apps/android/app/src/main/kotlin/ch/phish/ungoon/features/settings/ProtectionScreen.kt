@@ -27,6 +27,7 @@ import ch.phish.ungoon.blocking.api.SettingsScreen
 import ch.phish.ungoon.core.blocking.BlockingAuthorization
 import ch.phish.ungoon.core.blocking.ProtectionStatus
 import ch.phish.ungoon.core.blocking.SelfCheckResult
+import ch.phish.ungoon.core.rules.Module
 import ch.phish.ungoon.core.blocking.visibility.NotCoveredReason
 import ch.phish.ungoon.data.state.StoredState
 import ch.phish.ungoon.features.FeatureContext
@@ -61,6 +62,13 @@ internal fun ProtectionStatus.look(): Pair<ProtectionLook, Int> = when (this) {
     ProtectionStatus.OFF -> ProtectionLook.Off to R.string.common_off
     ProtectionStatus.CHANGE_PENDING -> ProtectionLook.ChangePending to R.string.common_change_pending
     ProtectionStatus.NEEDS_ACCESS -> ProtectionLook.NotProtected to R.string.common_needs_access
+}
+
+/** The first module the last check put back, by its name on this phone; null when it repaired nothing. */
+@Composable
+internal fun repairedName(result: SelfCheckResult, modules: List<Module>): String? {
+    val slot = result.repairedSlots.firstOrNull() ?: return null
+    return modules.firstOrNull { it.id == slot }?.let { moduleName(it) }
 }
 
 /** The summary line of T5: what the last check found. */
@@ -105,9 +113,15 @@ internal fun ProtectionScreen(context: FeatureContext) {
         val failing = rows.mapIndexedNotNull { index, (_, status) -> names[index].takeIf { status?.isFailing == true } }
         val firstFailing = rows.firstOrNull { (_, status) -> status?.isFailing == true }?.first
         checkSummary(access.lastCheck, failing)?.let { summary ->
+            // T5-Repaired: "{Module} was off at hh:mm and was put back." for the module the check put back.
+            val repairedLine = access.lastCheck?.takeIf { failing.isEmpty() }?.let { check ->
+                repairedName(check, modules)?.let { name ->
+                    stringResource(R.string.settings_s_shield_was_missing_at_and_was, name, android.clock(check.at))
+                }
+            }
             StatusBanner(
                 if (failing.isEmpty()) BannerKind.Success else BannerKind.Error, summary,
-                message = access.lastCheck?.let { stringResource(R.string.common_checked_x, android.clock(it.at)) },
+                message = repairedLine ?: access.lastCheck?.let { stringResource(R.string.common_checked_x, android.clock(it.at)) },
             )
             if (firstFailing != null) {
                 // On Android the apps are picked again on the module's page (map-ios 5), also an app that was removed.

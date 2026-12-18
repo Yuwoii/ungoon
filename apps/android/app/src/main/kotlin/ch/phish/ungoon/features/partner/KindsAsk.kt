@@ -155,6 +155,37 @@ internal fun KindsAskSheet(core: AppCore, partner: String, onDismiss: () -> Unit
     }
 }
 
+/**
+ * P10-Ask from T7's "Show module kinds to {partner}" switch (Gate 2): the same words and kind list as before an
+ * invite, then [onShow] or [onDismiss]. Nothing is written here; the caller stores the answer.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun KindsShowSheet(core: AppCore, partner: String, onDismiss: () -> Unit, onShow: () -> Unit) {
+    PrivateScreen() // my own modules and levels
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val modules = core.device.snapshot?.modules.orEmpty().map { it.id to it.level }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = LoggoutTheme.colors.ground,
+        contentColor = LoggoutTheme.colors.text,
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(start = Spacing.m, end = Spacing.m, bottom = Spacing.l),
+            Arrangement.spacedBy(Spacing.m),
+        ) {
+            KindsAskWords(partner, modules, withTitle = true)
+            // Both look the same on purpose: no nudge towards either answer.
+            SecondaryButton(stringResource(R.string.partner_show_module_kinds), onShow)
+            SecondaryButton(stringResource(R.string.partner_dont_show_kinds), onDismiss)
+        }
+    }
+}
+
 @Composable
 private fun kindsAskTitle(partner: String?) = if (partner == null) {
     stringResource(R.string.partner_show_your_module_kinds_to_your_partner)

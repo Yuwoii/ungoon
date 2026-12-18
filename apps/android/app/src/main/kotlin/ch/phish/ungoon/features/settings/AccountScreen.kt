@@ -21,7 +21,7 @@ import ch.phish.ungoon.data.account.SignInMethod
 import ch.phish.ungoon.data.account.isDisplayName
 import ch.phish.ungoon.features.FeatureContext
 import ch.phish.ungoon.features.help.GetHelp
-import ch.phish.ungoon.features.partner.SignIn
+import ch.phish.ungoon.features.partner.InvitePartner
 import ch.phish.ungoon.state.DeletedAccount
 import ch.phish.ungoon.state.People
 import ch.phish.ungoon.ui.components.BannerKind
@@ -162,7 +162,7 @@ internal fun AccountScreen(context: FeatureContext) {
                 BannerKind.Error, stringResource(R.string.settings_couldnt_delete_your_account_nothing_was_deleted),
                 action = UiAction(stringResource(R.string.common_try_again), ::delete),
             )
-            is AccountNotice.Deleted -> DeletedBanner(shown.result, app) {
+            is AccountNotice.Deleted -> DeletedBanner(shown.result, app, onOk = { notice = null }) {
                 scope.launch { if (core.journal.erase()) notice = AccountNotice.Deleted(shown.result.copy(isJournalErased = true)) }
             }
             null -> Unit
@@ -171,7 +171,8 @@ internal fun AccountScreen(context: FeatureContext) {
         val account = people.account
         if (account == null) {
             Text(stringResource(R.string.settings_no_account_nothing_is_sent_to_you, app), color = LoggoutTheme.colors.textSecondary)
-            if (notice !is AccountNotice.Deleted) PrimaryButton(stringResource(R.string.common_sign_in_to_pair), { nav.navigate(SignIn) })
+            // N6: signing in is the first step of P3 (P2 → P10-Ask → P3), so it continues to the invite.
+            if (notice !is AccountNotice.Deleted) PrimaryButton(stringResource(R.string.common_sign_in_to_pair), { nav.navigate(InvitePartner) })
             return@LoggoutScreen
         }
         // No words for an account made with another phone's sign-in: Android has none to name, and guessing would mislead.
@@ -210,10 +211,12 @@ internal fun AccountScreen(context: FeatureContext) {
 }
 
 @Composable
-private fun DeletedBanner(result: DeletedAccount, app: String, onEraseAgain: () -> Unit) {
+private fun DeletedBanner(result: DeletedAccount, app: String, onOk: () -> Unit, onEraseAgain: () -> Unit) {
+    // T2-Deleted ends with "OK" (wireframes); it closes the notice and shows the signed-out T2.
     StatusBanner(
         BannerKind.Success, stringResource(R.string.settings_your_account_is_being_deleted),
         message = stringResource(R.string.settings_youre_signed_out_keeps_working_on_this, app),
+        action = UiAction(stringResource(R.string.common_ok), onOk),
     )
     if (!result.isJournalErased) {
         StatusBanner(

@@ -16,7 +16,6 @@ import ch.phish.ungoon.R
 import ch.phish.ungoon.data.partner.FriendSummary
 import ch.phish.ungoon.data.partner.Invite
 import ch.phish.ungoon.data.partner.MyPartner
-import ch.phish.ungoon.features.squad.JoinSquad
 import ch.phish.ungoon.features.squad.SquadHome
 import ch.phish.ungoon.features.squad.StartSquad
 import ch.phish.ungoon.state.People
@@ -223,6 +222,12 @@ private fun FriendRow(friend: FriendSummary, onClick: () -> Unit) {
     PersonRow(friend.displayName, detail, onClick = onClick)
 }
 
+/**
+ * N7: as on the iPhone (`openSquad(.start / .join)` goes through K1), a removal not seen yet shows K1-Removed first;
+ * otherwise straight to [wanted].
+ */
+internal fun squadEntry(squad: SquadState, wanted: Any): Any = if (squad.wasRemoved) SquadHome else wanted
+
 /** Below the partner sections in every state (SQ-14: squad members never appear above). */
 @Composable
 internal fun ColumnScope.SquadSection(squad: SquadState, nav: NavController) {
@@ -235,8 +240,9 @@ internal fun ColumnScope.SquadSection(squad: SquadState, nav: NavController) {
     } else {
         CardList(
             listOf(
-                { SettingRow(stringResource(R.string.common_start_a_squad), onClick = { nav.navigate(StartSquad) }) },
-                { SettingRow(stringResource(R.string.common_join_with_a_code), onClick = { nav.navigate(JoinSquad) }) },
+                { SettingRow(stringResource(R.string.common_start_a_squad), onClick = { nav.navigate(squadEntry(squad, StartSquad)) }) },
+                // N8: P4 takes partner and squad codes alike, so a partner's code typed here works too.
+                { SettingRow(stringResource(R.string.common_join_with_a_code), onClick = { nav.navigate(squadEntry(squad, AcceptInvite)) }) },
             ),
         )
     }

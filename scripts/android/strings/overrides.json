@@ -504,16 +504,11 @@
    ]
   },
   {
-   "action": "text",
-   "key": "We couldn't remove your Apple sign-in. To do it yourself, open iPhone Settings, tap your name, then Sign-In & Security, then Sign in with Apple, and stop using it for %@.",
-   "en": "Your account also had an Apple sign-in, which can't be removed from here. On your iPhone, open Settings, tap your name, then Sign-In & Security, then Sign in with Apple, and stop using it for %1$s.",
-   "de": "Dein Konto hatte auch eine Anmeldung mit Apple. Sie lässt sich von hier aus nicht entfernen. Öffne auf deinem iPhone die Einstellungen, tippe auf deinen Namen, dann auf «Anmelden & Sicherheit» und «Mit Apple anmelden» und beende die Nutzung für %1$s.",
-   "keeps": [
-    "Apple service",
-    "Apple device or system",
-    "Settings path"
-   ],
-   "reason": "Only for an account that was also used on an iPhone."
+   "action": "drop",
+   "reason": "Apple sign-in exists only on the iPhone; an Android account signs in with Google, so the text was never used.",
+   "keys": [
+    "We couldn't remove your Apple sign-in. To do it yourself, open iPhone Settings, tap your name, then Sign-In & Security, then Sign in with Apple, and stop using it for %@."
+   ]
   },
   {
    "action": "text",
@@ -538,8 +533,7 @@
     "This erases from this phone: your why notes, why photos and videos, Commit reasons, urge answers and your weekly squad answer.",
     "This request isn't on this phone any more.",
     "You're signed out. %@ keeps working on this phone.",
-    "Your notes and photos on this phone couldn't be erased. Try again.",
-    "Your why, its photos and videos, reasons and urge answers are erased from this phone now. Shields on this phone stay until you remove %@."
+    "Your notes and photos on this phone couldn't be erased. Try again."
    ]
   },
   {
@@ -660,6 +654,85 @@
    "keys": [
     "Your phone's date looks off. Try again later."
    ]
+  },
+  {
+   "action": "text",
+   "key": "%@ is off. Nothing is shielded and the streak is frozen.",
+   "en": "%1$s is off. Nothing is blocked and the streak is frozen.",
+   "de": "%1$s ist aus. Nichts ist gesperrt und die Serie ist eingefroren.",
+   "args": [
+    "s"
+   ],
+   "reason": "Android has no 'shield'; the app speaks of blocking and the block screen."
+  },
+  {
+   "action": "text",
+   "key": "Protection repaired: %@'s shield was missing and is back on.",
+   "en": "Protection repaired: blocking for %1$s was off and is back on.",
+   "de": "Schutz repariert: Die Sperre von %1$s war weg und ist wieder an.",
+   "args": [
+    "s"
+   ],
+   "reason": "Android has no 'shield'; the app speaks of blocking and the block screen."
+  },
+  {
+   "action": "text",
+   "key": "Try opening one of its apps to see the shield.",
+   "en": "Try opening one of its apps to see the block screen.",
+   "de": "Öffne eine der Apps, um den Sperrbildschirm zu sehen.",
+   "reason": "Android has no 'shield'; the app speaks of blocking and the block screen."
+  },
+  {
+   "action": "text",
+   "key": "Checking shields…",
+   "en": "Checking protection…",
+   "de": "Schutz wird geprüft …",
+   "reason": "Android has no 'shield'; the app speaks of blocking and the block screen."
+  },
+  {
+   "action": "text",
+   "key": "Putting your shields back…",
+   "en": "Turning blocking back on…",
+   "de": "Die Sperren werden wieder eingeschaltet …",
+   "reason": "Android has no 'shield'; the app speaks of blocking and the block screen."
+  },
+  {
+   "action": "text",
+   "key": "%@'s shield was missing at %@ and was put back.",
+   "en": "Blocking for %1$s was off at %2$s and was put back.",
+   "de": "Die Sperre von %1$s war um %2$s weg und wurde wieder eingeschaltet.",
+   "args": [
+    "s",
+    "s"
+   ],
+   "reason": "Android has no 'shield'; the app speaks of blocking and the block screen."
+  },
+  {
+   "action": "text",
+   "key": "shield on",
+   "en": "blocking on",
+   "de": "Sperre ist an",
+   "reason": "Android has no 'shield'; the app speaks of blocking and the block screen."
+  },
+  {
+   "action": "text",
+   "key": "Your why, its photos and videos, reasons and urge answers are erased from this phone now. Shields on this phone stay until you remove %@.",
+   "en": "Your why, its photos and videos, reasons and urge answers are erased from this phone now. Blocking on this phone stays until you remove %1$s.",
+   "de": "Dein Warum, seine Fotos und Videos, Gründe und Antworten zum Drang werden jetzt von diesem Handy gelöscht. Die Sperren auf diesem Handy bleiben, bis du %1$s entfernst.",
+   "args": [
+    "s"
+   ],
+   "reason": "Android has no 'shield'; the app speaks of blocking and the block screen."
+  },
+  {
+   "action": "text",
+   "key": "%@ is shielded again.",
+   "en": "%1$s is blocked again.",
+   "de": "%1$s ist wieder gesperrt.",
+   "args": [
+    "s"
+   ],
+   "reason": "Android has no 'shield'; the app speaks of blocking and the block screen."
   }
  ],
  "android": {

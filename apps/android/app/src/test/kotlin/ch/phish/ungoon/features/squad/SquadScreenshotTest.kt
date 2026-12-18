@@ -109,6 +109,19 @@ private val active = SquadOverview(
     ),
 )
 
+/**
+ * K1-WeekComplete: the card is about the week everyone checked in (SQ-7), so the picture shows that week's rows,
+ * all in. Gate 2 found the old scene confusing: the card said "Everyone checked in" over "Not yet" rows of a new week.
+ */
+private val allIn = active.copy(
+    members = listOf(
+        person(0, "Alex", isMe = true, role = SquadRole.OWNER, mood = SquadWeekMood.MIXED, streak = 12),
+        person(1, "Jo", mood = SquadWeekMood.GOOD, streak = 30),
+        person(2, "Kim", mood = SquadWeekMood.MIXED),
+        person(3, "Sam", mood = SquadWeekMood.ROUGH, streak = 5, encourage = true),
+    ),
+)
+
 private val forming = SquadOverview(
     SquadPhase.FORMING, SquadRole.OWNER, 2, null, null, null, ids[1],
     listOf(person(0, "Alex", isMe = true, role = SquadRole.OWNER, checkedIn = null), person(1, "Sam", checkedIn = null)),
@@ -155,7 +168,7 @@ private val samples = listOf(
     home("forming", HomePhase.InSquad(forming, isStale = false)),
     home("active", HomePhase.InSquad(active, isStale = false)),
     home("active-answered", HomePhase.InSquad(active, isStale = false), answered = true),
-    home("active-complete", HomePhase.InSquad(active, isStale = false), complete = LocalDay(2026, 12, 7)),
+    home("active-complete", HomePhase.InSquad(allIn, isStale = false), answered = true, complete = LocalDay(2026, 12, 7)),
     SquadSample("k1-offline") { SquadHomeContent(SquadHomeView(HomePhase.InSquad(active, true), true), frame, SquadHomeActions()) },
     SquadSample("k2-explain", isKey = true) { StartSquadContent(StartFlow(null), true, zone, frame, {}, {}) },
     SquadSample("k2-creating") {

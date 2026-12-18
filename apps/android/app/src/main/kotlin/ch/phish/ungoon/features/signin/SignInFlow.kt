@@ -24,6 +24,9 @@ enum class SignInStep { CHOOSE, CODE_SENT, NAME, DONE }
 /** Why the last try did not work, as the screen says it. */
 enum class SignInProblem { CANCELLED, NO_ACCOUNT, GOOGLE_UNAVAILABLE, GOOGLE_FAILED, OFFLINE, CODE_REFUSED, TOO_MANY, FAILED, NAME_REFUSED }
 
+/** Which call the last try made, so P2-Error's "Try again" repeats that one. */
+enum class SignInTry { GOOGLE, SEND_CODE, CODE, NAME }
+
 data class SignInState(
     val step: SignInStep = SignInStep.CHOOSE,
     val email: String = "",
@@ -31,7 +34,11 @@ data class SignInState(
     val name: String = "",
     val problem: SignInProblem? = null,
     val isWorking: Boolean = false,
+    val lastTry: SignInTry? = null,
 ) {
+    /** P2-Error: a lost connection or a failure on the other side can simply be tried again; a refusal cannot. */
+    val canRetry: Boolean
+        get() = !isWorking && lastTry != null && problem in RETRYABLE
     val canSendCode: Boolean get() = !isWorking && email.trim().let { '@' in it && '.' in it.substringAfter('@') }
     val canSignInWithCode: Boolean get() = !isWorking && code.trim().length >= MIN_CODE
     val canSaveName: Boolean get() = !isWorking && isDisplayName(name.trim())
@@ -41,6 +48,9 @@ data class SignInState(
 
     private companion object {
         const val MIN_CODE = 6
+        val RETRYABLE = setOf(
+            SignInProblem.OFFLINE, SignInProblem.FAILED, SignInProblem.GOOGLE_UNAVAILABLE, SignInProblem.GOOGLE_FAILED,
+        )
     }
 }
 
@@ -67,16 +77,18 @@ class SignInFlow(private val calls: SignInCalls, start: SignInState = SignInStat
             GoogleAnswer.Unavailable -> SignInProblem.GOOGLE_UNAVAILABLE
             GoogleAnswer.Failed -> SignInProblem.GOOGLE_FAILED
         }
-        if (answer !is GoogleAnswer.Token) return mutable.update { it.copy(problem = problem, isWorking = false) }
-        working()
+        if (answer !is GoogleAnswer.Token) {
+            return mutable.update { it.copy(problem = problem, isWorking = false, lastTry = SignInTry.GOOGLE) }
+        }
+        working(SignInTry.GOOGLE)
         signedIn(calls.google(answer.idToken, nonce.raw))
     }
 
-    fun googleStarted() = working()
+    fun googleStarted() = working(SignInTry.GOOGLE)
 
     suspend fun sendCode() {
         if (!state.value.canSendCode) return
-        working()
+        working(SignInTry.SEND_CODE)
         when (val answer = calls.sendCode(state.value.email.trim())) {
             is Outcome.Success -> mutable.update { it.copy(step = SignInStep.CODE_SENT, isWorking = false) }
             is Outcome.Refused -> failed(answer.error)
@@ -85,7 +97,7 @@ class SignInFlow(private val calls: SignInCalls, start: SignInState = SignInStat
 
     suspend fun signInWithCode() {
         if (!state.value.canSignInWithCode) return
-        working()
+        working(SignInTry.CODE)
         signedIn(calls.withCode(state.value.email.trim(), state.value.code.trim()))
     }
 
@@ -94,7 +106,7 @@ class SignInFlow(private val calls: SignInCalls, start: SignInState = SignInStat
 
     suspend fun saveName() {
         if (!state.value.canSaveName) return
-        working()
+        working(SignInTry.NAME)
         when (val answer = calls.setName(state.value.name.trim())) {
             is Outcome.Success -> mutable.update { it.copy(step = SignInStep.DONE, isWorking = false) }
             is Outcome.Refused -> mutable.update { it.copy(problem = nameProblem(answer.error), isWorking = false) }
@@ -108,7 +120,7 @@ class SignInFlow(private val calls: SignInCalls, start: SignInState = SignInStat
         else -> SignInProblem.FAILED
     }
 
-    private fun working() = mutable.update { it.copy(isWorking = true, problem = null) }
+    private fun working(attempt: SignInTry) = mutable.update { it.copy(isWorking = true, problem = null, lastTry = attempt) }
 
     private fun signedIn(answer: Outcome<Account, SignInError>) = when (answer) {
         is Outcome.Success -> mutable.update {

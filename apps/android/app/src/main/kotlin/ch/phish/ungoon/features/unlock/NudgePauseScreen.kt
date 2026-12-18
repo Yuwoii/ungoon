@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import ch.phish.ungoon.R
 import ch.phish.ungoon.app.PrivateScreen
 import ch.phish.ungoon.core.rules.ModuleSlot
+import ch.phish.ungoon.features.help.closeHelp
 import ch.phish.ungoon.features.FeatureContext
 import ch.phish.ungoon.state.AppCore
 import ch.phish.ungoon.state.module

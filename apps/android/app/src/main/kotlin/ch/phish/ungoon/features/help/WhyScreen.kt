@@ -74,6 +74,7 @@ internal fun WhyScreen(context: FeatureContext) {
     // Which why the picker was opened for: it comes back after the system picker, maybe in a new activity.
     var pickingFor by rememberSaveable { mutableStateOf<String?>(null) }
     var importing by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
+    var progress by remember { mutableStateOf<Float?>(null) }
     var failure by rememberSaveable { mutableStateOf<String?>(null) }
     var captioning by rememberSaveable { mutableStateOf<String?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -83,18 +84,20 @@ internal fun WhyScreen(context: FeatureContext) {
         val mediaScope = WhyMediaScope(ModuleSlot.entries.withCode(target))
         importing = target to (mediaKindOf(android.contentResolver.getType(uri)) == WhyMediaKind.VIDEO)
         failure = null
+        progress = null
         // In the long-lived scope: a copy cut off half way by leaving the screen would leave a stray file.
-        val work = core.services.scope.async { importer.import(uri, mediaScope) }
+        val work = core.services.scope.async { importer.import(uri, mediaScope, onProgress = { progress = it }) }
         scope.launch {
             failure = work.await()?.let { "$target:${it.name}" }
             importing = null
+            progress = null
         }
     }
     fun stripFor(code: String, items: List<WhyMediaRef>, limit: Int): @Composable () -> Unit = {
         val failed = failure?.split(':')?.takeIf { it.size == 2 && it[0] == code }
             ?.let { (_, reason) -> ImportFailure.entries.firstOrNull { it.name == reason } }
         val state = when {
-            importing?.first == code -> StripState.Importing(importing?.second == true)
+            importing?.first == code -> StripState.Importing(importing?.second == true, progress)
             failed != null -> StripState.Failed(failed, limit)
             else -> StripState.Idle
         }

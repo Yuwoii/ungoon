@@ -4,7 +4,10 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardType
 import ch.phish.ungoon.R
 import ch.phish.ungoon.ui.components.BannerKind
@@ -14,6 +17,7 @@ import ch.phish.ungoon.ui.components.PrimaryButton
 import ch.phish.ungoon.ui.components.QuietButton
 import ch.phish.ungoon.ui.components.SecondaryButton
 import ch.phish.ungoon.ui.components.StatusBanner
+import ch.phish.ungoon.ui.components.UiAction
 import ch.phish.ungoon.ui.theme.LoggoutTheme
 import ch.phish.ungoon.ui.theme.LoggoutType
 
@@ -42,12 +46,16 @@ fun ColumnScope.SignInContent(state: SignInState, look: SignInLook, actions: Sig
         SignInStep.CHOOSE, SignInStep.DONE -> {
             Text(stringResource(R.string.partner_pairing_needs_an_account_so_your_partner), style = LoggoutType.headline)
             Text(stringResource(R.string.partner_our_server_stores_for_pairing), color = LoggoutTheme.colors.textSecondary)
+            // P2-Choose while Google is not set up (owner question): the button stays visibly disabled, and both the
+            // line under it and the button's TalkBack state say why.
+            val notSetUp = stringResource(R.string.onboarding_google_not_set_up)
             PrimaryButton(
                 stringResource(R.string.android_google_continue), actions.google,
+                modifier = if (look.isGoogleSetUp) Modifier else Modifier.semantics { stateDescription = notSetUp },
                 enabled = look.isGoogleSetUp && !state.isWorking,
             )
             if (!look.isGoogleSetUp) {
-                Text(stringResource(R.string.onboarding_google_not_set_up), color = LoggoutTheme.colors.textSecondary)
+                Text(notSetUp, color = LoggoutTheme.colors.textSecondary)
             } else {
                 Text(
                     stringResource(R.string.android_google_other_account, stringResource(R.string.app_name)),
@@ -98,7 +106,26 @@ fun ColumnScope.SignInContent(state: SignInState, look: SignInLook, actions: Sig
             )
         }
     }
-    state.problem?.let { StatusBanner(BannerKind.Error, problemText(it)) }
+    state.problem?.let { problem ->
+        val retry = retryAction(state, look, actions)
+        StatusBanner(
+            BannerKind.Error,
+            problemText(problem),
+            action = retry?.let { UiAction(stringResource(R.string.common_try_again), it) },
+        )
+    }
+}
+
+/** P2-Error "Try again": the call that failed, once more. Null when there is nothing to repeat. */
+internal fun retryAction(state: SignInState, look: SignInLook, actions: SignInActions): (() -> Unit)? {
+    if (!state.canRetry) return null
+    return when (state.lastTry) {
+        SignInTry.GOOGLE -> actions.google.takeIf { look.isGoogleSetUp }
+        SignInTry.SEND_CODE -> actions.sendCode.takeIf { state.step == SignInStep.CHOOSE && look.showsEmailCode }
+        SignInTry.CODE -> actions.signIn.takeIf { state.step == SignInStep.CODE_SENT }
+        SignInTry.NAME -> actions.saveName.takeIf { state.step == SignInStep.NAME }
+        null -> null
+    }
 }
 
 @Composable

@@ -30,13 +30,15 @@ import ch.phish.ungoon.core.rules.ModuleSlot
 import ch.phish.ungoon.data.state.FirstRunIntent
 import ch.phish.ungoon.features.FeatureContext
 import ch.phish.ungoon.features.help.GetHelp
-import ch.phish.ungoon.features.modules.AddModule
 import ch.phish.ungoon.features.modules.Home
 import ch.phish.ungoon.features.signin.SignInPanel
 import ch.phish.ungoon.state.NotificationPermission
 import kotlinx.coroutines.launch
 
-/** O1. "Continue" lands on Home with the add-module flow on top (Back = M1-Start); "Skip" on Home. */
+/**
+ * O1. "Continue" and "Skip" both land on Home (M1-Start), as on the iPhone (`OnboardingStore.finishIntro`) and in the
+ * spec (FL-01 step 3); the first module is added from there (FL-01b). Gate 2 N4: no add flow is pushed on top.
+ */
 @Composable
 internal fun FirstRunRoute(context: FeatureContext) {
     var notSaved by remember { mutableStateOf(false) }
@@ -51,8 +53,6 @@ internal fun FirstRunRoute(context: FeatureContext) {
                     notSaved = !context.core.lifecycle.finishOnboarding(intent)
                     if (notSaved) return@launch
                     context.nav.navigate(Home) { popUpTo(0) }
-                    // The first module is chosen by the modules feature; nothing is asked before its kind is picked.
-                    if (exit == FirstRunExit.CONTINUE) context.nav.navigate(AddModule)
                 }
             }
         },

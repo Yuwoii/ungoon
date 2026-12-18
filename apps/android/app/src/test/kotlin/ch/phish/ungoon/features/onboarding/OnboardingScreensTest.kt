@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
+import ch.phish.ungoon.core.rules.ModuleSlot
 import ch.phish.ungoon.data.partner.PartnerError
 import ch.phish.ungoon.ui.FRAME_TAG
 import ch.phish.ungoon.ui.GroundFrame
@@ -40,26 +42,30 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.junit.rules.ExternalResource
 
+/** The module name as the app passes it: localized, so German pictures say "Glücksspiel" (Gate 2). */
+@Composable
+private fun gambling(): String = stringResource(ModuleSlot.GAMBLING.title)
+
 /** The onboarding screens as states, for pictures and checks. Each fills the phone. */
 internal val onboardingShots: List<Pair<String, @Composable () -> Unit>> = listOf(
     "o1-page1" to { FirstRunScreen({}) },
     "o1-page2" to { FirstRunScreen({}, pager = rememberPagerState(initialPage = 1) { FIRST_RUN_PAGES }) },
-    "o2-prealert" to { AccessScreen(AccessPhase.PreAlert, AccessLook("Gambling"), AccessActions()) },
+    "o2-prealert" to { AccessScreen(AccessPhase.PreAlert, AccessLook(gambling()), AccessActions()) },
     "o2-usage-still-off" to {
         AccessScreen(
             AccessPhase.Step(AccessStep.USAGE, 1, 4, isOn = false),
-            AccessLook("Gambling", mayBeRestricted = true), AccessActions(),
+            AccessLook(gambling(), mayBeRestricted = true), AccessActions(),
         )
     },
     "o2-battery-samsung" to {
         AccessScreen(AccessPhase.Step(AccessStep.BATTERY, 4, 4), AccessLook(maker = MakerHint.NEVER_SLEEPING), AccessActions())
     },
-    "o3-denied" to { AccessScreen(AccessPhase.Denied, AccessLook("Gambling"), AccessActions()) },
+    "o3-denied" to { AccessScreen(AccessPhase.Denied, AccessLook(gambling()), AccessActions()) },
     "o3-denied-restricted" to {
-        AccessScreen(AccessPhase.Denied, AccessLook("Gambling", mayBeRestricted = true), AccessActions())
+        AccessScreen(AccessPhase.Denied, AccessLook(gambling(), mayBeRestricted = true), AccessActions())
     },
     "fl09b-nocode" to { SupporterScreen(SupporterState(step = SupporterStep.NO_CODE), SupporterActions()) {} },
-    "o3-resume" to { AccessScreen(AccessPhase.Resumed, AccessLook("Gambling"), AccessActions()) },
+    "o3-resume" to { AccessScreen(AccessPhase.Resumed, AccessLook(gambling()), AccessActions()) },
     "fl09b-entry-error" to {
         SupporterScreen(SupporterState(code = "ZZZZZZZZ", error = PartnerError.InvalidCode), SupporterActions()) {}
     },

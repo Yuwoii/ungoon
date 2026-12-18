@@ -755,7 +755,6 @@
   "Waiting for Apple's prompt…": "onboarding_waiting_for_the_permission",
   "Want a partner for yourself?": "partner_want_a_partner_for_yourself",
   "Want help for yourself too?": "modules_want_help_for_yourself_too",
-  "We couldn't remove your Apple sign-in. To do it yourself, open iPhone Settings, tap your name, then Sign-In & Security, then Sign in with Apple, and stop using it for %@.": "settings_your_account_also_had_an_apple_sign",
   "We sent a link to %@. Open it on this iPhone. It works once, for 1 hour.": "partner_we_sent_a_link_to_open_it",
   "We'll tell you when 5 minutes of your allowance are left.": "onboarding_well_tell_you_when_5_minutes_of",
   "Website": "help_website",

@@ -35,6 +35,7 @@ import ch.phish.ungoon.app.PrivateScreen
 import ch.phish.ungoon.core.rules.ModuleSlot
 import ch.phish.ungoon.features.FeatureContext
 import ch.phish.ungoon.features.modules.Home
+import ch.phish.ungoon.features.modules.PickApps
 import ch.phish.ungoon.features.modules.ModuleDetail
 import ch.phish.ungoon.features.partner.PartnerHub
 import ch.phish.ungoon.features.unlock.AskPartner
@@ -111,7 +112,11 @@ internal fun GetHelpScreen(context: FeatureContext, route: GetHelp) {
                     if (route.isGate) nav.previousBackStackEntry?.savedStateHandle?.set(GetHelp.GATE_ASK, card.slot.code)
                     nav.closeHelp()
                 }
-                override fun repick() = nav.navigate(Home) { popUpTo(0) }
+                override fun repick() {
+                    // X1-Shield-Generic: straight to M3 for this module, with Home under it (Back = Home).
+                    nav.navigate(Home) { popUpTo(0) }
+                    nav.navigate(PickApps(card.slot))
+                }
                 override fun openToo() {
                     val app = core.presenter.recentlyBlocked(core.device.now()) ?: return
                     if (isOpening) return

@@ -23,4 +23,9 @@
     <string name="modules_android_checking_blocking">Es wird geprüft, ob die Sperre wirklich läuft.</string>
     <string name="modules_android_change_dropped">Deine wartende Änderung an %1$s wurde verworfen: Sie passte nicht mehr zu den Regeln. Nichts wurde lockerer.</string>
     <string name="modules_android_pick_apps_message">Wähle die Apps aus, die dieses Modul sperrt.</string>
+    <string name="modules_android_partner_no_lock_period">Mit einem Partner braucht Lockdown keine Sperrfrist.</string>
+    <string name="modules_android_add_partner_link">Jetzt hinzufügen ›</string>
+    <string name="modules_android_your_why_link">Dein Warum ›</string>
+    <string name="modules_android_solo_wait">Ohne Partner wartest du 24 h, bis die Stufe sinkt.</string>
+    <string name="modules_android_checked_in_just_now">Letzter Check-in gerade eben</string>
 </resources>

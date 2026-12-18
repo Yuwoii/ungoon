@@ -12,4 +12,6 @@
     <string name="settings_android_something_not_covered">Gerade ist etwas auf diesem Telefon nicht abgedeckt.</string>
     <string name="settings_android_repick_step">Apps von %1$s neu auswählen</string>
     <string name="settings_android_repick_button">Apps für %1$s neu auswählen</string>
+    <string name="settings_android_usage_is_off">Der Zugriff auf Nutzungsdaten ist aus.</string>
+    <string name="settings_android_overlay_is_off">«Über anderen Apps einblenden» ist aus.</string>
 </resources>

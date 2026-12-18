@@ -26,6 +26,7 @@ import ch.phish.ungoon.ui.components.CardList
 import ch.phish.ungoon.ui.components.DestructiveButton
 import ch.phish.ungoon.ui.components.LeaveAction
 import ch.phish.ungoon.ui.components.LoggoutCard
+import ch.phish.ungoon.features.partner.KindsShowSheet
 import ch.phish.ungoon.ui.components.LoggoutDialog
 import ch.phish.ungoon.ui.components.LoggoutScreen
 import ch.phish.ungoon.ui.components.SectionLabel
@@ -126,6 +127,8 @@ internal fun PrivacyScreen(context: FeatureContext) {
             EraseResult.ERASED -> StatusBanner(
                 BannerKind.Success, stringResource(R.string.settings_erased_from_this_phone),
                 message = stringResource(R.string.settings_your_why_is_empty_now),
+                // T7-Erased ends with "OK", which closes the notice.
+                action = UiAction(stringResource(R.string.common_ok)) { erased = null },
             )
             EraseResult.FAILED -> StatusBanner(
                 BannerKind.Error, stringResource(R.string.settings_couldnt_erase_it_try_again),
@@ -144,17 +147,13 @@ internal fun PrivacyScreen(context: FeatureContext) {
     }
     val name = people.partnerName
     if (asksShow && name != null) {
-        LoggoutDialog(
-            title = stringResource(R.string.partner_show_your_module_kinds_to, name),
-            message = stringResource(R.string.partner_a_modules_kind_can_show_what_youre),
-            confirm = UiAction(stringResource(R.string.partner_show_module_kinds)) {
-                asksShow = false
-                showsKinds = true
-                val kinds = core.consent.deviceKinds
-                core.services.scope.launch { core.consent.show(kinds) }
-            },
-            dismiss = UiAction(stringResource(R.string.partner_dont_show_kinds)) { asksShow = false },
-        )
+        // P10-Ask from T7: the kind list and "Without it…" as before an invite, not a short dialog.
+        KindsShowSheet(core, name, onDismiss = { asksShow = false }) {
+            asksShow = false
+            showsKinds = true
+            val kinds = core.consent.deviceKinds
+            core.services.scope.launch { core.consent.show(kinds) }
+        }
     }
     if (asksErase) {
         LoggoutDialog(

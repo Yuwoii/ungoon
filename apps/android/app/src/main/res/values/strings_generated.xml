@@ -412,7 +412,7 @@
     <string name="modules_for_how_long_you_cant_shorten_or">For how long? You can\'t shorten or end it early.</string>
     <string name="modules_history">History</string>
     <string name="modules_is_now_at">%1$s is now at %2$s.</string>
-    <string name="modules_is_off_nothing_is_shielded_and_the">%1$s is off. Nothing is shielded and the streak is frozen.</string>
+    <string name="modules_is_off_nothing_is_shielded_and_the">%1$s is off. Nothing is blocked and the streak is frozen.</string>
     <string name="modules_is_protected">%1$s is protected.</string>
     <string name="modules_isnt_protected_yet">%1$s isn\'t protected yet.</string>
     <string name="modules_its_picks_settings_and_streak_history_are">Its picks, settings and streak history are removed from this phone.</string>
@@ -490,7 +490,7 @@
     <string name="modules_picker_note_gambling">Pick apps here, browsers too. Only the apps you pick are blocked, not gambling websites.</string>
     <string name="modules_picker_note_porn">Pick apps here, browsers too. Only the apps you pick are blocked, not adult websites.</string>
     <string name="modules_protect_your_first_app">Protect your first app</string>
-    <string name="modules_protection_repaired_s_shield_was_missing_and">Protection repaired: %1$s\'s shield was missing and is back on.</string>
+    <string name="modules_protection_repaired_s_shield_was_missing_and">Protection repaired: blocking for %1$s was off and is back on.</string>
     <string name="modules_protection_was_off">Protection was off</string>
     <string name="modules_ready_now">Ready now.</string>
     <string name="modules_reason">Reason</string>
@@ -540,7 +540,7 @@
         <item quantity="one">%1$s: %2$s → %3$d open a day</item>
         <item quantity="other">%1$s: %2$s → %3$d opens a day</item>
     </plurals>
-    <string name="modules_try_opening_one_of_its_apps_to">Try opening one of its apps to see the shield.</string>
+    <string name="modules_try_opening_one_of_its_apps_to">Try opening one of its apps to see the block screen.</string>
     <string name="modules_turn_off">Turn off %1$s</string>
     <string name="modules_turn_off_locked_until">Turn off (locked until %1$s)</string>
     <string name="modules_turn_on_again">Turn on again</string>
@@ -819,7 +819,7 @@
     <string name="settings_cant_be_undone">Can\'t be undone.</string>
     <string name="settings_check_again">Check again</string>
     <string name="settings_check_now">Check now</string>
-    <string name="settings_checking_shields">Checking shields…</string>
+    <string name="settings_checking_shields">Checking protection…</string>
     <string name="settings_close_and_open_it_again">Close %1$s and open it again</string>
     <string name="settings_collapsed">Collapsed</string>
     <string name="settings_collecting_what_our_server_holds_about_you">Collecting what our server holds about you…</string>
@@ -874,16 +874,16 @@
     <string name="settings_protection_is_back_on">Protection is back on.</string>
     <string name="settings_protection_is_off">Protection is off.</string>
     <string name="settings_protection_status">Protection status</string>
-    <string name="settings_putting_your_shields_back">Putting your shields back…</string>
+    <string name="settings_putting_your_shields_back">Turning blocking back on…</string>
     <plurals name="settings_repaired_modules">
         <item quantity="one">Repaired %1$d module.</item>
         <item quantity="other">Repaired %1$d modules.</item>
     </plurals>
     <string name="settings_repairs_this_month">Repairs this month: %1$s</string>
-    <string name="settings_s_shield_was_missing_at_and_was">%1$s\'s shield was missing at %2$s and was put back.</string>
+    <string name="settings_s_shield_was_missing_at_and_was">Blocking for %1$s was off at %2$s and was put back.</string>
     <string name="settings_sam">Sam</string>
     <string name="settings_share_my_data_json">Share my data (JSON)</string>
-    <string name="settings_shield_on">shield on</string>
+    <string name="settings_shield_on">blocking on</string>
     <string name="settings_sign_out">Sign out</string>
     <string name="settings_signed_in">Signed in</string>
     <string name="settings_signed_in_with_email">Signed in with email</string>
@@ -894,12 +894,11 @@
     <string name="settings_try_these">Try these:</string>
     <string name="settings_turn_on">Turn on</string>
     <string name="settings_uses_open_source_software_the_licences_are">%1$s uses open-source software. The licences are listed here.</string>
-    <string name="settings_your_account_also_had_an_apple_sign">Your account also had an Apple sign-in, which can\'t be removed from here. On your iPhone, open Settings, tap your name, then Sign-In &amp; Security, then Sign in with Apple, and stop using it for %1$s.</string>
     <string name="settings_your_account_is_being_deleted">Your account is being deleted.</string>
     <string name="settings_your_account_pairing_requests_and_streak_counts">Your account, pairing, requests and streak counts are deleted from our server right away.</string>
     <string name="settings_your_notes_and_photos_on_this_phone">Your notes and photos on this phone couldn\'t be erased. Try again.</string>
     <string name="settings_your_why_is_empty_now">Your why is empty now.</string>
-    <string name="settings_your_why_its_photos_and_videos_reasons">Your why, its photos and videos, reasons and urge answers are erased from this phone now. Shields on this phone stay until you remove %1$s.</string>
+    <string name="settings_your_why_its_photos_and_videos_reasons">Your why, its photos and videos, reasons and urge answers are erased from this phone now. Blocking on this phone stays until you remove %1$s.</string>
     <string name="settings_youre_signed_out_keeps_working_on_this">You\'re signed out. %1$s keeps working on this phone.</string>
     <string name="squad_a_few_friends_one_small_weekly_ritual">A few friends, one small weekly ritual. They see your check-in and one streak number. Never apps, sites or which vice.</string>
     <string name="squad_answer_hidden_until_you_check_in">answer hidden until you check in</string>
@@ -1042,7 +1041,7 @@
     <string name="unlock_ended_at">Ended at %1$s.</string>
     <string name="unlock_expires_at_if_no_answer">Expires at %1$s if no answer.</string>
     <string name="unlock_for_how_long">%1$s, for how long?</string>
-    <string name="unlock_is_shielded_again">%1$s is shielded again.</string>
+    <string name="unlock_is_shielded_again">%1$s is blocked again.</string>
     <string name="unlock_min_between_unlock_requests">(%1$d min between unlock requests)</string>
     <string name="unlock_min_sent">%1$s · %2$d min · sent %3$s</string>
     <string name="unlock_n_minutes">%1$d minutes</string>

@@ -1,11 +1,22 @@
 package ch.phish.ungoon.features.modules
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,6 +51,11 @@ import ch.phish.ungoon.ui.components.SectionLabel
 import ch.phish.ungoon.ui.components.SettingRow
 import ch.phish.ungoon.ui.components.StatusBanner
 import ch.phish.ungoon.ui.components.UiAction
+import ch.phish.ungoon.ui.theme.LoggoutShapes
+import ch.phish.ungoon.ui.theme.LoggoutTheme
+import ch.phish.ungoon.ui.theme.LoggoutType
+import ch.phish.ungoon.ui.theme.Spacing
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
@@ -140,6 +156,8 @@ internal fun ModuleDetailScreen(
                     onClick = actions.pickApps,
                 )
             }
+            // M2-Loaded: up to 3 app chips. Labels and icons are read on this phone for the frame only (D6/D7).
+            if (count > 0) add { AppChips(core, module.targets.packages) }
             if (module.kind != ModuleKind.SOCIAL && module.kind != ModuleKind.GAMING) {
                 add { SettingRow(stringResource(R.string.android_websites_title), onClick = actions.websites) }
             }
@@ -236,5 +254,39 @@ private fun LevelSettings(module: Module) {
             description = stringResource(R.string.modules_wait_grows),
         )
         Level.LOCKDOWN -> SettingRow(stringResource(R.string.modules_blocks), value = stringResource(R.string.modules_all_day_every_day))
+    }
+}
+
+/** How many app chips M2 shows (wireframes M2: "up to 3 Label(token) chips"). */
+internal const val APP_CHIPS_SHOWN = 3
+
+/** The first apps of a module as chips, sorted by label. Never stored, logged or sent; the screen is private. */
+@Composable
+private fun AppChips(core: AppCore, packages: Set<String>) {
+    val labels by produceState<List<Pair<String, String>>?>(null, packages) {
+        value = packages.mapNotNull { pkg -> core.services.blocking.label(pkg)?.let { pkg to it } }
+            .sortedBy { it.second.lowercase() }
+            .take(APP_CHIPS_SHOWN)
+    }
+    val shown = labels ?: return
+    if (shown.isEmpty()) return
+    FlowRow(
+        Modifier.fillMaxWidth().padding(horizontal = Spacing.m, vertical = Spacing.s),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+    ) {
+        shown.forEach { (pkg, label) ->
+            Row(
+                Modifier
+                    .clip(LoggoutShapes.pill)
+                    .background(LoggoutTheme.colors.fill)
+                    .padding(horizontal = Spacing.s, vertical = Spacing.xxs),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xxs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AppIcon(core, pkg, label, side = 20.dp)
+                Text(label, style = LoggoutType.footnote, color = LoggoutTheme.colors.text)
+            }
+        }
     }
 }

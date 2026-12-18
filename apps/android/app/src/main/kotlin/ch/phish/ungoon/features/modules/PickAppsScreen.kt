@@ -1,7 +1,6 @@
 package ch.phish.ungoon.features.modules
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
@@ -17,6 +16,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -29,6 +29,7 @@ import ch.phish.ungoon.core.rules.ShieldTargetSet
 import ch.phish.ungoon.data.state.StoredState
 import ch.phish.ungoon.state.AppCore
 import ch.phish.ungoon.state.module
+import ch.phish.ungoon.ui.components.Avatar
 import ch.phish.ungoon.ui.components.BannerKind
 import ch.phish.ungoon.ui.components.CardList
 import ch.phish.ungoon.ui.components.CheckRow
@@ -152,7 +153,8 @@ internal fun AppPicker(
         for ((group, list) in choice.groups(groupOrder(kind), state.query)) {
             SectionLabel(stringResource(group.titleRes()))
             val notAll = list.count { it.pkg !in selected }
-            if (notAll > 0 && state.query.isBlank()) {
+            // A group of one needs no "Select all 1": its own row is the same tap.
+            if (notAll > 0 && list.size > 1 && state.query.isBlank()) {
                 QuietButton(stringResource(R.string.android_picker_select_group, list.size), {
                     state.selected = choice.selectAll(group).selected
                 })
@@ -164,7 +166,7 @@ internal fun AppPicker(
                             title = app.label,
                             checked = app.pkg in selected,
                             onCheckedChange = { state.selected = PickerChoice(apps, selected).toggle(app.pkg).selected },
-                            icon = { AppIcon(core, app.pkg) },
+                            icon = { AppIcon(core, app.pkg, app.label) },
                         )
                     }
                 },
@@ -193,14 +195,20 @@ private fun PickerGroup.titleRes(): Int = when (this) {
     PickerGroup.OTHER -> R.string.android_picker_group_other
 }
 
-/** The app's own icon, read from the phone for this frame only. Silent: the row's title names the app. */
+/**
+ * The app's own icon, read from the phone for this frame only. Silent: the row's title names the app. An app without
+ * an icon (or while it loads) shows its initials, never an empty space.
+ */
 @Composable
-private fun AppIcon(core: AppCore, pkg: String) {
-    val side = 32.dp.withText()
-    val px = with(LocalDensity.current) { side.roundToPx() }
+internal fun AppIcon(core: AppCore, pkg: String, label: String, side: Dp = 32.dp) {
+    val shown = side.withText()
+    val px = with(LocalDensity.current) { shown.roundToPx() }
     val bitmap by produceState<android.graphics.Bitmap?>(null, pkg, px) { value = core.services.blocking.icon(pkg, px) }
-    Box(Modifier.size(side)) {
-        bitmap?.let { Image(it.asImageBitmap(), contentDescription = null, modifier = Modifier.size(side)) }
+    val icon = bitmap
+    if (icon != null) {
+        Image(icon.asImageBitmap(), contentDescription = null, modifier = Modifier.size(shown))
+    } else {
+        Avatar(label, side = side)
     }
 }
 

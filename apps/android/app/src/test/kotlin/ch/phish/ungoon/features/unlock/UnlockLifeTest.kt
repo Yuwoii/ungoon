@@ -27,6 +27,7 @@ import ch.phish.ungoon.blocking.api.BlockScreenTap
 import ch.phish.ungoon.core.rules.ModuleSlot
 import ch.phish.ungoon.fake.FakeApp
 import ch.phish.ungoon.features.help.GetHelp
+import ch.phish.ungoon.features.help.closeHelp
 import ch.phish.ungoon.features.modules.Home
 import ch.phish.ungoon.ui.PHONE
 import ch.phish.ungoon.ui.theme.LoggoutTheme
@@ -227,6 +228,16 @@ class UnlockLifeTest {
         val nav = navHost()
         compose.runOnIdle {
             nav.navigate(PauseToOpen(ModuleSlot.SOCIAL))
+            nav.closeHelp()
+        }
+        compose.runOnIdle { assertTrue(nav.currentDestination!!.hasRoute(Home::class)) }
+    }
+
+    /** Gate 2 N9: one closeHelp for help and unlock; with nothing under it, it lands on Home. */
+    @Test fun closeHelpWithNothingUnderItLandsOnHome() {
+        val nav = navHost()
+        compose.runOnIdle {
+            nav.navigate(PauseToOpen(ModuleSlot.SOCIAL)) { popUpTo(0) }
             nav.closeHelp()
         }
         compose.runOnIdle { assertTrue(nav.currentDestination!!.hasRoute(Home::class)) }

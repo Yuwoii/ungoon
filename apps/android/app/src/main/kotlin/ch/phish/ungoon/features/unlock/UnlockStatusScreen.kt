@@ -84,7 +84,9 @@ fun UnlockStatusScreen(core: AppCore, model: UnlockStatusModel, exits: UnlockSta
     }
     val partner = people.partnerName ?: stringResource(R.string.common_your_partner)
     val leave = LeaveAction(stringResource(R.string.common_home), onClick = exits.leave)
-    LoggoutScreen(stringResource(R.string.common_unlock_request), getHelp(exits.help), leave = leave) {
+    // One Get help, as on the iPhone (S9-Waiting): when the body offers it, the header pill stays away.
+    val headerHelp = if (model.offersGetHelp(now)) null else getHelp(exits.help)
+    LoggoutScreen(stringResource(R.string.common_unlock_request), headerHelp, leave = leave) {
         Header(core, model, phase, now, partner)
         model.problem?.let { StatusBanner(BannerKind.Warning, problemText(it, core, model)) }
         Actions(model, now, exits) { work -> scope.launch { work() } }

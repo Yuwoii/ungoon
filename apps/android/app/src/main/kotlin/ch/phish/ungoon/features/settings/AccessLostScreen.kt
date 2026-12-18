@@ -92,7 +92,8 @@ internal fun AccessLostScreen(context: FeatureContext) {
                 val missing = access.permissions.firstMissing()
                 missing?.let {
                     Text(
-                        stringResource(if (it == SettingsScreen.USAGE_ACCESS) R.string.android_usage_off else R.string.android_overlay_off),
+                        // Only which one: the sentence above already says that nothing is blocked (Gate 2).
+                        stringResource(if (it == SettingsScreen.USAGE_ACCESS) R.string.settings_android_usage_is_off else R.string.settings_android_overlay_is_off),
                         color = LoggoutTheme.colors.textSecondary,
                     )
                 }

@@ -34,6 +34,7 @@ import ch.phish.ungoon.ui.components.CompactButtonRow
 import ch.phish.ungoon.ui.components.LoggoutScreen
 import ch.phish.ungoon.ui.components.LoggoutTextField
 import ch.phish.ungoon.ui.components.PrimaryButton
+import ch.phish.ungoon.ui.components.QuietButton
 import ch.phish.ungoon.ui.components.SecondaryButton
 import ch.phish.ungoon.ui.components.StatusBanner
 import ch.phish.ungoon.ui.theme.LoggoutType
@@ -86,6 +87,7 @@ internal fun AcceptScreen(core: AppCore, nav: NavController) {
     var code by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var isWorking by remember { mutableStateOf(false) }
+    var showsNoCodeHint by rememberSaveable { mutableStateOf(false) }
 
     fun work(block: suspend () -> Unit) {
         if (isWorking) return
@@ -135,7 +137,7 @@ internal fun AcceptScreen(core: AppCore, nav: NavController) {
                     code = pasted
                     error = null
                 }
-            }, onContinue = ::lookUp)
+            }, onContinue = ::lookUp, noCode = NoCode(showsNoCodeHint) { showsNoCodeHint = true })
             is AcceptStep.Confirm -> {
                 Text(stringResource(R.string.partner_youll_get_s_unlock_requests_hard_moment, now.inviter))
                 error?.let { StatusBanner(BannerKind.Error, it) }
@@ -182,6 +184,9 @@ internal fun AcceptScreen(core: AppCore, nav: NavController) {
     }
 }
 
+/** P4-Entry "I don't have a code yet ›": [isShown] = its hint is on screen. */
+internal class NoCode(val isShown: Boolean, val tap: () -> Unit)
+
 /** P4-Entry: shown as `K7P2-XQ9M`; a whole pasted message still gives its code (`InviteCode.extract`). */
 @Composable
 internal fun ColumnScope.CodeEntry(
@@ -191,6 +196,7 @@ internal fun ColumnScope.CodeEntry(
     onCode: (String) -> Unit,
     onPaste: () -> Unit,
     onContinue: () -> Unit,
+    noCode: NoCode? = null,
 ) {
     Text(stringResource(R.string.partner_got_a_code_from_a_friend), style = LoggoutType.headline)
     LoggoutTextField(
@@ -203,6 +209,17 @@ internal fun ColumnScope.CodeEntry(
     )
     // Read only on this tap, never when the screen opens (ON-8).
     CompactButtonRow { CompactButton(stringResource(R.string.partner_android_paste), onPaste) }
+    if (noCode != null) {
+        if (noCode.isShown) {
+            // Where the code comes from; the field stays, so a code that arrives later can still be typed here.
+            StatusBanner(
+                BannerKind.Info,
+                stringResource(R.string.onboarding_ask_your_friend_to_send_you_their, stringResource(R.string.app_name)),
+            )
+        } else {
+            QuietButton(stringResource(R.string.partner_i_dont_have_a_code_yet) + " ›", noCode.tap)
+        }
+    }
     val working = if (isWorking) stringResource(R.string.partner_loading) else null
     PrimaryButton(
         stringResource(R.string.common_continue),

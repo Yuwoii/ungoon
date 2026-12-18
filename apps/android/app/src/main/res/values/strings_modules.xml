@@ -23,4 +23,9 @@
     <string name="modules_android_checking_blocking">Checking that the blocking really started.</string>
     <string name="modules_android_change_dropped">Your waiting change of %1$s was dropped: it no longer fit the rules. Nothing got weaker.</string>
     <string name="modules_android_pick_apps_message">Pick the apps this module blocks.</string>
+    <string name="modules_android_partner_no_lock_period">With a partner, Lockdown needs no lock period.</string>
+    <string name="modules_android_add_partner_link">Add one ›</string>
+    <string name="modules_android_your_why_link">Your why ›</string>
+    <string name="modules_android_solo_wait">Without a partner, lowering the level takes a 24 h wait.</string>
+    <string name="modules_android_checked_in_just_now">Last check-in just now</string>
 </resources>

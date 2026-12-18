@@ -62,9 +62,21 @@ private const val BUFFER_BYTES = 1 shl 20
  * or camera data is kept. A video is copied track by track into a new MP4 without any metadata (no place); it is
  * not shrunk (no transcoding on this phone). Videos over 60 s are refused, there is no trimming.
  */
+/** How far a copy is, 0..1, from the sample time and the length (both in µs). Unknown length: 0. */
+internal fun importProgress(sampleMicros: Long, durationMicros: Long): Float =
+    if (durationMicros <= 0) 0f else (sampleMicros.toFloat() / durationMicros).coerceIn(0f, 1f)
+
 internal class WhyMediaImporter(private val core: AppCore, private val resolver: ContentResolver, private val folder: File) {
-    /** Null = added. [mimeType]: what the picker says the item is. */
-    suspend fun import(uri: Uri, scope: WhyMediaScope, mimeType: String? = resolver.getType(uri)): ImportFailure? {
+    /**
+     * Null = added. [mimeType]: what the picker says the item is. [onProgress]: 0..1 while a video is copied
+     * (X4-Importing), from a background thread; a photo is one quick step and reports none.
+     */
+    suspend fun import(
+        uri: Uri,
+        scope: WhyMediaScope,
+        mimeType: String? = resolver.getType(uri),
+        onProgress: (Float) -> Unit = {},
+    ): ImportFailure? {
         val journal = core.journal
         // Read before the copy: an erase during the import makes addWhyMedia refuse and delete the file.
         val era = journal.era
@@ -73,7 +85,7 @@ internal class WhyMediaImporter(private val core: AppCore, private val resolver:
         val id = UUID.randomUUID()
         val stored = withContext(Dispatchers.IO) {
             try {
-                if (kind == WhyMediaKind.PHOTO) storePhoto(uri, id) else storeVideo(uri, id)
+                if (kind == WhyMediaKind.PHOTO) storePhoto(uri, id) else storeVideo(uri, id, onProgress)
             } catch (_: IOException) {
                 Stored.Failed(ImportFailure.SAVE_FAILED)
             } catch (_: SecurityException) {
@@ -110,7 +122,7 @@ internal class WhyMediaImporter(private val core: AppCore, private val resolver:
         return Stored.Done(null)
     }
 
-    private fun storeVideo(uri: Uri, id: UUID): Stored {
+    private fun storeVideo(uri: Uri, id: UUID, onProgress: (Float) -> Unit): Stored {
         val retriever = MediaMetadataRetriever()
         try {
             resolver.openFileDescriptor(uri, "r")?.use { retriever.setDataSource(it.fileDescriptor) }
@@ -123,7 +135,7 @@ internal class WhyMediaImporter(private val core: AppCore, private val resolver:
                 null -> Unit
             }
             val rotation = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
-            remux(uri, File(folder, "$id.$VIDEO_EXT"), rotation)
+            remux(uri, File(folder, "$id.$VIDEO_EXT"), rotation, (millis * 1000).toLong(), onProgress)
             retriever.getFrameAtTime(0)?.let { writeJpeg(scaleDown(it, POSTER_PIXELS), posterFile(folder, id)) }
             return Stored.Done(seconds)
         } finally {
@@ -132,7 +144,7 @@ internal class WhyMediaImporter(private val core: AppCore, private val resolver:
     }
 
     /** Copies the samples into a fresh MP4. MediaMuxer writes a place only when asked to, and it is never asked. */
-    private fun remux(uri: Uri, target: File, rotation: Int) {
+    private fun remux(uri: Uri, target: File, rotation: Int, durationMicros: Long, onProgress: (Float) -> Unit) {
         val part = File(folder, "${target.nameWithoutExtension}.part")
         val extractor = MediaExtractor()
         var muxer: MediaMuxer? = null
@@ -156,6 +168,7 @@ internal class WhyMediaImporter(private val core: AppCore, private val resolver:
             muxer.start()
             val buffer = ByteBuffer.allocate(BUFFER_BYTES)
             val info = android.media.MediaCodec.BufferInfo()
+            var shownPercent = -1
             while (true) {
                 val size = extractor.readSampleData(buffer, 0)
                 if (size < 0) break
@@ -166,9 +179,15 @@ internal class WhyMediaImporter(private val core: AppCore, private val resolver:
                     info.set(0, size, extractor.sampleTime, if (isKey) android.media.MediaCodec.BUFFER_FLAG_KEY_FRAME else 0)
                     muxer.writeSampleData(track, buffer, info)
                 }
+                val percent = (importProgress(extractor.sampleTime, durationMicros) * 100).toInt()
+                if (percent > shownPercent) {
+                    shownPercent = percent
+                    onProgress(percent / 100f)
+                }
                 extractor.advance()
             }
             muxer.stop()
+            onProgress(1f)
             if (!part.renameTo(target)) throw IOException("rename")
         } finally {
             runCatching { muxer?.release() }

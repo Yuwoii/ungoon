@@ -77,7 +77,10 @@ internal fun NavController.leave() {
     if (!popBackStack()) navigate(Home) { popUpTo(0) }
 }
 
-/** Closes Get help with everything opened from it. */
+/**
+ * Closes Get help with everything opened from it (iOS `closeHelp()`): help's own screens and the unlock ones opened
+ * from it (S6 after Done, S10 "Not now"). Without a Get help below: back, or Home when nothing is under it.
+ */
 internal fun NavController.closeHelp() {
     if (!popBackStack<GetHelp>(inclusive = true)) leave()
 }

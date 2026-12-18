@@ -490,7 +490,7 @@
     <string name="modules_picker_note_gambling">Wähle hier Apps aus, auch Browser. Nur diese Apps werden gesperrt, nicht Glücksspiel-Websites.</string>
     <string name="modules_picker_note_porn">Wähle hier Apps aus, auch Browser. Nur diese Apps werden gesperrt, nicht Websites für Erwachsene.</string>
     <string name="modules_protect_your_first_app">Schütze deine erste App</string>
-    <string name="modules_protection_repaired_s_shield_was_missing_and">Schutz repariert: Die Sperre von %1$s fehlte und ist wieder an.</string>
+    <string name="modules_protection_repaired_s_shield_was_missing_and">Schutz repariert: Die Sperre von %1$s war weg und ist wieder an.</string>
     <string name="modules_protection_was_off">Schutz war aus</string>
     <string name="modules_ready_now">Jetzt bereit.</string>
     <string name="modules_reason">Grund</string>
@@ -540,7 +540,7 @@
         <item quantity="one">%1$s: %2$s → %3$d Öffnung pro Tag</item>
         <item quantity="other">%1$s: %2$s → %3$d Öffnungen pro Tag</item>
     </plurals>
-    <string name="modules_try_opening_one_of_its_apps_to">Öffne eine der Apps, um die Sperre zu sehen.</string>
+    <string name="modules_try_opening_one_of_its_apps_to">Öffne eine der Apps, um den Sperrbildschirm zu sehen.</string>
     <string name="modules_turn_off">%1$s ausschalten</string>
     <string name="modules_turn_off_locked_until">Ausschalten (gesperrt bis %1$s)</string>
     <string name="modules_turn_on_again">Wieder einschalten</string>
@@ -819,7 +819,7 @@
     <string name="settings_cant_be_undone">Lässt sich nicht rückgängig machen.</string>
     <string name="settings_check_again">Nochmals prüfen</string>
     <string name="settings_check_now">Jetzt prüfen</string>
-    <string name="settings_checking_shields">Sperren werden geprüft …</string>
+    <string name="settings_checking_shields">Schutz wird geprüft …</string>
     <string name="settings_close_and_open_it_again">%1$s schliessen und wieder öffnen</string>
     <string name="settings_collapsed">Eingeklappt</string>
     <string name="settings_collecting_what_our_server_holds_about_you">Wir sammeln, was unser Server über dich gespeichert hat …</string>
@@ -874,16 +874,16 @@
     <string name="settings_protection_is_back_on">Der Schutz ist wieder an.</string>
     <string name="settings_protection_is_off">Der Schutz ist aus.</string>
     <string name="settings_protection_status">Schutzstatus</string>
-    <string name="settings_putting_your_shields_back">Deine Sperren werden wieder gesetzt …</string>
+    <string name="settings_putting_your_shields_back">Die Sperren werden wieder eingeschaltet …</string>
     <plurals name="settings_repaired_modules">
         <item quantity="one">%1$d Modul repariert.</item>
         <item quantity="other">%1$d Module repariert.</item>
     </plurals>
     <string name="settings_repairs_this_month">Reparaturen diesen Monat: %1$s</string>
-    <string name="settings_s_shield_was_missing_at_and_was">Die Sperre von %1$s fehlte um %2$s und wurde wieder gesetzt.</string>
+    <string name="settings_s_shield_was_missing_at_and_was">Die Sperre von %1$s war um %2$s weg und wurde wieder eingeschaltet.</string>
     <string name="settings_sam">Sam</string>
     <string name="settings_share_my_data_json">Meine Daten teilen (JSON)</string>
-    <string name="settings_shield_on">Sperre an</string>
+    <string name="settings_shield_on">Sperre ist an</string>
     <string name="settings_sign_out">Abmelden</string>
     <string name="settings_signed_in">Angemeldet</string>
     <string name="settings_signed_in_with_email">Mit E-Mail angemeldet</string>
@@ -894,7 +894,6 @@
     <string name="settings_try_these">Versuch das:</string>
     <string name="settings_turn_on">Einschalten</string>
     <string name="settings_uses_open_source_software_the_licences_are">%1$s verwendet Open-Source-Software. Die Lizenzen stehen hier.</string>
-    <string name="settings_your_account_also_had_an_apple_sign">Dein Konto hatte auch eine Anmeldung mit Apple. Sie lässt sich von hier aus nicht entfernen. Öffne auf deinem iPhone die Einstellungen, tippe auf deinen Namen, dann auf «Anmelden &amp; Sicherheit» und «Mit Apple anmelden» und beende die Nutzung für %1$s.</string>
     <string name="settings_your_account_is_being_deleted">Dein Konto wird gelöscht.</string>
     <string name="settings_your_account_pairing_requests_and_streak_counts">Dein Konto, deine Verbindung, Anfragen und Serien werden sofort von unserem Server gelöscht.</string>
     <string name="settings_your_notes_and_photos_on_this_phone">Deine Notizen und Fotos auf diesem Handy konnten nicht gelöscht werden. Versuch es nochmals.</string>

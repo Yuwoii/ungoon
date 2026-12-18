@@ -19,4 +19,6 @@
     <string name="settings_android_repick_button">Re-pick %1$s apps</string>
     <!-- T7: the published contact (App Review 1.2 / 1.5 on iPhone; same address on Android) -->
     <string name="settings_android_contact_address" translatable="false">support@loggout.com</string>
+    <string name="settings_android_usage_is_off">Usage access is off.</string>
+    <string name="settings_android_overlay_is_off">“Display over other apps” is off.</string>
 </resources>

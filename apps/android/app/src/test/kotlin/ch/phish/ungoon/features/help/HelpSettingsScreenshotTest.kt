@@ -17,9 +17,8 @@ import ch.phish.ungoon.features.settings.ProtectionStatusInfo
 import ch.phish.ungoon.features.settings.SettingsHome
 import ch.phish.ungoon.ui.FRAME_TAG
 import ch.phish.ungoon.ui.GroundFrame
+import ch.phish.ungoon.ui.screenshotOptions
 import ch.phish.ungoon.ui.PHONE
-import com.github.takahirom.roborazzi.RoborazziOptions
-import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.Test
@@ -84,8 +83,8 @@ private fun seedMedia(app: FakeApp) {
 }
 
 /**
- * Pictures of the help and settings screens for review, written to build/outputs/help-settings (recorded on every
- * run, not compared: the shared reference folder belongs to the component gallery).
+ * The help and settings screens in their states, as pictures in src/test/screenshots/help-settings, compared like
+ * every other feature (Gate 2). Record: `:app:recordRoborazziDebug --tests '…help.HelpSettingsScreenshotTest'`.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -117,8 +116,8 @@ class HelpSettingsScreenshotTest(private val case: ScreenCase, private val look:
         }
         compose.waitForIdle()
         compose.onNodeWithTag(FRAME_TAG).captureRoboImage(
-            "build/outputs/help-settings/${case.name}-${look.suffix}.png",
-            RoborazziOptions(taskType = RoborazziTaskType.Record),
+            "src/test/screenshots/help-settings/${case.name}-${look.suffix}.png",
+            screenshotOptions,
         )
     }
 

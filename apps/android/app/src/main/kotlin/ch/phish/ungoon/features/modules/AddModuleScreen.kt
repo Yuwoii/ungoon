@@ -147,6 +147,7 @@ internal fun AddModuleScreen(
     onDone: () -> Unit,
     onLeave: () -> Unit,
     draft: AddModuleDraft = viewModel(),
+    onRepick: (ModuleSlot) -> Unit = {},
     accessAnswers: StateFlow<String?>? = null,
 ) {
     PrivateScreen() // the custom name
@@ -320,7 +321,12 @@ internal fun AddModuleScreen(
             val o6 = draft.apply ?: return@LoggoutScreen
             // Not while the engine is still applying: the result would have nowhere to show.
             BackHandler { if (o6.phase != ApplyPhase.Applying) onDone() }
-            FirstProtectionContent(core, o6, nameOf(slot, draft.label), onDone)
+            val links = FirstProtectionLinks(
+                hasPartner = people.hasPartner,
+                addPartner = onAddPartner,
+                repick = { onRepick(o6.proposed.id) },
+            )
+            FirstProtectionContent(core, o6, nameOf(slot, draft.label), onDone, links)
         }
     }
 }
