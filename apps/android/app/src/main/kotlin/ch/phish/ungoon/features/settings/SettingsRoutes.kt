@@ -3,7 +3,6 @@ package ch.phish.ungoon.features.settings
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import ch.phish.ungoon.features.FeatureContext
-import ch.phish.ungoon.features.PlaceholderScreen
 import kotlinx.serialization.Serializable
 
 /** T1, the third tab. */
@@ -30,16 +29,20 @@ data object AccessLost
 @Serializable
 data object PrivacyInfo
 
+/** T7 · Licence texts. */
+@Serializable
+data object Licences
+
 /**
  * Settings (map-ios 3.7).
  * Inside a screen: `it.toRoute<…>()` gives the arguments, [context] the rest.
  */
-@Suppress("UNUSED_PARAMETER") // until the first real screen
 fun NavGraphBuilder.settingsRoutes(context: FeatureContext) {
-    composable<SettingsHome> { PlaceholderScreen() }
-    composable<Account> { PlaceholderScreen() }
-    composable<NotificationSettings> { PlaceholderScreen() }
-    composable<ProtectionStatusInfo> { PlaceholderScreen() }
-    composable<AccessLost> { PlaceholderScreen() }
-    composable<PrivacyInfo> { PlaceholderScreen() }
+    composable<SettingsHome> { SettingsHomeScreen(context) }
+    composable<Account> { AccountScreen(context) }
+    composable<NotificationSettings> { NotificationScreen(context) }
+    composable<ProtectionStatusInfo> { ProtectionScreen(context) }
+    composable<AccessLost> { AccessLostScreen(context) }
+    composable<PrivacyInfo> { PrivacyScreen(context) }
+    composable<Licences> { LicencesScreen(context) }
 }

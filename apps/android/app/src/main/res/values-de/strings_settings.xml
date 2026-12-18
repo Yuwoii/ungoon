@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_android_sign_out_failed">Abmelden ging nicht. Du bist noch angemeldet. Versuch es nochmals.</string>
+    <string name="settings_android_export_hint">Sammelt, was unser Server über dich hat, dann wählst du, wohin es geht.</string>
+    <string name="settings_android_other_sign_in_by_hand">Dein Konto hatte auch eine Anmeldung von einem anderen Telefon. Die lässt sich hier nicht entfernen. Beende sie für %1$s auf jenem Telefon in dessen Einstellungen.</string>
+    <string name="settings_android_permissions">Berechtigungen</string>
+    <string name="settings_android_pick_again">Apps neu wählen</string>
+    <string name="settings_android_battery_unrestricted">Nicht eingeschränkt</string>
+    <string name="settings_android_battery_optimised">Optimiert</string>
+    <string name="settings_android_battery_restricted">Eingeschränkt</string>
+    <string name="settings_android_check_permissions">Prüf die Berechtigungen unten.</string>
+    <string name="settings_android_something_not_covered">Gerade ist etwas auf diesem Telefon nicht abgedeckt.</string>
+    <string name="settings_android_repick_step">Apps von %1$s neu auswählen</string>
+    <string name="settings_android_repick_button">Apps für %1$s neu auswählen</string>
+</resources>

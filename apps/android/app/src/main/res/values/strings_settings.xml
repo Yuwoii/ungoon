@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hand-written for Settings (features/settings): texts only Android needs. -->
+<resources>
+    <!-- T2: signOut() returned false, the stored session is still there -->
+    <string name="settings_android_sign_out_failed">Couldn\'t sign out. You\'re still signed in. Try again.</string>
+    <string name="settings_android_export_hint">Collects what our server holds about you, then lets you choose where to send it.</string>
+    <!-- T2-Deleted for an account that also had another sign-in this phone cannot end -->
+    <string name="settings_android_other_sign_in_by_hand">Your account also had a sign-in from another phone. It can\'t be removed from here. On that phone, stop using that sign-in for %1$s in its settings.</string>
+    <!-- T5 -->
+    <string name="settings_android_permissions">Permissions</string>
+    <string name="settings_android_pick_again">Pick apps again</string>
+    <string name="settings_android_battery_unrestricted">Unrestricted</string>
+    <string name="settings_android_battery_optimised">Optimised</string>
+    <string name="settings_android_battery_restricted">Restricted</string>
+    <string name="settings_android_check_permissions">Check the permissions below.</string>
+    <string name="settings_android_something_not_covered">Right now something on this phone is not covered.</string>
+    <!-- T5-Failed: a module is failing; its apps are picked again on its page -->
+    <string name="settings_android_repick_step">Re-pick %1$s\'s apps</string>
+    <string name="settings_android_repick_button">Re-pick %1$s apps</string>
+    <!-- T7: the published contact (App Review 1.2 / 1.5 on iPhone; same address on Android) -->
+    <string name="settings_android_contact_address" translatable="false">support@loggout.com</string>
+</resources>
