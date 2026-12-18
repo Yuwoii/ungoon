@@ -126,5 +126,5 @@ internal class FakeCovers : CoverPort {
 
 internal class FakeForceStop(
     override var isUntold: Boolean = false,
-    override var lastSeenStart: String? = null,
+    override var seenStarts: Set<String>? = null,
 ) : ForceStopMemory

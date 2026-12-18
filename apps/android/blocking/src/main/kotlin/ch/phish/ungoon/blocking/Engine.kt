@@ -2,6 +2,7 @@ package ch.phish.ungoon.blocking
 
 import android.app.Application
 import android.content.Context
+import android.os.Process
 import ch.phish.ungoon.blocking.cover.Covers
 import ch.phish.ungoon.blocking.phone.AndroidPermissionReader
 import ch.phish.ungoon.blocking.phone.AndroidPhone
@@ -35,7 +36,8 @@ internal class Engine private constructor(private val app: Application) {
     private val permissions = AndroidPermissionReader(app)
     private val usage = AndroidUsageReader(app)
     private val forceStopMemory = StoredForceStop(app)
-    private val forceStops = ForceStops(AndroidStartRecords(app), forceStopMemory)
+    private val startRecords = AndroidStartRecords(app)
+    private val forceStops = ForceStops(startRecords, forceStopMemory, Process.myPid())
     val health = EngineHealth(phone, permissions, forceStopMemory, scope)
     val notice = ServiceNotice(app)
     val watchdog = Watchdog(app)
@@ -58,6 +60,7 @@ internal class Engine private constructor(private val app: Application) {
 
     init {
         lookForForceStop()
+        lookWhenAStartIsDone()
         scope.launch {
             for (pause in recordsComeLate) {
                 delay(pause)
@@ -142,6 +145,18 @@ internal class Engine private constructor(private val app: Application) {
         if (forceStops.look() && isNeeded) health.forceStopFound()
     }
 
+    /**
+     * The moment the system has written a start of ours down is the earliest it can tell. If it lost the record of
+     * this start (it can, when the launch is reported before the process exists), the next screen of ours that
+     * starts carries the force stop too.
+     */
+    private fun lookWhenAStartIsDone() {
+        startRecords.whenOneIsDone {
+            lookForForceStop()
+            lookWhenAStartIsDone()
+        }
+    }
+
     companion object {
         /** The record of our own start may be missing at first ([ForceStops]). */
         private val recordsComeLate = listOf(3_000L, 30_000L)
@@ -161,12 +176,12 @@ private class StoredForceStop(context: Context) : ForceStopMemory {
     override var isUntold: Boolean
         get() = stored.getBoolean(KEY, false)
         set(value) = stored.edit().putBoolean(KEY, value).apply()
-    override var lastSeenStart: String?
-        get() = stored.getString(KEY_SEEN, null)
-        set(value) = stored.edit().putString(KEY_SEEN, value).apply()
+    override var seenStarts: Set<String>?
+        get() = stored.getStringSet(KEY_SEEN, null)?.toSet()
+        set(value) = stored.edit().putStringSet(KEY_SEEN, value).apply()
 
     private companion object {
         const val KEY = "force_stop_untold"
-        const val KEY_SEEN = "last_seen_start"
+        const val KEY_SEEN = "seen_starts"
     }
 }

@@ -22,8 +22,8 @@ internal interface ForceStopMemory {
     /** "We were force-stopped, and nobody has been told yet." */
     var isUntold: Boolean
 
-    /** [StartRecord.id] of the newest start that [ForceStops] has looked at. */
-    var lastSeenStart: String?
+    /** [StartRecord.id]s that [ForceStops] saw the last time; null = it never looked. */
+    var seenStarts: Set<String>?
 }
 
 /** What the app may know about the engine. Any thread. Reasons and yes/no only, never an app. */
