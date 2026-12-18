@@ -82,14 +82,53 @@ begin
   on conflict (user_id, device_id) do update
      set platform = excluded.platform, apns_token = null, apns_env = null,
          push_address = excluded.push_address, push_address_kind = excluded.push_address_kind;
+  -- At most 10 Android installs per account (this one and the 9 refreshed last): the sender works through them one
+  -- by one, so an endless list would hold up everybody else's pushes. iPhone rows are not touched.
+  delete from public.device_tokens d
+   where d.user_id = v_uid and d.platform = 'android' and d.device_id <> p_device_id
+     and d.device_id not in (select k.device_id from public.device_tokens k
+                              where k.user_id = v_uid and k.platform = 'android' and k.device_id <> p_device_id
+                              order by k.updated_at desc, k.device_id desc limit 9);
 end $$;
 
 comment on function public.register_android_push(uuid, text, public.push_address_kind) is
   'Android: register or refresh this install''s Firebase push address for auth.uid(). Removes rows of other accounts '
-  'with the same device_id or address, then upserts (user_id, device_id). Caller only; returns nothing. Sign-out: '
+  'with the same device_id or address, then upserts (user_id, device_id) and keeps at most 10 Android rows per '
+  'account (the ones refreshed last). Caller only; returns nothing. Sign-out: '
   'unregister_device_token; after every sign-in: claim_device (both work for either platform).';
 revoke all on function public.register_android_push(uuid, text, public.push_address_kind) from public, anon, authenticated;
 grant execute on function public.register_android_push(uuid, text, public.push_address_kind) to authenticated, service_role;
+
+-- Body of 20261210000100. Only the ON CONFLICT line is new: an install id that held an Android row becomes a clean
+-- iPhone row (before, the platform CHECK failed with an error whose detail quoted the whole row, push address
+-- included). Same signature and grants (CREATE OR REPLACE); iPhone rows behave exactly as before.
+create or replace function public.register_device_token(p_device_id uuid, p_apns_token text,
+                                                        p_apns_env public.apns_environment default 'sandbox')
+returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then raise exception 'UG_AUTH_REQUIRED'; end if;
+  if p_device_id is null or p_apns_env is null or p_apns_token is null
+     or p_apns_token !~ '^[0-9a-f]{64,200}$' then
+    raise exception 'UG_INVALID_INPUT';
+  end if;
+  if not exists (select 1 from public.profiles where id = v_uid) then raise exception 'UG_PROFILE_REQUIRED'; end if;
+
+  delete from public.device_tokens
+   where user_id <> v_uid and (device_id = p_device_id or apns_token = p_apns_token);
+
+  insert into public.device_tokens (user_id, device_id, apns_token, apns_env)
+  values (v_uid, p_device_id, p_apns_token, p_apns_env)
+  on conflict (user_id, device_id) do update
+     set apns_token = excluded.apns_token, apns_env = excluded.apns_env,
+         platform = 'ios', push_address = null, push_address_kind = null;                          -- B3
+  -- The caller's OTHER installs that still hold this same token (reinstall gives a new device_id, same token):
+  -- keep only this install's row so one token never gets the same push twice.
+  delete from public.device_tokens
+   where user_id = v_uid and device_id <> p_device_id and apns_token = p_apns_token;
+end $$;
 
 -- ============================================================================================================
 -- 2. Retry only where it failed
@@ -155,11 +194,24 @@ update public.heartbeats h set auth_lost = true
 --   * Nobody watched (all modules switched off, or rows from before this migration): the rule as before, i.e. the
 --     newest check-in of any device, not watched when it reports 0 modules (decision 3a).
 --   * Never checked in: watched, last_at null (the caller counts from the pairing).
+--   * p_since (start of the active pairing): a watched device silent since BEFORE it does not count when another
+--     device checked in after it; then the newest check-in counts, as before B3 (review 2 #1). With one device
+--     nothing changes.
 -- The trade-off: protection moving to a new phone moves the watch, so an old phone that was put away, sold or signed
 -- out raises nothing. The price: while two phones both have modules on, one of them going silent is not noticed as
 -- long as the other checks in. And an old phone given away BEFORE the new one has any module on raises one alert,
 -- which is true: nothing is protecting this person.
-create function ungoon_private.watched_check_in(p_user uuid)
+create function ungoon_private.watch_counts(p_watched boolean, p_user uuid, p_received_at timestamptz,
+                                            p_since timestamptz)
+returns boolean
+language sql stable security definer set search_path = '' as $$
+  select p_watched and not (p_since is not null and p_received_at < p_since and exists (
+    select 1 from public.heartbeats n
+     where n.user_id = p_user and n.install_role <> 'replaced' and n.received_at > p_received_at));
+$$;
+revoke all on function ungoon_private.watch_counts(boolean, uuid, timestamptz, timestamptz) from public, anon, authenticated;
+
+create function ungoon_private.watched_check_in(p_user uuid, p_since timestamptz default null)
 returns table (watched boolean, last_at timestamptz)
 language sql stable security definer set search_path = '' as $$
   select coalesce(r.on_watch, true), r.received_at
@@ -170,11 +222,11 @@ language sql stable security definer set search_path = '' as $$
         from public.heartbeats h
        where h.user_id = p_user and h.install_role <> 'replaced'
        -- Ties on received_at: the device with more modules on (the careful side: keep watching).
-       order by h.watched desc, h.received_at desc,
+       order by ungoon_private.watch_counts(h.watched, h.user_id, h.received_at, p_since) desc, h.received_at desc,
                 h.enabled_nudge_count + h.enabled_commit_count + h.enabled_lockdown_count desc
        limit 1) r on true;
 $$;
-revoke all on function ungoon_private.watched_check_in(uuid) from public, anon, authenticated;
+revoke all on function ungoon_private.watched_check_in(uuid, timestamptz) from public, anon, authenticated;
 
 -- Body of 20261215000200 (PA-8) with one more argument, LAST and optional: existing calls keep working. Dropped first
 -- (an overload would make /rpc/record_heartbeat ambiguous), so the grants are repeated below.
@@ -204,6 +256,7 @@ declare
   v_revoked_at timestamptz;
   v_hold boolean;
   v_tell boolean;
+  v_since timestamptz;                                                                                -- review 2 #1
   v_list jsonb := '[]'::jsonb;
   v_ev public.tamper_events;
   v_sent int;
@@ -278,11 +331,13 @@ begin
         order by o.received_at desc limit 1);
   end if;
 
+  select p.accepted_at into v_since from public.partnerships p                                      -- review 2 #1
+   where p.requester_id = v_uid and p.status = 'active';
   for v_ev in
     update public.tamper_events set resolved_at = greatest(now(), detected_at)
      where user_id = v_uid and kind = 'heartbeat_missing' and resolved_at is null
        -- B3: a second phone without modules does not end the silence of the phone that was protecting.
-       and not exists (select 1 from ungoon_private.watched_check_in(v_uid) w
+       and not exists (select 1 from ungoon_private.watched_check_in(v_uid, v_since) w
                         where w.watched and w.last_at < now() - interval '36 hours')
     returning *
   loop
@@ -302,15 +357,24 @@ begin
     -- that still checks in (36 h) is switched off, or, when the report came without a device (report_tamper_event),
     -- has not been heard since. A device silent for longer cannot hold it open for ever; the episode then ends, but
     -- without "protection is back on", because nothing came back.
-    v_tell := v_prev_lost or not exists (
+    -- Review 2 #6: a device not heard from since a report without a device (it may be the one that sent it) holds
+    -- the episode for 36 h after the REPORT, not after its own last check-in; if it ends only by time, nothing is
+    -- told. A device that was already switched off (auth_lost) is not such a candidate.
+    v_tell := v_prev_lost or (not exists (
       select 1 from public.heartbeats h
        where h.user_id = v_uid and h.device_id <> p_device_id and h.install_role <> 'replaced' and h.auth_lost
-         and h.received_at >= v_revoked_at);   -- lost in THIS episode, not a phone switched off long ago
+         and h.received_at >= v_revoked_at)    -- lost in THIS episode, not a phone switched off long ago
+      and not exists (
+      select 1 from public.heartbeats h
+       where h.user_id = v_uid and h.device_id <> p_device_id and h.install_role <> 'replaced' and not h.auth_lost
+         and h.received_at < v_revoked_at and v_revoked_at <= now() - interval '36 hours'));
     v_hold := exists (
       select 1 from public.heartbeats h
        where h.user_id = v_uid and h.device_id <> p_device_id and h.install_role <> 'replaced'
-         and h.received_at > now() - interval '36 hours'
-         and (h.auth_lost or (v_tell and not v_prev_lost and h.received_at < v_revoked_at)));
+         and ((h.auth_lost and h.received_at > now() - interval '36 hours')
+              or (v_tell and not v_prev_lost and h.received_at < v_revoked_at
+                  and (h.received_at > now() - interval '36 hours'
+                       or (not h.auth_lost and v_revoked_at > now() - interval '36 hours')))));
     for v_ev in
       update public.tamper_events set resolved_at = greatest(now(), detected_at)
        where user_id = v_uid and kind = 'auth_revoked' and resolved_at is null and not v_hold         -- B3
@@ -322,12 +386,23 @@ begin
         end if;
       end if;
     end loop;
-  elsif v_prev = 'approved' or v_prev_lost then
+  elsif v_prev = 'approved' or (v_prev_lost and not exists (
+          -- Review 2 #2: a phone that was away and comes back still switched off is not told again while another
+          -- phone protects (access + modules on, heard in 36 h): the partner already knows. Told again when nothing
+          -- else protects any more, or after this phone was approved in between (then v_prev = 'approved').
+          select 1 from public.heartbeats h
+           where h.user_id = v_uid and h.device_id <> p_device_id and h.install_role <> 'replaced'
+             and h.auth_status = 'approved' and h.received_at > now() - interval '36 hours'
+             and h.enabled_nudge_count + h.enabled_commit_count + h.enabled_lockdown_count > 0)) then
     -- B3: v_prev_lost without an open episode = it was closed while this phone was away; it is back, still off.
     -- A fresh loss while the open episode is about ANOTHER phone is news: end that episode silently, open a new one.
     -- It is about another phone when this one was fine after it began, or another one is switched off in it.
     -- (Otherwise this phone reported the loss itself a moment ago, report_tamper_event: same episode, no second alert.)
-    if v_prev = 'approved' and (v_prev_at > v_revoked_at or exists (
+    -- Review 2 #7: "fine after it began" only counts with another device; with one phone that is a report stored
+    -- while its approved check-in ran, and the episode is joined as before B3.
+    if v_prev = 'approved' and ((v_prev_at > v_revoked_at and exists (
+         select 1 from public.heartbeats h
+          where h.user_id = v_uid and h.device_id <> p_device_id and h.install_role <> 'replaced')) or exists (
          select 1 from public.heartbeats h
           where h.user_id = v_uid and h.device_id <> p_device_id and h.install_role <> 'replaced' and h.auth_lost
             and h.received_at >= v_revoked_at)) then
@@ -431,7 +506,7 @@ begin
              greatest(p.accepted_at, w.last_at) as last_at                                           -- B3
         from public.partnerships p
         join public.profiles pr on pr.id = p.requester_id
-        cross join lateral ungoon_private.watched_check_in(p.requester_id) w                         -- B3
+        cross join lateral ungoon_private.watched_check_in(p.requester_id, p.accepted_at) w          -- B3
        where p.status = 'active'
          -- TA-3 decision 3a (2026-12-05), per device since B3: no silence alert before protection. Which check-in
          -- counts, and when nobody is watched, is decided in ungoon_private.watched_check_in().
@@ -495,7 +570,8 @@ language sql stable security definer set search_path = '' as $$
     left join lateral (
       select h.received_at, h.auth_status from public.heartbeats h
        where h.user_id = p.requester_id and h.install_role <> 'replaced'                            -- B3
-       order by h.watched desc, h.received_at desc limit 1) hb on true                             -- B3
+       order by ungoon_private.watch_counts(h.watched, h.user_id, h.received_at, p.accepted_at) desc,  -- B3
+                h.received_at desc limit 1) hb on true
    where p.partner_id = (select auth.uid()) and p.status = 'active';
 $$;
 

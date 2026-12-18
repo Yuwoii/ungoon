@@ -324,13 +324,16 @@ reset role; select pg_temp.pass(interval '1 hour'), pg_temp.alice();
 select is(public.report_tamper_event('auth_revoked', now())->>'notify', 'true', 'iPhone reports its loss');
 select is(pg_temp.hb('t.iphone', 'denied', 2), '{}'::text[], '…and its check-in adds no second alert');
 
--- a phone that vanished switched off and comes back still off: told again
+-- a phone that vanished switched off and comes back still off: told again only when nothing else protects (review 2 #2)
 reset role; select pg_temp.fresh();
 select pg_temp.hb('t.iphone', 'approved', 2), pg_temp.hb('t.android', 'approved', 1);
 select is(pg_temp.hb('t.android', 'denied', 1), array['auth_revoked'], 'Android off → alert');
 reset role; select pg_temp.pass(interval '37 hours'), pg_temp.alice();
 select is(pg_temp.hb('t.iphone', 'approved', 2), '{}'::text[], '37 h without it: the episode ends silently');
-select is(pg_temp.hb('t.android', 'denied', 1), array['auth_revoked'], 'it comes back, still off → the partner is told');
+select is(pg_temp.hb('t.android', 'denied', 1), '{}'::text[], 'it comes back, still off, the iPhone protects → the partner already knows');
+reset role; select pg_temp.pass(interval '1 hour'), pg_temp.alice();
+select is(pg_temp.hb('t.iphone', 'approved', 0), '{}'::text[], 'modules switched off on the iPhone');
+select is(pg_temp.hb('t.android', 'denied', 1), array['auth_revoked'], 'now nothing else protects → the partner is told');
 select is(pg_temp.hb('t.android', 'denied', 1), '{}'::text[], '…once');
 
 -- ================= 7. silence: the watch follows the device that protects =================
@@ -453,6 +456,111 @@ select is(public.limit_notification_platform((select array_agg(id) from public.n
 select is(public.finish_notifications('{}', (select array_agg(id) from public.notification_outbox)), 1, 'released');
 select results_eq($$select only_platform::text from public.claim_notifications()$$, array['android'], 'the retry carries the platform');
 reset role;
+
+-- ================= 9b. second review (b3-second-review.json) =================
+-- #1 the watch does not outlive the pairing: a watched phone silent since BEFORE this pairing does not count when
+--    another phone checked in since (the newest check-in counts, as before B3)
+reset role; select pg_temp.fresh();
+select pg_temp.hb('t.iphone', 'approved', 1), pg_temp.hb('t.android', 'approved', 0);
+reset role; select pg_temp.pass(interval '73 hours'), pg_temp.alice();
+select pg_temp.hb('t.android', 'approved', 0);
+reset role;
+update public.partnerships set accepted_at = now() - interval '1 minute' where status = 'active';  -- paired again just now
+select pg_temp.bob();
+select results_eq($$select silent, last_check_in_at = now() from public.partner_overview()$$, $$values (false, true)$$,
+  '#1: new pairing, the phone that checks in counts, not the old watched one');
+reset role;
+update public.partnerships set accepted_at = now() - interval '48 hours' where status = 'active';  -- two days later…
+select pg_temp.age('t.iphone', interval '48 hours');
+select is(pg_temp.scan(), 0, '#1: …the Android phone checks in daily, nothing on → no silence alert (decision 3a)');
+select pg_temp.alice();
+select pg_temp.hb('t.iphone', 'approved', 1);
+reset role;
+select pg_temp.age('t.iphone', interval '37 hours');
+select is(pg_temp.scan(), 1, '#1: the old phone checks in during this pairing → watched again, its silence counts');
+-- one iPhone alone: unchanged (silent since before the pairing = silent in the partner view, alert 36 h after pairing)
+reset role; select pg_temp.fresh();
+select pg_temp.hb('t.iphone', 'approved', 1);
+reset role; select pg_temp.pass(interval '73 hours');
+update public.partnerships set accepted_at = now() - interval '1 minute' where status = 'active';
+select pg_temp.bob();
+select results_eq($$select silent from public.partner_overview()$$, array[true], '#1: one iPhone, re-paired: silent as before');
+reset role;
+select is(pg_temp.scan(), 0, '#1: one iPhone: no alert before 36 h after pairing, as before');
+update public.partnerships set accepted_at = now() - interval '37 hours' where status = 'active';
+select is(pg_temp.scan(), 1, '#1: one iPhone: alert 36 h after pairing, as before');
+
+-- #2 a phone in a drawer that wakes up still switched off is not told again and again while another phone protects
+reset role; select pg_temp.fresh();
+select pg_temp.hb('t.android', 'approved', 1), pg_temp.hb('t.iphone', 'approved', 2);
+select is(pg_temp.hb('t.iphone', 'denied', 2), array['auth_revoked'], '#2: iPhone switched off → told once');
+reset role; select pg_temp.pass(interval '37 hours'), pg_temp.alice();
+select is(pg_temp.hb('t.android', 'approved', 1), '{}'::text[], '#2: iPhone away 37 h → episode ends silently');
+select is(pg_temp.hb('t.iphone', 'denied', 2), '{}'::text[], '#2: it wakes, still off, Android protects → not told again');
+reset role; select pg_temp.pass(interval '30 hours'), pg_temp.alice();
+select pg_temp.hb('t.android', 'approved', 1);
+reset role; select pg_temp.pass(interval '37 hours'), pg_temp.alice();
+select pg_temp.hb('t.android', 'approved', 1);
+select is(pg_temp.hb('t.iphone', 'denied', 2), '{}'::text[], '#2: …nor on the next wake-up');
+reset role;
+select results_eq($$select count(*)::int from public.notification_outbox where type = 'auth_revoked'$$, array[1], '#2: one alert in all');
+select pg_temp.pass(interval '37 hours'), pg_temp.alice();
+select is(pg_temp.hb('t.iphone', 'denied', 2), array['auth_revoked'], '#2: nothing else protects any more → told');
+
+-- #6 a report while the reporting phone was silent for 36 h: the other phone's check-in does not say "back on"
+reset role; select pg_temp.fresh();
+select pg_temp.hb('t.iphone', 'approved', 2), pg_temp.hb('t.android', 'approved', 1);
+reset role; select pg_temp.age('t.android', interval '40 hours'), pg_temp.alice();
+select is(public.report_tamper_event('auth_revoked', now())->>'notify', 'true', '#6: a report (no device), Android silent 40 h');
+reset role; select pg_temp.pass(interval '1 hour'), pg_temp.alice();
+select is(pg_temp.hb('t.iphone', 'approved', 2), '{}'::text[], '#6: iPhone fine 1 h later → no false "protection is back on"');
+reset role;
+select is(pg_temp.open_kinds(), array['auth_revoked'], '#6: the episode stays open');
+select pg_temp.pass(interval '36 hours'), pg_temp.alice();
+select is(pg_temp.hb('t.iphone', 'approved', 2), '{}'::text[], '#6: 36 h after the report it ends by time, silently');
+reset role;
+select is(pg_temp.open_kinds(), '{}'::text[], '#6: closed');
+
+-- #7 one iPhone: a report stored while an approved check-in ran (the race) is not closed and told again
+reset role; select pg_temp.fresh();
+select pg_temp.hb('t.iphone', 'approved', 2);
+reset role;
+insert into public.tamper_events (user_id, kind, detected_at, received_at)
+  values ('11111111-1111-4111-8111-111111111111', 'auth_revoked', now() - interval '1 minute', now() - interval '1 minute');
+select pg_temp.alice();
+select is(pg_temp.hb('t.iphone', 'denied', 2), '{}'::text[], '#7: one iPhone: the open episode is joined, no second alert (as before B3)');
+reset role;
+select results_eq($$select count(*)::int from public.tamper_events where user_id = '11111111-1111-4111-8111-111111111111' and kind = 'auth_revoked'$$,
+  array[1], '#7: still one episode');
+
+-- #4 at most 10 Android addresses per account, the iPhone row untouched
+reset role;
+delete from public.device_tokens where user_id = '11111111-1111-4111-8111-111111111111' and platform = 'android';
+alter table public.device_tokens disable trigger device_tokens_touch;
+create function pg_temp.reg(i int) returns void language plpgsql as $$
+begin
+  perform pg_temp.alice();
+  perform public.register_android_push(('a5a5a5a5-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid, 'fidReview2_' || lpad(i::text, 12, '0'));
+  perform set_config('role', 'postgres', true);
+  update public.device_tokens set updated_at = updated_at - interval '1 minute' where platform = 'android';
+end $$;
+select pg_temp.reg(i) from generate_series(1, 12) i;
+reset role;
+alter table public.device_tokens enable trigger device_tokens_touch;
+select results_eq($$select count(*)::int from public.device_tokens where user_id = '11111111-1111-4111-8111-111111111111' and platform = 'android'$$,
+  array[10], '#4: 12 Android installs registered → the newest 10 kept');
+select results_eq($$select count(*)::int from public.device_tokens where user_id = '11111111-1111-4111-8111-111111111111' and platform = 'android'
+                     and push_address in ('fidReview2_000000000001', 'fidReview2_000000000002')$$, array[0], '#4: the two oldest removed');
+select results_eq($$select count(*)::int from public.device_tokens where user_id = '11111111-1111-4111-8111-111111111111' and platform = 'ios'$$,
+  array[1], '#4: the iPhone row is untouched');
+
+-- #8 register_device_token on an install id that holds an Android row: becomes a clean iPhone row, no constraint error
+select pg_temp.alice();
+select lives_ok($$select public.register_device_token('a5a5a5a5-0000-4000-8000-000000000012', repeat('c1', 32), 'production')$$,
+  '#8: register_device_token over an Android row works');
+reset role;
+select results_eq($$select platform::text, push_address is null, push_address_kind is null, apns_token = repeat('c1', 32) from public.device_tokens
+                     where device_id = 'a5a5a5a5-0000-4000-8000-000000000012'$$, $$values ('ios', true, true, true)$$, '#8: a clean iPhone row');
 
 -- ================= 9. export and deletion: Google only, Apple + Google =================
 -- cleo: Google only. bob: Apple + Google on one account.

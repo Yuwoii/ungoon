@@ -120,6 +120,8 @@ export class FcmSender implements AndroidPushSender {
   private key: Promise<CryptoKey> | null = null;
   private failures = 0;
   private pausedUntil = 0;
+  /** A send has worked with these credentials: our project is right, so a sender mismatch is about the address. */
+  private delivered = false;
 
   constructor(
     private readonly cfg: FcmConfig,
@@ -180,8 +182,11 @@ export class FcmSender implements AndroidPushSender {
   }
 
   /** A Google outage must not hold up iPhones in the same outbox run: after a 429 (or any Retry-After) at once, and
-   *  after three failures in a row, sends fail without a request for a while. The outbox retries every 15 min. */
-  private fail(httpStatus?: number, reason?: string, retryAfter?: string | null): PushResult {
+   *  after three failures in a row, sends fail without a request for a while. The outbox retries every 15 min.
+   *  Only failures of Google or of our own sign-in count (`outage`): network, 5xx, 429, OAuth. An answer about one
+   *  address (any other 4xx) never pauses the sender, or one account could hold up everybody's pushes. */
+  private fail(httpStatus?: number, reason?: string, retryAfter?: string | null, outage = true): PushResult {
+    if (!outage) return { status: "failed", httpStatus, reason };
     this.failures++;
     if (retryAfter || httpStatus === 429 || this.failures >= 3) {
       const asked = Number(retryAfter);
@@ -210,6 +215,7 @@ export class FcmSender implements AndroidPushSender {
     if (res.status === 200) {
       await res.body?.cancel();
       this.failures = 0;
+      this.delivered = true;
       return { status: "sent" };
     }
     const err = await readError(res);
@@ -220,8 +226,16 @@ export class FcmSender implements AndroidPushSender {
       this.log.info("push.unregistered", { http_status: res.status });
       return { status: "unregistered" };
     }
+    // The address belongs to another Firebase project (anyone can register one). Final for this message: settled, no
+    // retry, no pause. Deleted only once a send with our credentials has worked, so a wrong project of OUR OWN (every
+    // address would answer the same) never wipes all phones.
+    if (err.code === "SENDER_ID_MISMATCH") {
+      this.log.info("push.sender_mismatch", { http_status: res.status, deleted: this.delivered });
+      return { status: this.delivered ? "unregistered" : "skipped" };
+    }
     this.log.warn("push.failed", { http_status: res.status, code: err.code.toLowerCase() });
-    return this.fail(res.status, err.code, res.headers.get("retry-after"));
+    const outage = res.status === 429 || res.status === 401 || res.status >= 500;
+    return this.fail(res.status, err.code, res.headers.get("retry-after"), outage);
   }
 }
 

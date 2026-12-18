@@ -122,7 +122,8 @@ Deno.test("FCM unregistered: only Google's explicit word deletes an address", as
   assertEquals((await google([fcmError(404, "NOT_FOUND", "UNREGISTERED")]).sender.send(TARGET, PUSH)).status, "unregistered");
   assertEquals((await google([fcmError(400, "INVALID_ARGUMENT", "INVALID_ARGUMENT", "message.fid")]).sender.send(TARGET, PUSH)).status, "unregistered");
   assertEquals((await google([fcmError(404, "NOT_FOUND")]).sender.send(TARGET, PUSH)).status, "failed", "wrong project id");
-  assertEquals((await google([fcmError(403, "PERMISSION_DENIED", "SENDER_ID_MISMATCH")]).sender.send(TARGET, PUSH)).status, "failed");
+  assertEquals((await google([fcmError(403, "PERMISSION_DENIED", "SENDER_ID_MISMATCH")]).sender.send(TARGET, PUSH)).status, "skipped",
+    "another project's address: final, but kept while our own project is unproven");
   assertEquals((await google([fcmError(400, "INVALID_ARGUMENT", "INVALID_ARGUMENT", "message.android")]).sender.send(TARGET, PUSH)).status, "failed", "our payload is wrong");
   const g = google([OK]);
   assertEquals((await g.sender.send({ ...TARGET, address: "bad address" }, PUSH)).status, "unregistered");
@@ -165,6 +166,33 @@ Deno.test("FCM 5xx / network down: one hiccup does not pause, three in a row do"
     await once.sender.send(TARGET, PUSH);
     assertEquals((await once.sender.send(TARGET, PUSH)).status, "sent");
   }
+});
+Deno.test("FCM: an address of another Firebase project never pauses the sender (review B3-2 #3)", async () => {
+  const mismatch = fcmError(403, "PERMISSION_DENIED", "SENDER_ID_MISMATCH");
+  const g = google([mismatch, mismatch, mismatch, mismatch, OK, OK, OK]);
+  for (let i = 0; i < 4; i++) assertEquals((await g.sender.send(TARGET, PUSH)).status, "skipped", "settled, not retried");
+  for (let i = 0; i < 3; i++) assertEquals((await g.sender.send({ ...TARGET, address: FID2 }, PUSH)).status, "sent", "healthy addresses still go out");
+  assertEquals(g.sendCalls.length, 7, "no send was held back");
+  // once our project is proven by a delivery, a mismatching address is deleted
+  const after = google([OK, mismatch]);
+  assertEquals((await after.sender.send(TARGET, PUSH)).status, "sent");
+  assertEquals((await after.sender.send({ ...TARGET, address: FID2 }, PUSH)).status, "unregistered");
+  // other answers about one address (4xx) are retried later but do not pause either
+  for (const r of [fcmError(404, "NOT_FOUND"), fcmError(400, "INVALID_ARGUMENT", "INVALID_ARGUMENT", "message.android"), { status: 403 }] as Reply[]) {
+    const o = google([r, r, r, r, OK]);
+    for (let i = 0; i < 4; i++) assertEquals((await o.sender.send(TARGET, PUSH)).status, "failed");
+    assertEquals((await o.sender.send(TARGET, PUSH)).status, "sent", "not paused");
+    assertEquals(o.sendCalls.length, 5);
+  }
+});
+Deno.test("drain: another project's address settles the row and does not delay the others", async () => {
+  const mismatch = fcmError(403, "PERMISSION_DENIED", "SENDER_ID_MISMATCH");
+  const g = google([mismatch, mismatch, mismatch, OK]);
+  const f = fakeDeps({ androidPush: g.sender,
+    tokens: { [BOB]: [TARGET, { ...TARGET, address: FID2 }] }, outbox: [row("partner_paired")] });
+  const d = await drainOutbox(f.deps, ALICE);
+  assertEquals(d.retry, 0, "a mismatch is final for this message");
+  assertEquals(f.deletedAddresses, [], "not deleted while no send has worked yet");
 });
 Deno.test("FCM logs: no address, token, project, account or server text", async () => {
   const all: string[] = [];

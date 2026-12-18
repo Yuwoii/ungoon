@@ -377,11 +377,19 @@ done, iPhones are served as usual.
 **What Google sees.** Google can read a push, so Android always gets the neutral variant (`buildAndroidPush`),
 whatever the person shares with the partner: text key, message type, `request_id` / `event_id`, channel. No name, number,
 module kind, level or change; a switched-off Safari list goes out as "a module". The app fetches the details after a
-tap. The message type itself (e.g. `sos`) is visible to Google.
+tap. The message type itself is visible to Google: e.g. `sos`, `auth_revoked`, `heartbeat_missing`,
+`squad_rough_week` can be read as such (the privacy policy must say this plainly).
 
 **Answers.** Only `UNREGISTERED`, or `INVALID_ARGUMENT` on the address field, deletes an address; a plain 404 or 403
 can be our own wrong project and deletes nothing. 401 → one new OAuth token, one retry. 429 → pause (Retry-After, at
-most 15 min). 5xx / network → failed, pause of 60 s after three in a row. Failed sends go back to the outbox; if only
+most 15 min). 5xx / network / OAuth → failed, pause of 60 s after three in a row. Only those outages count towards the
+pause: an answer about one address (any other 4xx) never pauses the sender, so one account cannot hold up everybody
+else's pushes (review 2 #3). `SENDER_ID_MISMATCH` (an address of another Firebase project, which anyone can register)
+is final for that message (settled, no retry); the address is deleted only once a send with our credentials has worked
+in this function instance, so a wrong project of our own never wipes every phone.
+**Limit.** `register_android_push` keeps at most 10 Android addresses per account (this install and the 9 refreshed
+last); iPhone rows are not touched. `register_device_token` (unchanged for iPhones) turns an install id that held an
+Android row into a clean iPhone row instead of failing on the platform CHECK. Failed sends go back to the outbox; if only
 one platform failed and the person has both, `limit_notification_platform` marks the row so that the other phone
 does not ring twice.
 
@@ -511,6 +519,11 @@ the same check-in. Consequences:
   in a drawer. Owner to confirm.
 - **Trade-off:** someone who moves to a phone of the other platform and switches nothing on there gets one alert after
   36 h: from the partner's side that is the same as protection that stopped.
+- **The watch ends with the pairing (review 2 #1).** A watched device silent since *before* the active pairing began does
+  not count once another device checked in after it; then the newest check-in counts, as before B3 (`watch_counts`,
+  used by `watched_check_in(user, accepted_at)`, the scan and `partner_overview`). So a person who moved to a phone
+  without modules and pairs with a new partner is not shown as silent and raises no alert. With one device nothing
+  changes. If the old phone checks in again during the new pairing, it is watched again.
 
 *Permission lost (`auth_revoked`).* Compared per device (`heartbeats.auth_lost`): only a device that was approved, or
 continues an install that was, can lose it. The episode ends when the device that lost it is approved again; while
@@ -518,7 +531,28 @@ another device heard from in the last 36 h is still switched off it stays open. 
 longer holds it open; the episode then closes without "protection is back on", and if that device comes back still
 switched off the partner is told again. A fresh loss on one phone while the open episode is about another one is told
 too: the old episode ends silently, a new one starts. `report_tamper_event` carries no device, so after such a report
-another device ends the episode only once every device has been heard from again (36 h at most).
+another device ends the episode only once every device has been heard from again, or 36 h after the **report** for a
+device not heard from since (review 2 #6; before, the 36 h ran from that device's last check-in, so a phone silent for
+36 h that sent the report caused a false "protection is back on"). An episode that ends only by time is closed
+silently.
+- **Told once (review 2 #2, owner to confirm).** A phone whose loss was told and whose episode then closed silently
+  (it was away 36 h) is not told again when it wakes up still switched off, as long as another phone protects (access +
+  modules on, heard from in the last 36 h): the partner already knows, and was never told "back on". It is told again
+  when nothing else protects any more, or after it was approved in between. Before, an old iPhone in a drawer that
+  woke every few days raised "protection was switched off" each time.
+- **One phone (review 2 #7).** The "about another phone" branch (end silently, open a new episode) needs another
+  non-replaced device, so a report stored while the same iPhone's approved check-in ran is joined, as before B3.
+
+Known, not changed (pre-B3 behaviour, a fix would change what the installed iPhone app sees; owner to decide):
+- **Retried reports (review 2 #5).** `report_tamper_event` (20261209000200) stores and pushes an identical retry twice,
+  and a retry that arrives after access was approved again opens a new false episode. The Android TamperQueue asks the
+  server first (`hasTamperReport`), which covers the normal case. Ready-made rule if wanted: per-user advisory lock
+  (`ungoon:heartbeat:`), then return the existing event of this user with the same kind, detected_at, module, slot,
+  change, levels, effective_at and mismatch_count (`is not distinct from`, also resolved ones) with `notify = false`,
+  before the 100-per-day check. It changes the iPhone's answers only for such retries.
+- **Scan race (review 2 #9).** A check-in that commits while `watchdog_scan` runs, after more than 36 h of silence,
+  still produces a silence alert followed by "back online". Same before B3. Possible fix: take the per-user heartbeat
+  lock in the scan and re-read `watched_check_in` before alerting.
 
 Agent-only test hook (local stack only, never shipped): `supabase/snippets/move_heartbeat_37h.sql` moves one
 `@ungoon.test` user's newest heartbeat (and pairing baseline) to 37 h ago and runs `watchdog_scan()`; usage in its
@@ -561,6 +595,12 @@ header.
   unchanged, address validation and takeover, grants, iPhone + Android on one account and reinstalls for permission, silence and
   partner view, retry per platform, export and deletion with Google only and Apple + Google). Deno 119 tests
   (`tests/fcm_test.ts`: fake Google with success, unregistered, 401, 429, 5xx, no credentials; payload; mixed devices).
+- **B3 second review (2026-12-18, local):** pgTAP 1231 assertions in 16 files (`91_android.test.sql` section 9b: watch
+  ends with the pairing, no repeated alert from a phone in a drawer, report hold counted from the report, the one-iPhone
+  race, at most 10 Android addresses, `register_device_token` over an Android row). Deno 121 tests (sender mismatch
+  never pauses, settles without retry, deleted only after a working send). One-iPhone comparison of the old bodies
+  against the new ones on random histories (check-ins, reinstalls, reports, time, scans, delivery, unpair / pair):
+  see the report of that day; no difference.
 
 ## Android support: deploy steps (B3) — NOT DONE
 Nothing of this is on the hosted project. The order is safe for the installed iPhone app; each step works without the
