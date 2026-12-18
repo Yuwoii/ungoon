@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hand-written texts of Home and the module screens on Android (features/modules). -->
+<resources>
+    <string name="modules_android_status_checking">Checking…</string>
+    <string name="modules_android_status_repick">Pick apps again</string>
+    <string name="modules_android_checking">Checking…</string>
+    <string name="modules_android_sending">Sending…</string>
+    <string name="modules_android_loading_apps">Loading your apps</string>
+    <string name="modules_android_hours_minutes">%1$d h %2$d min</string>
+    <string name="modules_android_seconds">%1$d s</string>
+    <string name="modules_android_resume_message">Pick the apps of the module you started. Until then it stays off.</string>
+    <string name="modules_android_not_covered_window">An app in a small or floating window may not be blocked. Close that window.</string>
+    <string name="modules_android_not_covered_clock">Your phone\'s clock is set back too far, so apps can\'t be seen. Set the time to automatic.</string>
+    <string name="modules_android_not_covered_not_watching">Android isn\'t telling %1$s which app is open right now, so nothing can be blocked. Restarting the phone often helps.</string>
+    <string name="modules_android_not_covered_refused">Your phone keeps stopping the block screen. Blocked apps are covered, but they keep running underneath. In the app info, allow %1$s to open from the background.</string>
+    <string name="modules_android_not_covered_no_protected">Until this is fixed, no module shows as protected.</string>
+    <string name="modules_android_open_app_info">Open app info</string>
+    <string name="modules_android_pick_one_installed">Pick at least one installed app.</string>
+    <string name="modules_android_name_too_long">At most 24 characters.</string>
+    <string name="modules_android_all_added">Every module is added.</string>
+    <string name="modules_android_needs_apps_again">%1$s needs apps again.</string>
+    <string name="modules_android_repick_name">Pick apps for %1$s</string>
+    <string name="modules_android_checking_blocking">Checking that the blocking really started.</string>
+    <string name="modules_android_change_dropped">Your waiting change of %1$s was dropped: it no longer fit the rules. Nothing got weaker.</string>
+    <string name="modules_android_pick_apps_message">Pick the apps this module blocks.</string>
+</resources>
