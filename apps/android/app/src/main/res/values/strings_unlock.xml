@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hand-written for the unlock feature (S6, S8, S9, S10): texts only Android needs, because Android opens the app
+     itself. Never names the app that was blocked. -->
+<resources>
+    <plurals name="unlock_n_minutes_spoken">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="unlock_n_seconds_spoken">
+        <item quantity="one">%1$d second</item>
+        <item quantity="other">%1$d seconds</item>
+    </plurals>
+    <string name="unlock_seconds_short">%1$d s</string>
+    <string name="unlock_open_it">Open it</string>
+    <string name="unlock_block_comes_back">The block comes back by itself.</string>
+    <string name="unlock_open_it_yourself">Open it from your home screen. The block comes back by itself.</string>
+    <string name="unlock_app_unknown_title">Open the app again</string>
+    <string name="unlock_app_unknown_text">%1$s no longer knows which app it was. Open that app again and use the button on its block screen.</string>
+    <string name="unlock_way_changed">The way to open %1$s has changed. Go back and open the app again.</string>
+</resources>
