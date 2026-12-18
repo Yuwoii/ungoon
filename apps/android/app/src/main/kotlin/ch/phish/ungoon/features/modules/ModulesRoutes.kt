@@ -1,10 +1,22 @@
 package ch.phish.ungoon.features.modules
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
+import ch.phish.ungoon.app.Tab
+import ch.phish.ungoon.app.openTab
 import ch.phish.ungoon.core.rules.ModuleSlot
 import ch.phish.ungoon.features.FeatureContext
-import ch.phish.ungoon.features.PlaceholderScreen
+import ch.phish.ungoon.features.help.GetHelp
+import ch.phish.ungoon.features.onboarding.BlockingAccess
+import ch.phish.ungoon.features.onboarding.SupporterStart
+import ch.phish.ungoon.features.partner.AnswerRequest
+import ch.phish.ungoon.features.partner.FriendOverview
+import ch.phish.ungoon.features.settings.ProtectionStatusInfo
 import ch.phish.ungoon.features.slotOf
 import kotlinx.serialization.Serializable
 
@@ -64,6 +76,9 @@ data class Websites(val slotCode: String) {
     val slot: ModuleSlot? get() = slotOf(slotCode)
 }
 
+/** Key of M3-Saved's count in M2's `SavedStateHandle`. */
+internal const val SAVED_COUNT_KEY = "modules_saved_count"
+
 /** M10. */
 @Serializable
 data class StreakHistory(val slotCode: String) {
@@ -73,18 +88,101 @@ data class StreakHistory(val slotCode: String) {
 }
 
 /**
- * Home and the modules (map-ios 3.2).
- * Inside a screen: `it.toRoute<…>()` gives the arguments, [context] the rest.
+ * Home and the modules (map-ios 3.2). Routes carry slots only; names, apps and drafts stay in the screens.
+ * M7 (the weakening gate) is drawn inside the screen that asked for it, so the proposed module never sits in a route.
  */
-@Suppress("UNUSED_PARAMETER") // until the first real screen
 fun NavGraphBuilder.modulesRoutes(context: FeatureContext) {
-    composable<Home> { PlaceholderScreen() }
-    composable<AddModule> { PlaceholderScreen() }
-    composable<ModuleDetail> { PlaceholderScreen() }
-    composable<PickApps> { PlaceholderScreen() }
-    composable<ChangeLevel> { PlaceholderScreen() }
-    composable<LockPeriodEditor> { PlaceholderScreen() }
-    composable<PendingChangeInfo> { PlaceholderScreen() }
-    composable<Websites> { PlaceholderScreen() }
-    composable<StreakHistory> { PlaceholderScreen() }
+    val nav = context.nav
+    val core = context.core
+    fun help(slot: ModuleSlot?) = { nav.navigate(GetHelp(slot?.code)) }
+    fun back() = { nav.popBackStack(); Unit }
+
+    composable<Home> {
+        HomeScreen(
+            core,
+            HomeActions(
+                help = help(null),
+                add = { nav.navigate(AddModule) },
+                module = { nav.navigate(ModuleDetail(it)) },
+                streak = { nav.navigate(StreakHistory(it)) },
+                pickApps = { nav.navigate(PickApps(it)) },
+                access = { nav.navigate(BlockingAccess(it?.code)) },
+                protectionInfo = { nav.navigate(ProtectionStatusInfo) },
+                partnerTab = { nav.openTab(Tab.PARTNER) },
+                friend = { nav.navigate(FriendOverview(it)) },
+                request = { nav.navigate(AnswerRequest(it)) },
+                supporterStart = { nav.navigate(SupporterStart) },
+            ),
+        )
+    }
+    composable<AddModule> { entry ->
+        AddModuleScreen(
+            core,
+            onHelp = help(null),
+            // The flow stays under O2 / O3 and gets its answer in this entry's SavedStateHandle.
+            onAccess = { slot -> nav.navigate(BlockingAccess(slot)) },
+            onAddPartner = {
+                // "Add a partner first" saves nothing and ends the flow (AddModuleFlowStore.addPartnerFirst).
+                nav.popBackStack()
+                nav.openTab(Tab.PARTNER)
+            },
+            onDone = back(),
+            onLeave = back(),
+            accessAnswers = entry.savedStateHandle.getStateFlow<String?>(ACCESS_ANSWER_KEY, null),
+        )
+    }
+    slotScreen<ModuleDetail>(nav, { it.slot }) { slot, entry ->
+        ModuleDetailScreen(
+            core,
+            slot,
+            DetailActions(
+                help = help(slot),
+                back = back(),
+                pickApps = { nav.navigate(PickApps(slot)) },
+                websites = { nav.navigate(Websites(slot)) },
+                level = { nav.navigate(ChangeLevel(slot)) },
+                lockPeriod = { nav.navigate(LockPeriodEditor(slot)) },
+                pending = { nav.navigate(PendingChangeInfo(slot)) },
+                streak = { nav.navigate(StreakHistory(slot)) },
+                protectionInfo = { nav.navigate(ProtectionStatusInfo) },
+            ),
+            savedCount = entry.savedStateHandle.getStateFlow<Int?>(SAVED_COUNT_KEY, null),
+        )
+    }
+    slotScreen<PickApps>(nav, { it.slot }) { slot, _ ->
+        PickAppsScreen(core, slot, help(slot), onSaved = { count ->
+            // M3-Saved: only a count goes back to M2, never a package.
+            nav.previousBackStackEntry?.savedStateHandle?.set(SAVED_COUNT_KEY, count)
+            nav.popBackStack()
+        }, onBack = back())
+    }
+    slotScreen<ChangeLevel>(nav, { it.slot }) { slot, _ ->
+        LevelScreen(core, slot, help(slot), onLockPeriod = {
+            nav.navigate(LockPeriodEditor(slot)) { popUpTo<ChangeLevel> { inclusive = true } }
+        }, onAddPartner = { nav.openTab(Tab.PARTNER) }, onBack = back())
+    }
+    slotScreen<LockPeriodEditor>(nav, { it.slot }) { slot, _ ->
+        LockPeriodScreen(core, slot, help(slot), onChangeLevel = { nav.navigate(ChangeLevel(slot)) }, onBack = back())
+    }
+    slotScreen<PendingChangeInfo>(nav, { it.slot }) { slot, _ -> PendingChangeScreen(core, slot, help(slot), back()) }
+    slotScreen<Websites>(nav, { it.slot }) { slot, _ ->
+        WebsitesScreen(core, slot, help(slot), onPickBrowsers = { nav.navigate(PickApps(slot)) }, onBack = back())
+    }
+    slotScreen<StreakHistory>(nav, { it.slot }) { slot, _ -> StreakHistoryScreen(core, slot, help(slot), back()) }
+}
+
+/** A screen of one module. A route whose slot is unknown (an old link) goes back instead of showing nothing. */
+private inline fun <reified T : Any> NavGraphBuilder.slotScreen(
+    nav: NavController,
+    crossinline slotOf: (T) -> ModuleSlot?,
+    crossinline content: @Composable (ModuleSlot, NavBackStackEntry) -> Unit,
+) {
+    composable<T> { entry ->
+        val slot = slotOf(entry.toRoute<T>())
+        if (slot == null) {
+            LaunchedEffect(Unit) { nav.popBackStack() }
+        } else {
+            content(slot, entry)
+        }
+    }
 }
