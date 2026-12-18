@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="unlock_n_minutes_spoken">
+        <item quantity="one">%1$d Minute</item>
+        <item quantity="other">%1$d Minuten</item>
+    </plurals>
+    <plurals name="unlock_n_seconds_spoken">
+        <item quantity="one">%1$d Sekunde</item>
+        <item quantity="other">%1$d Sekunden</item>
+    </plurals>
+    <string name="unlock_seconds_short">%1$d s</string>
+    <string name="unlock_open_it">Öffnen</string>
+    <string name="unlock_block_comes_back">Die Sperre kommt von selbst zurück.</string>
+    <string name="unlock_open_it_yourself">Öffne sie über deinen Startbildschirm. Die Sperre kommt von selbst zurück.</string>
+    <string name="unlock_app_unknown_title">Öffne die App noch einmal</string>
+    <string name="unlock_app_unknown_text">%1$s weiss nicht mehr, welche App es war. Öffne diese App noch einmal und nutze den Knopf auf dem Bildschirm, der sie sperrt.</string>
+    <string name="unlock_way_changed">Der Weg, %1$s zu öffnen, hat sich geändert. Geh zurück und öffne die App noch einmal.</string>
+</resources>
