@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Squad screens: texts the iPhone catalog has no word for on Android. -->
+<resources>
+    <string name="squad_android_working">One moment…</string>
+    <string name="squad_android_paste">Paste</string>
+    <string name="squad_android_check_in_not_open">The Weekly check-in is for a squad of 3 or more. Open your squad to see where it stands.</string>
+    <string name="squad_android_expanded">Expanded</string>
+    <string name="squad_android_collapsed">Collapsed</string>
+</resources>

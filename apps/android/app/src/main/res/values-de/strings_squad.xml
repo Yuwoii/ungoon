@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="squad_android_working">Einen Moment…</string>
+    <string name="squad_android_paste">Einfügen</string>
+    <string name="squad_android_check_in_not_open">Den Wochen-Check-in gibt es ab 3 Leuten im Squad. Öffne deinen Squad, um zu sehen, wo er steht.</string>
+    <string name="squad_android_expanded">Ausgeklappt</string>
+    <string name="squad_android_collapsed">Eingeklappt</string>
+</resources>
