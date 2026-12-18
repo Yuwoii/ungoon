@@ -4,14 +4,12 @@ import android.os.Build
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import ch.phish.ungoon.BuildConfig
 import ch.phish.ungoon.blocking.api.BlockingPermissions
 import ch.phish.ungoon.core.rules.Outcome
 import ch.phish.ungoon.core.rules.map
-import ch.phish.ungoon.data.account.Account
-import ch.phish.ungoon.data.net.SignInError
 import ch.phish.ungoon.data.partner.PartnerError
 import ch.phish.ungoon.data.state.FirstRunIntent
+import ch.phish.ungoon.features.signin.signInFlow
 import ch.phish.ungoon.state.AppCore
 import ch.phish.ungoon.state.NotificationPermission
 import ch.phish.ungoon.state.PrePromptTrigger
@@ -80,7 +78,7 @@ internal class SupporterHolder(private val core: AppCore) : ViewModel() {
         object : SupporterCalls {
             override val isSignedIn: Boolean get() = core.people.value.isSignedIn
 
-            override suspend fun lookUp(code: String) = core.services.partners.lookUpInvite(code)
+            override suspend fun lookUp(code: String) = core.partners.lookUp(code)
 
             override suspend fun accept(code: String): Outcome<Unit, PartnerError> = core.partners.accept(code).map { }
 
@@ -91,22 +89,13 @@ internal class SupporterHolder(private val core: AppCore) : ViewModel() {
                 return isStored
             }
 
-            override suspend fun skip(): Boolean = core.lifecycle.finishOnboarding(FirstRunIntent.SKIPPED)
+            // From Home after the first run (M1-Start "Supporting a friend?"), "Back to Home" only closes the path, as
+            // on iPhone: the first run's answer stays what it was.
+            override suspend fun skip(): Boolean =
+                core.device.snapshot?.onboardingComplete == true || core.lifecycle.finishOnboarding(FirstRunIntent.SKIPPED)
         },
     )
-    val signIn = SignInFlow(AccountCalls(core))
 
-    /** Debug builds on the local test stack only (map-ios conflict 5). */
-    val showsEmailCode: Boolean get() = BuildConfig.DEBUG && core.accounts.supportsEmailCode
-}
-
-internal class AccountCalls(private val core: AppCore) : SignInCalls {
-    override suspend fun google(idToken: String, rawNonce: String): Outcome<Account, SignInError> =
-        core.accounts.signInWithGoogle(idToken, rawNonce)
-
-    override suspend fun sendCode(email: String) = core.accounts.sendEmailCode(email)
-
-    override suspend fun withCode(email: String, code: String) = core.accounts.signInWithEmailCode(email, code)
-
-    override suspend fun setName(name: String) = core.accounts.setDisplayName(name)
+    /** P2 inside the path: the shared sign-in of the app. */
+    val signIn = signInFlow(core)
 }

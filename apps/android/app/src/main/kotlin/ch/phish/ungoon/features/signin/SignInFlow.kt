@@ -1,4 +1,4 @@
-package ch.phish.ungoon.features.onboarding
+package ch.phish.ungoon.features.signin
 
 import ch.phish.ungoon.core.rules.Outcome
 import ch.phish.ungoon.data.account.Account
@@ -44,8 +44,12 @@ data class SignInState(
     }
 }
 
-class SignInFlow(private val calls: SignInCalls) {
-    private val mutable = MutableStateFlow(SignInState())
+/**
+ * P2, the one sign-in of the app: the supporter path (FL-09b) and the partner feature (P3, P4, its `SignIn` route) both
+ * use it. [start]: an account that is signed in but has no name yet begins at [SignInStep.NAME] ([startFor]).
+ */
+class SignInFlow(private val calls: SignInCalls, start: SignInState = SignInState()) {
+    private val mutable = MutableStateFlow(start)
     val state: StateFlow<SignInState> = mutable.asStateFlow()
 
     fun typeEmail(text: String) = mutable.update { it.copy(email = text, problem = null) }
@@ -122,4 +126,10 @@ class SignInFlow(private val calls: SignInCalls) {
         }
         it.copy(problem = problem, isWorking = false)
     }
+}
+
+/** Where P2 begins for [account]: signed in without a name = the name step, with what is known already. */
+fun startFor(account: Account?): SignInState = when {
+    account?.needsName == true -> SignInState(step = SignInStep.NAME, name = account.displayName.orEmpty())
+    else -> SignInState()
 }

@@ -1,4 +1,4 @@
-package ch.phish.ungoon.features.onboarding
+package ch.phish.ungoon.features.signin
 
 import android.content.Context
 import java.security.MessageDigest

@@ -154,6 +154,23 @@ internal class GateModel(private val core: AppCore, val request: GateRequest) {
         }
     }
 
+    /** Whether "Ask {partner}" is offered now (LockdownChoice with a partner, or "Ask again" after no answer). */
+    val canAsk: Boolean
+        get() = when (val now = phase) {
+            is GatePhase.LockdownChoice -> now.canAsk
+            GatePhase.Expired -> true
+            else -> false
+        }
+
+    /**
+     * "Ask {partner}" chosen in Get help opened from this gate (X1 block 0, [ch.phish.ungoon.features.help.GetHelp.GATE_ASK]):
+     * the same ask as the button here, for this gate's slot only, and only while the gate offers it.
+     * iOS: `AppModel.takeGateAsk` in `M7WeakeningGateView`.
+     */
+    suspend fun askFromHelp(askedSlot: String) {
+        if (askedSlot == slot.code && canAsk) ask()
+    }
+
     suspend fun check() = working {
         val sent = phase as? GatePhase.Sent ?: return@working
         when (val answer = core.modules.requests.check(slot)) {

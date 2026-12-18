@@ -50,6 +50,7 @@ import ch.phish.ungoon.ui.components.CompactButton
 import ch.phish.ungoon.ui.components.IconAction
 import ch.phish.ungoon.ui.components.SecondaryButton
 import ch.phish.ungoon.ui.theme.LoggoutTheme
+import ch.phish.ungoon.ui.theme.pageDotIdle
 import ch.phish.ungoon.ui.theme.LoggoutType
 import ch.phish.ungoon.ui.theme.Spacing
 import ch.phish.ungoon.ui.theme.rememberReducedMotion
@@ -170,7 +171,7 @@ private fun Dots(count: Int, current: Int) {
         repeat(count) { index ->
             val colors = LoggoutTheme.colors
             Box(
-                Modifier.size(8.dp).background(if (index == current) colors.text else colors.textSecondary.copy(alpha = 0.4f), CircleShape),
+                Modifier.size(8.dp).background(if (index == current) colors.text else colors.pageDotIdle, CircleShape),
             )
         }
     }

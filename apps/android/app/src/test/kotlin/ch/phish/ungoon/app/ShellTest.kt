@@ -14,12 +14,13 @@ import ch.phish.ungoon.core.rules.ModuleSlot
 import ch.phish.ungoon.data.state.FirstRunIntent
 import ch.phish.ungoon.fake.FakeApp
 import ch.phish.ungoon.features.help.GetHelp
-import ch.phish.ungoon.features.help.PauseToOpen
 import ch.phish.ungoon.features.modules.Home
 import ch.phish.ungoon.features.onboarding.FirstRun
+import ch.phish.ungoon.features.onboarding.SupporterStart
 import ch.phish.ungoon.features.partner.PartnerHub
 import ch.phish.ungoon.features.settings.AccessLost
 import ch.phish.ungoon.features.squad.WeeklyCheckIn
+import ch.phish.ungoon.features.unlock.PauseToOpen
 import ch.phish.ungoon.state.AppRoute
 import ch.phish.ungoon.state.AppSheet
 import ch.phish.ungoon.state.NotificationPermission
@@ -79,6 +80,22 @@ class ShellTest {
         compose.runOnIdle { runBlocking { app.core.lifecycle.finishOnboarding(FirstRunIntent.entries.first()) } }
         assertAt(Home::class)
         assertNull(nav.previousBackStackEntry)
+    }
+
+    @Test fun theSupporterPathOpensFromHomeAfterTheFirstRunAndStays() {
+        val app = FakeApp.standard(paired = false)
+        val before = app.core.device.snapshot!!.firstRunIntent
+        show(app)
+        assertAt(Home::class)
+        compose.runOnIdle { nav.navigate(SupporterStart) } // M1-Start "Supporting a friend? Enter a code"
+        assertAt(SupporterStart::class)
+        compose.mainClock.advanceTimeBy(2_000)
+        assertAt(SupporterStart::class)
+        // "No code yet?" -> "Back to Home" only closes the path; the first run's answer stays.
+        tap(R.string.partner_i_dont_have_a_code_yet)
+        tap(R.string.onboarding_back_to_home)
+        assertAt(Home::class)
+        assertEquals(before, app.core.device.snapshot!!.firstRunIntent)
     }
 
     @Test fun theBlockScreenOpensItsGateAndGetHelpComesOverIt() {

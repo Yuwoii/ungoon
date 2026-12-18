@@ -38,6 +38,8 @@ import ch.phish.ungoon.features.modules.Home
 import ch.phish.ungoon.features.modules.ModuleDetail
 import ch.phish.ungoon.features.partner.PartnerHub
 import ch.phish.ungoon.features.unlock.AskPartner
+import ch.phish.ungoon.features.unlock.PauseToOpen
+import ch.phish.ungoon.features.unlock.ReasonToOpen
 import ch.phish.ungoon.features.unlock.UnlockStatus
 import ch.phish.ungoon.state.HardMomentResult
 import ch.phish.ungoon.state.OpenResult

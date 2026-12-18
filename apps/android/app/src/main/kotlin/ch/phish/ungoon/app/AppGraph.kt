@@ -21,6 +21,7 @@ import ch.phish.ungoon.data.squad.LiveSquadService
 import ch.phish.ungoon.data.squad.SquadService
 import ch.phish.ungoon.data.state.DeviceStateStore
 import ch.phish.ungoon.data.state.HeartbeatContextStore
+import ch.phish.ungoon.features.unlock.UnlockBlockScreenHost
 import ch.phish.ungoon.state.AppCore
 import ch.phish.ungoon.state.PushMessage
 import ch.phish.ungoon.state.Services
@@ -77,7 +78,8 @@ class AppGraph(val app: Application) {
         )
     }
 
-    val blockScreenHost: BlockScreenHost by lazy { LoggoutBlockScreenHost(app, core) }
+    /** S1 … S3 on the engine's windows ([LoggoutApplication] hands it to the engine as [BlockScreenHostOwner]). */
+    val blockScreenHost: BlockScreenHost by lazy { UnlockBlockScreenHost(app, core) }
 
     internal fun liveClients(): Clients {
         val client = SupabaseClient(

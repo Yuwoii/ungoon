@@ -109,3 +109,9 @@ fun LoggoutColors.toMaterial(): ColorScheme {
         surfaceContainerHighest = fill,
     )
 }
+
+/** A small label laid over a photo or video (video length, the "…" button on a Why item): the ground, see-through. */
+val LoggoutColors.overPhoto: Color get() = ground.copy(alpha = 0.9f)
+
+/** Page dots: the dots of the pages that are not shown. The shown page's dot is [LoggoutColors.text]. */
+val LoggoutColors.pageDotIdle: Color get() = textSecondary.copy(alpha = 0.4f)

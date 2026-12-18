@@ -24,6 +24,7 @@ import ch.phish.ungoon.app.PrivateScreen
 import ch.phish.ungoon.data.partner.Invite
 import ch.phish.ungoon.data.partner.MyPartner
 import ch.phish.ungoon.data.partner.PartnerError
+import ch.phish.ungoon.features.signin.SignInPanel
 import ch.phish.ungoon.state.AppCore
 import ch.phish.ungoon.state.PrePromptTrigger
 import ch.phish.ungoon.ui.components.BannerKind
@@ -135,7 +136,7 @@ internal fun InviteScreen(core: AppCore, nav: NavController) {
     }
     LoggoutScreen(title, helpAction(nav), leave = leave) {
         when (val now = step) {
-            InviteStep.SignIn -> SignInStep(core) { step = InviteStep.Kinds }
+            InviteStep.SignIn -> SignInPanel(core) { step = InviteStep.Kinds }
             InviteStep.Kinds -> KindsAskContent(core, partner = null, onStored = ::create)
             InviteStep.Creating -> LoadingRow(stringResource(R.string.common_making_your_invite))
             is InviteStep.Ready -> InviteReady(context, now.invite, account?.displayName)

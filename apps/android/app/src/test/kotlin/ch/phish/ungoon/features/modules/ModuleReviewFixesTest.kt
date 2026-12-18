@@ -22,6 +22,7 @@ import ch.phish.ungoon.core.rules.ModuleSlot
 import ch.phish.ungoon.core.rules.PendingChange
 import ch.phish.ungoon.core.rules.StreakDay
 import ch.phish.ungoon.data.state.RepairNotice
+import ch.phish.ungoon.features.onboarding.BlockingAccess
 import ch.phish.ungoon.fake.FakeApp
 import ch.phish.ungoon.state.module
 import ch.phish.ungoon.ui.theme.LoggoutTheme
@@ -97,7 +98,7 @@ class ModuleReviewFixesTest {
         val app = FakeApp.standard()
         runBlocking { app.seedModules(emptyList()) }
         val draft = AddModuleDraft().apply { choose(ModuleSlot.GAMING); step = AddStep.ACCESS }
-        draft.take(app.core, "cancelled")
+        draft.take(app.core, BlockingAccess.CANCELLED)
         assertFalse(draft.returned(isApproved = false))
         assertNull(app.core.device.snapshot!!.module(ModuleSlot.GAMING))
     }
@@ -106,7 +107,7 @@ class ModuleReviewFixesTest {
         val app = FakeApp.standard()
         runBlocking { app.seedModules(emptyList()) }
         val draft = AddModuleDraft().apply { choose(ModuleSlot.GAMING); step = AddStep.ACCESS }
-        draft.take(app.core, ACCESS_DENIED)
+        draft.take(app.core, BlockingAccess.DENIED)
         val saved = app.core.device.snapshot!!
         assertEquals(false, saved.module(ModuleSlot.GAMING)?.isEnabled)
         assertTrue(ModuleSlot.GAMING in saved.awaitingAccessSlots)
@@ -114,7 +115,7 @@ class ModuleReviewFixesTest {
 
     @Test fun anApprovalGoesOnToThePicker() {
         val draft = AddModuleDraft().apply { choose(ModuleSlot.GAMING); step = AddStep.ACCESS }
-        draft.take(FakeApp.standard().core, ACCESS_APPROVED)
+        draft.take(FakeApp.standard().core, BlockingAccess.APPROVED)
         assertTrue(draft.returned(isApproved = false))
         assertEquals(AddStep.PICK, draft.step)
     }
@@ -252,6 +253,41 @@ class ModuleReviewFixesTest {
         click(text(R.string.modules_cancel_change))
         compose.onNodeWithText(text(R.string.modules_change_cancelled_stays_as_it_is, text(R.string.common_porn))).assertExists()
         assertFalse(closed)
+    }
+
+    @Test fun askChosenInGetHelpFromTheGateStartsTheAskOnce() {
+        val app = FakeApp.standard()
+        val porn = app.core.device.snapshot!!.module(ModuleSlot.PORN)!!
+        val proposed = porn.copy(level = Level.COMMIT)
+        val model = GateModel(app.core, GateRequest(porn, proposed, app.core.modules.gate(proposed)!!))
+        assertTrue(model.canAsk)
+        val asks = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+        var helpOpened = 0
+        val gateHelp = GateHelp(open = { helpOpened++ }, asks = asks, take = { asks.value = null })
+        show {
+            androidx.compose.runtime.CompositionLocalProvider(LocalGateHelp provides gateHelp) {
+                GateScreen(app.core, model, onHelp = { opened += "plain help" }, onClose = none, onDone = none)
+            }
+        }
+        compose.onNodeWithText(text(R.string.common_get_help)).performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals("M7's Get help is the gate's X1", 1, helpOpened)
+        assertTrue(opened.isEmpty())
+        // X1 "Ask Sam" closed help and left the slot for M7 (GetHelp.GATE_ASK).
+        compose.runOnIdle { asks.value = ModuleSlot.PORN.code }
+        compose.mainClock.advanceTimeBy(300)
+        compose.waitForIdle()
+        assertTrue(model.phase is GatePhase.Sent)
+        assertNull("read once", asks.value)
+        assertEquals(1, app.partners.weakeningPayloads.size)
+    }
+
+    @Test fun anAskForAnotherSlotIsIgnored() = runBlocking {
+        val app = FakeApp.standard()
+        val porn = app.core.device.snapshot!!.module(ModuleSlot.PORN)!!
+        val proposed = porn.copy(level = Level.COMMIT)
+        val model = GateModel(app.core, GateRequest(porn, proposed, app.core.modules.gate(proposed)!!))
+        model.askFromHelp(ModuleSlot.GAMBLING.code)
+        assertTrue(model.phase is GatePhase.LockdownChoice)
     }
 
     // Rotation

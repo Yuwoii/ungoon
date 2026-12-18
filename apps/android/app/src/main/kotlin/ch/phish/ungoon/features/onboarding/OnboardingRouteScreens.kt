@@ -32,6 +32,7 @@ import ch.phish.ungoon.features.FeatureContext
 import ch.phish.ungoon.features.help.GetHelp
 import ch.phish.ungoon.features.modules.AddModule
 import ch.phish.ungoon.features.modules.Home
+import ch.phish.ungoon.features.signin.SignInPanel
 import ch.phish.ungoon.state.NotificationPermission
 import kotlinx.coroutines.launch
 
@@ -66,14 +67,10 @@ internal fun SupporterRoute(context: FeatureContext) {
     PrivateScreen()
     val holder = viewModel { SupporterHolder(context.core) }
     val state by holder.supporter.state.collectAsStateWithLifecycle()
-    val signIn by holder.signIn.state.collectAsStateWithLifecycle()
     val android = LocalContext.current
     val scope = context.core.services.scope
     val leave = { if (state.step == SupporterStep.SIGN_IN) holder.supporter.signInCancelled() else context.nav.popBackStack() }
     BackHandler { leave() }
-    LaunchedEffect(signIn.step) {
-        if (signIn.step == SignInStep.DONE && state.step == SupporterStep.SIGN_IN) holder.supporter.signedIn()
-    }
     LaunchedEffect(state.step) {
         if (state.step == SupporterStep.DONE) context.nav.navigate(Home) { popUpTo(0) }
     }
@@ -90,27 +87,9 @@ internal fun SupporterRoute(context: FeatureContext) {
         leave = { leave() },
     )
     SupporterScreen(state, actions) {
-        val google = GoogleNotSetUp
-        SignInContent(
-            signIn,
-            SignInLook(isGoogleSetUp = google.isSetUp, showsEmailCode = holder.showsEmailCode),
-            SignInActions(
-                google = {
-                    holder.signIn.googleStarted()
-                    scope.launch {
-                        val nonce = Nonce.make()
-                        holder.signIn.google(google.idToken(android, nonce.hashed), nonce)
-                    }
-                },
-                email = holder.signIn::typeEmail,
-                sendCode = { scope.launch { holder.signIn.sendCode() } },
-                code = holder.signIn::typeCode,
-                signIn = { scope.launch { holder.signIn.signInWithCode() } },
-                changeEmail = holder.signIn::changeEmail,
-                name = holder.signIn::typeName,
-                saveName = { scope.launch { holder.signIn.saveName() } },
-            ),
-        )
+        SignInPanel(context.core, holder.signIn) {
+            if (holder.supporter.state.value.step == SupporterStep.SIGN_IN) scope.launch { holder.supporter.signedIn() }
+        }
     }
 }
 
@@ -134,7 +113,7 @@ internal fun BlockingAccessRoute(context: FeatureContext, slot: ModuleSlot?) {
     val moduleName = slot?.let { stringResource(it.title) }
 
     fun answer(outcome: AccessOutcome) =
-        context.nav.previousBackStackEntry?.savedStateHandle?.set(BLOCKING_ACCESS_RESULT, outcome.code)
+        context.nav.previousBackStackEntry?.savedStateHandle?.set(BlockingAccess.RESULT, outcome.code)
 
     LaunchedEffect(Unit) { flow.start() }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {

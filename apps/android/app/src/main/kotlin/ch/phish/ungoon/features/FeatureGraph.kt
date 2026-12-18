@@ -37,6 +37,8 @@ class FeatureContext(val nav: NavController, val core: AppCore)
  * - **A destination carries slots, ids and levels only. Never a package name, an app label, a typed text or an invite
  *   code**: navigation turns it into a route string that is kept by the system and quoted in error messages. The app a
  *   block screen was about stays in memory, in the app state.
+ * - One building block is shared instead of a destination: `features.signin` (P2), put into their own screens by the
+ *   supporter path (onboarding) and the partner feature. It registers no destination.
  * - Sheets and dialogs belong to the screen that shows them and need no destination. Get help and the T6 takeover lie
  *   over everything else; the app core decides when.
  */

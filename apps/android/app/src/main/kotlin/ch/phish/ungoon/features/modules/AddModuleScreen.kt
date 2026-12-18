@@ -22,6 +22,7 @@ import ch.phish.ungoon.core.rules.Module
 import ch.phish.ungoon.core.rules.ModuleKind
 import ch.phish.ungoon.core.rules.ModuleSlot
 import ch.phish.ungoon.core.rules.ShieldTargetSet
+import ch.phish.ungoon.features.onboarding.BlockingAccess
 import ch.phish.ungoon.data.state.DeviceSnapshot
 import ch.phish.ungoon.data.state.StoredState
 import ch.phish.ungoon.state.AppCore
@@ -45,11 +46,6 @@ import java.text.BreakIterator
 
 /** The steps of "Add module" (map-ios 3.2, AddModuleFlowStore). ACCESS = O2 / O3 is open over this screen. */
 internal enum class AddStep { KIND, LEVEL, LOCK, ACCESS, PICK, APPLY }
-
-/** The answers of O2 / O3 in this screen's `SavedStateHandle` (the contract of `BlockingAccess`). */
-internal const val ACCESS_ANSWER_KEY = "blocking_access_result"
-internal const val ACCESS_APPROVED = "approved"
-internal const val ACCESS_DENIED = "denied"
 
 /**
  * The draft lives in memory only, never in a route or saved state: a custom name and picked apps must not end up in
@@ -107,7 +103,7 @@ internal class AddModuleDraft : ViewModel() {
 
     fun take(core: AppCore, code: String?) {
         answer = code
-        if (code != ACCESS_DENIED || isSavedWaiting || step != AddStep.ACCESS) return
+        if (code != BlockingAccess.DENIED || isSavedWaiting || step != AddStep.ACCESS) return
         val module = module() ?: return
         isSavedWaiting = true
         val withLock = lock?.periodFrom(core.device.now(), core.device.calendar())
@@ -117,7 +113,7 @@ internal class AddModuleDraft : ViewModel() {
     /** Back from O2 / O3: on to M3 when both permissions are there, otherwise the flow ends (the module may wait). */
     fun returned(isApproved: Boolean): Boolean {
         wasAway = false
-        if (answer == ACCESS_APPROVED || isApproved) {
+        if (answer == BlockingAccess.APPROVED || isApproved) {
             step = AddStep.PICK
             return true
         }

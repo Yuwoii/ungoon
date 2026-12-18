@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import ch.phish.ungoon.R
@@ -20,6 +21,7 @@ import ch.phish.ungoon.core.rules.ModuleSlot
 import ch.phish.ungoon.fake.FakeApp
 import ch.phish.ungoon.ui.theme.LoggoutTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -79,7 +81,8 @@ class HelpScreensTest {
         compose.runOnIdle { app.core.blockScreens.tapped(BlockScreenTap.GetHelp(ModuleSlot.SOCIAL, "com.example.photos")) }
         compose.waitForIdle()
         tap(R.string.help_pause_then_open)
-        node(R.string.help_breathe_in_breathe_out)
+        // S10 is the unlock feature's screen (the one pause of the app): breathing first, the open button off.
+        assertTrue(nav.currentDestination!!.hasRoute(ch.phish.ungoon.features.unlock.PauseToOpen::class))
         node(R.string.help_open_for_min, 10).assertIsNotEnabled()
     }
 

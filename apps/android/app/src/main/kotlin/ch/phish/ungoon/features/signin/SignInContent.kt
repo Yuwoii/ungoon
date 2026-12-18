@@ -1,4 +1,4 @@
-package ch.phish.ungoon.features.onboarding
+package ch.phish.ungoon.features.signin
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.text.KeyboardOptions
@@ -31,13 +31,17 @@ class SignInActions(
     val saveName: () -> Unit = {},
 )
 
-/** P2 for Android, inside a screen of the caller: Google first, the email code only in debug builds (conflict 5). */
+/**
+ * P2 for Android, inside a screen of the caller: Google first, the email code only in debug builds (conflict 5).
+ * Stateless; [SignInPanel] wires it to a [SignInFlow].
+ */
 @Composable
 fun ColumnScope.SignInContent(state: SignInState, look: SignInLook, actions: SignInActions) {
     val working = if (state.isWorking) stringResource(R.string.onboarding_signing_in) else null
     when (state.step) {
         SignInStep.CHOOSE, SignInStep.DONE -> {
-            Text(stringResource(R.string.partner_pairing_needs_an_account_so_your_partner))
+            Text(stringResource(R.string.partner_pairing_needs_an_account_so_your_partner), style = LoggoutType.headline)
+            Text(stringResource(R.string.partner_our_server_stores_for_pairing), color = LoggoutTheme.colors.textSecondary)
             PrimaryButton(
                 stringResource(R.string.android_google_continue), actions.google,
                 enabled = look.isGoogleSetUp && !state.isWorking,
@@ -55,6 +59,7 @@ fun ColumnScope.SignInContent(state: SignInState, look: SignInLook, actions: Sig
                 Text(stringResource(R.string.onboarding_email_debug_note), style = LoggoutType.subhead)
                 LoggoutTextField(
                     state.email, actions.email, stringResource(R.string.partner_email),
+                    placeholder = stringResource(R.string.partner_you_example_com),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 )
                 SecondaryButton(

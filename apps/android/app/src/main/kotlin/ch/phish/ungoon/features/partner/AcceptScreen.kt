@@ -25,6 +25,7 @@ import ch.phish.ungoon.data.partner.PartnerError
 import ch.phish.ungoon.data.squad.InviteLookup
 import ch.phish.ungoon.data.squad.SquadError
 import ch.phish.ungoon.features.squad.SquadHome
+import ch.phish.ungoon.features.signin.SignInPanel
 import ch.phish.ungoon.state.AppCore
 import ch.phish.ungoon.state.PrePromptTrigger
 import ch.phish.ungoon.ui.components.BannerKind
@@ -97,7 +98,7 @@ internal fun AcceptScreen(core: AppCore, nav: NavController) {
     }
 
     fun lookUp() = work {
-        val partnerLookup = core.services.partners.lookUpInvite(InviteCode.normalise(code))
+        val partnerLookup = core.partners.lookUp(InviteCode.normalise(code))
         val failed = partnerLookup.errorOrNull
         if (failed == null) {
             step = AcceptStep.Confirm(partnerLookup.valueOrNull.orEmpty())
@@ -125,7 +126,7 @@ internal fun AcceptScreen(core: AppCore, nav: NavController) {
     val working = if (isWorking) stringResource(R.string.partner_saving) else null
     LoggoutScreen(title, helpAction(nav), leave = closeAction(nav)) {
         when (val now = step) {
-            AcceptStep.SignIn -> SignInStep(core) { step = AcceptStep.Entry }
+            AcceptStep.SignIn -> SignInPanel(core) { step = AcceptStep.Entry }
             AcceptStep.Entry -> CodeEntry(code, error, isWorking, onCode = {
                 code = it
                 error = null

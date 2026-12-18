@@ -48,7 +48,6 @@ private val cases = listOf(
     ScreenCase("x1-from-block-screen") { app, _ ->
         app.core.blockScreens.tapped(BlockScreenTap.GetHelp(ModuleSlot.SOCIAL, "com.example.photos"))
     },
-    ScreenCase("s10-pause") { app, _ -> app.core.blockScreens.tapped(BlockScreenTap.Second(ModuleSlot.SOCIAL, "com.example.photos")) },
     ScreenCase("x2-guide") { _, nav -> nav.navigate(UrgeGuide) },
     ScreenCase("x4-why", prepare = { app -> kotlinx.coroutines.runBlocking { app.core.journal.setWhy("For my evenings with Mia.") } }) { _, nav ->
         nav.navigate(MyWhy)

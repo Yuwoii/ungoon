@@ -5,6 +5,7 @@ import ch.phish.ungoon.blocking.api.BlockingPermissions
 import ch.phish.ungoon.data.state.FirstRunIntent
 import ch.phish.ungoon.fake.FakeApp
 import ch.phish.ungoon.state.NotificationPermission
+import ch.phish.ungoon.features.signin.SignInStep
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

@@ -49,6 +49,7 @@ import ch.phish.ungoon.ui.components.PrimaryButton
 import ch.phish.ungoon.ui.components.StatusBanner
 import ch.phish.ungoon.ui.theme.LoggoutShapes
 import ch.phish.ungoon.ui.theme.LoggoutTheme
+import ch.phish.ungoon.ui.theme.overPhoto
 import ch.phish.ungoon.ui.theme.LoggoutType
 import ch.phish.ungoon.ui.theme.Spacing
 import kotlinx.coroutines.Dispatchers
@@ -157,7 +158,7 @@ internal fun MediaPicture(folder: File, ref: WhyMediaRef, side: Dp, modifier: Mo
             Row2(Modifier.align(Alignment.BottomStart).padding(Spacing.xxs)) {
                 Text(
                     listOfNotNull("▶", videoLength(ref.durationSeconds)).joinToString(" "),
-                    Modifier.background(colors.ground.copy(alpha = 0.85f), LoggoutShapes.pill).padding(horizontal = 6.dp),
+                    Modifier.background(colors.overPhoto, LoggoutShapes.pill).padding(horizontal = 6.dp),
                     color = colors.text,
                     style = LoggoutType.footnote,
                 )
@@ -258,7 +259,7 @@ private fun MoreButton(label: String, onClick: () -> Unit) {
     ) {
         Text(
             "…",
-            Modifier.background(colors.ground.copy(alpha = 0.9f), LoggoutShapes.pill).padding(horizontal = 8.dp),
+            Modifier.background(colors.overPhoto, LoggoutShapes.pill).padding(horizontal = 8.dp),
             color = colors.text,
             style = LoggoutType.headline,
         )

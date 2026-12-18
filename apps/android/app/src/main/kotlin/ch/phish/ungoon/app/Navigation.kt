@@ -4,14 +4,11 @@ import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import ch.phish.ungoon.features.help.GetHelp
-import ch.phish.ungoon.features.help.PauseToOpen
-import ch.phish.ungoon.features.help.ReasonToOpen
 import ch.phish.ungoon.features.help.UrgeGuide
 import ch.phish.ungoon.features.modules.Home
 import ch.phish.ungoon.features.modules.ModuleDetail
 import ch.phish.ungoon.features.modules.StreakHistory
 import ch.phish.ungoon.features.onboarding.FirstRun
-import ch.phish.ungoon.features.onboarding.SupporterStart
 import ch.phish.ungoon.features.partner.AnswerRequest
 import ch.phish.ungoon.features.partner.FriendAlerts
 import ch.phish.ungoon.features.partner.FriendOverview
@@ -22,6 +19,8 @@ import ch.phish.ungoon.features.settings.SettingsHome
 import ch.phish.ungoon.features.squad.SquadHome
 import ch.phish.ungoon.features.squad.WeeklyCheckIn
 import ch.phish.ungoon.features.unlock.AskPartner
+import ch.phish.ungoon.features.unlock.PauseToOpen
+import ch.phish.ungoon.features.unlock.ReasonToOpen
 import ch.phish.ungoon.features.unlock.UnlockStatus
 import ch.phish.ungoon.state.AppRoute
 
@@ -36,7 +35,11 @@ internal val NavDestination.isHelp get() = hasRoute(GetHelp::class) || hasRoute(
 
 internal val NavDestination.isTakeover get() = hasRoute(AccessLost::class)
 
-internal val NavDestination.isFirstRun get() = isAny(FirstRun, SupporterStart)
+/**
+ * O1 only. The supporter path (`SupporterStart`) is not part of it: it is also opened from Home after the first run
+ * (M1-Start "Supporting a friend?", as on iPhone) and leaves for Home by itself when it ends.
+ */
+internal val NavDestination.isFirstRun get() = isAny(FirstRun)
 
 /**
  * Only over these may a question of the app come. Everything else is a gate, a flow of several steps, help or T6: a

@@ -10,7 +10,4 @@
     <string name="help_android_seconds">%1$d s</string>
     <!-- X5 offline: nothing is kept to send later, so nothing is promised -->
     <string name="help_android_offline_not_sent">You\'re offline, so the message wasn\'t sent. Try again when you\'re online.</string>
-    <!-- S6 / S10 without the app of the block screen (the app was restarted meanwhile) -->
-    <string name="help_android_open_from_block_screen">Open the app again and tap the button where it is blocked.</string>
-    <string name="help_android_changed_meanwhile">Something changed meanwhile. Open the app again.</string>
 </resources>

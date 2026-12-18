@@ -3,15 +3,6 @@
 <resources>
     <!-- Two parts of one line: "Jo · mutual", "Alex's squad · 4 people" -->
     <string name="partner_android_dot">%1$s · %2$s</string>
-    <!-- P2: Google sign-in is not connected in this build; the button stays off -->
-    <string name="partner_android_google_not_ready">Google sign-in isn\'t ready in this version yet.</string>
-    <!-- P2, local test stack only -->
-    <string name="partner_android_send_code">Email me a code</string>
-    <string name="partner_android_code_sent">We sent a code to %1$s.</string>
-    <string name="partner_android_code_label">Code from the email</string>
-    <string name="partner_android_sign_in">Sign in</string>
-    <!-- P2-DisplayName counter, read by TalkBack -->
-    <string name="partner_android_name_count">%1$d of %2$d characters</string>
     <!-- P4: reads the clipboard only when tapped -->
     <string name="partner_android_paste">Paste</string>
 </resources>

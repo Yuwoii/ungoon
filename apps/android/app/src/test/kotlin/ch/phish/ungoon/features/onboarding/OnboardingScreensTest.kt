@@ -23,6 +23,10 @@ import ch.phish.ungoon.ui.GroundFrame
 import ch.phish.ungoon.ui.PHONE
 import ch.phish.ungoon.ui.WindowRule
 import ch.phish.ungoon.ui.screenshotOptions
+import ch.phish.ungoon.features.signin.SignInActions
+import ch.phish.ungoon.features.signin.SignInContent
+import ch.phish.ungoon.features.signin.SignInLook
+import ch.phish.ungoon.features.signin.SignInState
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

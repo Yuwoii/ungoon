@@ -19,13 +19,13 @@ enum class AccessStep(val isRequired: Boolean) {
 /** How the flow ended, for the screen that opened it. */
 enum class AccessOutcome(val code: String) {
     /** Both permissions are on: go on with the module (M3). */
-    APPROVED("approved"),
+    APPROVED(BlockingAccess.APPROVED),
 
     /** A permission is still off: the module waits (M1-NeedsAccess). */
-    DENIED("denied"),
+    DENIED(BlockingAccess.DENIED),
 
     /** Left before anything was asked: nothing is saved. */
-    CANCELLED("cancelled"),
+    CANCELLED(BlockingAccess.CANCELLED),
 }
 
 /** O2 / O3 on Android (map-ios 3.1 [A]): `idle -> preAlert -> steps -> denied / resumed`. */

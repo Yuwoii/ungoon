@@ -3,6 +3,7 @@ package ch.phish.ungoon.features.modules
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -12,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import ch.phish.ungoon.R
+import ch.phish.ungoon.features.help.GetHelp
 import ch.phish.ungoon.app.PrivateScreen
 import ch.phish.ungoon.core.rules.Module
 import ch.phish.ungoon.core.rules.RuleConstants
@@ -34,8 +36,18 @@ import ch.phish.ungoon.ui.theme.LoggoutType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import java.text.BreakIterator
+import kotlinx.coroutines.flow.StateFlow
 import java.time.Duration
 import java.time.Instant
+
+/**
+ * Get help from M7 (X1 with block 0 for the gate) and its answer: "Ask {partner}" there leaves the slot under
+ * [GetHelp.GATE_ASK] in this screen's back-stack entry. Provided by the modules routes for every module screen; null
+ * (a screen shown without navigation) = the plain Get help and no hand-over.
+ */
+internal class GateHelp(val open: () -> Unit, val asks: StateFlow<String?>, val take: () -> Unit)
+
+internal val LocalGateHelp = staticCompositionLocalOf<GateHelp?> { null }
 
 /**
  * M7, drawn over the screen that asked for the edit (its own pane, not a route: the proposed module never travels in a
@@ -72,8 +84,15 @@ internal fun GateScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { scope.launch { model.resumed() } }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { scope.launch { model.paused() } }
     LaunchedEffect(model.phase) { if (model.phase == GatePhase.Done) onDone() }
+    val gateHelp = LocalGateHelp.current
+    val asked = gateHelp?.asks?.collectAsState()?.value
+    LaunchedEffect(asked) {
+        if (asked == null) return@LaunchedEffect
+        gateHelp.take() // read once
+        model.askFromHelp(asked)
+    }
 
-    val help = helpAction(onHelp)
+    val help = helpAction(gateHelp?.open ?: onHelp)
     LoggoutScreen(
         title = stringResource(R.string.modules_make_less_strict, name),
         help = help,

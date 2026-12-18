@@ -94,6 +94,16 @@ class PartnersTest {
         assertTrue(partners.heartbeats.isNotEmpty())
     }
 
+    @Test fun lookingUpACodeGivesTheInviterAndChangesNothing() = protectedApp(paired = false) {
+        app.signIn()
+        refresh()
+        val before = core.people.value
+        assertEquals("Alex", core.partners.lookUp("K7P2XQ9M").valueOrNull)
+        assertEquals(PartnerError.InvalidCode, core.partners.lookUp("AAAAAAAA").errorOrNull)
+        assertEquals(before, core.people.value)
+        assertTrue("the code can still be accepted", "K7P2XQ9M" in partners.knownInvites)
+    }
+
     @Test fun withoutAPartnerNothingIsUploaded() = protectedApp(paired = false) {
         val social = module(ModuleSlot.SOCIAL)
         core.modules.save(social.at(Level.COMMIT), social)

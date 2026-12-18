@@ -107,6 +107,12 @@ class Partners internal constructor(
         syncPush()
     }
 
+    /**
+     * P4-Entry "Continue": the inviter's display name, for P4-Confirm. Nothing changes here or on the server; the code
+     * is passed through and never kept (iOS `AcceptInviteStore.lookUp`).
+     */
+    suspend fun lookUp(code: String): Outcome<String, PartnerError> = services.partners.lookUpInvite(code)
+
     /** P4: I become their partner. */
     suspend fun accept(code: String): Outcome<FriendSummary, PartnerError> =
         services.partners.acceptInvite(code).alsoDone { friend ->

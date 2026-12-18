@@ -82,12 +82,6 @@ internal fun NavController.closeHelp() {
     if (!popBackStack<GetHelp>(inclusive = true)) leave()
 }
 
-/** The phone's home screen: the safe way out of a gate, like "Close" on the block screen. */
-internal fun Context.goToPhoneHome() {
-    val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    runCatching { startActivity(home) }
-}
-
 /** Starts the app that was just opened. False: it has no screen to start; the person opens it themselves. */
 internal fun Context.launch(intent: Intent?): Boolean =
     intent != null && runCatching { startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess

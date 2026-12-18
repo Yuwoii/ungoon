@@ -2,8 +2,6 @@ package ch.phish.ungoon.features.help
 
 import ch.phish.ungoon.state.Journal
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Duration
 
@@ -14,12 +12,6 @@ class HelpLogicTest {
         assertEquals(1, promptIndex(Journal.guide.minusSeconds(120)))
         assertEquals(4, promptIndex(Duration.ofSeconds(30)))
         assertEquals(4, promptIndex(Duration.ZERO))
-    }
-
-    @Test fun theReasonOpensOnlyAfterTheWaitWithFifteenCharacters() {
-        assertFalse(canOpenWithReason(10, "I really want to play now"))
-        assertFalse(canOpenWithReason(0, "  too short    "))
-        assertTrue(canOpenWithReason(0, "fifteen chars!!"))
     }
 
     @Test fun waitsAreMinutesAndSeconds() {

@@ -27,7 +27,6 @@ import ch.phish.ungoon.blocking.api.BlockScreenTap
 import ch.phish.ungoon.core.rules.ModuleSlot
 import ch.phish.ungoon.fake.FakeApp
 import ch.phish.ungoon.features.help.GetHelp
-import ch.phish.ungoon.features.help.PauseToOpen
 import ch.phish.ungoon.features.modules.Home
 import ch.phish.ungoon.ui.PHONE
 import ch.phish.ungoon.ui.theme.LoggoutTheme

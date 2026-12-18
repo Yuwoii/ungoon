@@ -10,8 +10,6 @@ import androidx.navigation.toRoute
 import ch.phish.ungoon.core.rules.ModuleSlot
 import ch.phish.ungoon.fake.FakeApp
 import ch.phish.ungoon.features.help.GetHelp
-import ch.phish.ungoon.features.help.PauseToOpen
-import ch.phish.ungoon.features.help.ReasonToOpen
 import ch.phish.ungoon.features.modules.Home
 import ch.phish.ungoon.features.modules.ModuleDetail
 import ch.phish.ungoon.features.onboarding.BlockingAccess
@@ -19,6 +17,8 @@ import ch.phish.ungoon.features.partner.AnswerRequest
 import ch.phish.ungoon.features.settings.SettingsHome
 import ch.phish.ungoon.features.squad.SquadHome
 import ch.phish.ungoon.features.unlock.AskPartner
+import ch.phish.ungoon.features.unlock.PauseToOpen
+import ch.phish.ungoon.features.unlock.ReasonToOpen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue

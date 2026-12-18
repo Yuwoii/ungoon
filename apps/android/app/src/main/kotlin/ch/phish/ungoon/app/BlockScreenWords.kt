@@ -1,66 +1,22 @@
 package ch.phish.ungoon.app
 
 import android.content.Context
-import android.content.Intent
 import android.text.format.DateFormat
 import androidx.annotation.StringRes
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
-import ch.phish.ungoon.MainActivity
 import ch.phish.ungoon.R
-import ch.phish.ungoon.blocking.api.BlockScreenHost
-import ch.phish.ungoon.blocking.api.BlockScreenRequest
-import ch.phish.ungoon.blocking.api.BlockScreenTap
 import ch.phish.ungoon.core.blocking.ShieldPlainSubtitle
 import ch.phish.ungoon.core.blocking.ShieldSecondaryButton
 import ch.phish.ungoon.core.blocking.ShieldSubtitleState
 import ch.phish.ungoon.core.rules.Level
 import ch.phish.ungoon.core.rules.ModuleKind
 import ch.phish.ungoon.core.rules.ModuleSlot
-import ch.phish.ungoon.state.AppCore
 import ch.phish.ungoon.state.BlockScreenFacts
-import ch.phish.ungoon.ui.components.BlockScreenContent
-import ch.phish.ungoon.ui.components.BlockScreenState
-import ch.phish.ungoon.ui.components.GetHelpAction
-import ch.phish.ungoon.ui.components.UiAction
-import ch.phish.ungoon.ui.theme.LoggoutTheme
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** S1 … S3: our words on the engine's windows. */
-class LoggoutBlockScreenHost(private val context: Context, private val core: AppCore) : BlockScreenHost {
-    @Composable
-    override fun BlockScreen(request: BlockScreenRequest, onTap: (BlockScreenTap) -> Unit) {
-        // Drawn again when the state or the partner is known; the first frame is complete without both.
-        val stored by core.stored.collectAsState()
-        val people by core.people.collectAsState()
-        val facts = remember(request, stored, people) { core.blockScreens.facts(request.app) }
-        val pkg = request.app.pkg
-        LoggoutTheme(darkTheme = false) {
-            BlockScreenContent(
-                LocalContext.current.words(facts, request.needsWayOut).let { words ->
-                    BlockScreenState(
-                        title = words.title,
-                        subtitle = words.subtitle,
-                        close = UiAction(words.close) { onTap(BlockScreenTap.Close(facts.slot, pkg)) },
-                        secondary = UiAction(words.second) { onTap(BlockScreenTap.Second(facts.slot, pkg)) },
-                        help = GetHelpAction(words.help, words.help) { onTap(BlockScreenTap.GetHelp(facts.slot, pkg)) },
-                    )
-                },
-            )
-        }
-    }
-
-    /** The way in is in memory (`Presenter`); the intent says only "open Loggout". */
-    override fun onTap(tap: BlockScreenTap): Intent? =
-        if (core.blockScreens.tapped(tap)) Intent(context, MainActivity::class.java) else null
-}
-
+/** S1 … S3: our words on the engine's windows (drawn by `features.unlock.UnlockBlockScreenHost`). */
 internal data class BlockWords(
     val title: String,
     val subtitle: String,

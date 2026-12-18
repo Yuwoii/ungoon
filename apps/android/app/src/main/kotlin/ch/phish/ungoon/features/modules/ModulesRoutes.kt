@@ -1,7 +1,9 @@
 package ch.phish.ungoon.features.modules
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
@@ -89,7 +91,8 @@ data class StreakHistory(val slotCode: String) {
 
 /**
  * Home and the modules (map-ios 3.2). Routes carry slots only; names, apps and drafts stay in the screens.
- * M7 (the weakening gate) is drawn inside the screen that asked for it, so the proposed module never sits in a route.
+ * M7 (the weakening gate) is drawn inside the screen that asked for it, so the proposed module never sits in a route;
+ * its Get help and the "Ask {partner}" hand-over come through [LocalGateHelp].
  */
 fun NavGraphBuilder.modulesRoutes(context: FeatureContext) {
     val nav = context.nav
@@ -128,7 +131,7 @@ fun NavGraphBuilder.modulesRoutes(context: FeatureContext) {
             },
             onDone = back(),
             onLeave = back(),
-            accessAnswers = entry.savedStateHandle.getStateFlow<String?>(ACCESS_ANSWER_KEY, null),
+            accessAnswers = entry.savedStateHandle.getStateFlow<String?>(BlockingAccess.RESULT, null),
         )
     }
     slotScreen<ModuleDetail>(nav, { it.slot }) { slot, entry ->
@@ -182,7 +185,15 @@ private inline fun <reified T : Any> NavGraphBuilder.slotScreen(
         if (slot == null) {
             LaunchedEffect(Unit) { nav.popBackStack() }
         } else {
-            content(slot, entry)
+            val handle = entry.savedStateHandle
+            val gateHelp = remember(entry, slot) {
+                GateHelp(
+                    open = { nav.navigate(GetHelp(slot.code, isGate = true)) },
+                    asks = handle.getStateFlow<String?>(GetHelp.GATE_ASK, null),
+                    take = { handle.remove<String>(GetHelp.GATE_ASK) },
+                )
+            }
+            CompositionLocalProvider(LocalGateHelp provides gateHelp) { content(slot, entry) }
         }
     }
 }

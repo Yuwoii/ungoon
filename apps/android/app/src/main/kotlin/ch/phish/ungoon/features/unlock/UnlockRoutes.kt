@@ -26,11 +26,32 @@ data class UnlockStatus(val slotCode: String) {
     val slot: ModuleSlot? get() = slotOf(slotCode)
 }
 
+/** S10: the second button of the block screen at "Pause first"; also the Nudge card in Get help (iOS `NudgePauseView`). */
+@Serializable
+data class PauseToOpen(val slotCode: String) {
+    constructor(slot: ModuleSlot) : this(slot.code)
+
+    val slot: ModuleSlot? get() = slotOf(slotCode)
+}
+
 /**
- * Asking the partner for an opening (map-ios 3.4). S10 and S6 (`PauseToOpen`, `ReasonToOpen`) are drawn here too,
- * by [PauseToOpenScreen] and [ReasonToOpenScreen]; their destinations belong to Get help.
+ * S6: the second button at Commit; also the Commit card in Get help (iOS `CommitReasonView`). The wait counts only
+ * while this screen has the focus.
+ */
+@Serializable
+data class ReasonToOpen(val slotCode: String) {
+    constructor(slot: ModuleSlot) : this(slot.code)
+
+    val slot: ModuleSlot? get() = slotOf(slotCode)
+}
+
+/**
+ * The ways to open a blocked app (map-ios 3.3, 3.4): S10 pause, S6 reason, S8 ask the partner, S9 its status. An open
+ * is counted first and taken back when the block did not lift (`Opens`).
  */
 fun NavGraphBuilder.unlockRoutes(context: FeatureContext) {
+    composable<PauseToOpen> { PauseToOpenScreen(context, it.toRoute<PauseToOpen>().slot) }
+    composable<ReasonToOpen> { ReasonToOpenScreen(context, it.toRoute<ReasonToOpen>().slot) }
     composable<AskPartner> { AskPartnerScreen(context, it.toRoute<AskPartner>().slot) }
     composable<UnlockStatus> { UnlockStatusScreen(context, it.toRoute<UnlockStatus>().slot) }
 }
