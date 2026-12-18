@@ -45,6 +45,8 @@ adb shell settings put global transition_animation_scale 0 >/dev/null
 adb shell settings put global animator_duration_scale 0 >/dev/null
 adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 # The suites judge the screen by its pixels: a screencap that fails would turn every check into a false result.
-shot="$(adb exec-out screencap | wc -c)"
-[ "$shot" -gt 1000000 ] || { echo "screencap broken on this emulator ($shot bytes): $(adb exec-out screencap | head -c 200)" >&2; exit 1; }
+# Right after boot the display may not be ready yet (seen on API 35 runners): retry for up to a minute.
+shot=0
+for _ in $(seq 30); do shot="$(adb exec-out screencap 2>/dev/null | wc -c)"; [ "$shot" -gt 1000000 ] && break; sleep 2; done
+[ "$shot" -gt 1000000 ] || { echo "screencap broken on this emulator ($shot bytes): $(adb exec-out screencap 2>&1 | head -c 200)" >&2; exit 1; }
 "$@"
