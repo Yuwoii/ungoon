@@ -17,7 +17,8 @@ object HeartbeatRules {
 
     /**
      * Only people with a partner of their own check in. [lastAccepted] = the last one the server took; a failed one
-     * does not count. [isStart]: the app has just started, so it checks in whatever the time.
+     * does not count. [isStart]: the app has just started, so it checks in whatever the time. [isStatusNews]: what it
+     * would say about the permissions is not what the server was told last.
      */
     fun isDue(
         hasPartner: Boolean,
@@ -25,9 +26,10 @@ object HeartbeatRules {
         now: Instant,
         isInFront: Boolean,
         isStart: Boolean = false,
+        isStatusNews: Boolean = false,
     ): Boolean {
         if (!hasPartner) return false
-        if (lastAccepted == null || isStart) return true
+        if (lastAccepted == null || isStart || isStatusNews) return true
         val since = Duration.between(lastAccepted, now)
         // Negative: trusted time was corrected backwards.
         return since.isNegative || since >= if (isInFront) inFrontEvery else inBackgroundEvery

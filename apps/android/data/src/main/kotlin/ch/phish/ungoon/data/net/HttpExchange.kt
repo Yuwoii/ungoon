@@ -2,7 +2,9 @@ package ch.phish.ungoon.data.net
 
 import ch.phish.ungoon.core.rules.DeviceClock
 import ch.phish.ungoon.core.rules.Outcome
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.MediaType
@@ -26,10 +28,12 @@ internal data class QueryParam(val name: String, val value: String)
  */
 internal class HttpExchange(
     private val config: BackendConfig,
-    private val http: OkHttpClient,
+    http: () -> OkHttpClient,
     private val clock: DeviceClock,
     private val onServerTime: (ServerTimeSample) -> Unit,
 ) {
+    private val http by lazy(http)
+
     suspend fun send(
         method: String,
         path: String,
@@ -47,7 +51,7 @@ internal class HttpExchange(
             .apply { if (bearer != null) header("Authorization", "Bearer $bearer") }
             .method(method, body?.let(::OnceBody))
             .build()
-        return http.newCall(request).await()
+        return withContext(Dispatchers.IO) { http }.newCall(request).await()
     }
 
     private suspend fun Call.await(): Outcome<HttpAnswer, TransportError> = suspendCancellableCoroutine { waiting ->

@@ -79,6 +79,10 @@ class SmallWorkersTest {
         assertTrue(isDue(1, inFront = true, isStart = true))
         assertTrue("the clock was corrected", isDue(-5, inFront = true))
         assertFalse(isDue(null, inFront = true, hasPartner = false, isStart = true))
+        fun withNews(hasPartner: Boolean) =
+            HeartbeatRules.isDue(hasPartner, now - Duration.ofMinutes(1), now, isInFront = false, isStatusNews = true)
+        assertTrue(withNews(hasPartner = true))
+        assertFalse(withNews(hasPartner = false))
     }
 
     @Test

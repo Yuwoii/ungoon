@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The service needs these before any screen of the app. Same names and texts as in :app, whose files win when the app
+     is built; EngineResourcesTest fails when they differ. -->
+<resources>
+    <string name="android_service_title">Das Sperren ist an</string>
+    <string name="android_service_text">%1$s achtet auf die Apps, die du ausgewählt hast.</string>
+    <string name="android_service_tap_to_resume">Das Sperren ist pausiert. Tippe, um es wieder einzuschalten.</string>
+    <string name="android_service_permission_missing">Eine Berechtigung fehlt, darum ist nichts gesperrt. Tippe, um es zu beheben.</string>
+    <string name="android_paused_title">Das Sperren ist pausiert</string>
+    <string name="android_channel_service">Status der Sperre</string>
+    <string name="android_channel_service_about">Bleibt sichtbar, solange das Sperren an ist.</string>
+    <string name="android_channel_problem">Probleme beim Sperren</string>
+    <string name="android_channel_problem_about">Wenn das Sperren aufhört oder deine Hilfe braucht.</string>
+    <!-- Only on the plain cover, when the app brings no block screen of its own -->
+    <string name="blocking_plain_close">Schliessen</string>
+</resources>

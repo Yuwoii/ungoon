@@ -1,5 +1,7 @@
 package ch.phish.ungoon.data.state
 
+import ch.phish.ungoon.core.blocking.AppSessions
+import ch.phish.ungoon.core.blocking.RevocationWatch
 import ch.phish.ungoon.core.privacy.PartnerKindConsent
 import ch.phish.ungoon.core.privacy.TamperEventPayload
 import ch.phish.ungoon.core.rules.Coded
@@ -83,6 +85,11 @@ internal object OpenWeakeningStateSerializer : CodedSerializer<OpenWeakeningRequ
 data class DeviceSnapshot(
     @Serializable(with = ModuleListSerializer::class) val modules: List<Module> = emptyList(),
     @Serializable(with = RuntimeMapSerializer::class) val runtimes: Map<ModuleSlot, ModuleRuntime> = emptyMap(),
+    /**
+     * Which apps the running Nudge and Commit opens lifted. The truth about opens, together with [runtimes]: write
+     * both in the same update. The blocking engine only keeps a copy (`BlockingAdapter`).
+     */
+    val sessions: AppSessions = AppSessions(),
     /** LV-11: changes waiting 24 h. */
     val pending: PendingChanges = PendingChanges(),
     @Serializable(with = StreakDayMapSerializer::class)
@@ -100,6 +107,10 @@ data class DeviceSnapshot(
     @Serializable(with = SlotSetSerializer::class) val awaitingAccessSlots: Set<ModuleSlot> = emptySet(),
     /** TA-1: a revocation handled at this time, so it is reported once. */
     @Serializable(with = InstantSerializer::class) val revokedAt: Instant? = null,
+    /** T6 for [revokedAt] was not dismissed yet: it comes at the next start while access is still off. */
+    val isTakeoverOwed: Boolean = false,
+    /** TA-1: a switched-off permission waiting for the second look (`BlockingHealth`). */
+    val revocationWatch: RevocationWatch = RevocationWatch(),
     val lastShieldCounts: ShieldCounts? = null,
     val repairNotice: RepairNotice? = null,
     val repairsThisMonth: List<@Serializable(with = InstantSerializer::class) Instant> = emptyList(),

@@ -1,5 +1,8 @@
 package ch.phish.ungoon.data.state
 
+import ch.phish.ungoon.core.blocking.AppSessions
+import ch.phish.ungoon.core.blocking.SessionKind
+import ch.phish.ungoon.core.blocking.SessionRequest
 import ch.phish.ungoon.core.help.UrgeFeeling
 import ch.phish.ungoon.core.help.UrgeOutcome
 import ch.phish.ungoon.core.notes.WhyMediaKind
@@ -100,6 +103,9 @@ class DeviceStateStoreTest {
         return DeviceSnapshot(
             modules = listOf(Module(ModuleSlot.SOCIAL, level = Level.COMMIT), module),
             runtimes = mapOf(ModuleSlot.SOCIAL to ModuleRuntime(LocalDay(2026, 12, 10), Level.COMMIT)),
+            sessions = AppSessions(
+                listOf(SessionRequest(ModuleSlot.SOCIAL, "com.example.app", now, SessionKind.COMMIT)),
+            ),
             streakDays = mapOf(ModuleSlot.SOCIAL to listOf(StreakDay(LocalDay(2026, 12, 9), DayOutcome.CLEAN))),
             streakBaselines = mapOf(ModuleSlot.SOCIAL to StreakSummary(3, 9)),
             timeReference = TimeReference().recordServerTime(now, Duration.ofHours(1), "boot-1"),
@@ -411,5 +417,14 @@ class DeviceStateStoreTest {
             assertTrue("round $round", saved.all { it })
             assertEquals(round, store.load()?.nudgeOn)
         }
+    }
+
+    @Test
+    fun `a change of the check-in file starts from the newest one`() = runBlocking {
+        val store = HeartbeatContextStore(folder.root.toPath().resolve("checkin.json"))
+        assertFalse("nothing to change", store.update { it.copy(nudgeOn = 1) })
+        store.save(HeartbeatContext(Fixture.friend, hasPartner = false))
+        assertTrue(store.update { it.copy(nudgeOn = 1) })
+        assertEquals(HeartbeatContext(Fixture.friend, hasPartner = false, nudgeOn = 1), store.load())
     }
 }

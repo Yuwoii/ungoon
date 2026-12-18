@@ -132,6 +132,73 @@ class BlockLoopTest {
 
     // Holes
 
+    /** Event order recorded on API 36: the home screen reports first, then the app that shrinks over it. */
+    private fun PhoneSim.secondWindowBesideSmallOne() {
+        openVictim()
+        run(5_000)
+        resumed(HOME)
+        run(50)
+        paused(VICTIM)
+        run(4_000)
+        switch(HOME, VICTIM)
+        run(3_000)
+        blocked = setOf(VICTIM)
+        victimStopsWhenCovered()
+    }
+
+    @Test
+    fun aSmallWindowBesideASecondOneOfTheSameScreenIsNotForgotten() {
+        phone.secondWindowBesideSmallOne()
+        phone.onReopen = {
+            phone.resumed(HOME)
+            phone.smallWindowsEnded()
+        }
+        phone.run(20_000)
+        assertEquals(1, phone.count<BlockAction.ReopenApp>())
+        assertEquals(emptySet<NotCoveredReason>(), phone.notCovered)
+        phone.run(60_000)
+        assertEquals(1, phone.count<BlockAction.ReopenApp>())
+        assertFalse(phone.isOverlayShown)
+    }
+
+    @Test
+    fun aSecondSmallWindowThatCouldNotBeEndedIsReported() {
+        phone.secondWindowBesideSmallOne()
+        phone.onReopen = {
+            phone.resumed(HOME)
+            // Only the small window is left, and it never says a word again.
+            phone.onCoverDrawn = {}
+        }
+        phone.run(60_000)
+        assertEquals(setOf(NotCoveredReason.SMALL_WINDOW), phone.notCovered)
+    }
+
+    /** Times recorded on API 37: accepted after 2 s, stopped 3.1 s later. The block screen came up over the settings. */
+    @Test
+    fun aSmallWindowThatEndsSlowlyPutsNoBlockOverTheNextApp() {
+        phone.victimInSmallWindow()
+        phone.switch(HOME, SETTINGS)
+        phone.blocked = setOf(VICTIM)
+        phone.onReopen = {
+            phone.after(2_000) { phone.smallWindowsEnded() }
+            phone.after(5_100) { phone.stopped(VICTIM) }
+        }
+        phone.run(30_000)
+        assertEquals(1, phone.count<BlockAction.ReopenApp>())
+        assertEquals(0, phone.count<BlockAction.ShowCover>())
+    }
+
+    @Test
+    fun endingSmallWindowsForgetsNoWindowThatWillReportItsOwnStop() {
+        phone.victimInSmallWindow()
+        phone.blocked = setOf(VICTIM)
+        // We were told "ended", but this one says nothing: not a small window, or it is still there.
+        phone.onReopen = { phone.smallWindowsEnded() }
+        phone.run(60_000)
+        assertTrue(phone.count<BlockAction.ReopenApp>() > 1)
+        assertEquals(setOf(NotCoveredReason.SMALL_WINDOW), phone.notCovered)
+    }
+
     /** Hole 1: the small window kept playing, because the step waited for a block activity that was gone. */
     @Test
     fun smallWindowThenHomeThenSettingsIsBroughtBackAndCovered() {
@@ -312,6 +379,7 @@ class BlockLoopTest {
     fun crashThenUnseenAppIsCoveredForSecondsAtMost() {
         phone.openVictim()
         phone.run(3_000)
+        phone.stopped(VICTIM)
         phone.resumed(HOME)
         phone.run(5_000)
         phone.blocked = setOf(VICTIM)
@@ -329,6 +397,7 @@ class BlockLoopTest {
     fun crashThenPowerFlickLeavesTheHomeScreenFree() {
         phone.openVictim()
         phone.run(3_000)
+        phone.stopped(VICTIM)
         phone.resumed(HOME)
         phone.run(5_000)
         phone.blocked = setOf(VICTIM)
@@ -360,20 +429,119 @@ class BlockLoopTest {
         assertTrue(phone.actions.isEmpty())
     }
 
-    /** The crash dropped the user into another app, so no home screen contradicts the entry. */
+    /** Recorded on API 35, 36 and 37: whatever dies in front (crash, kill, force stop) stops without a pause. */
     @Test
-    fun wrongCoverOverAnotherAppEndsByItself() {
+    fun anAppThatDiedInFrontIsGoneAtOnce() {
+        phone.openVictim()
+        phone.run(3_000)
+        phone.stopped(VICTIM)
+        phone.resumed(OTHER)
+        phone.blocked = setOf(VICTIM)
+        phone.run(60_000)
+        assertTrue(phone.actions.isEmpty())
+    }
+
+    @Test
+    fun theLateStopOfAnEarlierWindowDoesNotFreeTheApp() {
+        phone.openVictim()
+        phone.run(3_000)
+        // Rotated: the new window is there before the old one stops.
+        phone.paused(VICTIM)
+        phone.resumed(VICTIM)
+        phone.run(2_600)
+        phone.stopped(VICTIM)
+        phone.victimStopsWhenCovered()
+        phone.blocked = setOf(VICTIM)
+        phone.run(2_000)
+        assertTrue(phone.isActivityUp)
+    }
+
+    /** If that stop were ever missing: the cover stays until "Close", and the home screen is free. */
+    @Test
+    fun aLostStopLeavesTheHomeScreenFree() {
         phone.openVictim()
         phone.run(3_000)
         phone.resumed(OTHER)
         phone.run(3_000)
         phone.blocked = setOf(VICTIM)
-        phone.run(6_000)
-        assertEquals(1, phone.count<BlockAction.ShowCover>())
-        assertTrue(BlockAction.TakeDownCover(closeActivity = true) in phone.actions.map { it.second })
+        phone.run(20_000)
+        assertTrue(phone.isActivityUp)
+        phone.close()
+        phone.runChecking(60_000) { assertFalse(phone.isCovered) }
+        // Nor is the phone taken over for ever: after a few covers of other apps it stays with the report.
+        repeat(6) {
+            phone.switch(HOME, OTHER)
+            phone.run(20_000)
+            if (phone.isActivityUp) phone.close() else phone.switch(OTHER, HOME)
+            phone.run(5_000)
+        }
+        val covers = phone.count<BlockAction.ShowCover>()
+        phone.switch(HOME, OTHER)
         phone.run(60_000)
+        assertEquals(covers, phone.count<BlockAction.ShowCover>())
         assertFalse(phone.isCovered)
-        assertEquals(1, phone.count<BlockAction.ShowCover>())
+        assertEquals(setOf(NotCoveredReason.SMALL_WINDOW), phone.notCovered)
+    }
+
+    // Above our block screen
+
+    /** Recorded on API 36 and 37. The bubble opens above our activity, which is not even paused. */
+    @Test
+    fun aBubbleTappedAgainAboveOurBlockScreenIsCoveredAgain() {
+        phone.blocked = setOf(VICTIM)
+        phone.victimStopsWhenCovered()
+        phone.resumed(VICTIM)
+        phone.run(5_000)
+        assertTrue(phone.isActivityUp)
+        assertFalse(phone.isOverlayShown)
+        repeat(3) {
+            phone.actions.clear()
+            phone.resumed(VICTIM)
+            phone.run(1_000)
+            assertEquals("round $it", BlockAction.ShowCover(VICTIM, isAfresh = true), phone.actions.first().second)
+            phone.run(5_000)
+            assertFalse("put away by the new activity", phone.isOverlayShown)
+            assertTrue(phone.isActivityUp)
+            assertTrue(phone.notCovered.isEmpty())
+        }
+    }
+
+    /** A maker's floating window (Samsung, Xiaomi): it goes on undisturbed above full screens. Not seen on a phone. */
+    @Test
+    fun aFloatingWindowThatNeverPausesStaysUnderTheOverlayAndIsReported() {
+        phone.blocked = setOf(VICTIM)
+        phone.openVictim()
+        phone.run(5_000)
+        phone.runChecking(60_000) {
+            assertTrue(phone.isOverlayShown)
+            assertEquals(setOf(NotCoveredReason.SMALL_WINDOW), phone.notCovered)
+        }
+        assertEquals("opened once, to get the whole screen", 1, phone.count<BlockAction.ReopenApp>())
+        assertEquals(1, phone.reports().size)
+        // Close always works. The window is still there, and nobody claims otherwise.
+        phone.close()
+        phone.runChecking(60_000) {
+            assertFalse(phone.isCovered)
+            assertEquals(setOf(NotCoveredReason.SMALL_WINDOW), phone.notCovered)
+        }
+        // Over the next app it is covered again.
+        phone.switch(HOME, OTHER)
+        phone.run(2_000)
+        assertTrue(phone.isOverlayShown)
+    }
+
+    @Test
+    fun aFloatingWindowThatGetsTheWholeScreenIsCoveredLikeAnyApp() {
+        phone.blocked = setOf(VICTIM)
+        phone.onReopen = {
+            phone.resumed(VICTIM)
+            phone.victimStopsWhenCovered()
+        }
+        phone.openVictim()
+        phone.run(20_000)
+        assertTrue(phone.isActivityUp)
+        assertFalse(phone.isOverlayShown)
+        assertTrue(phone.notCovered.isEmpty())
     }
 
     @Test
@@ -403,6 +571,33 @@ class BlockLoopTest {
         phone.run(60_000)
         assertFalse(phone.isCovered)
         assertEquals(before, phone.actions.size)
+        assertTrue(phone.notCovered.isEmpty())
+    }
+
+    /**
+     * Recorded on API 36: unplugged, the app moves to the main display and comes up again there. The only events are
+     * "home paused" and "home stopped"; the app itself says nothing at all.
+     */
+    @Test
+    fun anAppThatMovesSilentlyFromAnUnpluggedDisplayIsCovered() {
+        phone.blocked = setOf(VICTIM)
+        phone.hasExtraDisplay = true
+        phone.onCoverDrawn = { phone.paused(HOME) }
+        phone.resumed(VICTIM)
+        phone.run(8_000)
+        assertEquals(setOf(NotCoveredReason.OTHER_DISPLAY), phone.notCovered)
+        assertFalse(phone.isCovered)
+        phone.victimStopsWhenCovered()
+        phone.hasExtraDisplay = false
+        phone.paused(HOME)
+        phone.stopped(HOME)
+        val before = phone.reports().size
+        phone.run(5_000)
+        assertEquals(2, phone.count<BlockAction.ShowCover>())
+        assertTrue(phone.isCovered)
+        phone.run(30_000)
+        assertTrue(phone.isCovered)
+        assertEquals(before, phone.reports().size)
         assertTrue(phone.notCovered.isEmpty())
     }
 
@@ -490,7 +685,7 @@ class BlockLoopTest {
 
     /** The main screen replaces the player: it was a detour, not a hole. */
     @Test
-    fun playerWindowThatStopsAfterTheReopenIsNotReported() {
+    fun playerWindowThatStopsAfterTheReopenIsReportedOnlyUntilThen() {
         val player = "$VICTIM.Player"
         phone.switch(HOME, VICTIM)
         phone.run(3_000)
@@ -510,7 +705,7 @@ class BlockLoopTest {
         phone.blocked = setOf(VICTIM)
         phone.run(60_000)
         assertEquals(1, phone.count<BlockAction.ReopenApp>())
-        assertTrue(phone.reports().isEmpty())
+        assertEquals("only for the second in which it could be seen", 1, phone.reports().size)
         assertTrue(phone.notCovered.isEmpty())
         assertTrue(phone.isActivityUp)
     }
@@ -743,11 +938,78 @@ class BlockLoopTest {
             phone.after(700) { phone.stopped(VICTIM); phone.stopped(OTHER) }
         }
         phone.blocked = setOf(VICTIM)
+        phone.run(1_000)
+        assertEquals("at once: it lies there for 4 s already", 1, phone.count<BlockAction.ShowCover>())
         phone.run(10_000)
-        assertEquals(1, phone.count<BlockAction.ReopenApp>())
+        assertEquals("other apps keep their small windows", 0, phone.count<BlockAction.ReopenApp>())
         assertEquals(1, phone.count<BlockAction.ShowCover>())
         assertTrue(phone.isActivityUp)
         assertTrue(phone.reports().isEmpty())
+    }
+
+    /** Two starts in one call: the app, and at once a see-through screen of another app over it. */
+    @Test
+    fun aSeeThroughScreenOverTheAppIsCoveredWithinFourSeconds() {
+        phone.blocked = setOf(VICTIM)
+        repeat(4) {
+            phone.actions.clear()
+            phone.paused(HOME)
+            phone.resumed(VICTIM)
+            phone.run(60)
+            phone.paused(VICTIM)
+            phone.resumed(OTHER)
+            phone.onCoverDrawn = {
+                phone.paused(OTHER)
+                phone.after(700) { phone.stopped(VICTIM); phone.stopped(OTHER) }
+            }
+            val start = phone.elapsed
+            phone.run(15_000)
+            assertTrue(checkNotNull(phone.firstAt<BlockAction.ShowCover>()) - start <= 3_700)
+            assertEquals(0, phone.count<BlockAction.ReopenApp>())
+            assertTrue(phone.isActivityUp)
+            assertFalse(phone.isOverlayShown)
+            phone.close()
+            phone.run(3_000)
+        }
+    }
+
+    /** An app left for another one, whose stop comes as late as ever recorded: no block screen over the next app. */
+    @Test
+    fun aSlowStopIsNotTakenForASeeThroughScreen() {
+        phone.openVictim()
+        phone.run(3_000)
+        phone.paused(VICTIM)
+        phone.resumed(OTHER)
+        phone.after(2_700) { phone.stopped(VICTIM) }
+        phone.blocked = setOf(VICTIM)
+        phone.run(10_000)
+        assertTrue(phone.actions.isEmpty())
+    }
+
+    /** API 36: the app had stopped under our activity, an old window of it was still on the list, and we closed. */
+    @Test
+    fun anOldWindowWithoutAWordDoesNotCloseOurBlockScreen() {
+        phone.blocked = setOf(VICTIM)
+        phone.event(SignalType.RESUMED, VICTIM, "$VICTIM.Bubble")
+        phone.run(300)
+        phone.resumed(HOME)
+        phone.run(20_000)
+        phone.victimStopsWhenCovered()
+        phone.openVictim()
+        phone.run(20_000)
+        assertTrue(phone.isActivityUp)
+        assertFalse(BlockAction.TakeDownCover(closeActivity = true) in phone.actions.map { it.second })
+    }
+
+    /** A film, or a phone that never goes dark: in front for longer than any entry lives. */
+    @Test
+    fun anAppInFrontForAWholeDayIsCoveredWhenItsBlockBegins() {
+        phone.openVictim()
+        phone.run(24 * 3_600_000)
+        phone.victimStopsWhenCovered()
+        phone.blocked = setOf(VICTIM)
+        phone.run(1_500)
+        assertTrue(phone.isActivityUp)
     }
 
     @Test

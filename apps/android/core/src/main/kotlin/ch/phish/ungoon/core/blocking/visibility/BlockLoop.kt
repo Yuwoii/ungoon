@@ -40,13 +40,16 @@ data class LoopInput(
  * - **Close / back**: call [closeRequested], remove the overlay, go to the home screen.
  * - **Opening the app after a gate**: store the `SessionRequest`, then start the app; the next round takes the overlay
  *   down by itself.
- * - **Uninstalled or replaced app**: [appRemoved]. No entry is kept longer than 12 h in any case.
+ * - **Uninstalled or replaced app**: [appRemoved]. No entry is kept longer than 12 h, except the app in front.
  * - **After the service starts**: a new [BlockLoop]; the first read replays 12 h.
  * - **[notCovered]** feeds `BlockingFacts.cannotSeeApps` (`BlockingHealth.evaluate`). Never claim protection while it
  *   is not empty. It stays filled as long as the hole may be open: for a small window that cannot be ended until the
  *   app stops, a long sleep, a reboot or 6 h.
  * - **Cannot be seen from here at all**: which app runs in a work profile, private space or copied-app space. Only
  *   `UNKNOWN_APP` shows that something does. The overlay lands on the main display only.
+ * - **Known gap, not even reported**: an app that is still in memory comes back under a see-through screen that another
+ *   app opens in the same moment (one `startActivities` call). The system sends no event for it. It can be looked at
+ *   (no touch reached it in the tests), for as long as the other screen stays. So never call the cover complete.
  *
  * Not thread-safe. Actions carry package names: run them, never log them (`toString` leaves the names out).
  */
@@ -69,6 +72,12 @@ class BlockLoop {
 
     fun closeRequested(clock: LoopClock) = tracker.closeRequested(clock.wallMs)
 
+    /** The answer to [BlockAction.ReopenApp] when the small window was ended without opening the app. */
+    fun smallWindowsEnded(clock: LoopClock) {
+        tracker.smallWindowsEnded(clock.wallMs)
+        decider.smallWindowsEnded(clock.elapsedMs)
+    }
+
     fun appRemoved(pkg: String) = tracker.forget(pkg)
 
     fun step(input: LoopInput): List<BlockAction> {
@@ -89,7 +98,6 @@ class BlockLoop {
             DeciderInput(
                 nowMs = clock.elapsedMs,
                 apps = snapshot.apps.filter { it.pkg in blocked }.map { it.copy(since = it.since + toElapsed) },
-                ended = snapshot.ended,
                 isHomeInFront = snapshot.isHomeInFront,
                 cover = input.cover,
                 canReopen = input.isUnlocked && isCaughtUp,
@@ -116,6 +124,8 @@ class BlockLoop {
         tracker.reset()
         decider.reset()
         unlockedSince = null
+        // Nothing is known now, good or bad. `:blocking` says so itself when this lasts.
+        notCovered = emptySet()
         return if (input.cover.isOverlayShown) listOf(BlockAction.TakeDownCover(closeActivity = false)) else emptyList()
     }
 

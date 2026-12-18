@@ -22,7 +22,8 @@ class SupabaseClient internal constructor(
     sessions: SessionStore,
     private val clock: DeviceClock,
     onServerTime: (ServerTimeSample) -> Unit,
-    http: OkHttpClient,
+    /** Called on an IO thread at the first request: making a client sets up TLS, too slow for the start of the app. */
+    http: () -> OkHttpClient,
 ) {
     constructor(
         config: BackendConfig,
@@ -30,7 +31,7 @@ class SupabaseClient internal constructor(
         clock: DeviceClock,
         onServerTime: (ServerTimeSample) -> Unit = {},
         timeouts: Timeouts = Timeouts(),
-    ) : this(config, sessions, clock, onServerTime, HttpExchange.defaultHttpClient(timeouts))
+    ) : this(config, sessions, clock, onServerTime, { HttpExchange.defaultHttpClient(timeouts) })
 
     private val exchange = HttpExchange(config, http, clock, onServerTime)
     private val keeper = SessionKeeper(sessions, ::wallNow, ::refresh)

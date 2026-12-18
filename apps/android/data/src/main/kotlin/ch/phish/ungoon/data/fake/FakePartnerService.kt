@@ -59,6 +59,10 @@ class FakePartnerService(var now: () -> Instant = Instant::now) : PartnerService
 
     /** A report arrives, but the phone never hears so. */
     var losesTamperAnswers = false
+
+    /** Something else that happens while a report or a check-in is on its way. Once. */
+    var duringReport: (suspend () -> Unit)? = null
+    var duringHeartbeat: (suspend () -> Unit)? = null
     val unlockPayloads = mutableListOf<UnlockRequestPayload>()
     val weakeningPayloads = mutableListOf<WeakeningRequestPayload>()
     val moduleStates = mutableListOf<List<ModuleStatePayload>>()
@@ -262,12 +266,20 @@ class FakePartnerService(var now: () -> Instant = Instant::now) : PartnerService
     // What this phone reports
 
     override suspend fun sendHeartbeat(payload: HeartbeatPayload): Outcome<Unit, PartnerError> =
-        call { heartbeats += payload }
+        call { heartbeats += payload }.also {
+            val meanwhile = duringHeartbeat
+            duringHeartbeat = null
+            meanwhile?.invoke()
+        }
 
     override suspend fun reportTamper(event: TamperEventPayload): Outcome<Unit, PartnerError> =
         call {
             tamperEvents += event
             if (losesTamperAnswers) refuse(PartnerError.Offline)
+        }.also {
+            val meanwhile = duringReport
+            duringReport = null
+            meanwhile?.invoke()
         }
 
     override suspend fun hasTamperReport(event: TamperEventPayload): Outcome<Boolean, PartnerError> =

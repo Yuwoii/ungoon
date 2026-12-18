@@ -183,4 +183,17 @@ class PartnerKindGateTest {
         first.await()
         assertEquals(listOf(setOf(ModuleKind.SOCIAL), kinds), sent)
     }
+
+    @Test
+    fun `a no says why`() = runBlocking {
+        start(ModuleSlot.PORN) { it.refuse() }
+        val kinds = setOf(ModuleKind.PORN)
+        fake.nextError = PartnerError.Server
+        assertEquals(PartnerError.Server, gate.clear(kinds).errorOrNull)
+        fake.isOffline = true
+        assertEquals(PartnerError.Offline, gate.clear(kinds).errorOrNull)
+        fake.isOffline = false
+        gate.clear(kinds).success()
+        assertTrue(gate.mayName(kinds))
+    }
 }

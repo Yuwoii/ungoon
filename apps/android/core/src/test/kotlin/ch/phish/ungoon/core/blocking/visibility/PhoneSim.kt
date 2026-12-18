@@ -92,6 +92,9 @@ class PhoneSim(startElapsed: Long = 1_000_000) {
         if (isActivityUp) leaveActivity(HOME)
     }
 
+    /** Our own picture-in-picture window pushed the other one out. */
+    fun smallWindowsEnded() = loop.smallWindowsEnded(LoopClock(wall, elapsed))
+
     /** Home button. */
     fun home() {
         if (isActivityUp) leaveActivity(HOME)
@@ -141,9 +144,9 @@ class PhoneSim(startElapsed: Long = 1_000_000) {
         when (action) {
             is BlockAction.ShowCover -> {
                 isOverlayShown = true
-                startActivity()
+                startActivity(action.isAfresh)
             }
-            is BlockAction.RetryActivity -> startActivity()
+            is BlockAction.RetryActivity -> startActivity(action.isAfresh)
             is BlockAction.ReopenApp -> after(200) {
                 if (isActivityUp) {
                     isActivityUp = false
@@ -159,11 +162,12 @@ class PhoneSim(startElapsed: Long = 1_000_000) {
         }
     }
 
-    private fun startActivity() {
-        if (!isActivityAllowed || isActivityUp) return
+    private fun startActivity(isAfresh: Boolean) {
+        if (!isActivityAllowed || isActivityUp && !isAfresh) return
         after(300) {
-            if (isActivityUp) return@after
+            if (isActivityUp && !isAfresh) return@after
             isActivityUp = true
+            drawnAt = null
             onCoverDrawn()
             resumed(OWN)
             after(250) { if (isActivityUp) drawnAt = elapsed }

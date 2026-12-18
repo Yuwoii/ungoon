@@ -46,7 +46,14 @@ class FakeAccountService(account: Account? = null) : AccountService {
     override val authState: StateFlow<AuthState> = mutableState.asStateFlow()
     override val supportsEmailCode = true
 
-    override suspend fun currentAccount(): Outcome<Account?, PartnerError> = Outcome.Success(account)
+    /** Something else that happens while [currentAccount] is being answered. Once. */
+    var duringCurrentAccount: (suspend () -> Unit)? = null
+
+    override suspend fun currentAccount(): Outcome<Account?, PartnerError> = Outcome.Success(account).also {
+        val meanwhile = duringCurrentAccount
+        duringCurrentAccount = null
+        meanwhile?.invoke()
+    }
 
     override suspend fun signInWithGoogle(idToken: String, rawNonce: String): Outcome<Account, SignInError> =
         signIn(SignInMethod.GOOGLE)

@@ -16,6 +16,9 @@ enum class AppState {
 
     /** Still in use although our block screen fills the main display: it is on another one. */
     OTHER_DISPLAY,
+
+    /** The same with one display only: a floating window that lies above full screens. Our overlay lies above it. */
+    FLOATING,
 }
 
 data class VisibleApp(
@@ -31,6 +34,10 @@ data class VisibleApp(
     val pausedWindows: Set<Long> = emptySet(),
     /** The home screen came up after it. Alone no proof: holding the recents gesture looks the same. */
     val isBeforeHome: Boolean = false,
+    /** Proven by what lay under or over it: the home screen, or our block screen. Else it may be a dialog's victim. */
+    val isSmallWindow: Boolean = false,
+    /** Paused when the home screen came, a moment ago: its stop is due. If none comes, it is a small window. */
+    val isLeaving: Boolean = false,
 ) {
     override fun toString(): String = "VisibleApp($state since $since)"
 }
@@ -55,8 +62,6 @@ data class VisibilitySnapshot(
     val suspects: Set<String>,
     /** The home screen is what the user sees: nothing may cover it. */
     val isHomeInFront: Boolean,
-    /** Apps that turned out to be gone without a word (crashed, killed, their display unplugged). */
-    val ended: Set<String>,
     /** Since when nothing we can see is in front; null = all is well. */
     val frontUnknownSince: Long?,
 ) {
@@ -66,21 +71,29 @@ data class VisibilitySnapshot(
 /**
  * Turns usage events into "which apps can be seen". Pure, not thread-safe; the caller names the time.
  *
- * Events lie by omission: a crash, a kill or an unplugged display sends no pause and no stop. So an entry is only a
+ * A window in front that is crashed, killed or force-stopped sends a **stop without a pause** (seen on API 35, 36 and
+ * 37), so that ends its entry. Where even that is missing (an unplugged display, events lost), an entry is only a
  * claim, and it ends when something contradicts it:
  * - the home screen came to the front without the app pausing: it hides the app at once, and the next app to open ends
  *   it. (Only hides, because holding the recents gesture looks the same and the app may come back without an event.)
- * - our block screen fills the display for [GRACE_MS] and the app never paused;
  * - the display was off for a while and the app never paused;
  * - "Close" was pressed and then something else came to the front;
  * - it is simply too old.
+ *
+ * Our own block screen contradicts nothing: an app that does not pause under it lies **above** it, in a floating window.
+ *
+ * **Not visible in the events at all:** an app that is already in memory and comes back *under* a see-through screen of
+ * another app, in the same moment. Android makes it visible without resuming it, and reports nothing.
  */
 class VisibilityTracker {
     private val entries = mutableListOf<WindowEntry>()
-    private val ended = mutableSetOf<String>()
     private val reopening = mutableSetOf<String>()
     private var lastOrder = 0L
-    private var home: HomeVisit? = null
+
+    /** By activity: a second display has a home screen of its own, and its coming and going says nothing about ours. */
+    private val homes = mutableMapOf<String, HomeVisit>()
+    private val pausedHomes = mutableSetOf<String>()
+    private val home: HomeVisit? get() = homes.values.maxByOrNull { it.order }
     private var homeLeftAt: Long? = null
     private var closedAt: Long? = null
     private var offAt: Long? = null
@@ -98,9 +111,9 @@ class VisibilityTracker {
     /** Forget everything, before a replay. */
     fun reset() {
         entries.clear()
-        ended.clear()
         reopening.clear()
-        home = null
+        homes.clear()
+        pausedHomes.clear()
         homeLeftAt = null
         closedAt = null
         offAt = null
@@ -123,6 +136,15 @@ class VisibilityTracker {
         reopening += pkg
     }
 
+    /**
+     * The system put every picture-in-picture window away. Windows that the events can tell apart report their stop
+     * themselves; for twins nobody would ever know.
+     */
+    fun smallWindowsEnded(now: Long) {
+        entries.removeAll { !it.isResumed && (it.isTwin || it.isSuspect) && it.at <= now }
+        reopening.clear()
+    }
+
     /** Its paused windows could not be ended. They stay known, so nobody calls the phone protected. */
     fun giveUp(pkg: String) {
         entries.filter { it.pkg == pkg && !it.isResumed }.forEach { it.isGivenUp = true }
@@ -140,7 +162,6 @@ class VisibilityTracker {
 
     /** [signals] oldest first and each only once. Returns what can be seen at [now]. */
     fun update(signals: List<UsageSignal>, now: Long, around: Surroundings): VisibilitySnapshot {
-        ended.clear()
         for (signal in signals) {
             // Rules that depend on time passing must run at the time of the event, or a replay would miss them.
             advance(signal.at, around.hasExtraDisplay)
@@ -148,7 +169,7 @@ class VisibilityTracker {
         }
         advance(now, around.hasExtraDisplay)
         checkAgainstCover(now, around)
-        if (hadExtraDisplay && !around.hasExtraDisplay) displayRemoved()
+        if (hadExtraDisplay && !around.hasExtraDisplay) displayRemoved(now)
         hadExtraDisplay = around.hasExtraDisplay
         return snapshot(now, around)
     }
@@ -182,17 +203,28 @@ class VisibilityTracker {
     private fun applyHome(signal: UsageSignal) {
         when (signal.type) {
             SignalType.RESUMED -> {
-                home = HomeVisit(signal.activity, signal.at, nextOrder())
+                val isStopDue = pausedHomes.remove(signal.activity)
+                homes[signal.activity] = HomeVisit(signal.at, nextOrder(), isStopDue)
                 homeLeftAt = null
-                entries.filter { it.isResumed }.forEach { it.isHidden = true }
+                entries.filter { it.isResumed && !it.isFloating }.forEach { it.isHidden = true }
+                entries.filter { !it.isResumed }.forEach { it.overHomeSince = signal.at }
             }
-            // A late stop of an earlier visit must not end this one, so only a pause counts.
-            SignalType.PAUSED -> if (home?.activity == signal.activity) {
-                home = null
-                homeLeftAt = signal.at
+            SignalType.PAUSED -> {
+                pausedHomes += signal.activity
+                leaveHome(signal)
+            }
+            SignalType.STOPPED -> {
+                pausedHomes -= signal.activity
+                // A late stop of an earlier visit must not end this one. Any other means that the home screen died.
+                val visit = homes[signal.activity]
+                if (visit?.isStopDue == true) visit.isStopDue = false else leaveHome(signal)
             }
             else -> Unit
         }
+    }
+
+    private fun leaveHome(signal: UsageSignal) {
+        if (homes.remove(signal.activity) != null && homes.isEmpty()) homeLeftAt = signal.at
     }
 
     private fun applyApp(signal: UsageSignal, around: Surroundings) {
@@ -210,18 +242,27 @@ class VisibilityTracker {
             SignalType.PAUSED -> {
                 val entry = exact ?: mine.filter { it.isResumed }.maxByOrNull { it.order }
                 when {
-                    entry != null -> entry.paused(signal.at, nextOrder())
+                    entry != null -> {
+                        entry.paused(signal.at, nextOrder())
+                        // Either may be reported first: the home screen, or the app that shrinks over it.
+                        if (home != null) entry.overHomeSince = signal.at
+                    }
                     // After a long sleep a small window only says "paused". If it was on its way out, its stop follows.
                     mine.isEmpty() ->
-                        entries += WindowEntry(signal).apply { paused(signal.at, nextOrder()) }
+                        entries += WindowEntry(signal).apply {
+                            paused(signal.at, nextOrder())
+                            if (home != null) overHomeSince = signal.at
+                        }
                 }
             }
             SignalType.STOPPED -> {
                 // Without an id, a stop belongs to a paused window, and not to the small one while there is another.
-                // A window in front never stops, so then the stop is a late one of an older window.
-                val entry = exact ?: mine.filter { !it.isResumed }
-                    .maxWithOrNull(compareBy<WindowEntry> { !it.isSuspect && !it.isSmallWindow }.thenBy { it.order })
-                entries.remove(entry)
+                // With none paused, it is a late one of an older window, or the window in front has died.
+                val entry = exact
+                    ?: mine.filter { !it.isResumed }
+                        .maxWithOrNull(compareBy<WindowEntry> { !it.isSuspect && !it.isSmallWindow }.thenBy { it.order })
+                    ?: mine.filter { it.isEndedByStop(signal.at) }.minByOrNull { it.order }
+                if (entry == null) mine.forEach(WindowEntry::lateStopCame) else entries.remove(entry)
                 (mine - setOfNotNull(entry)).singleOrNull()?.takeIf { it.isResumed }?.isTwin = false
             }
             else -> Unit
@@ -235,6 +276,8 @@ class VisibilityTracker {
             // With a twin, the answer may have come from either window or from a new one.
             answered.filter { it.isTwin }.forEach { it.isSuspect = true }
             entries.removeAll(answered.filterNot { it.isTwin })
+            // Whichever screen answers: the app is in front now, where it can be covered.
+            entries.removeAll { it.pkg == signal.pkg && it.isFloating && it !== exact }
         }
         val known = exact
             ?: if (isReopened) null else mine.filter { !it.isResumed && !it.isSmallWindow && !it.isSuspect }
@@ -254,7 +297,7 @@ class VisibilityTracker {
         // One half of a split screen starting something new says nothing about the other half.
         val isSplitPartner = entries.any { it.pkg == signal.pkg && it.isHidden }
         for (entry in entries) {
-            if (!entry.isResumed || entry.pkg == signal.pkg || entry.doubtedUntil != null) continue
+            if (!entry.isResumed || entry.isFloating || entry.pkg == signal.pkg || entry.doubtedUntil != null) continue
             val contradicted = isAfterClose && entry.at < (closedAt ?: 0) ||
                 entry.isHidden && !isSplitPartner && !around.hasExtraDisplay
             if (contradicted) entry.doubtedUntil = signal.at + GRACE_MS
@@ -262,19 +305,18 @@ class VisibilityTracker {
     }
 
     private fun advance(now: Long, hasExtraDisplay: Boolean) {
-        home?.let { visit ->
-            if (now - visit.at >= LINGER_MS) {
-                entries.filter { !it.isResumed && it.at <= visit.at }.forEach { it.isSmallWindow = true }
-            }
-        }
+        entries.filter { entry -> !entry.isResumed && entry.overHomeSince?.let { now - it >= LINGER_MS } == true }
+            .forEach { it.isSmallWindow = true }
         val off = offAt
         if (off != null && wakeCheckAt?.let { now >= it } == true) {
             wakeCheckAt = null
-            end { it.isResumed && it.at <= off }
+            entries.removeAll { it.isResumed && it.at <= off }
             entries.removeAll { !it.isResumed && it.isTwin && it.at <= off }
         }
-        end { entry -> entry.doubtedUntil?.let { now >= it } == true }
-        end { it.isResumed && now - it.at >= VisibilityTimes.MAX_AGE_MS }
+        entries.removeAll { entry -> entry.doubtedUntil?.let { now >= it } == true }
+        // A film may run for longer than that. As long as nothing came after it, it is still in front.
+        val last = entries.filter { it.isResumed }.maxByOrNull { it.order }?.takeIf { it.order > (home?.order ?: 0) }
+        entries.removeAll { it.isResumed && it !== last && now - it.at >= VisibilityTimes.MAX_AGE_MS }
         entries.removeAll { !it.isResumed && now - it.at >= VisibilityTimes.MAX_PAUSED_AGE_MS }
         // With a second display the home screen on one says nothing about the app on the other.
         if (hasExtraDisplay) {
@@ -300,21 +342,22 @@ class VisibilityTracker {
         if (around.hasExtraDisplay) {
             untouched.filter { it.isResumed }.forEach { it.isOnOtherDisplay = true }
         } else {
-            end { it.isResumed && it in untouched }
+            // Dead windows say so with a stop. This one lives, so it lies above us.
+            untouched.filter { it.isResumed }.forEach { it.isFloating = true }
         }
     }
 
-    /** Its apps moved to the main display (and said so) or are gone (and did not). */
-    private fun displayRemoved() {
-        end { it.isOnOtherDisplay }
-        home?.let { visit -> entries.filter { it.isResumed && it.order < visit.order }.forEach { it.isHidden = true } }
-    }
-
-    private fun end(isOver: (WindowEntry) -> Boolean) {
-        entries.filter(isOver).forEach {
-            ended += it.pkg
-            entries.remove(it)
-        }
+    /**
+     * Its apps moved to the main display or are gone. Some say so (API 35: resumed; API 37: stopped), some say nothing
+     * (API 36: only "home paused"). One that was there while the home screen came up on the main one is behind that
+     * home screen now: hidden, so it counts again once home leaves. Any other proves nothing.
+     */
+    private fun displayRemoved(now: Long) {
+        val visit = home
+        entries.removeAll { it.isOnOtherDisplay && (visit == null || !it.isResumed || it.order > visit.order) }
+        entries.forEach { it.isOnOtherDisplay = false }
+        visit?.let { entries.filter { it.isResumed && it.order < visit.order }.forEach { it.isHidden = true } }
+        emptySince = emptySince?.let { now }
     }
 
     private fun snapshot(now: Long, around: Surroundings): VisibilitySnapshot {
@@ -336,7 +379,6 @@ class VisibilityTracker {
             apps = apps.sortedByDescending { it.appearance },
             suspects = entries.filter { it.isSuspect }.mapTo(mutableSetOf()) { it.pkg },
             isHomeInFront = isHome,
-            ended = ended - apps.mapTo(mutableSetOf()) { it.pkg },
             frontUnknownSince = unknown,
         )
     }
@@ -346,13 +388,14 @@ class VisibilityTracker {
         return when {
             !entry.isResumed -> AppState.PAUSED_VISIBLE
             entry.isOnOtherDisplay -> AppState.OTHER_DISPLAY
+            entry.isFloating -> AppState.FLOATING
             entry.doubtedUntil != null -> null
             entry.isHidden && (home != null || left != null && now - left < HOME_LEFT_MS) -> null
             else -> AppState.FRONT
         }
     }
 
-    private class HomeVisit(val activity: String, val at: Long, val order: Long)
+    private class HomeVisit(val at: Long, val order: Long, var isStopDue: Boolean)
 
     private companion object {
         const val MAX_TWINS = 2

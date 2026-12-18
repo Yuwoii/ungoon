@@ -71,16 +71,32 @@ class VisibilityTrackerTest {
         see(4_000, paused(3_900, HOME), resumed(4_000, OTHER))
         // Within the grace period the app pauses normally: it was only late.
         assertEquals(AppState.PAUSED_VISIBLE, see(5_000, paused(4_500)).state())
-        assertTrue(see(8_000).ended.isEmpty())
+        assertEquals(AppState.PAUSED_VISIBLE, see(8_000).state())
         assertNull(see(8_500, stopped(8_400)).state())
     }
 
+    /** The home screen of a second display opens, and goes with it. Ours never moved. */
     @Test
-    fun anAppThatEndsWithoutAWordIsNamedOnce() {
-        see(3_000, resumed(1_000), resumed(3_000, HOME))
-        see(4_000, paused(3_900, HOME), resumed(4_000, OTHER))
-        assertEquals(setOf(APP), see(4_000 + VisibilityTimes.GRACE_MS).ended)
-        assertTrue(see(7_000).ended.isEmpty())
+    fun anotherHomeScreenSaysNothingAboutOurs() {
+        val extra = around.copy(hasExtraDisplay = true)
+        see(1_000, resumed(1_000, HOME))
+        see(2_000, resumed(1_900, HOME, "Extra"), around = extra)
+        see(3_000, paused(2_900, HOME, "Extra"), resumed(3_000), stopped(3_000, HOME, "Extra"), around = extra)
+        see(9_000, paused(8_900), stopped(9_000), around = extra)
+        val unplugged = see(60_000)
+        assertNull(unplugged.frontUnknownSince)
+        assertTrue(unplugged.isHomeInFront)
+    }
+
+    /** The main home screen was not in front when the display went: give it time to say so. */
+    @Test
+    fun anUnpluggedDisplayIsNotAnUnknownApp() {
+        val extra = around.copy(hasExtraDisplay = true)
+        see(1_000, resumed(1_000, HOME))
+        see(2_000, paused(1_900, HOME), resumed(2_000), around = extra)
+        see(3_000, paused(3_000), stopped(3_000), around = extra)
+        assertNull(see(30_000).frontUnknownSince)
+        assertNotNull(see(30_000 + VisibilityTimes.FRONT_UNKNOWN_MS).frontUnknownSince)
     }
 
     @Test
@@ -103,11 +119,13 @@ class VisibilityTrackerTest {
 
     @Test
     fun noEntryLivesForever() {
-        see(0, resumed(0))
+        see(0, resumed(0), resumed(1, OTHER))
         assertNotNull(see(VisibilityTimes.MAX_AGE_MS - 1).state())
         assertNull(see(VisibilityTimes.MAX_AGE_MS).state())
-        see(VisibilityTimes.MAX_AGE_MS, paused(VisibilityTimes.MAX_AGE_MS))
-        assertNull(see(VisibilityTimes.MAX_AGE_MS + VisibilityTimes.MAX_PAUSED_AGE_MS).state())
+        assertNotNull("in front, nothing came after it", see(2 * VisibilityTimes.MAX_AGE_MS).state(OTHER))
+        val later = 2 * VisibilityTimes.MAX_AGE_MS
+        see(later, paused(later))
+        assertNull(see(later + VisibilityTimes.MAX_PAUSED_AGE_MS).state())
     }
 
     @Test

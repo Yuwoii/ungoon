@@ -59,6 +59,12 @@ object VisibilityTimes {
     /** Events arrive up to about 0.7 s late; wait this long before a missing one means something. */
     const val GRACE_MS = 2_500L
 
+    /** Paused under something that is not the home screen. A bit longer than the latest stop on record (2.7 s). */
+    const val GLASS_MS = 3_000L
+
+    /** How late the stop of an earlier window may come, after its activity is back in front. */
+    const val STOP_DUE_MS = 10_000L
+
     /** Between leaving the home screen and the next app's event. */
     const val HOME_LEFT_MS = 1_500L
 
@@ -68,7 +74,7 @@ object VisibilityTimes {
     /** Nothing at all in front for this long: some app is out of our sight. */
     const val FRONT_UNKNOWN_MS = 5_000L
 
-    /** No entry lives longer without a new event. */
+    /** No entry lives longer without a new event, except the one that came to the front last. */
     const val MAX_AGE_MS = 12 * 3_600_000L
     const val MAX_PAUSED_AGE_MS = 6 * 3_600_000L
 

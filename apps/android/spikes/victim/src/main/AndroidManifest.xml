@@ -12,6 +12,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".PlayerActivity" android:exported="true" android:resizeableActivity="true"
+            android:supportsPictureInPicture="true"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation" />
+        <activity android:name=".BubbleActivity" android:exported="false" android:resizeableActivity="true"
+            android:allowEmbedded="true" android:documentLaunchMode="always" />
         <!-- Share and link targets: review attacks (opened inside another app's task). -->
         <activity android:name=".SecondActivity" android:exported="true" android:resizeableActivity="true">
             <intent-filter android:label="Spike Victim">

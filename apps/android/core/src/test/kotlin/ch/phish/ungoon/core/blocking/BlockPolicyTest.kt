@@ -58,6 +58,7 @@ class BlockPolicyTest {
     fun callsAreKnownEvenWhenTheLookupFails() {
         assertTrue(BlockPolicy.isPhone("maker.dialer", facts))
         assertTrue(BlockPolicy.isPhone("com.android.incallui", facts.copy(phone = emptySet())))
+        assertTrue(BlockPolicy.isPhone("com.samsung.android.incallui", facts))
         assertFalse(BlockPolicy.isPhone("maker.launcher", facts))
     }
 

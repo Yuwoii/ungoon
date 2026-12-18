@@ -38,11 +38,15 @@ class PartnerKindGate(
     private var overallConfirmedIn: Int? = null
 
     /** True: go ahead with exactly these [kinds]. False: keep it and ask again later. */
-    suspend fun mayName(kinds: Set<ModuleKind>): Boolean {
-        if (isCleared(kinds)) return true
+    suspend fun mayName(kinds: Set<ModuleKind>): Boolean = clear(kinds) is Outcome.Success
+
+    /** The same, with the reason for a no: a person who waits for it must not be told "offline" when they are not. */
+    suspend fun clear(kinds: Set<ModuleKind>): Outcome<Unit, PartnerError> {
+        if (isCleared(kinds)) return Outcome.ok
         return writing.withLock {
-            isCleared(kinds) ||
-                (change { it.willSend(kinds) } && write(PartnerView.OVERALL) == null && isCleared(kinds))
+            if (isCleared(kinds)) return@withLock Outcome.ok
+            val error = if (change { it.willSend(kinds) }) write(PartnerView.OVERALL) else PartnerError.Server
+            if (error == null && isCleared(kinds)) Outcome.ok else Outcome.Refused(error ?: PartnerError.Server)
         }
     }
 

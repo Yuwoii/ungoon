@@ -49,6 +49,8 @@ data class PrivateJournal(
     @Serializable(with = CommitDraftMapSerializer::class)
     val commitReasonDrafts: Map<ModuleSlot, CommitReasonDraft> = emptyMap(),
     val urgeRecords: List<UrgeRecord> = emptyList(),
+    /** X2: the guide that is running, so that it survives a restart of the app. */
+    @Serializable(with = InstantSerializer::class) val urgeStartedAt: Instant? = null,
     /** X3-Ask: the guide ended at this time and is not answered yet. */
     @Serializable(with = InstantSerializer::class) val urgeOutcomePendingSince: Instant? = null,
 ) {

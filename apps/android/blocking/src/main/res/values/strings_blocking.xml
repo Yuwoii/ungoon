@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The service needs these before any screen of the app. Same names and texts as in :app, whose files win when the app
+     is built; EngineResourcesTest fails when they differ. -->
+<resources>
+    <string name="android_service_title">Blocking is on</string>
+    <string name="android_service_text">%1$s watches for the apps you picked.</string>
+    <string name="android_service_tap_to_resume">Blocking is paused. Tap to turn it back on.</string>
+    <string name="android_service_permission_missing">A permission is missing, so nothing is blocked. Tap to fix it.</string>
+    <string name="android_paused_title">Blocking is paused</string>
+    <string name="android_channel_service">Blocking status</string>
+    <string name="android_channel_service_about">Stays visible while blocking is on.</string>
+    <string name="android_channel_problem">Blocking problems</string>
+    <string name="android_channel_problem_about">When blocking stops or needs your help.</string>
+    <!-- Only on the plain cover, when the app brings no block screen of its own -->
+    <string name="blocking_plain_close">Close</string>
+</resources>

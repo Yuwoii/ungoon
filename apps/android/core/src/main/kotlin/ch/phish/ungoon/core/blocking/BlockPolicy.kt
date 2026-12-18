@@ -62,6 +62,8 @@ object BlockPolicy {
         "com.android.phone",
         "com.android.server.telecom",
         "com.android.incallui",
+        // Samsung's call screen: neither the default phone app nor a DIAL handler, so no lookup finds it.
+        "com.samsung.android.incallui",
         "com.android.emergency",
         "com.google.android.apps.safetyhub",
     )
