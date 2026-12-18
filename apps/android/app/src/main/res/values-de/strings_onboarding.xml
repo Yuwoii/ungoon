@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_notifications_title">Benachrichtigungen</string>
+    <string name="onboarding_notifications_steps">Als Nächstes fragt Android. Tippe auf «Zulassen».</string>
+    <string name="onboarding_expanded">Ausgeklappt</string>
+    <string name="onboarding_collapsed">Eingeklappt</string>
+    <string name="onboarding_paste">Einfügen</string>
+    <string name="onboarding_google_not_set_up">Die Anmeldung mit Google ist in dieser Version noch nicht eingerichtet. Sie kommt mit einem späteren Update.</string>
+    <string name="onboarding_email_debug_note">Nur in Testversionen: Melde dich mit einem Code vom lokalen Testserver an.</string>
+    <string name="onboarding_email_send_code">Code senden</string>
+    <string name="onboarding_email_code_label">Code aus der E-Mail</string>
+    <string name="onboarding_email_code_sent">Wir haben einen Code an %1$s gesendet.</string>
+    <string name="onboarding_email_change">Falsche Adresse? Ändern</string>
+    <string name="onboarding_sign_in">Anmelden</string>
+    <string name="onboarding_code_refused">Dieser Code funktioniert nicht. Prüfe ihn oder sende einen neuen.</string>
+    <string name="onboarding_too_many_tries">Zu viele Versuche. Warte kurz und versuche es dann nochmals.</string>
+    <string name="onboarding_signing_in">Anmeldung läuft…</string>
+</resources>
