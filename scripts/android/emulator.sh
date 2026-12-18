@@ -16,6 +16,15 @@ mkdir -p "$ANDROID_AVD_HOME"
 if [ ! -d "$ANDROID_AVD_HOME/$name.avd" ]; then
   echo no | avdmanager --silent create avd -n "$name" -k "$image" -d medium_phone >/dev/null
 fi
+# avdmanager before cmdline-tools 22 (GitHub's runner image ships 12.0) writes target=android-0 for minor-versioned
+# images such as android-37.0. The emulator then runs the image with the wrong feature set: every screencap aborts
+# ('!rcEnc->featureInfo()->hasReadColorBufferDma' in mapper.ranchu) and SurfaceFlinger's region sampling can crash
+# the whole system. Write the image's own level back.
+want="target=android-$(sed -n 's/^AndroidVersion.ApiLevel=//p' "$ANDROID_HOME/${image//;//}/source.properties")"
+for f in "$ANDROID_AVD_HOME/$name.ini" "$ANDROID_AVD_HOME/$name.avd/config.ini"; do
+  grep -qx "$want" "$f" || { echo "AVD $name: $(grep '^target=' "$f" || echo 'no target') -> $want ($f)" >&2
+    sed -i '/^target=/d' "$f"; echo "$want" >>"$f"; }
+done
 wipe=(-wipe-data); [ -n "${KEEP_DATA:-}" ] && wipe=()
 log="${TMPDIR:-/tmp}/ungoon-emulator-$api-$$.log"
 ungoon_polite emulator -avd "$name" -port "$port" -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
@@ -35,4 +44,7 @@ adb shell settings put global window_animation_scale 0 >/dev/null
 adb shell settings put global transition_animation_scale 0 >/dev/null
 adb shell settings put global animator_duration_scale 0 >/dev/null
 adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+# The suites judge the screen by its pixels: a screencap that fails would turn every check into a false result.
+shot="$(adb exec-out screencap | wc -c)"
+[ "$shot" -gt 1000000 ] || { echo "screencap broken on this emulator ($shot bytes): $(adb exec-out screencap | head -c 200)" >&2; exit 1; }
 "$@"
