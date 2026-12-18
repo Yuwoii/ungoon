@@ -3,8 +3,9 @@ package ch.phish.ungoon.features.partner
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import ch.phish.ungoon.features.FeatureContext
-import ch.phish.ungoon.features.PlaceholderScreen
+import androidx.navigation.toRoute
 import kotlinx.serialization.Serializable
+import java.util.UUID
 
 /** P1, the second tab. */
 @Serializable
@@ -22,7 +23,7 @@ data object InvitePartner
 @Serializable
 data object AcceptInvite
 
-/** P5. */
+/** P5. [pairingId]: the friend's id. */
 @Serializable
 data class FriendOverview(val pairingId: String)
 
@@ -30,11 +31,11 @@ data class FriendOverview(val pairingId: String)
 @Serializable
 data class AnswerRequest(val requestId: String)
 
-/** P7. */
+/** P7. [pairingId]: the friend's id. */
 @Serializable
 data class FriendAlerts(val pairingId: String)
 
-/** P8. */
+/** P8. My own partner: there is only one, so [pairingId] is not read. */
 @Serializable
 data class Unpair(val pairingId: String)
 
@@ -46,15 +47,19 @@ data object Requests
  * Partner and friends (map-ios 3.5).
  * Inside a screen: `it.toRoute<…>()` gives the arguments, [context] the rest.
  */
-@Suppress("UNUSED_PARAMETER") // until the first real screen
 fun NavGraphBuilder.partnerRoutes(context: FeatureContext) {
-    composable<PartnerHub> { PlaceholderScreen() }
-    composable<SignIn> { PlaceholderScreen() }
-    composable<InvitePartner> { PlaceholderScreen() }
-    composable<AcceptInvite> { PlaceholderScreen() }
-    composable<FriendOverview> { PlaceholderScreen() }
-    composable<AnswerRequest> { PlaceholderScreen() }
-    composable<FriendAlerts> { PlaceholderScreen() }
-    composable<Unpair> { PlaceholderScreen() }
-    composable<Requests> { PlaceholderScreen() }
+    val core = context.core
+    val nav = context.nav
+    composable<PartnerHub> { PartnerHubScreen(core, nav) }
+    composable<SignIn> { SignInScreen(core, nav) }
+    composable<InvitePartner> { InviteScreen(core, nav) }
+    composable<AcceptInvite> { AcceptScreen(core, nav) }
+    composable<FriendOverview> { FriendScreen(core, nav, uuidOf(it.toRoute<FriendOverview>().pairingId)) }
+    composable<AnswerRequest> { AnswerScreen(core, nav, uuidOf(it.toRoute<AnswerRequest>().requestId)) }
+    composable<FriendAlerts> { AlertsScreen(core, nav, uuidOf(it.toRoute<FriendAlerts>().pairingId)) }
+    composable<Unpair> { UnpairScreen(core, nav) }
+    composable<Requests> { RequestsScreen(core, nav) }
 }
+
+/** An id as it travels in a destination. Null for anything else: the screen then says it is gone. */
+internal fun uuidOf(text: String): UUID? = runCatching { UUID.fromString(text) }.getOrNull()
