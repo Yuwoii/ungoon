@@ -1,5 +1,6 @@
 name: android
 # Linux runners only, no secrets. Emulator tests run here; the build box has too little memory to rely on.
+# The test apps are only the engine test host and two dummy apps; no real app names or personal data.
 on:
   push:
     branches: [nuc/android]
@@ -36,6 +37,73 @@ jobs:
           path: |
             apps/android/**/build/reports/**
             apps/android/**/build/test-results/**
+          retention-days: 7
+          if-no-files-found: ignore
+  test-apks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "21" }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('apps/android/gradle/**', 'apps/android/**/*.gradle.kts') }}
+          restore-keys: gradle-
+      - name: SDK platform
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0" >/dev/null
+      - name: Engine test host, victim and helper APKs
+        run: scripts/android/gradle.sh :blocking-tests:assembleDebug :spikes:victim:assembleDebug :spikes:helper:assembleDebug
+      - uses: actions/upload-artifact@v6
+        with:
+          name: test-apks
+          path: |
+            apps/android/blocking-tests/build/outputs/apk/debug/*.apk
+            apps/android/spikes/victim/build/outputs/apk/debug/*.apk
+            apps/android/spikes/helper/build/outputs/apk/debug/*.apk
+          retention-days: 3
+          if-no-files-found: error
+  # The blocking engine's attack suites on emulators: one job per API level and suite, all at once.
+  engine:
+    needs: test-apks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: ["35", "36", "37"]
+        suite: [holes, above, lockouts, holds, recovery, loops, cost]
+    env:
+      ANDROID_AVD_HOME: /home/runner/.android/avd
+      ENGINE_OUT: /home/runner/engine-out
+      SKIP_BUILD: "1"
+      UNGOON_BOOT_WAIT: "600"
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v6
+        with: { name: test-apks, path: apps/android }
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Emulator and system image
+        run: |
+          case "${{ matrix.api }}" in 37) img="system-images;android-37.0;default;x86_64" ;; *) img="system-images;android-${{ matrix.api }};default;x86_64" ;; esac
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" emulator platform-tools "$img" >/dev/null
+          { echo "$ANDROID_HOME/emulator"; echo "$ANDROID_HOME/platform-tools"; echo "$ANDROID_HOME/cmdline-tools/latest/bin"; } >> "$GITHUB_PATH"
+      - name: Suite ${{ matrix.suite }} on API ${{ matrix.api }}
+        run: apps/android/blocking-tests/run.sh ${{ matrix.api }} ${{ matrix.suite }}
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: engine-${{ matrix.api }}-${{ matrix.suite }}
+          path: /home/runner/engine-out
           retention-days: 7
           if-no-files-found: ignore
   core-swift-vectors:
